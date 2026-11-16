@@ -161,7 +161,6 @@ enum RewriteRuleId
   ExtractNot,
   ExtractSignExtend,
   DoubleNeg,
-  NegMult,
   NegSub,
   NegAdd,
   NotConcat,
@@ -299,7 +298,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case MultDistribConst: out << "MultDistribConst"; return out;
     case SolveEq: out << "SolveEq"; return out;
     case BitwiseEq: out << "BitwiseEq"; return out;
-    case NegMult: out << "NegMult"; return out;
     case NegSub: out << "NegSub"; return out;
     case AndSimplify: out << "AndSimplify"; return out;
     case OrSimplify: out << "OrSimplify"; return out;
@@ -385,7 +383,6 @@ struct AllRewriteRules
   RewriteRule<SgtEliminate> rule12;
   RewriteRule<UgeEliminate> rule13;
   RewriteRule<SgeEliminate> rule14;
-  RewriteRule<NegMult> rule15;
   RewriteRule<NegSub> rule16;
   RewriteRule<RepeatEliminate> rule17;
   RewriteRule<RotateLeftEliminate> rule18;
