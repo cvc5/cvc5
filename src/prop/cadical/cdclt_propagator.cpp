@@ -353,7 +353,14 @@ int CadicalPropagator::cb_decide()
       if (!d_found_solution)
       {
         Trace("cadical::propagator") << "No solution found yet" << std::endl;
-        break;
+        // The model check may have added new lemmas and new decision
+        // requests, e.g., counterexample literals for counterexample-guided
+        // quantifier instantiation, which must be decided before other
+        // literals in these lemmas. Hence, we ask for the next decision
+        // request, instead of letting CaDiCaL decide on its own.
+        stopSearch = false;
+        lit = d_proxy->getNextDecisionRequest(requirePhase, stopSearch);
+        continue;
       }
       Trace("cadical::propagator") << "Found solution" << std::endl;
       d_found_solution = d_proxy->isDecisionEngineDone();
