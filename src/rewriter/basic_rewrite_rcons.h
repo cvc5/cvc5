@@ -164,6 +164,18 @@ class BasicRewriteRCons : protected EnvObj
    */
   bool ensureProofMacroDtConsEq(CDProof* cdp, const Node& eq);
   /**
+   * Add a proof of a rewrite eq that was proven by ProofRewriteRule::DT_INST
+   * for a tuple, in the symmetric form of the rule, e.g.
+   *   (= (= tuple.unit tuple.unit) true)
+   * The rule concludes (= true (= t (tuple ...))) for a tuple t, so this
+   * adds that step followed by SYMM.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The rewrite proven by ProofRewriteRule::DT_INST.
+   * @return true if eq has this form and a closed proof of it was added to cdp.
+   */
+  bool ensureProofDtInstTuple(CDProof* cdp, const Node& eq);
+  /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_QUANT_MERGE_PRENEX.
    *

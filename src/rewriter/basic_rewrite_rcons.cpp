@@ -217,6 +217,12 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
         handledMacro = true;
       }
       break;
+    case ProofRewriteRule::DT_INST:
+      if (ensureProofDtInstTuple(cdp, eq))
+      {
+        return;
+      }
+      break;
     case ProofRewriteRule::MACRO_ARITH_STRING_PRED_ENTAIL:
     case ProofRewriteRule::MACRO_RE_INTER_UNION_INCLUSION:
     case ProofRewriteRule::MACRO_RE_INTER_UNION_CONST_ELIM:
@@ -325,6 +331,19 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
   // above
   cdp->addStep(
       eq, ProofRule::THEORY_REWRITE, {}, args, false, CDPOverwrite::ALWAYS);
+}
+
+bool BasicRewriteRCons::ensureProofDtInstTuple(CDProof* cdp, const Node& eq)
+{
+  if (!eq[1].isConst() || !eq[1].getType().isBoolean()
+      || !eq[1].getConst<bool>())
+  {
+    return false;
+  }
+  Node eqs = eq[1].eqNode(eq[0]);
+  cdp->addTheoryRewriteStep(eqs, ProofRewriteRule::DT_INST);
+  cdp->addStep(eq, ProofRule::SYMM, {eqs}, {}, false, CDPOverwrite::ALWAYS);
+  return true;
 }
 
 bool BasicRewriteRCons::ensureProofMacroBoolNnfNorm(CDProof* cdp,
