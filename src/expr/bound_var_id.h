@@ -59,6 +59,13 @@ enum class BoundVarId
    */
   BAGS_TABLE_PROJECT_ELEMENT,
   /**
+   * The two bound variables of the injectivity formula of a function f,
+   * (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y))), see
+   * BagsUtils::mkInjectivity.
+   */
+  BAGS_INJECTIVE_FIRST,
+  BAGS_INJECTIVE_SECOND,
+  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a set, used
    * for axiomatizing the behavior of some term.

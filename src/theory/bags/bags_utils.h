@@ -228,14 +228,13 @@ class BagsUtils
   static Node mkMapUp(NodeManager* nm, const Node& n, const Node& x);
 
   /**
-   * Whether the function f is injective by its form: f is a lambda
-   * (lambda ((t T)) b) where b is t, or a tuple that has (tuple.select i t) as
-   * a component for every index i of T, e.g. for T = (Tuple Int Int)
-   *   (lambda ((t T)) (tuple (tuple.select 1 t) (tuple.select 0 t)))
-   * This is the condition of ProofRule::BAGS_MAP_UP_INJECTIVE and
+   * The injectivity formula of the function f of type (-> T U),
+   *   (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y)))
+   * where (f x) is given by mkApply, so that the formula is first-order when f
+   * is a lambda. It is the premise of ProofRule::BAGS_MAP_UP_INJECTIVE and
    * ProofRule::BAGS_MAP_DOWN_INJECTIVE.
    */
-  static bool isInjectiveByForm(const Node& f);
+  static Node mkInjectivity(NodeManager* nm, const Node& f);
 
   /**
    * The conclusion of ProofRule::BAGS_MAP_UP_INJECTIVE, which is
@@ -243,9 +242,9 @@ class BagsUtils
    * where (f x) is given by mkApply.
    *
    * @param nm The node manager
-   * @param n A term of the form (bag.map f A), where f is injective by its form
+   * @param n A term of the form (bag.map f A)
    * @param x An element of the element type of A
-   * @return the formula above, or null if f is not injective by its form
+   * @return the formula above
    */
   static Node mkMapUpInjective(NodeManager* nm, const Node& n, const Node& x);
 
@@ -256,9 +255,9 @@ class BagsUtils
    * (f k) is given by mkApply.
    *
    * @param nm The node manager
-   * @param n A term of the form (bag.map f A), where f is injective by its form
+   * @param n A term of the form (bag.map f A)
    * @param y An element of the range of f
-   * @return the formula above, or null if f is not injective by its form
+   * @return the formula above
    */
   static Node mkMapDownInjective(NodeManager* nm, const Node& n, const Node& y);
 
