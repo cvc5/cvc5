@@ -1094,9 +1094,9 @@ Node BagsUtils::mkCountDef(NodeManager* nm, const Node& count)
         // (ite (>= countA countB) (- countA countB) 0)
         case Kind::BAG_DIFFERENCE_SUBTRACT:
           return nm->mkNode(Kind::ITE,
-                            nm->mkNode(Kind::GEQ, countA, countB),
-                            nm->mkNode(Kind::SUB, countA, countB),
-                            zero);
+                            {nm->mkNode(Kind::GEQ, countA, countB),
+                             nm->mkNode(Kind::SUB, countA, countB),
+                             zero});
         // (ite (<= countB 0) countA 0)
         default:
           Assert(k == Kind::BAG_DIFFERENCE_REMOVE);

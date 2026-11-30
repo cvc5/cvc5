@@ -116,8 +116,12 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
   {
     Assert(children.empty());
     Assert(args.size() == 2);
-    if (args[0].getKind() != Kind::BAG_MAP
-        || args[1].getType() != args[0][1].getType().getBagElementType())
+    if (args[0].getKind() != Kind::BAG_MAP)
+    {
+      return Node::null();
+    }
+    TypeNode elementType = args[0][1].getType().getBagElementType();
+    if (args[1].getType() != elementType)
     {
       return Node::null();
     }

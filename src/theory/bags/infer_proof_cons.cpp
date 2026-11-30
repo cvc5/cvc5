@@ -31,8 +31,7 @@ void InferProofCons::notifyLemma(const Node& lem,
                                  InferenceId id,
                                  const Node& exp)
 {
-  Trace("bags-ipc-debug") << "BagsIpc::lemma " << lem << " " << id
-                          << std::endl;
+  Trace("bags-ipc-debug") << "BagsIpc::lemma " << lem << " " << id << std::endl;
   Assert(exp == d_true || (lem.getKind() == Kind::IMPLIES && lem[0] == exp));
   d_lemmaId[lem] = id;
   d_lemmaExp[lem] = exp;

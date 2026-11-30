@@ -56,8 +56,7 @@ ProofGenerator* InferenceManager::notifyLemma(const Node& lem,
   return d_ipc.get();
 }
 
-void InferenceManager::addPendingLemmaWithProof(const Node& lem,
-                                                InferenceId id)
+void InferenceManager::addPendingLemmaWithProof(const Node& lem, InferenceId id)
 {
   ProofGenerator* pg = notifyLemma(lem, id, d_true);
   addPendingLemma(lem, id, LemmaProperty::NONE, pg);
