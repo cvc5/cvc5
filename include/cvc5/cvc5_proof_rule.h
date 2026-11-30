@@ -1752,14 +1752,13 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferrule{-\mid \mathit{bag.map}(f, a), x}
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), x}
    *   {\mathit{bag.count}(x,a) =
    *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
    *
-   * where :math:`f` is injective by its form: it is a lambda
-   * :math:`\lambda t.\, b` where :math:`b` is :math:`t`, or a tuple that has
-   * :math:`\mathit{tuple.select}_i(t)` as a component for every index
-   * :math:`i` of the type of :math:`t`. :math:`f(x)` is as in BAGS_MAP_UP.
+   * where :math:`f(x)` is as in BAGS_MAP_UP. The premise, the injectivity of
+   * :math:`f`, is proven by a subsolver.
    * \endverbatim
    */
   EVALUE(BAGS_MAP_UP_INJECTIVE),
@@ -1769,15 +1768,15 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferrule{-\mid \mathit{bag.map}(f, a), y}
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), y}
    *   {\mathit{bag.count}(y,\mathit{bag.map}(f, a)) =
    *    \mathit{ite}(y = f(k), \mathit{bag.count}(k,a), 0)}
    *
-   * where :math:`f` is injective by its form, as in BAGS_MAP_UP_INJECTIVE,
-   * and :math:`k` is the skolem
+   * where :math:`k` is the skolem
    * :cpp:enumerator:`BAGS_MAP_PREIMAGE_INJECTIVE
    * <cvc5::SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE>` for :math:`f`, :math:`a`
-   * and :math:`y`. :math:`f(k)` is as in BAGS_MAP_UP.
+   * and :math:`y`, and :math:`f(x)` is as in BAGS_MAP_UP.
    * \endverbatim
    */
   EVALUE(BAGS_MAP_DOWN_INJECTIVE),

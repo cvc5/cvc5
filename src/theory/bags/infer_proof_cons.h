@@ -15,6 +15,10 @@
 #ifndef CVC5__THEORY__BAGS__INFER_PROOF_CONS_H
 #define CVC5__THEORY__BAGS__INFER_PROOF_CONS_H
 
+#include <map>
+#include <memory>
+#include <vector>
+
 #include "context/cdhashmap.h"
 #include "expr/node.h"
 #include "proof/proof.h"
@@ -107,6 +111,17 @@ class InferProofCons : protected EnvObj, public ProofGenerator
                             const Node& src,
                             const Node& conc);
   /**
+   * The injectivity formula of f (see BagsUtils::mkInjectivity) if it has a
+   * proof, which is then added to the proof of the current lemma, and null
+   * otherwise. The proof is computed once per f, see proveInjectivityRec.
+   */
+  Node proveInjectivity(const Node& f);
+  /**
+   * A proof of the injectivity formula of f, obtained from a subsolver that
+   * refutes its negation, or null if the subsolver does not.
+   */
+  std::shared_ptr<ProofNode> proveInjectivityRec(const Node& f);
+  /**
    * @param count A term of the form (bag.count e k)
    * @return (bag.count e t) if k is the purification skolem of t, and count
    * otherwise.
@@ -118,6 +133,10 @@ class InferProofCons : protected EnvObj, public ProofGenerator
   NodeExpMap d_lemmaExp;
   /** The true node */
   Node d_true;
+  /** The proofs of the injectivity of the functions of bag.map terms. */
+  std::map<Node, std::shared_ptr<ProofNode>> d_injProofs;
+  /** The proofs to add to the proof of the current lemma. */
+  std::vector<std::shared_ptr<ProofNode>> d_subproofs;
 };
 
 }  // namespace bags
