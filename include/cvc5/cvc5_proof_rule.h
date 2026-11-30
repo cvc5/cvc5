@@ -5155,6 +5155,12 @@ enum ENUM(ProofRewriteRule)
   EVALUE(SETS_CARD_MINUS),
   /** Auto-generated from RARE rule sets-card-emp */
   EVALUE(SETS_CARD_EMP),
+  /** Auto-generated from RARE rule bags-member-elim */
+  EVALUE(BAGS_MEMBER_ELIM),
+  /** Auto-generated from RARE rule bags-count-empty */
+  EVALUE(BAGS_COUNT_EMPTY),
+  /** Auto-generated from RARE rule bags-subbag-elim */
+  EVALUE(BAGS_SUBBAG_ELIM),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry
