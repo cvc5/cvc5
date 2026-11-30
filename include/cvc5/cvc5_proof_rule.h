@@ -3684,6 +3684,21 @@ enum ENUM(ProofRewriteRule)
   EVALUE(DT_MATCH_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- tuple projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{tuple.project}_{i_1, \ldots, i_n}(t) =
+   *   \mathit{tuple}(\mathit{tuple.select}_{i_1}(t), \ldots,
+   *   \mathit{tuple.select}_{i_n}(t))
+   *
+   * where the right hand side is :math:`\mathit{tuple.unit}` if :math:`n = 0`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_TUPLE_PROJECT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Bitvectors -- Macro extract and concat**
    *
    * .. math::
