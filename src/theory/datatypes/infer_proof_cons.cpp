@@ -124,12 +124,10 @@ void InferProofCons::convert(InferenceId infer,
         // Tuples have no explanation (see TheoryDatatypes::instantiate). We
         // use the tuple form of DT_INST, followed by SYMM and TRUE_ELIM.
         Node truen = nm->mkConst(true);
-        Node concr = d_env.getRewriter()->rewriteViaRule(
-            ProofRewriteRule::DT_INST, conc);
-        if (concr == truen)
+        Node eq = utils::mkDtInst(truen, conc[0]);
+        if (!eq.isNull() && eq[1] == conc)
         {
-          Node eq = truen.eqNode(conc);
-          cdp->addTheoryRewriteStep(eq, ProofRewriteRule::DT_INST);
+          cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
           Node eqs = conc.eqNode(truen);
           cdp->addStep(eqs, ProofRule::SYMM, {eq}, {});
           cdp->addStep(conc, ProofRule::TRUE_ELIM, {eqs}, {});
@@ -164,8 +162,15 @@ void InferProofCons::convert(InferenceId infer,
         if (n >= 0)
         {
           Node eq = tst.eqNode(conc);
-          // ensure the theory rewrite below is correct
-          tryRewriteRule(tst, conc, ProofRewriteRule::DT_INST, cdp);
+          if (utils::mkDtInst(tst, tst[0]) == eq)
+          {
+            cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
+          }
+          else
+          {
+            cdp->addTrustedStep(
+                eq, TrustId::THEORY_INFERENCE_DATATYPES, {}, {});
+          }
           cdp->addStep(conc, ProofRule::EQ_RESOLVE, {tst, eq}, {});
           success = true;
         }
@@ -303,16 +308,14 @@ void InferProofCons::convert(InferenceId infer,
           // this is a conflict between testers is-C1(x) and is-C2(x). Hence
           // the equality C1(...) = C2(...) rewrites to false by the
           // (non-macro) DT_CONS_EQ_CLASH rule.
-          Rewriter* rr = d_env.getRewriter();
           std::vector<Node> insts;
           for (size_t i = 0; i < 2; i++)
           {
             Node t = i == 0 ? tester1 : tester1c;
-            Node inst = rr->rewriteViaRule(ProofRewriteRule::DT_INST, t);
-            Assert(!inst.isNull());
-            Assert(inst.getKind() == Kind::EQUAL);
-            Node eq = t.eqNode(inst);
-            cdp->addTheoryRewriteStep(eq, ProofRewriteRule::DT_INST);
+            Node eq = utils::mkDtInst(t, t[0]);
+            Assert(!eq.isNull());
+            Node inst = eq[1];
+            cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
             cdp->addStep(inst, ProofRule::EQ_RESOLVE, {t, eq}, {});
             if (i == 0)
             {

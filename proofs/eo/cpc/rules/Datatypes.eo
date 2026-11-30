@@ -30,7 +30,7 @@
       ($mk_dt_split ($dt_get_constructors (eo::typeof x)) x))
 )
 
-;;;;; ProofRewriteRule::DT_INST
+;;;;; ProofRule::DT_INST
 ; program: $mk_dt_inst_rec
 ; args:
 ; - L eo::List: The list of a selectors yet to process.
@@ -132,7 +132,7 @@
 )
 
 ; rule: dt-inst
-; implements: ProofRewriteRule::DT_INST
+; implements: ProofRule::DT_INST
 ; args:
 ; - eq Bool: The equality to prove.
 ; requires: >

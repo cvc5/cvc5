@@ -172,6 +172,7 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::STRING_DECOMPOSE:
     case ProofRule::STRING_EXT:
     case ProofRule::DT_SPLIT:
+    case ProofRule::DT_INST:
     case ProofRule::ITE_EQ:
     case ProofRule::INSTANTIATE:
     case ProofRule::SKOLEMIZE:
@@ -324,7 +325,6 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::ARITH_STRING_PRED_SAFE_APPROX:
     case ProofRewriteRule::EXISTS_ELIM:
     case ProofRewriteRule::QUANT_UNUSED_VARS:
-    case ProofRewriteRule::DT_INST:
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR:
     case ProofRewriteRule::DT_COLLAPSE_TESTER:
     case ProofRewriteRule::DT_COLLAPSE_TESTER_SINGLETON:
@@ -688,6 +688,11 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
     // BV_EAGER_ATOM also is indistinguishable as the eager atom predicate is
     // ignored in the printer.
     return "refl";
+  }
+  else if (r == ProofRule::DT_INST)
+  {
+    // The signature names this rule dt-inst.
+    return "dt-inst";
   }
   else if (r == ProofRule::ACI_NORM)
   {
