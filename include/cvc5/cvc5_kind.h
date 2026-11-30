@@ -2149,7 +2149,8 @@ enum ENUM(Kind)
    *
    * \rst
    * .. note::  This kind is deprecated and replaced by
-   *            `BITVECTOR_UBV_TO_INT`. It will be removed in a future
+   *            :cpp:enumerator:`BITVECTOR_UBV_TO_INT`.
+   *            It will be removed in a future
    *            release.
    * \endrst
    */
@@ -3566,18 +3567,19 @@ enum ENUM(Kind)
    * Set comprehension
    *
    * \rst
-   * A set comprehension is specified by a variable list :math:`x_1 ... x_n`,
-   * a predicate :math:`P[x_1...x_n]`, and a term :math:`t[x_1...x_n]`. A
+   * A set comprehension is specified by a variable list
+   * :math:`x_1 \dots x_n`, a predicate :math:`P[x_1 \dots x_n]`, and a term
+   * :math:`t[x_1 \dots x_n]`. A
    * comprehension :math:`C` with the above form has members given by the
    * following semantics:
    *
    * .. math::
    *
-   *  \forall y. ( \exists x_1...x_n. P[x_1...x_n] \wedge t[x_1...x_n] = y )
-   *  \Leftrightarrow (set.member \; y \; C)
+   *   \forall y.\> ( \exists x_1 \dots x_n.\> P[x_1 \dots x_n] \wedge t[x_1 \dots x_n] = y )
+   *   \Leftrightarrow (set.member \; y \; C)
    *
    * where :math:`y` ranges over the element Sort of the (set) Sort of the
-   * comprehension. If :math:`t[x_1..x_n]` is not provided, it is equivalent
+   * comprehension. If :math:`t[x_1 \dots x_n]` is not provided, it is equivalent
    * to :math:`y` in the above formula.
    *
    * - Arity: ``3``
@@ -3990,6 +3992,13 @@ enum ENUM(Kind)
    * It returns a set of relations of type :math:`(Set \; T)` where
    * :math:`T` is the type of :math:`A`.
    *
+   * The parts are not empty, so an empty relation has no parts:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ rel.group 0) (as set.empty (Relation Int Int)))
+   *     ; = (as set.empty (Set (Relation Int Int)))
+   *
    * - Arity: ``1``
    *
    *   - ``1:`` Term of relation sort
@@ -4017,23 +4026,35 @@ enum ENUM(Kind)
    * \rst
    *
    * Relation aggregate operator has the form
-   * :math:`((\_ \; rel.aggr \; n_1 ... n_k) \; f \; i \; A)`
-   * where :math:`n_1, ..., n_k` are natural numbers,
+   * :math:`((\_ \; rel.aggr \; n_1 \dots n_k) \; f \; i \; A)`
+   * where :math:`n_1, \dots, n_k` are natural numbers,
    * :math:`f` is a function of type
-   * :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`,
+   * :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`,
    * :math:`i` has the type :math:`T`,
-   * and :math:`A` has type :math:`(Relation \;  T_1 \; ... \; T_j)`.
+   * and :math:`A` has type :math:`(Relation \;  T_1 \; \dots \; T_j)`.
    * The returned type is :math:`(Set \; T)`.
    *
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
    *
+   * Each part of :math:`((\_ \; rel.group \; n_1 \dots n_k) \; A)` gives one
+   * element, so an empty relation gives the empty set, as SQL's ``GROUP BY``
+   * gives no rows for an empty table:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ rel.aggr 0) f i (as set.empty (Relation Int Int)))
+   *     ; = (as set.empty (Set T))
+   *
+   * SQL's aggregate without ``GROUP BY``, one row also for an empty table,
+   * is a fold: ``(set.singleton (set.fold f i A))``.
+   *
    * - Arity: ``3``
    *
-   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`
+   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`
    *   - ``2:`` Term of Sort :math:`T`
-   *   - ``3:`` Term of relation sort :math:`Relation T_1 ... T_j`
+   *   - ``3:`` Term of relation sort :math:`Relation T_1 \dots T_j`
    *
    * - Indices: ``n``
    *   - ``1..n:`` Indices of the projection
@@ -4478,6 +4499,7 @@ enum ENUM(Kind)
    * of type :math:`(Bag \; E)` based on the equivalence relations :math:`r` of
    * type :math:`(\rightarrow \; E \; E \; Bool)`.
    * It returns a bag of bags of type :math:`(Bag \; (Bag \; E))`.
+   * The parts are not empty, so an empty bag has no parts.
    *
    * - Arity: ``2``
    *
@@ -4548,23 +4570,35 @@ enum ENUM(Kind)
    * \rst
    *
    * Table aggregate operator has the form
-   * :math:`((\_ \; table.aggr \; n_1 ... n_k) \; f \; i \; A)`
-   * where :math:`n_1, ..., n_k` are natural numbers,
+   * :math:`((\_ \; table.aggr \; n_1 \dots n_k) \; f \; i \; A)`
+   * where :math:`n_1, \dots, n_k` are natural numbers,
    * :math:`f` is a function of type
-   * :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`,
+   * :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`,
    * :math:`i` has the type :math:`T`,
-   * and :math:`A` has type :math:`(Table \;  T_1 \; ... \; T_j)`.
+   * and :math:`A` has type :math:`(Table \;  T_1 \; \dots \; T_j)`.
    * The returned type is :math:`(Bag \; T)`.
    *
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
    *
+   * Each part of :math:`((\_ \; table.group \; n_1 \dots n_k) \; A)` gives one
+   * element, the fold of the part, so an empty table gives the empty bag, as
+   * SQL's ``GROUP BY`` gives no rows for an empty table:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ table.aggr 0) f i (as bag.empty (Table Int Int)))
+   *     ; = (as bag.empty (Bag T))
+   *
+   * SQL's aggregate without ``GROUP BY``, one row also for an empty table,
+   * is a fold: ``(bag (bag.fold f i A) 1)``.
+   *
    * - Arity: ``3``
    *
-   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`
+   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`
    *   - ``2:`` Term of Sort :math:`T`
-   *   - ``3:`` Term of table sort :math:`Table T_1 ... T_j`
+   *   - ``3:`` Term of table sort :math:`Table T_1 \dots T_j`
    *
    * - Indices: ``n``
    *   - ``1..n:`` Indices of the projection
@@ -4626,6 +4660,13 @@ enum ENUM(Kind)
    * with indices :math:`n_1 \; \dots \; n_k` are in the same part.
    * It returns a bag of tables of type :math:`(Bag \; T)` where
    * :math:`T` is the type of :math:`A`.
+   *
+   * The parts are not empty, so an empty table has no parts:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ table.group 0) (as bag.empty (Table Int Int)))
+   *     ; = (as bag.empty (Bag (Table Int Int)))
    *
    * - Arity: ``1``
    *
@@ -5732,7 +5773,7 @@ enum ENUM(Kind)
    *
    *     (seq.++ (seq.unit c1) ... (seq.unit cn))
    *
-   * where :math:`n \leq 0` and :math:`c_1, ..., c_n` are constants of some
+   * where :math:`n \leq 0` and :math:`c_1, \dots, c_n` are constants of some
    * sort. The elements can be extracted with Term::getSequenceValue().
    * \endrst
    *
@@ -6123,15 +6164,6 @@ typedef enum ENUM(Kind) ENUM(Kind);
 CVC5_EXPORT const char* cvc5_kind_to_string(Cvc5Kind kind);
 #else
 /**
- * Get the string representation of a given kind.
- * @param kind The kind
- * @return The string representation.
- * @warning This function is deprecated and replaced by
- *          `std::to_string(Kind kind)`. It will be removed in a future release.
- */
-[[deprecated("use std::to_string(Kind) instead.")]] CVC5_EXPORT std::string
-kindToString(Kind kind);
-/**
  * Serialize a kind to given stream.
  * @param out  The output stream.
  * @param kind The kind to be serialized to the given output stream.
@@ -6424,16 +6456,6 @@ typedef enum ENUM(SortKind) ENUM(SortKind);
  */
 CVC5_EXPORT const char* cvc5_sort_kind_to_string(Cvc5SortKind kind);
 #else
-/**
- * Get the string representation of a given kind.
- * @param k the sort kind
- * @return the string representation of kind k
- * @warning This function is deprecated and replaced by
- *          `std::to_string(SortKind kind)`. It will be removed in a future
- *          release.
- */
-[[deprecated("use std::to_string(SortKind) instead.")]] CVC5_EXPORT std::string
-sortKindToString(SortKind k);
 /**
  * Serialize a kind to given stream.
  * @param out the output stream

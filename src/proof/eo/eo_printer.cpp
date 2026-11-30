@@ -197,7 +197,7 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     break;
     case ProofRule::THEORY_REWRITE:
     {
-      ProofRewriteRule id;
+      ProofRewriteRule id = ProofRewriteRule::NONE;
       rewriter::getRewriteRule(pfn->getArguments()[0], id);
       return isHandledTheoryRewrite(opts, id, pfn->getArguments()[1]);
     }
@@ -248,8 +248,8 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
       Kind k = pargs[0].getKind();
       if (k == Kind::STRING_TO_CODE || k == Kind::STRING_FROM_CODE)
       {
-        // must use standard alphabet size
-        return opts.strings.stringsAlphaCard == String::num_codes();
+        // depends on the alphabet size
+        return isAlphaCardSupported(opts);
       }
       return k == Kind::STRING_CONTAINS || k == Kind::STRING_INDEXOF
              || k == Kind::STRING_INDEXOF_RE || k == Kind::STRING_IN_REGEXP
@@ -261,6 +261,12 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     {
       if (canEvaluate(pargs[0]))
       {
+        // the evaluation of str.from_code depends on the alphabet size
+        if (!isAlphaCardSupported(opts)
+            && expr::hasSubtermKind(Kind::STRING_FROM_CODE, pargs[0]))
+        {
+          return false;
+        }
         Trace("eo-printer-debug") << "Can evaluate " << pargs[0] << std::endl;
         return true;
       }
@@ -423,6 +429,13 @@ bool EoPrinter::isHandledBitblastStep(const Node& eq)
       break;
   }
   return false;
+}
+
+bool EoPrinter::isAlphaCardSupported(const Options& opts)
+{
+  // the minimum maximum code point supported by Ethos is 127
+  return opts.strings.stringsAlphaCard >= 128
+         && opts.strings.stringsAlphaCard <= String::num_codes();
 }
 
 bool EoPrinter::canEvaluate(Node n)
@@ -651,7 +664,7 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
   ProofRule r = pfn->getRule();
   if (r == ProofRule::DSL_REWRITE)
   {
-    ProofRewriteRule id;
+    ProofRewriteRule id = ProofRewriteRule::NONE;
     rewriter::getRewriteRule(pfn->getArguments()[0], id);
     std::stringstream ss;
     ss << id;
@@ -659,7 +672,7 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
   }
   else if (r == ProofRule::THEORY_REWRITE)
   {
-    ProofRewriteRule id;
+    ProofRewriteRule id = ProofRewriteRule::NONE;
     rewriter::getRewriteRule(pfn->getArguments()[0], id);
     std::stringstream ss;
     ss << id;
@@ -961,10 +974,17 @@ void EoPrinter::print(EoPrintChannelOut& aout,
       {
         continue;
       }
-      // define-fun are HO equalities that can be proven by refl
       size_t id = allocateAssumeId(n, wasAlloc);
       Node f = d_tproc.convert(n[0]);
       Node lam = d_tproc.convert(n[1]);
+      if (options().proof.proofPrintReference)
+      {
+        // The definitions are not printed above. In the reference file, they
+        // are assertions over declared symbols.
+        ao->printAssume(f.eqNode(lam), id, false);
+        continue;
+      }
+      // define-fun are HO equalities that can be proven by refl
       ao->printStep("refl", f.eqNode(lam), id, {}, {lam});
     }
     // [5] print proof body
@@ -1358,7 +1378,7 @@ void EoPrinter::printStepPost(EoPrintChannel* out, const ProofNode* pn)
       ss << pn->getRule();
       if (pn->getRule() == ProofRule::THEORY_REWRITE)
       {
-        ProofRewriteRule prid;
+        ProofRewriteRule prid = ProofRewriteRule::NONE;
         rewriter::getRewriteRule(pn->getArguments()[0], prid);
         ss << " (" << prid << ")";
       }
