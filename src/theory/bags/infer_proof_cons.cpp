@@ -193,6 +193,53 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
       }
     }
     break;
+    case InferenceId::BAGS_MAP_UP_INJECTIVE:
+    {
+      // (= (bag.count x A) (bag.count (f x) k))
+      // where k is the purification skolem of (bag.map f A), f is injective
+      // and (f x) is rewritten.
+      if (!assumps.empty() || conc.getKind() != Kind::EQUAL
+          || conc[0].getKind() != Kind::BAG_COUNT
+          || conc[1].getKind() != Kind::BAG_COUNT)
+      {
+        break;
+      }
+      Node t = SkolemManager::getUnpurifiedForm(conc[1][1]);
+      if (t.getKind() != Kind::BAG_MAP)
+      {
+        break;
+      }
+      Node res =
+          psb.tryStep(ProofRule::BAGS_MAP_UP_INJECTIVE, {}, {t, conc[0][0]});
+      if (!res.isNull())
+      {
+        success = transformByRewriting(psb, res, conc);
+      }
+    }
+    break;
+    case InferenceId::BAGS_MAP_DOWN_INJECTIVE:
+    {
+      // (= (bag.count y k) (ite (= y (f x)) (bag.count x A) 0))
+      // where k is the purification skolem of (bag.map f A), f is injective,
+      // x is the skolem BAGS_MAP_PREIMAGE_INJECTIVE and (f x) is rewritten.
+      if (!assumps.empty() || conc.getKind() != Kind::EQUAL
+          || conc[0].getKind() != Kind::BAG_COUNT)
+      {
+        break;
+      }
+      Node t = SkolemManager::getUnpurifiedForm(conc[0][1]);
+      if (t.getKind() != Kind::BAG_MAP)
+      {
+        break;
+      }
+      Node res =
+          psb.tryStep(ProofRule::BAGS_MAP_DOWN_INJECTIVE, {}, {t, conc[0][0]});
+      if (!res.isNull())
+      {
+        success = transformByRewriting(psb, res, conc);
+      }
+    }
+    break;
     case InferenceId::BAGS_BAG_MAKE_SPLIT:
     {
       // (or (and (not (>= c 1)) (= t bag.empty))
@@ -264,13 +311,29 @@ bool InferProofCons::transformToSkolemForm(TheoryProofStepBuffer& psb,
     return true;
   }
   // The two formulas have the same original form, so we do not need to rewrite
-  // them, which we indicate with MethodId::RW_IDENTITY.NTITY.
+  // them, which we indicate with MethodId::RW_IDENTITY.
   return psb.applyPredTransform(src,
                                 conc,
                                 {},
                                 MethodId::SB_DEFAULT,
                                 MethodId::SBA_SEQUENTIAL,
                                 MethodId::RW_IDENTITY);
+}
+
+bool InferProofCons::transformByRewriting(TheoryProofStepBuffer& psb,
+                                          const Node& src,
+                                          const Node& conc)
+{
+  if (CDProof::isSame(src, conc))
+  {
+    return true;
+  }
+  return psb.applyPredTransform(src,
+                                conc,
+                                {},
+                                MethodId::SB_DEFAULT,
+                                MethodId::SBA_SEQUENTIAL,
+                                MethodId::RW_REWRITE);
 }
 
 std::string InferProofCons::identify() const { return "bags::InferProofCons"; }

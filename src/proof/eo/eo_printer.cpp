@@ -300,6 +300,8 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::BAGS_FILTER_UP:
     case ProofRule::BAGS_FILTER_DOWN:
     case ProofRule::BAGS_MAP_UP:
+    case ProofRule::BAGS_MAP_UP_INJECTIVE:
+    case ProofRule::BAGS_MAP_DOWN_INJECTIVE:
     {
       // only supported in unrestricted builds
       // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)
@@ -385,6 +387,8 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
     case ProofRewriteRule::LAMBDA_ELIM:
+    // bags is an expert theory
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {

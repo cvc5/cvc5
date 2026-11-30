@@ -26,6 +26,8 @@ const char* toString(BoundVarId id)
     case BoundVarId::ARRAYS_EQ_RANGE: return "ARRAYS_EQ_RANGE";
     case BoundVarId::BAGS_FIRST_INDEX: return "BAGS_FIRST_INDEX";
     case BoundVarId::BAGS_SECOND_INDEX: return "BAGS_SECOND_INDEX";
+    case BoundVarId::BAGS_TABLE_PROJECT_ELEMENT:
+      return "BAGS_TABLE_PROJECT_ELEMENT";
     case BoundVarId::SETS_FIRST_INDEX: return "SETS_FIRST_INDEX";
     case BoundVarId::STRINGS_RE_ELIM_CONCAT_INDEX:
       return "STRINGS_RE_ELIM_CONCAT_INDEX";

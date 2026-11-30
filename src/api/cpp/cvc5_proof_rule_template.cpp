@@ -145,6 +145,8 @@ const char* toString(ProofRule rule)
     case ProofRule::BAGS_FILTER_UP: return "BAGS_FILTER_UP";
     case ProofRule::BAGS_FILTER_DOWN: return "BAGS_FILTER_DOWN";
     case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
+    case ProofRule::BAGS_MAP_UP_INJECTIVE: return "BAGS_MAP_UP_INJECTIVE";
+    case ProofRule::BAGS_MAP_DOWN_INJECTIVE: return "BAGS_MAP_DOWN_INJECTIVE";
     //================================================= String rules
     case ProofRule::CONCAT_EQ: return "CONCAT_EQ";
     case ProofRule::CONCAT_UNIFY: return "CONCAT_UNIFY";
@@ -381,6 +383,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::STR_IN_RE_SIGMA_STAR: return "str-in-re-sigma-star";
     case ProofRewriteRule::MACRO_SUBSTR_STRIP_SYM_LENGTH:
       return "macro-substr-strip-sym-length";
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+      return "bags-table-project-elim";
     case ProofRewriteRule::SETS_EVAL_OP:
       return "sets-eval-op";
       //================================================= RARE rules

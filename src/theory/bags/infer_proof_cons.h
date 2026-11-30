@@ -99,6 +99,14 @@ class InferProofCons : protected EnvObj, public ProofGenerator
                              const Node& src,
                              const Node& conc);
   /**
+   * Same as transformToSkolemForm, but src and conc have the same original
+   * form only after rewriting, e.g. when conc applies a lambda by rewriting
+   * and src by substitution.
+   */
+  bool transformByRewriting(TheoryProofStepBuffer& psb,
+                            const Node& src,
+                            const Node& conc);
+  /**
    * @param count A term of the form (bag.count e k)
    * @return (bag.count e t) if k is the purification skolem of t, and count
    * otherwise.
