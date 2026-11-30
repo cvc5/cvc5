@@ -1748,6 +1748,41 @@ enum ENUM(ProofRule)
   EVALUE(BAGS_MAP_UP),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) =
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f` is injective by its form: it is a lambda
+   * :math:`\lambda t.\, b` where :math:`b` is :math:`t`, or a tuple that has
+   * :math:`\mathit{tuple.select}_i(t)` as a component for every index
+   * :math:`i` of the type of :math:`t`. :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map down, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.map}(f, a), y}
+   *   {\mathit{bag.count}(y,\mathit{bag.map}(f, a)) =
+   *    \mathit{ite}(y = f(k), \mathit{bag.count}(k,a), 0)}
+   *
+   * where :math:`f` is injective by its form, as in BAGS_MAP_UP_INJECTIVE,
+   * and :math:`k` is the skolem
+   * :cpp:enumerator:`BAGS_MAP_PREIMAGE_INJECTIVE
+   * <cvc5::SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE>` for :math:`f`, :math:`a`
+   * and :math:`y`. :math:`f(k)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_DOWN_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
    *
    * .. math::
@@ -4358,6 +4393,19 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(SETS_EVAL_OP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- table projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{table.project}_{i_1, \ldots, i_n}(A) =
+   *   \mathit{bag.map}(\lambda t.\, \mathit{tuple.project}_{i_1, \ldots,
+   *   i_n}(t), A)
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_TABLE_PROJECT_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */

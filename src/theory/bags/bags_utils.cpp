@@ -11,9 +11,12 @@
  */
 #include "bags_utils.h"
 
+#include <algorithm>
+
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
 #include "expr/emptybag.h"
+#include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/datatypes/project_op.h"
@@ -1161,6 +1164,73 @@ Node BagsUtils::mkFilterDown(NodeManager* nm, const Node& count)
   Node countA = nm->mkNode(Kind::BAG_COUNT, e, count[1][1]);
   Node pOfe = mkApply(nm, p, e);
   return pOfe.andNode(count.eqNode(countA));
+}
+
+bool BagsUtils::isInjectiveByForm(const Node& f)
+{
+  if (f.getKind() != Kind::LAMBDA || f[0].getNumChildren() != 1)
+  {
+    return false;
+  }
+  Node t = f[0][0];
+  Node b = f[1];
+  if (b == t)
+  {
+    return true;
+  }
+  TypeNode tn = t.getType();
+  if (!tn.isTuple() || b.getKind() != Kind::APPLY_CONSTRUCTOR
+      || !b.getType().isTuple())
+  {
+    return false;
+  }
+  // the indices i such that (tuple.select i t) is a component of b
+  const DTypeConstructor& cons = tn.getDType()[0];
+  std::vector<bool> found(cons.getNumArgs(), false);
+  for (const Node& c : b)
+  {
+    if (c.getKind() == Kind::APPLY_SELECTOR && c[0] == t)
+    {
+      int i = cons.getSelectorIndexInternal(c.getOperator());
+      if (i >= 0 && static_cast<size_t>(i) < found.size())
+      {
+        found[i] = true;
+      }
+    }
+  }
+  return std::all_of(found.begin(), found.end(), [](bool v) { return v; });
+}
+
+Node BagsUtils::mkMapUpInjective(NodeManager* nm, const Node& n, const Node& x)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  if (!isInjectiveByForm(n[0]))
+  {
+    return Node::null();
+  }
+  Node countA = nm->mkNode(Kind::BAG_COUNT, x, n[1]);
+  Node countN = nm->mkNode(Kind::BAG_COUNT, mkApply(nm, n[0], x), n);
+  return countA.eqNode(countN);
+}
+
+Node BagsUtils::mkMapDownInjective(NodeManager* nm,
+                                   const Node& n,
+                                   const Node& y)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  if (!isInjectiveByForm(n[0]))
+  {
+    return Node::null();
+  }
+  Node k = nm->getSkolemManager()->mkSkolemFunction(
+      SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE, {n[0], n[1], y});
+  Node countY = nm->mkNode(Kind::BAG_COUNT, y, n);
+  Node countK = nm->mkNode(Kind::BAG_COUNT, k, n[1]);
+  Node fk = mkApply(nm, n[0], k);
+  Node isPreimage = y.eqNode(fk);
+  Node zero = nm->mkConstInt(Rational(0));
+  Node ite = nm->mkNode(Kind::ITE, isPreimage, countK, zero);
+  return countY.eqNode(ite);
 }
 
 Node BagsUtils::mkMapUp(NodeManager* nm, const Node& n, const Node& x)
