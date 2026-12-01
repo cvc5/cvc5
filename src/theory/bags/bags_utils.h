@@ -193,6 +193,27 @@ class BagsUtils
   static Node mkApply(NodeManager* nm, const Node& f, const Node& x);
 
   /**
+   * The application of the function f of two arguments to x and y, which
+   * substitutes x and y for its variables if f is a lambda, as mkApply does:
+   *   f = (lambda ((a Int) (b Int)) (+ a b)), x = 1, y = 2   returns (+ 1 2)
+   */
+  static Node mkApply2(NodeManager* nm,
+                       const Node& f,
+                       const Node& x,
+                       const Node& y);
+
+  /**
+   * The value of (bag.fold f t (bag x c)) for a constant c > 0, which applies
+   * f to x c times, by mkApply2:
+   *   (bag.fold f t (bag x 2))   returns   (f x (f x t))
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.fold f t (bag x c)), with c > 0 constant
+   * @return the value above
+   */
+  static Node mkFoldBagMake(NodeManager* nm, const Node& n);
+
+  /**
    * The conclusion of ProofRule::BAGS_FILTER_UP, which is
    *   (or (and (P e) (= count (bag.count e A)))
    *       (and (not (P e)) (= count 0)))

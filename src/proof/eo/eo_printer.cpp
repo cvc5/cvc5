@@ -401,6 +401,11 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
     // bags is an expert theory
     case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+    case ProofRewriteRule::BAGS_TABLE_AGGR_ELIM:
+    case ProofRewriteRule::BAGS_ALL_ELIM:
+    case ProofRewriteRule::BAGS_MAP_EMPTY:
+    case ProofRewriteRule::BAGS_MAP_BAG_MAKE:
+    case ProofRewriteRule::BAGS_FOLD_BAG_MAKE:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {

@@ -1135,6 +1135,39 @@ Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
   return nm->mkNode(Kind::APPLY_UF, f, x);
 }
 
+Node BagsUtils::mkApply2(NodeManager* nm,
+                         const Node& f,
+                         const Node& x,
+                         const Node& y)
+{
+  // as in mkApply, a constant function is converted to a lambda as well
+  Node lambda = uf::FunctionConst::toLambda(f);
+  if (!lambda.isNull() && lambda[0].getNumChildren() == 2)
+  {
+    std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
+    std::vector<Node> subs{x, y};
+    return lambda[1].substitute(
+        vars.begin(), vars.end(), subs.begin(), subs.end());
+  }
+  return nm->mkNode(Kind::APPLY_UF, {f, x, y});
+}
+
+Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n)
+{
+  Assert(n.getKind() == Kind::BAG_FOLD && n[2].getKind() == Kind::BAG_MAKE
+         && n[2][1].isConst() && n[2][1].getConst<Rational>().sgn() > 0);
+  Node f = n[0];
+  Node ret = n[1];
+  Node x = n[2][0];
+  Rational count = n[2][1].getConst<Rational>();
+  while (!count.isZero())
+  {
+    ret = mkApply2(nm, f, x, ret);
+    count = count - 1;
+  }
+  return ret;
+}
+
 Node BagsUtils::mkFilterUp(NodeManager* nm, const Node& count)
 {
   if (count.getKind() != Kind::BAG_COUNT

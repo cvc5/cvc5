@@ -479,3 +479,129 @@
   :conclusion
     (= (table.project L A) (bag.map (lambda (@list t) (tuple.project L t)) A))
 )
+
+;;;;; ProofRewriteRule::BAGS_TABLE_AGGR_ELIM
+
+; rule: bags-table-aggr-elim
+; implements: ProofRewriteRule::BAGS_TABLE_AGGR_ELIM
+; args:
+; - eq Bool: The equality to prove, between (table.aggr L f t A) and the
+;   bag.map that folds each part of (table.group L A).
+; requires: The variable b of the lambda is not free in f and t.
+; conclusion: >
+;   The given equality, e.g. for A of type (Bag T)
+;     (= (table.aggr (@list 0) f t A)
+;        (bag.map (lambda ((b (Bag T))) (bag.fold f t b))
+;                 (table.group (@list 0) A)))
+(declare-rule bags-table-aggr-elim
+  ((T Type) (U Type) (L @List) (f (-> T U U)) (t U) (A (Bag T)) (b (Bag T)))
+  :args
+    ((= (table.aggr L f t A)
+        (bag.map (lambda (@list b) (bag.fold f t b)) (table.group L A))))
+  :requires ((($contains_atomic_term_list_free f (@list b)) false)
+             (($contains_atomic_term_list_free t (@list b)) false))
+  :conclusion
+    (= (table.aggr L f t A)
+       (bag.map (lambda (@list b) (bag.fold f t b)) (table.group L A)))
+)
+
+;;;;; ProofRewriteRule::BAGS_ALL_ELIM
+
+; rule: bags-all-elim
+; implements: ProofRewriteRule::BAGS_ALL_ELIM
+; args:
+; - eq Bool: The equality to prove.
+; conclusion: (= (bag.all p A) (= (bag.filter p A) A))
+(declare-rule bags-all-elim ((T Type) (p (-> T Bool)) (A (Bag T)))
+  :args ((= (bag.all p A) (= (bag.filter p A) A)))
+  :conclusion (= (bag.all p A) (= (bag.filter p A) A))
+)
+
+;;;;; ProofRewriteRule::BAGS_MAP_EMPTY
+
+; rule: bags-map-empty
+; implements: ProofRewriteRule::BAGS_MAP_EMPTY
+; args:
+; - eq Bool: The equality to prove.
+; requires: Both bags are empty.
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.map f (as bag.empty (Bag Int))) (as bag.empty (Bag String)))
+(declare-rule bags-map-empty
+  ((T Type) (U Type) (f (-> T U)) (e (Bag T)) (r (Bag U)))
+  :args ((= (bag.map f e) r))
+  :requires ((e (as bag.empty (eo::typeof e)))
+             (r (as bag.empty (eo::typeof r))))
+  :conclusion (= (bag.map f e) r)
+)
+
+;;;;; ProofRewriteRule::BAGS_MAP_BAG_MAKE
+
+; rule: bags-map-bag-make
+; implements: ProofRewriteRule::BAGS_MAP_BAG_MAKE
+; args:
+; - eq Bool: The equality to prove.
+; requires: The right hand side is (bag (f x) c), for ($bags_apply f x).
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.map (lambda ((y Int)) (+ y 1)) (bag x 2)) (bag (+ x 1) 2))
+(declare-rule bags-map-bag-make
+  ((T Type) (U Type) (f (-> T U)) (x T) (c Int) (r (Bag U)))
+  :args ((= (bag.map f (bag x c)) r))
+  :requires (((bag ($bags_apply f x) c) r))
+  :conclusion (= (bag.map f (bag x c)) r)
+)
+
+;;;;; ProofRewriteRule::BAGS_FOLD_BAG_MAKE
+
+; program: $bags_apply2
+; args:
+; - f (-> T U V): A function of two arguments.
+; - x T: The first argument of f.
+; - y U: The second argument of f.
+; return: >
+;   The application of f to x and y, by substitution if f is a lambda, as in
+;   $bags_apply:
+;     ($bags_apply2 (lambda ((a Int) (b Int)) (+ a b)) 1 2)   is (+ 1 2)
+(program $bags_apply2
+  ((T Type) (U Type) (V Type) (f (-> T U V)) (x T) (y U) (xs @List :list) (t V))
+  :signature ((-> T U V) T U) V
+  (
+  (($bags_apply2 (lambda xs t) x y) ($beta_reduce (lambda xs t) (@list x y)))
+  (($bags_apply2 f x y)             (f x y))
+  )
+)
+
+; program: $bags_fold_bag_make
+; args:
+; - f (-> T U U): The combining function.
+; - t U: The initial value.
+; - x T: The element.
+; - c Int: The number of times f is applied.
+; return: f applied c times, e.g. for c = 2, (f x (f x t)), by $bags_apply2.
+(program $bags_fold_bag_make
+  ((T Type) (U Type) (f (-> T U U)) (t U) (x T) (c Int))
+  :signature ((-> T U U) U T Int) U
+  (
+  (($bags_fold_bag_make f t x 0) t)
+  (($bags_fold_bag_make f t x c)
+    ($bags_apply2 f x ($bags_fold_bag_make f t x (eo::add c -1))))
+  )
+)
+
+; rule: bags-fold-bag-make
+; implements: ProofRewriteRule::BAGS_FOLD_BAG_MAKE
+; args:
+; - eq Bool: The equality to prove.
+; requires: c is a positive numeral, and the right hand side is f applied c
+;   times, see $bags_fold_bag_make.
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.fold (lambda ((a Int) (b Int)) (+ a b)) 0 (bag x 2))
+;        (+ x (+ x 0)))
+(declare-rule bags-fold-bag-make
+  ((T Type) (U Type) (f (-> T U U)) (t U) (x T) (c Int) (r U))
+  :args ((= (bag.fold f t (bag x c)) r))
+  :requires (((eo::gt c 0) true) (($bags_fold_bag_make f t x c) r))
+  :conclusion (= (bag.fold f t (bag x c)) r)
+)
