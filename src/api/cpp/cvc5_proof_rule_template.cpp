@@ -405,6 +405,11 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-substr-strip-sym-length";
     case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
       return "bags-table-project-elim";
+    case ProofRewriteRule::BAGS_TABLE_AGGR_ELIM: return "bags-table-aggr-elim";
+    case ProofRewriteRule::BAGS_ALL_ELIM: return "bags-all-elim";
+    case ProofRewriteRule::BAGS_MAP_EMPTY: return "bags-map-empty";
+    case ProofRewriteRule::BAGS_MAP_BAG_MAKE: return "bags-map-bag-make";
+    case ProofRewriteRule::BAGS_FOLD_BAG_MAKE: return "bags-fold-bag-make";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_SYM_LENGTH:
       return "macro-str-indexof-strip-sym-length";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_CONST_PREFIX:

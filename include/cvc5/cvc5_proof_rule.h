@@ -4705,6 +4705,70 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(BAGS_TABLE_PROJECT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- table aggregation elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{table.aggr}_{i_1, \ldots, i_n}(f, t, A) =
+   *   \mathit{bag.map}(\lambda b.\, \mathit{bag.fold}(f, t, b),
+   *   \mathit{table.group}_{i_1, \ldots, i_n}(A))
+   *
+   * where :math:`b` is not free in :math:`f` and :math:`t`.
+   * \endverbatim
+   */
+  EVALUE(BAGS_TABLE_AGGR_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- bag.all elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.all}(p, A) = (\mathit{bag.filter}(p, A) = A)
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_ALL_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- bag.map of the empty bag**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.map}(f, \emptyset) = \emptyset
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_EMPTY),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- bag.map of a bag constructor**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.map}(f, \mathit{bag}(x, c)) = \mathit{bag}(f(x), c)
+   *
+   * where :math:`f(x)` substitutes :math:`x` into :math:`f` if :math:`f` is
+   * a lambda, e.g. :math:`(\lambda y.\, y + 1)(x)` is :math:`x + 1`.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_BAG_MAKE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- bag.fold of a bag constructor**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.fold}(f, t, \mathit{bag}(x, c)) =
+   *   f(x, f(x, \ldots f(x, t)))
+   *
+   * where :math:`c > 0` is a constant, :math:`f` is applied :math:`c` times,
+   * and :math:`f(x, y)` substitutes :math:`x` and :math:`y` into :math:`f` if
+   * :math:`f` is a lambda.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FOLD_BAG_MAKE),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */

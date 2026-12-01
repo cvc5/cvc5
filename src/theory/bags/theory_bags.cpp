@@ -134,6 +134,11 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     {
       Node ret = BagReduction::reduceAggregateOperator(atom);
       Trace("bags::ppr") << "reduce(" << atom << ") = " << ret << std::endl;
+      if (d_epg != nullptr)
+      {
+        return d_epg->mkTrustNodeRewrite(
+            atom, ret, ProofRewriteRule::BAGS_TABLE_AGGR_ELIM);
+      }
       return TrustNode::mkTrustRewrite(atom, ret, nullptr);
     }
     case Kind::TABLE_PROJECT:
