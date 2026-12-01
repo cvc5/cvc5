@@ -400,13 +400,59 @@ bool String::tailcmp(const String& y, int& c) const
   return true;
 }
 
+namespace {
+
+/**
+ * Returns the first position in [first, last) where [pfirst, plast) occurs, or
+ * last if there is none. Unlike std::search, which takes quadratic time in the
+ * worst case (e.g. when looking for a^m b in a^n), this takes linear time for
+ * long patterns, using the Knuth-Morris-Pratt algorithm.
+ */
+template <class It>
+It searchLinear(It first, It last, It pfirst, It plast)
+{
+  size_t m = plast - pfirst;
+  if (m <= 16)
+  {
+    return std::search(first, last, pfirst, plast);
+  }
+  // border[i] is the length of the longest proper border of pattern[0..i]
+  std::vector<size_t> border(m, 0);
+  for (size_t i = 1, k = 0; i < m; i++)
+  {
+    while (k > 0 && pfirst[i] != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (pfirst[i] == pfirst[k])
+    {
+      k++;
+    }
+    border[i] = k;
+  }
+  for (size_t k = 0; first != last; ++first)
+  {
+    while (k > 0 && *first != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (*first == pfirst[k] && ++k == m)
+    {
+      return first - (m - 1);
+    }
+  }
+  return last;
+}
+
+}  // namespace
+
 std::size_t String::find(const String& y, const std::size_t start) const
 {
   if (size() < y.size() + start) return std::string::npos;
   if (y.empty()) return start;
   if (empty()) return std::string::npos;
 
-  std::vector<unsigned>::const_iterator itr = std::search(
+  std::vector<unsigned>::const_iterator itr = searchLinear(
       d_str.begin() + start, d_str.end(), y.d_str.begin(), y.d_str.end());
   if (itr != d_str.end())
   {
@@ -421,7 +467,7 @@ std::size_t String::rfind(const String& y, const std::size_t start) const
   if (y.empty()) return start;
   if (empty()) return std::string::npos;
 
-  std::vector<unsigned>::const_reverse_iterator itr = std::search(
+  std::vector<unsigned>::const_reverse_iterator itr = searchLinear(
       d_str.rbegin() + start, d_str.rend(), y.d_str.rbegin(), y.d_str.rend());
   if (itr != d_str.rend())
   {
