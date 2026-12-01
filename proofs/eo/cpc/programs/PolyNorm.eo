@@ -114,18 +114,98 @@
   )
 )
 
-; program: $poly_mul_mon
+; program: $poly_merge_pairs
+; args:
+; - ps eo::List: A list of polynomials [q1, q2, q3, q4, ...].
+; return: >
+;   The list [q1+q2, q3+q4, ...], which contains half as many polynomials
+;   (rounded up).
+(program $poly_merge_pairs ((q1 @Polynomial) (q2 @Polynomial) (ps eo::List :list))
+  :signature (eo::List) eo::List
+  (
+  (($poly_merge_pairs (eo::List::cons q1 q2 ps))
+    (_ eo::List::cons ($poly_add q1 q2) ($poly_merge_pairs ps)))
+  (($poly_merge_pairs ps) ps)
+  )
+)
+
+; program: $poly_sum
+; args:
+; - ps eo::List: A list of polynomials.
+; return: >
+;   The sum of the polynomials in ps. This is computed by adding adjacent pairs
+;   in rounds, which takes a logarithmic number of rounds in the length of ps.
+;   This avoids the quadratic cost of adding the polynomials one at a time to
+;   an accumulated result.
+(program $poly_sum ((q @Polynomial) (ps eo::List :list))
+  :signature (eo::List) @Polynomial
+  (
+  (($poly_sum eo::List::nil)                    @poly.zero)
+  (($poly_sum (eo::List::cons q))              q)
+  (($poly_sum ps)                               ($poly_sum ($poly_merge_pairs ps)))
+  )
+)
+
+; program: $poly_runs_cons
+; args:
+; - m @Monomial: A monomial.
+; - ps eo::List: A list of polynomials.
+; return: >
+;   The list ps where m is added to the front of its first polynomial if the
+;   result is ordered, or the list ps with the singleton polynomial m
+;   prepended otherwise.
+(program $poly_runs_cons
+  ((a eo::List) (c Real) (b eo::List) (d Real) (q @Polynomial :list) (ps eo::List :list))
+  :signature (@Monomial eo::List) eo::List
+  (
+  (($poly_runs_cons (@mon a c) (eo::List::cons (@poly (@mon b d) q) ps))
+    (eo::ite ($compare_var a b)
+      (_ eo::List::cons (_ @poly (@mon a c) (@poly (@mon b d) q)) ps)
+      (_ eo::List::cons (@poly (@mon a c)) (eo::List::cons (@poly (@mon b d) q) ps))))
+  (($poly_runs_cons (@mon a c) ps)
+    (_ eo::List::cons (@poly (@mon a c)) ps))
+  )
+)
+
+; program: $poly_mul_mon_runs
+; args:
+; - m1 @Monomial: The monomial to multiply.
+; - p @Polynomial: The polynomial to multiply.
+; return: >
+;   A list of polynomials whose sum is the multiplication of p by m1. Each
+;   polynomial in this list is a maximal run of consecutive products that are
+;   already ordered. In particular, if multiplying by m1 preserves the order
+;   of the monomials of p, this is a singleton list.
+(program $poly_mul_mon_runs ((m1 @Monomial) (m2 @Monomial) (p2 @Polynomial :list))
+  :signature (@Monomial @Polynomial) eo::List
+  (
+  (($poly_mul_mon_runs m1 @poly.zero) eo::List::nil)
+  (($poly_mul_mon_runs m1 (@poly m2 p2))
+    ($poly_runs_cons ($mon_mul_mon m1 m2) ($poly_mul_mon_runs m1 p2)))
+  )
+)
+
+; define: $poly_mul_mon
 ; args:
 ; - a @Monomial: The monomial to multiply.
 ; - p @Polynomial: The polynomial to multiply.
 ; return: the multiplication of the polynomial by a monomial.
-(program $poly_mul_mon ((m1 @Monomial) (m2 @Monomial) (p2 @Polynomial :list))
-  :signature (@Monomial @Polynomial) @Polynomial
+(define $poly_mul_mon ((m1 @Monomial) (p @Polynomial))
+  ($poly_sum ($poly_mul_mon_runs m1 p)))
+
+; program: $poly_mul_list
+; args:
+; - p1 @Polynomial: The first polynomial to multiply.
+; - p2 @Polynomial: The second polynomial to multiply.
+; return: >
+;   The list of polynomials [m*p2 | m in p1], whose sum is the multiplication
+;   of p1 and p2.
+(program $poly_mul_list ((m @Monomial) (p1 @Polynomial :list) (p @Polynomial))
+  :signature (@Polynomial @Polynomial) eo::List
   (
-  ; NOTE: this amounts to an insertion sort
-  (($poly_mul_mon m1 (@poly m2 p2))
-    ($poly_add (@poly ($mon_mul_mon m1 m2)) ($poly_mul_mon m1 p2)))
-  (($poly_mul_mon m1 @poly.zero)  @poly.zero)
+  (($poly_mul_list (@poly m p1) p)
+    (_ eo::List::cons ($poly_mul_mon m p) ($poly_mul_list p1 p)))
+  (($poly_mul_list @poly.zero p) eo::List::nil)
   )
 )
 
@@ -134,12 +214,13 @@
 ; - p1 @Polynomial: The first polynomial to multiply.
 ; - p2 @Polynomial: The second polynomial to multiply.
 ; return: the multiplication of the given polynomials.
-(program $poly_mul ((m @Monomial) (p1 @Polynomial :list) (p @Polynomial))
+(program $poly_mul ((m @Monomial) (p1 @Polynomial) (p @Polynomial))
   :signature (@Polynomial @Polynomial) @Polynomial
   (
-  (($poly_mul (@poly m p1) p) ($poly_add ($poly_mul_mon m p) ($poly_mul p1 p)))
-  (($poly_mul @poly.zero p)   @poly.zero)
-  (($poly_mul p @poly.zero)   @poly.zero)
+  ; multiplication of monomials is commutative, so a single monomial on the
+  ; right can be handled by $poly_mul_mon, which is linear if it preserves order
+  (($poly_mul p1 (@poly m))  ($poly_mul_mon m p1))
+  (($poly_mul p1 p)          ($poly_sum ($poly_mul_list p1 p)))
   )
 )
 
@@ -158,6 +239,26 @@
       ; otherwise it is treated as a variable
       (@poly (@mon (eo::List::cons a) 1/1)))))
 
+; note: This is a forward declaration of $get_arith_poly_norm below.
+(program $get_arith_poly_norm ((T Type)) :signature (T) @Polynomial)
+
+; program: $get_arith_poly_norm_summands
+; args:
+; - a T: The arithmetic term to process of type Int or Real.
+; return: >
+;   The list of polynomials corresponding to the (normalized) form of each
+;   summand of a, if a is an addition, or the singleton list containing the
+;   normalized form of a otherwise.
+(program $get_arith_poly_norm_summands ((T Type) (U Type) (a T) (a1 U) (a2 T :list))
+  :signature (T) eo::List
+  (
+  (($get_arith_poly_norm_summands (+ a1 a2))
+    (_ eo::List::cons ($get_arith_poly_norm a1) ($get_arith_poly_norm_summands a2)))
+  (($get_arith_poly_norm_summands a)
+    (eo::List::cons ($get_arith_poly_norm a)))
+  )
+)
+
 ; program: $get_arith_poly_norm
 ; args:
 ; - a T: The arithmetic term to process of type Int or Real.
@@ -168,7 +269,7 @@
   (
   (($get_arith_poly_norm (- a1))  ($poly_neg ($get_arith_poly_norm a1)))
   (($get_arith_poly_norm (+ a1 a2))
-    ($poly_add ($get_arith_poly_norm a1) ($get_arith_poly_norm a2)))
+    ($poly_sum ($get_arith_poly_norm_summands (+ a1 a2))))
   (($get_arith_poly_norm (- a1 a2))
     ($poly_add ($get_arith_poly_norm a1) ($poly_neg ($get_arith_poly_norm a2))))
   (($get_arith_poly_norm (* a1 a2))
@@ -189,6 +290,27 @@
   )
 )
 
+; note: This is a forward declaration of $get_bv_poly_norm_rec below.
+(program $get_bv_poly_norm_rec ((m Int)) :signature ((BitVec m)) @Polynomial)
+
+; program: $get_bv_poly_norm_summands
+; args:
+; - b (BitVec m): The bitvector term to process.
+; return: >
+;   The list of polynomials corresponding to the (normalized) form of each
+;   summand of b, if b is a bvadd, or the singleton list containing the
+;   normalized form of b otherwise, prior to taking mod of its coefficients.
+(program $get_bv_poly_norm_summands
+  ((m Int) (b (BitVec m)) (b1 (BitVec m)) (b2 (BitVec m) :list))
+  :signature ((BitVec m)) eo::List
+  (
+  (($get_bv_poly_norm_summands (bvadd b1 b2))
+    (_ eo::List::cons ($get_bv_poly_norm_rec b1) ($get_bv_poly_norm_summands b2)))
+  (($get_bv_poly_norm_summands b)
+    (eo::List::cons ($get_bv_poly_norm_rec b)))
+  )
+)
+
 ; program: $get_bv_poly_norm_rec
 ; args:
 ; - b (BitVec m): The bitvector term to process.
@@ -200,7 +322,7 @@
   (
   (($get_bv_poly_norm_rec (bvneg b1)) ($poly_neg ($get_bv_poly_norm_rec b1)))
   (($get_bv_poly_norm_rec (bvadd b1 b2))
-    ($poly_add ($get_bv_poly_norm_rec b1) ($get_bv_poly_norm_rec b2)))
+    ($poly_sum ($get_bv_poly_norm_summands (bvadd b1 b2))))
   (($get_bv_poly_norm_rec (bvsub b1 b2))
     ($poly_add ($get_bv_poly_norm_rec b1)
       ($poly_neg ($get_bv_poly_norm_rec b2))))
