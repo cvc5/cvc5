@@ -129,6 +129,22 @@
   )
 )
 
+; program: $poly_sum_rec
+; args:
+; - f eo::List: A list whose length bounds the number of rounds remaining.
+; - ps eo::List: A list of polynomials.
+; return: >
+;   The sum of the polynomials in ps, computed by adding adjacent pairs in
+;   rounds. The list f is decremented in each round to ensure termination.
+(program $poly_sum_rec ((x @Polynomial) (f eo::List :list) (q @Polynomial) (ps eo::List :list))
+  :signature (eo::List eo::List) @Polynomial
+  (
+  (($poly_sum_rec f eo::List::nil)              @poly.zero)
+  (($poly_sum_rec f (eo::List::cons q))         q)
+  (($poly_sum_rec (eo::List::cons x f) ps)      ($poly_sum_rec f ($poly_merge_pairs ps)))
+  )
+)
+
 ; program: $poly_sum
 ; args:
 ; - ps eo::List: A list of polynomials.
@@ -136,13 +152,12 @@
 ;   The sum of the polynomials in ps. This is computed by adding adjacent pairs
 ;   in rounds, which takes a logarithmic number of rounds in the length of ps.
 ;   This avoids the quadratic cost of adding the polynomials one at a time to
-;   an accumulated result.
-(program $poly_sum ((q @Polynomial) (ps eo::List :list))
+;   an accumulated result. Since each round at least halves the length of the
+;   list, ps itself is sufficient as the bound on the number of rounds.
+(program $poly_sum ((ps eo::List :list))
   :signature (eo::List) @Polynomial
   (
-  (($poly_sum eo::List::nil)                    @poly.zero)
-  (($poly_sum (eo::List::cons q))              q)
-  (($poly_sum ps)                               ($poly_sum ($poly_merge_pairs ps)))
+  (($poly_sum ps) ($poly_sum_rec ps ps))
   )
 )
 
@@ -269,7 +284,7 @@
   (
   (($get_arith_poly_norm (- a1))  ($poly_neg ($get_arith_poly_norm a1)))
   (($get_arith_poly_norm (+ a1 a2))
-    ($poly_sum ($get_arith_poly_norm_summands (+ a1 a2))))
+    ($poly_sum (_ eo::List::cons ($get_arith_poly_norm a1) ($get_arith_poly_norm_summands a2))))
   (($get_arith_poly_norm (- a1 a2))
     ($poly_add ($get_arith_poly_norm a1) ($poly_neg ($get_arith_poly_norm a2))))
   (($get_arith_poly_norm (* a1 a2))
@@ -322,7 +337,7 @@
   (
   (($get_bv_poly_norm_rec (bvneg b1)) ($poly_neg ($get_bv_poly_norm_rec b1)))
   (($get_bv_poly_norm_rec (bvadd b1 b2))
-    ($poly_sum ($get_bv_poly_norm_summands (bvadd b1 b2))))
+    ($poly_sum (_ eo::List::cons ($get_bv_poly_norm_rec b1) ($get_bv_poly_norm_summands b2))))
   (($get_bv_poly_norm_rec (bvsub b1 b2))
     ($poly_add ($get_bv_poly_norm_rec b1)
       ($poly_neg ($get_bv_poly_norm_rec b2))))
