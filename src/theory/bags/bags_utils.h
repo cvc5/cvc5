@@ -184,6 +184,9 @@ class BagsUtils
    * first-order when f is a lambda:
    *   f = (lambda ((y Int)) (> y 0)), x = 5   returns   (> 5 0)
    *   f = p, a declared function               returns   (p 5)
+   * The application (APPLY_UF) is returned instead if substitution could
+   * capture a variable, i.e. if f shadows its variable or binds a free
+   * variable of x.
    *
    * @param nm The node manager
    * @param f A function of one argument
@@ -194,7 +197,8 @@ class BagsUtils
 
   /**
    * The application of the function f of two arguments to x and y, which
-   * substitutes x and y for its variables if f is a lambda, as mkApply does:
+   * substitutes x and y for its variables if f is a lambda, under the same
+   * conditions as mkApply:
    *   f = (lambda ((a Int) (b Int)) (+ a b)), x = 1, y = 2   returns (+ 1 2)
    */
   static Node mkApply2(NodeManager* nm,
