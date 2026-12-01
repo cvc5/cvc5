@@ -34,10 +34,10 @@
 ; program: $mk_dt_inst_rec
 ; args:
 ; - L eo::List: The list of a selectors yet to process.
-; - x D: The datatype term we applying dt-inst to.
+; - x D: The datatype term we applying dt_inst to.
 ; - t T: The accumulated return value, which is a constructor applied to a list
 ; of testers applied to x.
-; return: The result of dt-inst for x, given t and the remaining selectors in x.
+; return: The result of dt_inst for x, given t and the remaining selectors in x.
 (program $mk_dt_inst_rec
   ((D Type) (x D) (T Type) (U Type) (t (-> T U)) (tb D) (s (-> D T))
     (xs eo::List :list))
@@ -52,9 +52,9 @@
 ; program: $mk_dt_inst_tuple_rec
 ; args:
 ; - T Type: The type of x we have yet to process.
-; - x D: The tuple term we applying dt-inst to.
+; - x D: The tuple term we applying dt_inst to.
 ; - n Int: The number of component types of the type of x we have processed.
-; return: The result of dt-inst for x, given t and the remaining selectors in x.
+; return: The result of dt_inst for x, given t and the remaining selectors in x.
 ; note: >
 ;   This method is different from $mk_dt_inst_rec since the constructor tuple
 ;   is n-ary. For example, for (Tuple Int Int), this method will return
@@ -75,7 +75,7 @@
 ; args:
 ; - D Type: The datatype we are considering.
 ; - c C: The (unannotated) constructor of datatype D.
-; - x D: The datatype term of type D we are applying dt-inst to.
+; - x D: The datatype term of type D we are applying dt_inst to.
 ; return: An equality that is equivalent to (is c x).
 (program $mk_dt_inst
   ((C Type) (D Type) (x D) (c C) (T1 Type) (T2 Type :list) (xt (Tuple T1 T2))
@@ -95,7 +95,7 @@
 ; program: $mk_dt_inst_tuple
 ; args:
 ; - D Type: The tuple type we are considering.
-; - x D: The tuple term we are applying dt-inst to.
+; - x D: The tuple term we are applying dt_inst to.
 ; return: The instantiation of x, i.e. the term x is equal to.
 ; note: >
 ;   This is the analogue of $mk_dt_inst for tuples, whose constructor is
@@ -113,8 +113,8 @@
 
 ; program: $mk_dt_inst_prem
 ; args:
-; - prem Bool: The premise of the equality proven by dt-inst.
-; - x D: The datatype term we are applying dt-inst to.
+; - prem Bool: The premise of the equality proven by dt_inst.
+; - x D: The datatype term we are applying dt_inst to.
 ; return: The instantiation of x that is equivalent to prem.
 ; note: >
 ;   For an ordinary datatype, the premise is the tester for the constructor c
@@ -131,7 +131,7 @@
   )
 )
 
-; rule: dt-inst
+; rule: dt_inst
 ; implements: ProofRule::DT_INST
 ; args:
 ; - eq Bool: The equality to prove.
@@ -139,7 +139,7 @@
 ;   We require that $mk_dt_inst_prem applied to the left hand side and to the
 ;   term we are instantiating returns the term it is claimed to be equal to.
 ; conclusion: The given equality.
-(declare-rule dt-inst ((D Type) (x D) (t D) (prem Bool))
+(declare-rule dt_inst ((D Type) (x D) (t D) (prem Bool))
   :args ((= prem (= x t)))
   :requires ((($mk_dt_inst_prem prem x) t))
   :conclusion (= prem (= x t))

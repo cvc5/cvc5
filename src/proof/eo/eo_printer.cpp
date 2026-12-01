@@ -689,11 +689,6 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
     // ignored in the printer.
     return "refl";
   }
-  else if (r == ProofRule::DT_INST)
-  {
-    // The signature names this rule dt-inst.
-    return "dt-inst";
-  }
   else if (r == ProofRule::ACI_NORM)
   {
     Node eq = pfn->getArguments()[0];
