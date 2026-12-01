@@ -14,7 +14,9 @@
 #include "expr/bound_var_manager.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
+#include "expr/elim_shadow_converter.h"
 #include "expr/emptybag.h"
+#include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
@@ -1123,16 +1125,50 @@ Node BagsUtils::mkBagMakeSplit(NodeManager* nm, const Node& n)
   return isEmpty.orNode(isNotEmpty);
 }
 
-Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
+namespace {
+/**
+ * The application of f to args, which substitutes args for the variables of f
+ * if f is a lambda. The application (APPLY_UF) is returned instead if
+ * substitution could capture a variable, i.e. if f shadows its variables or
+ * binds a free variable of an argument, e.g. for y bound by a quantifier above
+ *   f = (lambda ((x Int)) (exists ((y Int)) (> x y))), args = (y)
+ */
+Node mkApplyArgs(NodeManager* nm, const Node& f, const std::vector<Node>& args)
 {
   // A constant function, e.g. (lambda ((y Int)) false), is not a LAMBDA node
   // but is printed as one, so it is converted the same way here.
   Node lambda = uf::FunctionConst::toLambda(f);
-  if (!lambda.isNull() && lambda[0].getNumChildren() == 1)
+  bool subs = !lambda.isNull() && lambda[0].getNumChildren() == args.size()
+              && ElimShadowNodeConverter::eliminateShadow(lambda) == lambda;
+  if (subs)
   {
-    return lambda[1].substitute(TNode(lambda[0][0]), TNode(x));
+    // a free variable of an argument must not be bound in the body of f
+    std::unordered_set<Node> fvs;
+    for (const Node& a : args)
+    {
+      expr::getFreeVariables(a, fvs);
+    }
+    if (!fvs.empty())
+    {
+      ElimShadowNodeConverter esnc(nm, lambda, fvs);
+      subs = esnc.convert(lambda[1]) == lambda[1];
+    }
   }
-  return nm->mkNode(Kind::APPLY_UF, f, x);
+  if (subs)
+  {
+    std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
+    return lambda[1].substitute(
+        vars.begin(), vars.end(), args.begin(), args.end());
+  }
+  std::vector<Node> children{f};
+  children.insert(children.end(), args.begin(), args.end());
+  return nm->mkNode(Kind::APPLY_UF, children);
+}
+}  // namespace
+
+Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
+{
+  return mkApplyArgs(nm, f, {x});
 }
 
 Node BagsUtils::mkApply2(NodeManager* nm,
@@ -1140,16 +1176,7 @@ Node BagsUtils::mkApply2(NodeManager* nm,
                          const Node& x,
                          const Node& y)
 {
-  // as in mkApply, a constant function is converted to a lambda as well
-  Node lambda = uf::FunctionConst::toLambda(f);
-  if (!lambda.isNull() && lambda[0].getNumChildren() == 2)
-  {
-    std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
-    std::vector<Node> subs{x, y};
-    return lambda[1].substitute(
-        vars.begin(), vars.end(), subs.begin(), subs.end());
-  }
-  return nm->mkNode(Kind::APPLY_UF, {f, x, y});
+  return mkApplyArgs(nm, f, {x, y});
 }
 
 Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n)
