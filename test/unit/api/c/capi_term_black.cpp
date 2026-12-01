@@ -1157,6 +1157,7 @@ TEST_F(TestCApiBlackTerm, get_real_algebraic_number)
   ASSERT_CVC5_ERROR(cvc5_term_get_real_algebraic_number_upper_bound(nullptr),
                     "invalid term");
 
+#ifdef CVC5_USE_POLY
   // Note that check-sat should only return "sat" if libpoly is enabled.
   // Otherwise, we do not test the following functionality.
   if (cvc5_result_is_sat(cvc5_check_sat(d_solver)))
@@ -1180,6 +1181,7 @@ TEST_F(TestCApiBlackTerm, get_real_algebraic_number)
         cvc5_term_get_real_algebraic_number_defining_polynomial(vx, yc),
         "invalid argument");
   }
+#endif /* CVC5_USE_POLY */
 }
 
 TEST_F(TestCApiBlackTerm, get_skolem)
