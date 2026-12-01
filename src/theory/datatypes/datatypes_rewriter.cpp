@@ -38,6 +38,9 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
                                      const Options& opts)
     : TheoryRewriter(nm), d_sygusEval(sygusEval), d_opts(opts)
 {
+  // MACRO_DT_INST is elaborated to ProofRule::DT_INST.
+  registerProofRewriteRule(ProofRewriteRule::MACRO_DT_INST,
+                           TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_COLLAPSE_SELECTOR,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_COLLAPSE_TESTER,
@@ -62,6 +65,20 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
 {
   switch (id)
   {
+    case ProofRewriteRule::MACRO_DT_INST:
+    {
+      // Tuples do not use testers, hence this rule does not apply to them.
+      if (n.getKind() != Kind::APPLY_TESTER || n[0].getType().isTuple())
+      {
+        return Node::null();
+      }
+      Node eq = utils::mkDtInst(n, n[0]);
+      if (eq.isNull())
+      {
+        return Node::null();
+      }
+      return eq[1];
+    }
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR:
     {
       if (n.getKind() != Kind::APPLY_SELECTOR

@@ -3414,6 +3414,24 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_REWRITE_BODY),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- Macro instantiation**
+   *
+   * .. math::
+   *
+   *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`. The type of :math:`t` is not a tuple.
+   *
+   * This rule is elaborated to an application of
+   * :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
+   * \endverbatim
+   */
+  EVALUE(MACRO_DT_INST),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- collapse selector**
    *
    * .. math::
