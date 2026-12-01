@@ -11,7 +11,7 @@
  *
  * Ported from Z3: src/smt/smt_clause.h.
  * Z3 is Copyright (c) Microsoft Corporation and licensed under the MIT
- * License, see licenses/z3-LICENSE.
+ * License.
  */
 
 #include "cvc5_private.h"
