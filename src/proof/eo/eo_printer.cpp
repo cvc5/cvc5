@@ -248,8 +248,8 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
       Kind k = pargs[0].getKind();
       if (k == Kind::STRING_TO_CODE || k == Kind::STRING_FROM_CODE)
       {
-        // must use standard alphabet size
-        return opts.strings.stringsAlphaCard == String::num_codes();
+        // depends on the alphabet size
+        return isAlphaCardSupported(opts);
       }
       return k == Kind::STRING_CONTAINS || k == Kind::STRING_INDEXOF
              || k == Kind::STRING_INDEXOF_RE || k == Kind::STRING_IN_REGEXP
@@ -261,6 +261,12 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     {
       if (canEvaluate(pargs[0]))
       {
+        // the evaluation of str.from_code depends on the alphabet size
+        if (!isAlphaCardSupported(opts)
+            && expr::hasSubtermKind(Kind::STRING_FROM_CODE, pargs[0]))
+        {
+          return false;
+        }
         Trace("eo-printer-debug") << "Can evaluate " << pargs[0] << std::endl;
         return true;
       }
@@ -287,8 +293,16 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::ARITH_TRANS_SINE_TANGENT_PI:
     case ProofRule::SETS_FILTER_UP:
     case ProofRule::SETS_FILTER_DOWN:
+    case ProofRule::BAGS_COUNT_NON_NEG:
+    case ProofRule::BAGS_COUNT_DEF:
+    case ProofRule::BAGS_MAKE_SPLIT:
+    case ProofRule::BAGS_EXT:
+    case ProofRule::BAGS_FILTER_UP:
+    case ProofRule::BAGS_FILTER_DOWN:
+    case ProofRule::BAGS_MAP_UP:
     {
       // only supported in unrestricted builds
+      // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {
         return true;
@@ -371,6 +385,10 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
     case ProofRewriteRule::LAMBDA_ELIM:
+    // nullables are in the expert signature
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {
@@ -423,6 +441,13 @@ bool EoPrinter::isHandledBitblastStep(const Node& eq)
       break;
   }
   return false;
+}
+
+bool EoPrinter::isAlphaCardSupported(const Options& opts)
+{
+  // the minimum maximum code point supported by Ethos is 127
+  return opts.strings.stringsAlphaCard >= 128
+         && opts.strings.stringsAlphaCard <= String::num_codes();
 }
 
 bool EoPrinter::canEvaluate(Node n)
@@ -961,10 +986,17 @@ void EoPrinter::print(EoPrintChannelOut& aout,
       {
         continue;
       }
-      // define-fun are HO equalities that can be proven by refl
       size_t id = allocateAssumeId(n, wasAlloc);
       Node f = d_tproc.convert(n[0]);
       Node lam = d_tproc.convert(n[1]);
+      if (options().proof.proofPrintReference)
+      {
+        // The definitions are not printed above. In the reference file, they
+        // are assertions over declared symbols.
+        ao->printAssume(f.eqNode(lam), id, false);
+        continue;
+      }
+      // define-fun are HO equalities that can be proven by refl
       ao->printStep("refl", f.eqNode(lam), id, {}, {lam});
     }
     // [5] print proof body

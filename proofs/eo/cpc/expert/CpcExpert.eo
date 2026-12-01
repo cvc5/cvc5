@@ -14,6 +14,7 @@
 
 (include "./rules/ArithExt.eo")
 (include "./theories/Bags.eo")
+(include "./theories/DatatypesExt.eo")
 (include "./theories/FloatingPoints.eo")
 (include "./theories/FiniteFields.eo")
 (include "./theories/Nullables.eo")
@@ -21,6 +22,8 @@
 (include "./rules/ArraysExt.eo")
 (include "./rules/Transcendentals.eo")
 (include "./rules/SetsExt.eo")
+(include "./rules/Bags.eo")
+(include "./rules/Nullables.eo")
 (include "./rules/RewritesExpert.eo")
 (include "./rules/QuantifiersExpert.eo")
 

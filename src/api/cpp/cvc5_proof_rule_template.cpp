@@ -137,6 +137,14 @@ const char* toString(ProofRule rule)
     case ProofRule::SETS_CHOOSE_MEMBER: return "SETS_CHOOSE_MEMBER";
     case ProofRule::SETS_FILTER_DOWN: return "SETS_FILTER_DOWN";
     case ProofRule::SETS_FILTER_UP: return "SETS_FILTER_UP";
+    //================================================= Bags rules
+    case ProofRule::BAGS_COUNT_NON_NEG: return "BAGS_COUNT_NON_NEG";
+    case ProofRule::BAGS_COUNT_DEF: return "BAGS_COUNT_DEF";
+    case ProofRule::BAGS_MAKE_SPLIT: return "BAGS_MAKE_SPLIT";
+    case ProofRule::BAGS_EXT: return "BAGS_EXT";
+    case ProofRule::BAGS_FILTER_UP: return "BAGS_FILTER_UP";
+    case ProofRule::BAGS_FILTER_DOWN: return "BAGS_FILTER_DOWN";
+    case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
     //================================================= String rules
     case ProofRule::CONCAT_EQ: return "CONCAT_EQ";
     case ProofRule::CONCAT_UNIFY: return "CONCAT_UNIFY";
@@ -308,6 +316,12 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::DT_CYCLE: return "dt-cycle";
     case ProofRewriteRule::DT_COLLAPSE_UPDATER: return "dt-collapse-updater";
     case ProofRewriteRule::DT_UPDATER_ELIM: return "dt-updater-elim";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+      return "dt-nullable-lift-elim";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+      return "dt-nullable-lift-null";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
+      return "dt-nullable-lift-some";
     case ProofRewriteRule::DT_MATCH_ELIM: return "dt-match-elim";
     case ProofRewriteRule::MACRO_BV_EXTRACT_CONCAT:
       return "macro-bv-extract-concat";
