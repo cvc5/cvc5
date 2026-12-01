@@ -290,78 +290,15 @@ std::tuple<InferInfo, Node, Node> InferenceGenerator::mapDown(Node n, Node e)
 
   InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_DOWN);
 
-  Node f = n[0];
   Node A = n[1];
-  // declare an uninterpreted function uf: Int -> T
+  // the skolems for the distinct elements of A and their number, see
+  // BagsUtils::mkMapDown
   Node uf = d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {A});
-
-  // declare uninterpreted function sum: Int -> Int
-  Node sum = d_sm->mkSkolemFunction(SkolemId::BAGS_MAP_SUM, {f, A, e});
-
-  // (= (sum 0) 0)
-  Node sum_zero = d_nm->mkNode(Kind::APPLY_UF, sum, d_zero);
-  Node baseCase = d_nm->mkNode(Kind::EQUAL, sum_zero, d_zero);
-
-  // guess the size of distinct elements in A
   Node size =
       d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {A});
-
-  // (= (sum size) (bag.count e skolem))
   Node mapSkolem = registerAndAssertSkolemLemma(n);
   Node countE = getMultiplicityTerm(e, mapSkolem);
-  Node totalSum = d_nm->mkNode(Kind::APPLY_UF, sum, size);
-  Node totalSumEqualCountE = d_nm->mkNode(Kind::EQUAL, totalSum, countE);
-
-  BoundVarManager* bvm = d_nm->getBoundVarManager();
-  Node i = bvm->mkBoundVar(
-      BoundVarId::BAGS_FIRST_INDEX, n, "i", d_nm->integerType());
-  Node j = bvm->mkBoundVar(
-      BoundVarId::BAGS_SECOND_INDEX, n, "j", d_nm->integerType());
-  Node iList = d_nm->mkNode(Kind::BOUND_VAR_LIST, i);
-  Node jList = d_nm->mkNode(Kind::BOUND_VAR_LIST, j);
-  Node iPlusOne = d_nm->mkNode(Kind::ADD, i, d_one);
-  Node iMinusOne = d_nm->mkNode(Kind::SUB, i, d_one);
-  Node uf_i = d_nm->mkNode(Kind::APPLY_UF, uf, i);
-  Node uf_j = d_nm->mkNode(Kind::APPLY_UF, uf, j);
-  Node f_uf_i = d_nm->mkNode(Kind::APPLY_UF, f, uf_i);
-  Node uf_iPlusOne = d_nm->mkNode(Kind::APPLY_UF, uf, iPlusOne);
-  Node uf_iMinusOne = d_nm->mkNode(Kind::APPLY_UF, uf, iMinusOne);
-  Node interval_i = d_nm->mkNode(
-      Kind::AND,
-      {d_nm->mkNode(Kind::GEQ, i, d_one), d_nm->mkNode(Kind::LEQ, i, size)});
-  Node sum_i = d_nm->mkNode(Kind::APPLY_UF, sum, i);
-  Node sum_iPlusOne = d_nm->mkNode(Kind::APPLY_UF, sum, iPlusOne);
-  Node sum_iMinusOne = d_nm->mkNode(Kind::APPLY_UF, sum, iMinusOne);
-  Node count_iMinusOne = d_nm->mkNode(Kind::BAG_COUNT, uf_iMinusOne, A);
-  Node count_uf_i = d_nm->mkNode(Kind::BAG_COUNT, uf_i, A);
-  Node addMultiplicity = d_nm->mkNode(
-      Kind::EQUAL, sum_i, d_nm->mkNode(Kind::ADD, sum_iMinusOne, count_uf_i));
-  Node previousValue = d_nm->mkNode(Kind::EQUAL, sum_i, sum_iMinusOne);
-  Node f_iEqualE = d_nm->mkNode(Kind::EQUAL, f_uf_i, e);
-  Node distinct = d_nm->mkNode(Kind::DISTINCT, f_uf_i, e);
-  Node geqOne = d_nm->mkNode(Kind::GEQ, count_uf_i, d_one);
-
-  // i < j <= size
-  Node interval_j = d_nm->mkNode(
-      Kind::AND,
-      {d_nm->mkNode(Kind::LT, i, j), d_nm->mkNode(Kind::LEQ, j, size)});
-  // uf(i) != uf(j)
-  Node uf_i_equals_uf_j = d_nm->mkNode(Kind::EQUAL, uf_i, uf_j);
-  Node notEqual = d_nm->mkNode(Kind::EQUAL, uf_i, uf_j).negate();
-  Node body_j = d_nm->mkNode(Kind::OR, interval_j.negate(), notEqual);
-  Node forAll_j =
-      quantifiers::BoundedIntegers::mkBoundedForall(d_nm, jList, body_j);
-  Node disjunct1 = d_nm->mkNode(Kind::AND, {f_iEqualE, addMultiplicity});
-  Node disjunct2 = d_nm->mkNode(Kind::AND, {distinct, previousValue});
-  Node orNode = disjunct1.orNode(disjunct2);
-  Node andNode = d_nm->mkNode(Kind::AND, {forAll_j, geqOne, orNode});
-  Node body_i = d_nm->mkNode(Kind::OR, interval_i.negate(), andNode);
-  Node forAll_i =
-      quantifiers::BoundedIntegers::mkBoundedForall(d_nm, iList, body_i);
-  Node sizeGTE_zero = d_nm->mkNode(Kind::GEQ, size, d_zero);
-  Node conclusion = d_nm->mkNode(
-      Kind::AND, {baseCase, totalSumEqualCountE, forAll_i, sizeGTE_zero});
-  inferInfo.d_conclusion = conclusion;
+  inferInfo.d_conclusion = BagsUtils::mkMapDown(d_nm, n, e, countE);
 
   Trace("bags::InferenceGenerator::mapDown")
       << "conclusion: " << inferInfo.d_conclusion << std::endl;
@@ -485,25 +422,13 @@ InferInfo InferenceGenerator::mapUp2(Node n, Node uf, Node size, Node y, Node x)
          && n[0].getType().getArgTypes().size() == 1);
 
   InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_UP2);
-  Node f = n[0];
-  Node A = n[1];
-
-  Node countA = getMultiplicityTerm(x, A);
-  Node xInA = d_nm->mkNode(Kind::GEQ, countA, d_one);
-  Node notEqual =
-      d_nm->mkNode(Kind::EQUAL, d_nm->mkNode(Kind::APPLY_UF, f, x), y).negate();
-
-  Node k =
-      d_sm->mkSkolemFunction(SkolemId::BAGS_MAP_INDEX, {n, uf, size, y, x});
-  Node inRange = d_nm->mkNode(
-      Kind::AND,
-      {d_nm->mkNode(Kind::GEQ, k, d_one), d_nm->mkNode(Kind::LEQ, k, size)});
-  Node equal =
-      d_nm->mkNode(Kind::EQUAL, d_nm->mkNode(Kind::APPLY_UF, uf, k), x);
-  Node andNode = d_nm->mkNode(Kind::AND, inRange, equal);
-  Node orNode = d_nm->mkNode(Kind::OR, notEqual, andNode);
-  Node implies = d_nm->mkNode(Kind::IMPLIES, xInA, orNode);
-  inferInfo.d_conclusion = implies;
+  // uf and size are the skolems that BagsUtils::mkMapUp2 uses
+  AssertEqual(uf,
+              d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {n[1]}));
+  AssertEqual(
+      size,
+      d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {n[1]}));
+  inferInfo.d_conclusion = BagsUtils::mkMapUp2(d_nm, n, y, x);
   return inferInfo;
 }
 

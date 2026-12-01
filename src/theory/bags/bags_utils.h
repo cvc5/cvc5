@@ -261,6 +261,125 @@ class BagsUtils
    */
   static Node mkMapDownInjective(NodeManager* nm, const Node& n, const Node& y);
 
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_DOWN, with count for
+   * (bag.count e (bag.map f A)), see its documentation. The inference
+   * generator gives the purification skolem of (bag.map f A) in count instead.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param e An element of the range of f
+   * @param count The multiplicity of e in n
+   * @return the formula of ProofRule::BAGS_MAP_DOWN
+   */
+  static Node mkMapDown(NodeManager* nm,
+                        const Node& n,
+                        const Node& e,
+                        const Node& count);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_UP2, which is
+   *   (=> (>= (bag.count x A) 1)
+   *       (or (not (= (f x) y)) (and (and (>= k 1) (<= k n)) (= (u k) x))))
+   * where u and n are the skolems BAGS_DISTINCT_ELEMENTS and
+   * BAGS_DISTINCT_ELEMENTS_SIZE for A, and k is the skolem BAGS_MAP_INDEX.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param y An element of the range of f
+   * @param x An element of the element type of A
+   * @return the formula above
+   */
+  static Node mkMapUp2(NodeManager* nm,
+                       const Node& n,
+                       const Node& y,
+                       const Node& x);
+
+  /**
+   * The conclusion of ProofRule::TABLES_PRODUCT_UP, which is
+   *   (= (bag.count t n) (* (bag.count x A) (bag.count y B)))
+   * where t is constructProductTuple(n, x, y).
+   *
+   * @param nm The node manager
+   * @param n A term of the form (table.product A B)
+   * @param x An element of A
+   * @param y An element of B
+   * @return the formula above
+   */
+  static Node mkProductUp(NodeManager* nm,
+                          const Node& n,
+                          const Node& x,
+                          const Node& y);
+
+  /**
+   * The formulas of the proof rules for table.group below. In all of them, g is
+   * ((_ table.group n1 ... nk) A), and (part x) is the part of x, i.e. the
+   * application of the skolem TABLES_GROUP_PART for g to x. For example, for
+   * g = ((_ table.group 0) A) and x = (tuple 1 2), (part x) is the bag of the
+   * elements of A whose first component is 1.
+   */
+  /** (part x), see above */
+  static Node mkGroupPart(NodeManager* nm, const Node& g, const Node& x);
+  /** (>= (bag.count e A) 1) */
+  static Node mkMember(NodeManager* nm, const Node& e, const Node& A);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_EMPTY, which is
+   *   (= g (as bag.empty (Bag (Table T))))
+   */
+  static Node mkGroupEmpty(NodeManager* nm, const Node& g);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_UP1, which is
+   *   (and (= (bag.count x (part x)) (bag.count x A))
+   *        (= (bag.count (part x) g) 1)
+   *        (= (bag.count (as bag.empty (Table T)) g) 0))
+   */
+  static Node mkGroupUp1(NodeManager* nm, const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_UP2, which is
+   *   (= (part x) (as bag.empty (Table T)))
+   */
+  static Node mkGroupUp2(NodeManager* nm, const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_DOWN, which is
+   *   (and (= (bag.count x B) (bag.count x A)) (= (part x) B))
+   */
+  static Node mkGroupDown(NodeManager* nm,
+                          const Node& g,
+                          const Node& B,
+                          const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_PART_COUNT, which is
+   *   (and (= (bag.count B g) 1) (= B (part k)) (>= (bag.count k B) 1)
+   *        (= (bag.count k A) (bag.count k B)))
+   * where k is the skolem TABLES_GROUP_PART_ELEMENT for g and B.
+   */
+  static Node mkGroupPartCount(NodeManager* nm, const Node& g, const Node& B);
+  /**
+   * The projection of the tuple x on the indices n1 ... nk of g, as a tuple of
+   * selectors, e.g. (tuple ((_ tuple.select 0) x)) for g above.
+   */
+  static Node mkGroupProjection(const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_SAME_PROJECTION, which is
+   *   (and (= px py) (= (part x) (part y)) (= (part x) B))
+   * where px and py are the projections of x and y, see mkGroupProjection.
+   */
+  static Node mkGroupSameProjection(NodeManager* nm,
+                                    const Node& g,
+                                    const Node& B,
+                                    const Node& x,
+                                    const Node& y);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_SAME_PART, which is
+   *   (and (= (bag.count y B) (bag.count y A)) (= (part x) (part y))
+   *        (= (part x) B))
+   */
+  static Node mkGroupSamePart(NodeManager* nm,
+                              const Node& g,
+                              const Node& B,
+                              const Node& x,
+                              const Node& y);
+
  private:
   /**
    * a high order helper function that return a constant bag that is the result

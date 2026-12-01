@@ -1782,6 +1782,188 @@ enum ENUM(ProofRule)
   EVALUE(BAGS_MAP_DOWN_INJECTIVE),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map down**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid \mathit{bag.map}(f, A), e}
+   *   {\mathit{sum}(0) = 0 \wedge
+   *    \mathit{sum}(n) = \mathit{bag.count}(e, \mathit{bag.map}(f, A)) \wedge
+   *    \forall i.\, 1 \leq i \leq n \Rightarrow D(i) \wedge n \geq 0}
+   *
+   * where :math:`D(i)` is
+   *
+   * .. math::
+   *
+   *   (\forall j.\, i < j \leq n \Rightarrow u(i) \neq u(j)) \wedge
+   *   \mathit{bag.count}(u(i), A) \geq 1 \wedge \\
+   *   ((f(u(i)) = e \wedge
+   *     \mathit{sum}(i) = \mathit{sum}(i-1) + \mathit{bag.count}(u(i), A))
+   *    \vee (f(u(i)) \neq e \wedge \mathit{sum}(i) = \mathit{sum}(i-1)))
+   *
+   * That is, :math:`u(1), \ldots, u(n)` are the distinct elements of
+   * :math:`A`, and :math:`\mathit{sum}(i)` adds up the multiplicities of those
+   * among :math:`u(1), \ldots, u(i)` that :math:`f` maps to :math:`e`. Here
+   * :math:`u` and :math:`n` are the skolems
+   * :cpp:enumerator:`BAGS_DISTINCT_ELEMENTS
+   * <cvc5::SkolemId::BAGS_DISTINCT_ELEMENTS>` and
+   * :cpp:enumerator:`BAGS_DISTINCT_ELEMENTS_SIZE
+   * <cvc5::SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE>` for :math:`A`,
+   * :math:`\mathit{sum}` is the skolem :cpp:enumerator:`BAGS_MAP_SUM
+   * <cvc5::SkolemId::BAGS_MAP_SUM>` for :math:`f`, :math:`A` and :math:`e`,
+   * and :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up, with the index of an element**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid \mathit{bag.map}(f, A), y, x}
+   *   {\mathit{bag.count}(x, A) \geq 1 \Rightarrow
+   *    (f(x) \neq y \vee (1 \leq k \leq n \wedge u(k) = x))}
+   *
+   * where :math:`u` and :math:`n` are as in BAGS_MAP_DOWN, :math:`k` is the
+   * skolem :cpp:enumerator:`BAGS_MAP_INDEX <cvc5::SkolemId::BAGS_MAP_INDEX>`
+   * for :math:`\mathit{bag.map}(f, A)`, :math:`u`, :math:`n`, :math:`y` and
+   * :math:`x`, and :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP2),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Product up**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid \mathit{table.product}(A, B), x, y}
+   *   {\mathit{bag.count}(t, \mathit{table.product}(A, B)) =
+   *    \mathit{bag.count}(x, A) \cdot \mathit{bag.count}(y, B)}
+   *
+   * where :math:`t` is the tuple of the components of :math:`x`, then those of
+   * :math:`y`. A component of a tuple term such as
+   * :math:`\mathit{tuple}(1, 2)` is its argument, and that of another term
+   * :math:`x` is :math:`\mathit{tuple.select}_i(x)`.
+   * \endverbatim
+   */
+  EVALUE(TABLES_PRODUCT_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group of an empty table**
+   *
+   * .. math::
+   *
+   *   \inferrule{A = \emptyset \mid g}{g = \emptyset}
+   *
+   * where :math:`g` is :math:`\mathit{table.group}_{n_1 \ldots n_k}(A)`.
+   * In this rule and the ones below, :math:`\mathit{part}(x)` is the part of
+   * :math:`x` in :math:`g`, the skolem
+   * :cpp:enumerator:`TABLES_GROUP_PART <cvc5::SkolemId::TABLES_GROUP_PART>`
+   * for :math:`g` applied to :math:`x`. For example, for
+   * :math:`g = \mathit{table.group}_{0}(A)`, :math:`\mathit{part}(x)` is the
+   * table of the elements of :math:`A` with the first component of
+   * :math:`x`, or the empty table if :math:`x` is not in :math:`A`.
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_EMPTY),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group up, for an element of the table**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(x, A) \geq 1 \mid g}
+   *   {\mathit{bag.count}(x, \mathit{part}(x)) = \mathit{bag.count}(x, A)
+   *    \wedge \mathit{bag.count}(\mathit{part}(x), g) = 1
+   *    \wedge \mathit{bag.count}(\emptyset, g) = 0}
+   *
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_UP1),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group up, for an element not in the table**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(x, A) = 0 \mid g}
+   *   {\mathit{part}(x) = \emptyset}
+   *
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_UP2),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group down**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(B, g) \geq 1,
+   *   \mathit{bag.count}(x, B) \geq 1 \mid -}
+   *   {\mathit{bag.count}(x, B) = \mathit{bag.count}(x, A)
+   *    \wedge \mathit{part}(x) = B}
+   *
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group part count**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(B, g) \geq 1, A \neq \emptyset \mid -}
+   *   {\mathit{bag.count}(B, g) = 1 \wedge B = \mathit{part}(k)
+   *    \wedge \mathit{bag.count}(k, B) \geq 1
+   *    \wedge \mathit{bag.count}(k, A) = \mathit{bag.count}(k, B)}
+   *
+   * where :math:`k` is the skolem
+   * :cpp:enumerator:`TABLES_GROUP_PART_ELEMENT
+   * <cvc5::SkolemId::TABLES_GROUP_PART_ELEMENT>` for :math:`g` and
+   * :math:`B`.
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_PART_COUNT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group same projection**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(B, g) \geq 1,
+   *   \mathit{bag.count}(x, B) \geq 1, \mathit{bag.count}(y, B) \geq 1,
+   *   x \neq y \mid -}
+   *   {\pi(x) = \pi(y) \wedge \mathit{part}(x) = \mathit{part}(y)
+   *    \wedge \mathit{part}(x) = B}
+   *
+   * where :math:`\pi(x)` is the tuple of the components
+   * :math:`n_1 \ldots n_k` of :math:`x`, e.g.
+   * :math:`\mathit{tuple}(\mathit{tuple.select}_0(x))` for
+   * :math:`\mathit{table.group}_{0}(A)`.
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_SAME_PROJECTION),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Tables -- Group same part**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(B, g) \geq 1,
+   *   \mathit{bag.count}(x, B) \geq 1, \mathit{bag.count}(y, A) \geq 1,
+   *   x \neq y, \pi(x) = \pi(y) \mid -}
+   *   {\mathit{bag.count}(y, B) = \mathit{bag.count}(y, A)
+   *    \wedge \mathit{part}(x) = \mathit{part}(y)
+   *    \wedge \mathit{part}(x) = B}
+   *
+   * where :math:`\pi` is as in TABLES_GROUP_SAME_PROJECTION.
+   * \endverbatim
+   */
+  EVALUE(TABLES_GROUP_SAME_PART),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
    *
    * .. math::
