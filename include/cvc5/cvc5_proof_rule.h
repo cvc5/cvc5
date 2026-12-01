@@ -3669,6 +3669,53 @@ enum ENUM(ProofRewriteRule)
   EVALUE(DT_UPDATER_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) =
+   *   ite(t_1 = \mathit{null} \vee \ldots \vee t_n = \mathit{null},
+   *   \mathit{null}, \mathit{some}(f(\mathit{val}(t_1), \ldots,
+   *   \mathit{val}(t_n))))
+   *
+   * where :math:`\mathit{null}`, :math:`\mathit{some}` and
+   * :math:`\mathit{val}` are nullable.null, nullable.some and nullable.val.
+   * If :math:`f` is a lambda, :math:`f(\ldots)` is the result of substituting
+   * its arguments into its body.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of null**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) = \mathit{null}
+   *
+   * where :math:`t_i` is :math:`\mathit{null}` for some :math:`i`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_NULL),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of some**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, \mathit{some}(t_1), \ldots,
+   *   \mathit{some}(t_n)) = \mathit{some}(f(t_1, \ldots, t_n))
+   *
+   * where :math:`f(t_1, \ldots, t_n)` is as in
+   * :cpp:enumerator:`DT_NULLABLE_LIFT_ELIM <cvc5::ProofRewriteRule::DT_NULLABLE_LIFT_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_SOME),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- match elimination**
    *
    * .. math::

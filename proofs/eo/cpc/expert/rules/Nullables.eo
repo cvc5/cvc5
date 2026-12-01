@@ -1,0 +1,143 @@
+(include "../theories/Nullables.eo")
+(include "../../programs/Quantifiers.eo")
+
+; program: $nullable_apply
+; args:
+; - f F: A function.
+; - ss @List: The arguments to apply f to.
+; return: >
+;   The application of f to ss. A lambda is applied by substituting ss for its
+;   variables, so that the rules below are first-order when f is a lambda:
+;     ($nullable_apply (lambda ((x Int) (y Int)) (+ x y)) (@list 1 2))  is (+ 1 2)
+;     ($nullable_apply g (@list 1 2))                                    is (g 1 2)
+(program $nullable_apply
+  ((F Type) (T Type) (U Type) (f F) (g (-> T U)) (s T) (ss @List :list)
+    (xs @List) (t U))
+  :signature ((eo::quote f) (eo::quote ss)) ($beta_reduce_type (eo::typeof f) ss)
+  (
+  (($nullable_apply (lambda xs t) ss)  ($beta_reduce (lambda xs t) ss))
+  (($nullable_apply g (@list s ss))    ($nullable_apply (g s) ss))
+  (($nullable_apply f @list.nil)       f)
+  )
+)
+
+;;;;; ProofRewriteRule::DT_NULLABLE_LIFT_ELIM
+
+; program: $mk_nullable_lift_elim
+; args:
+; - n U: The nullable.lift term to eliminate.
+; - t V: The part (nullable.lift f t1 ... ti) of n whose arguments are not
+;   processed yet.
+; - c Bool: The disjunction (or (= tj nullable.null) ...) for the processed
+;   arguments tj, i < j.
+; - ss @List: The list (@list (nullable.val tj) ...) for the processed
+;   arguments tj, i < j.
+; return: >
+;   The equality between n and its elimination, e.g. for
+;   n = (nullable.lift f x y):
+;     (= n (ite (or (= x nullable.null) (= y nullable.null))
+;               nullable.null
+;               (nullable.some (f (nullable.val x) (nullable.val y)))))
+;   where the application of f is ($nullable_apply f ...).
+(program $mk_nullable_lift_elim
+  ((U Type) (V Type) (W Type) (F Type) (n U) (f F) (g (-> W V)) (t W)
+    (c Bool) (ss @List))
+  :signature (U V Bool @List) Bool
+  (
+  (($mk_nullable_lift_elim n (nullable.lift f) c ss)
+    (= n (ite (eo::list_singleton_elim or c)
+              (as nullable.null (eo::typeof n))
+              (nullable.some ($nullable_apply f ss)))))
+  (($mk_nullable_lift_elim n (g t) c ss)
+    ($mk_nullable_lift_elim n g
+      (_ or (= t (as nullable.null (eo::typeof t))) c)
+      (_ @list (nullable.val t) ss)))
+  )
+)
+
+; rule: dt-nullable-lift-elim
+; implements: ProofRewriteRule::DT_NULLABLE_LIFT_ELIM
+; args:
+; - eq Bool: The equality to prove, between a nullable.lift term and its
+;   elimination.
+; requires: The equality is the one computed by $mk_nullable_lift_elim.
+; conclusion: The given equality.
+(declare-rule dt-nullable-lift-elim ((U Type) (n U) (r U))
+  :args ((= n r))
+  :requires ((($mk_nullable_lift_elim n n false @list.nil) (= n r)))
+  :conclusion (= n r)
+)
+
+;;;;; ProofRewriteRule::DT_NULLABLE_LIFT_NULL
+
+; program: $nullable_lift_has_null
+; args:
+; - t V: A nullable.lift term (nullable.lift f t1 ... ti), or a part of one.
+; return: true if one of t1 ... ti is nullable.null, and false otherwise.
+(program $nullable_lift_has_null
+  ((V Type) (W Type) (F Type) (f F) (g (-> W V)) (t W))
+  :signature (V) Bool
+  (
+  (($nullable_lift_has_null (nullable.lift f))  false)
+  (($nullable_lift_has_null (g t))
+    (eo::ite (eo::eq t (as nullable.null (eo::typeof t)))
+      true
+      ($nullable_lift_has_null g)))
+  )
+)
+
+; rule: dt-nullable-lift-null
+; implements: ProofRewriteRule::DT_NULLABLE_LIFT_NULL
+; args:
+; - eq Bool: The equality to prove, between a nullable.lift term and
+;   nullable.null.
+; requires: An argument of the nullable.lift term is nullable.null.
+; conclusion: The given equality.
+(declare-rule dt-nullable-lift-null ((U Type) (n U) (r U))
+  :args ((= n r))
+  :requires ((($nullable_lift_has_null n) true)
+             (r (as nullable.null (eo::typeof n))))
+  :conclusion (= n r)
+)
+
+;;;;; ProofRewriteRule::DT_NULLABLE_LIFT_SOME
+
+; program: $mk_nullable_lift_some
+; args:
+; - n U: A nullable.lift term whose arguments are applications of
+;   nullable.some.
+; - t V: The part (nullable.lift f t1 ... ti) of n whose arguments are not
+;   processed yet.
+; - ss @List: The list of the values sj of the processed arguments
+;   tj = (nullable.some sj), i < j.
+; return: >
+;   The equality between n and the result of applying f to the values, e.g.
+;   for n = (nullable.lift f (nullable.some 1) (nullable.some 2)):
+;     (= n (nullable.some (f 1 2)))
+;   where the application of f is ($nullable_apply f ...). It does not
+;   evaluate if an argument of n is not an application of nullable.some.
+(program $mk_nullable_lift_some
+  ((U Type) (V Type) (W Type) (F Type) (n U) (f F) (g (-> (Nullable W) V))
+    (s W) (ss @List))
+  :signature (U V @List) Bool
+  (
+  (($mk_nullable_lift_some n (nullable.lift f) ss)
+    (= n (nullable.some ($nullable_apply f ss))))
+  (($mk_nullable_lift_some n (g (nullable.some s)) ss)
+    ($mk_nullable_lift_some n g (_ @list s ss)))
+  )
+)
+
+; rule: dt-nullable-lift-some
+; implements: ProofRewriteRule::DT_NULLABLE_LIFT_SOME
+; args:
+; - eq Bool: The equality to prove, between a nullable.lift term whose
+;   arguments are applications of nullable.some and the result of applying
+;   the function to their values.
+; requires: The equality is the one computed by $mk_nullable_lift_some.
+; conclusion: The given equality.
+(declare-rule dt-nullable-lift-some ((U Type) (n U) (r U))
+  :args ((= n r))
+  :requires ((($mk_nullable_lift_some n n @list.nil) (= n r)))
+  :conclusion (= n r)
+)
