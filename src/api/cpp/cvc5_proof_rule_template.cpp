@@ -148,6 +148,17 @@ const char* toString(ProofRule rule)
     case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
     case ProofRule::BAGS_MAP_UP_INJECTIVE: return "BAGS_MAP_UP_INJECTIVE";
     case ProofRule::BAGS_MAP_DOWN_INJECTIVE: return "BAGS_MAP_DOWN_INJECTIVE";
+    case ProofRule::BAGS_MAP_DOWN: return "BAGS_MAP_DOWN";
+    case ProofRule::BAGS_MAP_UP2: return "BAGS_MAP_UP2";
+    case ProofRule::TABLES_PRODUCT_UP: return "TABLES_PRODUCT_UP";
+    case ProofRule::TABLES_GROUP_EMPTY: return "TABLES_GROUP_EMPTY";
+    case ProofRule::TABLES_GROUP_UP1: return "TABLES_GROUP_UP1";
+    case ProofRule::TABLES_GROUP_UP2: return "TABLES_GROUP_UP2";
+    case ProofRule::TABLES_GROUP_DOWN: return "TABLES_GROUP_DOWN";
+    case ProofRule::TABLES_GROUP_PART_COUNT: return "TABLES_GROUP_PART_COUNT";
+    case ProofRule::TABLES_GROUP_SAME_PROJECTION:
+      return "TABLES_GROUP_SAME_PROJECTION";
+    case ProofRule::TABLES_GROUP_SAME_PART: return "TABLES_GROUP_SAME_PART";
     //================================================= String rules
     case ProofRule::CONCAT_EQ: return "CONCAT_EQ";
     case ProofRule::CONCAT_UNIFY: return "CONCAT_UNIFY";

@@ -303,6 +303,16 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::BAGS_MAP_UP:
     case ProofRule::BAGS_MAP_UP_INJECTIVE:
     case ProofRule::BAGS_MAP_DOWN_INJECTIVE:
+    case ProofRule::BAGS_MAP_DOWN:
+    case ProofRule::BAGS_MAP_UP2:
+    case ProofRule::TABLES_PRODUCT_UP:
+    case ProofRule::TABLES_GROUP_EMPTY:
+    case ProofRule::TABLES_GROUP_UP1:
+    case ProofRule::TABLES_GROUP_UP2:
+    case ProofRule::TABLES_GROUP_DOWN:
+    case ProofRule::TABLES_GROUP_PART_COUNT:
+    case ProofRule::TABLES_GROUP_SAME_PROJECTION:
+    case ProofRule::TABLES_GROUP_SAME_PART:
     {
       // only supported in unrestricted builds
       // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)

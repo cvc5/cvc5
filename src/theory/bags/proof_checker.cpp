@@ -12,6 +12,7 @@
 
 #include "theory/bags/proof_checker.h"
 
+#include "expr/emptybag.h"
 #include "expr/skolem_manager.h"
 #include "theory/bags/bags_utils.h"
 #include "util/rational.h"
@@ -36,6 +37,16 @@ void BagsProofRuleChecker::registerTo(ProofChecker* pc)
   pc->registerChecker(ProofRule::BAGS_MAP_UP, this);
   pc->registerChecker(ProofRule::BAGS_MAP_UP_INJECTIVE, this);
   pc->registerChecker(ProofRule::BAGS_MAP_DOWN_INJECTIVE, this);
+  pc->registerChecker(ProofRule::BAGS_MAP_DOWN, this);
+  pc->registerChecker(ProofRule::BAGS_MAP_UP2, this);
+  pc->registerChecker(ProofRule::TABLES_PRODUCT_UP, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_EMPTY, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_UP1, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_UP2, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_DOWN, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_PART_COUNT, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_SAME_PROJECTION, this);
+  pc->registerChecker(ProofRule::TABLES_GROUP_SAME_PART, this);
 }
 
 Node BagsProofRuleChecker::checkInternal(ProofRule id,
@@ -172,6 +183,183 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
       return Node::null();
     }
     return BagsUtils::mkMapDownInjective(nm, args[0], args[1]);
+  }
+  else if (id == ProofRule::BAGS_MAP_DOWN)
+  {
+    // the formula of BagsUtils::mkMapDown for (bag.map f A) and e
+    Assert(children.empty());
+    Assert(args.size() == 2);
+    if (args[0].getKind() != Kind::BAG_MAP)
+    {
+      return Node::null();
+    }
+    TypeNode eType = args[1].getType();
+    TypeNode rangeType = args[0].getType().getBagElementType();
+    if (eType != rangeType)
+    {
+      return Node::null();
+    }
+    Node count = nm->mkNode(Kind::BAG_COUNT, args[1], args[0]);
+    return BagsUtils::mkMapDown(nm, args[0], args[1], count);
+  }
+  else if (id == ProofRule::BAGS_MAP_UP2)
+  {
+    // the formula of BagsUtils::mkMapUp2 for (bag.map f A), y and x
+    Assert(children.empty());
+    Assert(args.size() == 3);
+    if (args[0].getKind() != Kind::BAG_MAP)
+    {
+      return Node::null();
+    }
+    TypeNode yType = args[1].getType();
+    TypeNode rangeType = args[0].getType().getBagElementType();
+    TypeNode xType = args[2].getType();
+    TypeNode domainType = args[0][1].getType().getBagElementType();
+    if (yType != rangeType || xType != domainType)
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkMapUp2(nm, args[0], args[1], args[2]);
+  }
+  else if (id == ProofRule::TABLES_PRODUCT_UP)
+  {
+    // the formula of BagsUtils::mkProductUp for (table.product A B), x and y
+    Assert(children.empty());
+    Assert(args.size() == 3);
+    if (args[0].getKind() != Kind::TABLE_PRODUCT)
+    {
+      return Node::null();
+    }
+    TypeNode xType = args[1].getType();
+    TypeNode aType = args[0][0].getType().getBagElementType();
+    TypeNode yType = args[2].getType();
+    TypeNode bType = args[0][1].getType().getBagElementType();
+    if (xType != aType || yType != bType)
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkProductUp(nm, args[0], args[1], args[2]);
+  }
+  else if (id == ProofRule::TABLES_GROUP_EMPTY
+           || id == ProofRule::TABLES_GROUP_UP1
+           || id == ProofRule::TABLES_GROUP_UP2)
+  {
+    // the premise determines x, and the argument g = (table.group A)
+    Assert(children.size() == 1);
+    Assert(args.size() == 1);
+    Node g = args[0];
+    if (g.getKind() != Kind::TABLE_GROUP)
+    {
+      return Node::null();
+    }
+    Node A = g[0];
+    Node prem = children[0];
+    if (id == ProofRule::TABLES_GROUP_EMPTY)
+    {
+      // (= A (as bag.empty (Table T)))
+      Node empty = nm->mkConst(EmptyBag(A.getType()));
+      if (prem != A.eqNode(empty))
+      {
+        return Node::null();
+      }
+      return BagsUtils::mkGroupEmpty(nm, g);
+    }
+    // (>= (bag.count x A) 1) or (= (bag.count x A) 0)
+    Kind k = id == ProofRule::TABLES_GROUP_UP1 ? Kind::GEQ : Kind::EQUAL;
+    if (prem.getKind() != k || prem[0].getKind() != Kind::BAG_COUNT
+        || prem[0][1] != A)
+    {
+      return Node::null();
+    }
+    Node x = prem[0][0];
+    if (id == ProofRule::TABLES_GROUP_UP1)
+    {
+      if (prem != BagsUtils::mkMember(nm, x, A))
+      {
+        return Node::null();
+      }
+      return BagsUtils::mkGroupUp1(nm, g, x);
+    }
+    Node count = prem[0];
+    if (prem != count.eqNode(nm->mkConstInt(Rational(0))))
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkGroupUp2(nm, g, x);
+  }
+  else if (id == ProofRule::TABLES_GROUP_DOWN
+           || id == ProofRule::TABLES_GROUP_PART_COUNT
+           || id == ProofRule::TABLES_GROUP_SAME_PROJECTION
+           || id == ProofRule::TABLES_GROUP_SAME_PART)
+  {
+    // The first premise is (>= (bag.count B g) 1), for g = (table.group A).
+    // The others determine the elements x and y.
+    Assert(args.empty());
+    if (children.empty() || children[0].getKind() != Kind::GEQ
+        || children[0][0].getKind() != Kind::BAG_COUNT
+        || children[0][0][1].getKind() != Kind::TABLE_GROUP)
+    {
+      return Node::null();
+    }
+    Node B = children[0][0][0];
+    Node g = children[0][0][1];
+    Node A = g[0];
+    // the expected premises, which use x = children[1][0][0] and
+    // y = children[2][0][0] when they exist
+    std::vector<Node> prems;
+    prems.push_back(BagsUtils::mkMember(nm, B, g));
+    Node x, y;
+    if (id == ProofRule::TABLES_GROUP_PART_COUNT)
+    {
+      Node empty = nm->mkConst(EmptyBag(A.getType()));
+      Node isEmpty = A.eqNode(empty);
+      prems.push_back(isEmpty.notNode());
+    }
+    else
+    {
+      if (children.size() < 2 || children[1].getKind() != Kind::GEQ
+          || children[1][0].getKind() != Kind::BAG_COUNT)
+      {
+        return Node::null();
+      }
+      x = children[1][0][0];
+      prems.push_back(BagsUtils::mkMember(nm, x, B));
+    }
+    if (id == ProofRule::TABLES_GROUP_SAME_PROJECTION
+        || id == ProofRule::TABLES_GROUP_SAME_PART)
+    {
+      if (children.size() < 3 || children[2].getKind() != Kind::GEQ
+          || children[2][0].getKind() != Kind::BAG_COUNT)
+      {
+        return Node::null();
+      }
+      y = children[2][0][0];
+      // y is in B for the same projection, and in A for the same part
+      Node yBag = id == ProofRule::TABLES_GROUP_SAME_PROJECTION ? B : A;
+      prems.push_back(BagsUtils::mkMember(nm, y, yBag));
+      Node same = x.eqNode(y);
+      prems.push_back(same.notNode());
+      if (id == ProofRule::TABLES_GROUP_SAME_PART)
+      {
+        Node projX = BagsUtils::mkGroupProjection(g, x);
+        Node projY = BagsUtils::mkGroupProjection(g, y);
+        prems.push_back(projX.eqNode(projY));
+      }
+    }
+    if (children != prems)
+    {
+      return Node::null();
+    }
+    switch (id)
+    {
+      case ProofRule::TABLES_GROUP_DOWN:
+        return BagsUtils::mkGroupDown(nm, g, B, x);
+      case ProofRule::TABLES_GROUP_PART_COUNT:
+        return BagsUtils::mkGroupPartCount(nm, g, B);
+      case ProofRule::TABLES_GROUP_SAME_PROJECTION:
+        return BagsUtils::mkGroupSameProjection(nm, g, B, x, y);
+      default: return BagsUtils::mkGroupSamePart(nm, g, B, x, y);
+    }
   }
   // no rule
   return Node::null();
