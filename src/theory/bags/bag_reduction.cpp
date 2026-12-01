@@ -181,6 +181,8 @@ Node BagReduction::reduceAggregateOperator(Node node)
   Node groupOp = nm->mkConst(Kind::TABLE_GROUP_OP, op);
   Node group = nm->mkNode(Kind::TABLE_GROUP, {groupOp, A});
 
+  // The variable is determined by the group term, so that the reduction can be
+  // checked by ProofRewriteRule::BAGS_TABLE_AGGR_ELIM.
   Node bag = bvm->mkBoundVar(
       BoundVarId::BAGS_FIRST_INDEX, group, "bag", nm->mkBagType(elementType));
   Node foldList = nm->mkNode(Kind::BOUND_VAR_LIST, bag);
@@ -199,7 +201,10 @@ Node BagReduction::reduceProjectOperator(Node n)
   TypeNode elementType = A.getType().getBagElementType();
   ProjectOp projectOp = n.getOperator().getConst<ProjectOp>();
   Node op = nm->mkConst(Kind::TUPLE_PROJECT_OP, projectOp);
-  Node t = NodeManager::mkBoundVar("t", elementType);
+  // The variable is determined by n, so that the reduction can be checked by
+  // ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM.
+  Node t = nm->getBoundVarManager()->mkBoundVar(
+      BoundVarId::BAGS_TABLE_PROJECT_ELEMENT, n, "t", elementType);
   Node projection = nm->mkNode(Kind::TUPLE_PROJECT, op, t);
   Node lambda =
       nm->mkNode(Kind::LAMBDA, nm->mkNode(Kind::BOUND_VAR_LIST, t), projection);

@@ -54,8 +54,22 @@ class BagsRewriter : public TheoryRewriter
    * See the rewrite rules for these kinds below.
    */
   RewriteResponse preRewrite(TNode n) override;
+  /**
+   * Rewrite n based on the proof rewrite rule id, which is one of:
+   * - ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM and BAGS_TABLE_AGGR_ELIM, the
+   *   reductions of table.project and table.aggr that TheoryBags::ppRewrite
+   *   applies,
+   * - ProofRewriteRule::BAGS_ALL_ELIM, BAGS_MAP_EMPTY, BAGS_MAP_BAG_MAKE and
+   *   BAGS_FOLD_BAG_MAKE, rewrites of postRewrite.
+   */
+  Node rewriteViaRule(ProofRewriteRule id, const Node& n) override;
 
  private:
+  /**
+   * @param n A term of the form (bag.map f (bag x c))
+   * @return (bag (f x) c), where (f x) is given by BagsUtils::mkApply
+   */
+  Node mkMapBagMake(const Node& n) const;
   /**
    * rewrites for n include:
    * - (= A A) = true where A is a bag

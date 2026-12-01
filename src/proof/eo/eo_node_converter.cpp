@@ -728,6 +728,7 @@ bool EoNodeConverter::isHandledSkolemId(SkolemId id)
     case SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE:
     case SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE:
     case SkolemId::BAGS_MAP_SUM:
+    case SkolemId::BAGS_MAP_INDEX:
     case SkolemId::TABLES_GROUP_PART:
     case SkolemId::TABLES_GROUP_PART_ELEMENT:
     case SkolemId::WITNESS_STRING_LENGTH: return true;

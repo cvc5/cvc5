@@ -3026,6 +3026,7 @@ set(regress_1_tests
   regress1/bags/all3.smt2
   regress1/bags/bag_member.smt2
   regress1/bags/bag_partition1.smt2
+  regress1/bags/bag_rewrite_rules.smt2
   regress1/bags/bags-of-bags-subtypes.smt2
   regress1/bags/bug_bagsome_geq.smt2
   regress1/bags/card1.smt2
@@ -3070,6 +3071,7 @@ set(regress_1_tests
   regress1/bags/map2.smt2
   regress1/bags/map3.smt2
   regress1/bags/map4.smt2
+  regress1/bags/map-bag-make-capture.smt2
   regress1/bags/map_ground_ite_incremental.smt2
   regress1/bags/bag_map_congruence.smt2
   regress1/bags/map-lazy-lam.smt2
@@ -3108,6 +3110,7 @@ set(regress_1_tests
   regress1/bags/table_project1.smt2
   regress1/bags/table_project2.smt2
   regress1/bags/table_project3.smt2
+  regress1/bags/table_project_injective.smt2
   regress1/bags/union_disjoint.smt2
   regress1/bags/union_max1.smt2
   regress1/bags/union_max2.smt2

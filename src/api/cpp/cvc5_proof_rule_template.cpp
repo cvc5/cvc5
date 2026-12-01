@@ -145,6 +145,19 @@ const char* toString(ProofRule rule)
     case ProofRule::BAGS_FILTER_UP: return "BAGS_FILTER_UP";
     case ProofRule::BAGS_FILTER_DOWN: return "BAGS_FILTER_DOWN";
     case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
+    case ProofRule::BAGS_MAP_UP_INJECTIVE: return "BAGS_MAP_UP_INJECTIVE";
+    case ProofRule::BAGS_MAP_DOWN_INJECTIVE: return "BAGS_MAP_DOWN_INJECTIVE";
+    case ProofRule::BAGS_MAP_DOWN: return "BAGS_MAP_DOWN";
+    case ProofRule::BAGS_MAP_UP2: return "BAGS_MAP_UP2";
+    case ProofRule::TABLES_PRODUCT_UP: return "TABLES_PRODUCT_UP";
+    case ProofRule::TABLES_GROUP_EMPTY: return "TABLES_GROUP_EMPTY";
+    case ProofRule::TABLES_GROUP_UP1: return "TABLES_GROUP_UP1";
+    case ProofRule::TABLES_GROUP_UP2: return "TABLES_GROUP_UP2";
+    case ProofRule::TABLES_GROUP_DOWN: return "TABLES_GROUP_DOWN";
+    case ProofRule::TABLES_GROUP_PART_COUNT: return "TABLES_GROUP_PART_COUNT";
+    case ProofRule::TABLES_GROUP_SAME_PROJECTION:
+      return "TABLES_GROUP_SAME_PROJECTION";
+    case ProofRule::TABLES_GROUP_SAME_PART: return "TABLES_GROUP_SAME_PART";
     //================================================= String rules
     case ProofRule::CONCAT_EQ: return "CONCAT_EQ";
     case ProofRule::CONCAT_UNIFY: return "CONCAT_UNIFY";
@@ -317,6 +330,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::DT_COLLAPSE_UPDATER: return "dt-collapse-updater";
     case ProofRewriteRule::DT_UPDATER_ELIM: return "dt-updater-elim";
     case ProofRewriteRule::DT_MATCH_ELIM: return "dt-match-elim";
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+      return "dt-tuple-project-elim";
     case ProofRewriteRule::MACRO_BV_EXTRACT_CONCAT:
       return "macro-bv-extract-concat";
     case ProofRewriteRule::MACRO_BV_OR_SIMPLIFY: return "macro-bv-or-simplify";
@@ -381,6 +396,13 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::STR_IN_RE_SIGMA_STAR: return "str-in-re-sigma-star";
     case ProofRewriteRule::MACRO_SUBSTR_STRIP_SYM_LENGTH:
       return "macro-substr-strip-sym-length";
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+      return "bags-table-project-elim";
+    case ProofRewriteRule::BAGS_TABLE_AGGR_ELIM: return "bags-table-aggr-elim";
+    case ProofRewriteRule::BAGS_ALL_ELIM: return "bags-all-elim";
+    case ProofRewriteRule::BAGS_MAP_EMPTY: return "bags-map-empty";
+    case ProofRewriteRule::BAGS_MAP_BAG_MAKE: return "bags-map-bag-make";
+    case ProofRewriteRule::BAGS_FOLD_BAG_MAKE: return "bags-fold-bag-make";
     case ProofRewriteRule::SETS_EVAL_OP:
       return "sets-eval-op";
       //================================================= RARE rules
