@@ -5159,6 +5159,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BAGS_MEMBER_ELIM),
   /** Auto-generated from RARE rule bags-count-empty */
   EVALUE(BAGS_COUNT_EMPTY),
+  /** Auto-generated from RARE rule bags-count-bag-make */
+  EVALUE(BAGS_COUNT_BAG_MAKE),
   /** Auto-generated from RARE rule bags-subbag-elim */
   EVALUE(BAGS_SUBBAG_ELIM),
 // ${rules}$

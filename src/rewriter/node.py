@@ -233,6 +233,7 @@ class Op(Enum):
     ###########################################################################
 
     BAG_MEMBER = ('bag.member', 'BAG_MEMBER')
+    BAG_MAKE = ('bag', 'BAG_MAKE')
     BAG_COUNT = ('bag.count', 'BAG_COUNT')
     BAG_SUBBAG = ('bag.subbag', 'BAG_SUBBAG')
     BAG_DIFFERENCE_SUBTRACT = ('bag.difference_subtract', 'BAG_DIFFERENCE_SUBTRACT')

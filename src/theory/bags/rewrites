@@ -10,6 +10,11 @@
   (bag.count x A)
   0)
 
+(define-cond-rule bags-count-bag-make ((x ?) (c Int))
+  (> c 0)
+  (bag.count x (bag x c))
+  c)
+
 (define-rule bags-subbag-elim ((A ?Bag) (B ?Bag))
   (bag.subbag A B)
   (= (bag.difference_subtract A B) (@bag.empty_of_type (@type_of A))))
