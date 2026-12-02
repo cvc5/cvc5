@@ -1481,6 +1481,7 @@ set(REWRITES_FILES
 set(REWRITES_FILES_EXPERT
   ${PROJECT_SOURCE_DIR}/src/theory/arith/rewrites-transcendentals
   ${PROJECT_SOURCE_DIR}/src/theory/sets/rewrites-card
+  ${PROJECT_SOURCE_DIR}/src/theory/bags/rewrites
 )
 
 #-----------------------------------------------------------------------------#
