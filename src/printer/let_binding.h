@@ -155,6 +155,11 @@ class LetBinding
    */
   void updateCounts(Node n);
   /**
+   * Push the terms in the definition of skolem k (its skolem indices) to
+   * visit, if k is a skolem function.
+   */
+  static void pushSkolemDefinition(TNode k, std::vector<Node>& visit);
+  /**
    * Convert a count to a let binding.
    */
   void convertCountToLet();
