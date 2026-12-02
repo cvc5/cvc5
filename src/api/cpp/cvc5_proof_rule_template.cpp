@@ -124,6 +124,7 @@ const char* toString(ProofRule rule)
     case ProofRule::BV_POLY_NORM_EQ: return "BV_POLY_NORM_EQ";
     //================================================= Datatype rules
     case ProofRule::DT_SPLIT: return "DT_SPLIT";
+    case ProofRule::DT_INST: return "DT_INST";
     //================================================= Quantifiers rules
     case ProofRule::SKOLEM_INTRO: return "SKOLEM_INTRO";
     case ProofRule::SKOLEMIZE: return "SKOLEMIZE";
@@ -305,7 +306,7 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::QUANT_VAR_ELIM_EQ: return "quant-var-elim-eq";
     case ProofRewriteRule::MACRO_QUANT_REWRITE_BODY:
       return "macro-quant-rewrite-body";
-    case ProofRewriteRule::DT_INST: return "dt-inst";
+    case ProofRewriteRule::MACRO_DT_INST: return "macro-dt-inst";
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR: return "dt-collapse-selector";
     case ProofRewriteRule::DT_COLLAPSE_TESTER: return "dt-collapse-tester";
     case ProofRewriteRule::DT_COLLAPSE_TESTER_SINGLETON:

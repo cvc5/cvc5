@@ -1400,7 +1400,7 @@ bool TheoryDatatypes::instantiate(EqcInfo* eqc, Node n)
   {
     Node lbl = getLabel(n);
     tt = lbl[0];
-    // Tuples do not use testers, see ProofRewriteRule::DT_INST.
+    // Tuples do not use testers, see ProofRule::DT_INST.
     exp = tt.getType().isTuple() ? d_true : lbl;
   }
   TypeNode ttn = tt.getType();

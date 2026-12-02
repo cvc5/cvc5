@@ -1729,6 +1729,8 @@ set(regress_0_tests
   regress0/proofs/dt-cons-eq-clash-qfdt.smt2
   regress0/proofs/dt-cons-eq-clash-ufdt.smt2
   regress0/proofs/dt-inst-tuple-no-tester.smt2
+  regress0/proofs/dt-inst-tuple-eq-refl.smt2
+  regress0/proofs/dt-inst-tuple-nested.smt2
   regress0/proofs/dt-label-exh-cyclic-eq.smt2
   regress0/proofs/dt-nullable-lift.smt2
   regress0/proofs/equal-eval-rw_340.smt2

@@ -217,6 +217,12 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
         handledMacro = true;
       }
       break;
+    case ProofRewriteRule::MACRO_DT_INST:
+      if (ensureProofMacroDtInst(cdp, eq))
+      {
+        handledMacro = true;
+      }
+      break;
     case ProofRewriteRule::MACRO_ARITH_STRING_PRED_ENTAIL:
     case ProofRewriteRule::MACRO_RE_INTER_UNION_INCLUSION:
     case ProofRewriteRule::MACRO_RE_INTER_UNION_CONST_ELIM:
@@ -499,6 +505,27 @@ bool BasicRewriteRCons::ensureProofMacroArithIntRelation(CDProof* cdp,
   }
   // connect with transitive
   cdp->addStep(eq, ProofRule::TRANS, transEq, {});
+  return true;
+}
+
+bool BasicRewriteRCons::ensureProofMacroDtInst(CDProof* cdp, const Node& eq)
+{
+  Assert(eq.getKind() == Kind::EQUAL);
+  Trace("brc-macro") << "Expand dt inst for " << eq << std::endl;
+  // MACRO_DT_INST is only used for non-tuple datatypes, since tuples do not
+  // use testers. It proves rewrites of the form, in SMT-LIB syntax:
+  //   (= ((_ is C) t) (= t (C (sel_1 t) ... (sel_n t))))
+  // e.g. (= ((_ is cons) x) (= x (cons (head x) (tail x)))). This is exactly
+  // the conclusion of DT_INST, where the premise is the tester ((_ is C) t).
+  // We fail if eq does not have this form. In particular, the tuple form of
+  // DT_INST, i.e. (= true (= t (tuple ((_ tuple.select 0) t) ...))), is not
+  // a rewrite of a tester and is not handled here.
+  if (eq[0].getKind() != Kind::APPLY_TESTER
+      || theory::datatypes::utils::mkDtInst(eq[0], eq[0][0]) != eq)
+  {
+    return false;
+  }
+  cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
   return true;
 }
 

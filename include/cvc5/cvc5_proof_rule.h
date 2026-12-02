@@ -1473,6 +1473,36 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(DT_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- Instantiation**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid F}{F}
+   *
+   * where :math:`F` is
+   *
+   * .. math::
+   *
+   *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`.
+   *
+   * If :math:`t` is a tuple, :math:`F` is instead
+   *
+   * .. math::
+   *
+   *    \top = (t = \mathit{tuple}(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * Since tuples have a single constructor, their tester is trivially true.
+   * cvc5 does not use tuple testers in terms or proofs.
+   * \endverbatim
+   */
+  EVALUE(DT_INST),
 
   /**
    * \verbatim embed:rst:leading-asterisk
@@ -3500,27 +3530,22 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_REWRITE_BODY),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Datatypes -- Instantiation**
+   * **Datatypes -- Macro instantiation**
    *
    * .. math::
    *
    *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
    *
-   * where :math:`C` is the :math:`n^{\mathit{th}}` constructor of the type of
-   * :math:`t`, and :math:`\mathit{is}_C` is the discriminator (tester) for
-   * :math:`C`.
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`. The type of :math:`t` is not a tuple.
    *
-   * If :math:`t` is a tuple, this rule instead has the form
-   *
-   * .. math::
-   *
-   *    true = (t = \mathit{tuple}(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
-   *
-   * Since tuples have a single constructor, their tester is trivially true.
-   * cvc5 does not use tuple testers in terms or proofs.
+   * This rule is elaborated to an application of
+   * :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
    * \endverbatim
    */
-  EVALUE(DT_INST),
+  EVALUE(MACRO_DT_INST),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- collapse selector**
@@ -3662,7 +3687,7 @@ enum ENUM(ProofRewriteRule)
    *
    * If :math:`t` is a tuple, the right hand side is instead
    * :math:`c(s_0(t), \ldots, s, \ldots s_n(t))`, since cvc5 does not use
-   * tuple testers, see :cpp:enumerator:`DT_INST <cvc5::ProofRewriteRule::DT_INST>`.
+   * tuple testers, see :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
    *
    * \endverbatim
    */
