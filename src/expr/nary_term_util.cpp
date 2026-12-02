@@ -14,6 +14,7 @@
 
 #include "expr/aci_norm.h"
 #include "expr/attribute.h"
+#include "expr/emptybag.h"
 #include "expr/emptyset.h"
 #include "expr/node_algorithm.h"
 #include "expr/sort_to_term.h"
@@ -231,6 +232,7 @@ Node narySubstitute(Node src,
           switch (k)
           {
             case Kind::SET_EMPTY_OF_TYPE:
+            case Kind::BAG_EMPTY_OF_TYPE:
             case Kind::SEQ_EMPTY_OF_TYPE:
             {
               if (children[0].getKind() == Kind::SORT_TO_TERM)
@@ -240,6 +242,10 @@ Node narySubstitute(Node src,
                 if (k == Kind::SET_EMPTY_OF_TYPE)
                 {
                   ret = nm->mkConst(EmptySet(tn));
+                }
+                else if (k == Kind::BAG_EMPTY_OF_TYPE)
+                {
+                  ret = nm->mkConst(EmptyBag(tn));
                 }
                 else
                 {

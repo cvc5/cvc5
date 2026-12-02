@@ -294,8 +294,16 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::ARITH_TRANS_SINE_TANGENT_PI:
     case ProofRule::SETS_FILTER_UP:
     case ProofRule::SETS_FILTER_DOWN:
+    case ProofRule::BAGS_COUNT_NON_NEG:
+    case ProofRule::BAGS_COUNT_DEF:
+    case ProofRule::BAGS_MAKE_SPLIT:
+    case ProofRule::BAGS_EXT:
+    case ProofRule::BAGS_FILTER_UP:
+    case ProofRule::BAGS_FILTER_DOWN:
+    case ProofRule::BAGS_MAP_UP:
     {
       // only supported in unrestricted builds
+      // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {
         return true;
@@ -318,7 +326,6 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::DISTINCT_CARD_CONFLICT:
     case ProofRewriteRule::DISTINCT_TRUE:
     case ProofRewriteRule::DISTINCT_FALSE:
-    case ProofRewriteRule::BETA_REDUCE:
     case ProofRewriteRule::UBV_TO_INT_ELIM:
     case ProofRewriteRule::INT_TO_BV_ELIM:
     case ProofRewriteRule::ARITH_STRING_PRED_ENTAIL:
@@ -376,7 +383,14 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     }
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
+    case ProofRewriteRule::BETA_REDUCE:
     case ProofRewriteRule::LAMBDA_ELIM:
+    // tuple.project is in the expert signature
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+    // nullables are in the expert signature
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {

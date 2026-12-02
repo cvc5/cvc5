@@ -1732,6 +1732,7 @@ set(regress_0_tests
   regress0/proofs/dt-inst-tuple-eq-refl.smt2
   regress0/proofs/dt-inst-tuple-nested.smt2
   regress0/proofs/dt-label-exh-cyclic-eq.smt2
+  regress0/proofs/dt-nullable-lift.smt2
   regress0/proofs/equal-eval-rw_340.smt2
   regress0/proofs/eval-rhs.smt2
   regress0/proofs/exists-shadow-simple.smt2
@@ -2612,6 +2613,7 @@ set(regress_0_tests
   regress0/strings/strings-ext.smt2
   regress0/strings/strings-native-simple.cvc.smt2
   regress0/strings/strip-endpoint-itos.smt2
+  regress0/strings/sub-matching-unsat-24.smt2
   regress0/strings/substr-rewrites.smt2
   regress0/strings/to-lower-idem.smt2
   regress0/strings/to-upper-idem.smt2
@@ -3044,6 +3046,7 @@ set(regress_1_tests
   regress1/bags/setof2.smt2
   regress1/bags/some1.smt2
   regress1/bags/emptybag1.smt2
+  regress1/bags/filter-lambda-proof.smt2
   regress1/bags/filter1.smt2
   regress1/bags/filter2.smt2
   regress1/bags/filter3.smt2
@@ -3105,6 +3108,7 @@ set(regress_1_tests
   regress1/bags/table_join3.smt2
   regress1/bags/table_join4.smt2
   regress1/bags/table_join5.smt2
+  regress1/bags/table_join6.smt2
   regress1/bags/table_project1.smt2
   regress1/bags/table_project2.smt2
   regress1/bags/table_project3.smt2
