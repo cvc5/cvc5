@@ -1,5 +1,5 @@
 (include "../theories/Bags.eo")
-(include "../../programs/Quantifiers.eo")
+(include "./QuantifiersExpert.eo")
 
 ;;;;; ProofRule::BAGS_COUNT_NON_NEG
 
