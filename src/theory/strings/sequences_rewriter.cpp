@@ -1930,9 +1930,9 @@ Node SequencesRewriter::rewriteViaMacroStrIndexofStripConstPrefix(const Node& n,
   TypeNode stype = n[0].getType();
   return nm->mkNode(
       Kind::ADD,
-      nm->mkNode(Kind::STRING_LENGTH, pre),
-      nm->mkNode(
-          Kind::STRING_INDEXOF, utils::mkConcat(rem, stype), n[1], n[2]));
+      {nm->mkNode(Kind::STRING_LENGTH, pre),
+       nm->mkNode(
+           Kind::STRING_INDEXOF, utils::mkConcat(rem, stype), n[1], n[2])});
 }
 
 Node SequencesRewriter::rewriteViaMacroStrCtnConstSplit(const Node& n)

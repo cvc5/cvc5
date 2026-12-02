@@ -807,8 +807,9 @@ bool MacroRewriteElaborator::ensureProofForStrCtnConstSplit(CDProof* cdp,
   //   (str.contains c_n t) = (or (= "" t) (= c_n t))
   Node last = Word::suffix(lhs[0], 1);
   Node emp = Word::mkEmptyWord(t.getType());
-  Node curr = nm->mkNode(Kind::STRING_CONTAINS, last, t)
-                  .eqNode(nm->mkNode(Kind::OR, emp.eqNode(t), last.eqNode(t)));
+  Node curr =
+      nm->mkNode(Kind::STRING_CONTAINS, last, t)
+          .eqNode(nm->mkNode(Kind::OR, {emp.eqNode(t), last.eqNode(t)}));
   cdp->addTrustedStep(curr, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
   Trace("brc-macro") << "- rely on rewrite " << curr << std::endl;
   for (size_t j = 1; j < len; j++)
