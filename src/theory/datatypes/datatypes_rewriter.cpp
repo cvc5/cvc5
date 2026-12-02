@@ -63,6 +63,8 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_MATCH_ELIM,
                            TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::DT_TUPLE_PROJECT_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_CYCLE,
                            TheoryRewriteCtx::PRE_DSL);
 }
@@ -284,6 +286,15 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       }
     }
     break;
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+    {
+      if (n.getKind() == Kind::TUPLE_PROJECT)
+      {
+        ProjectOp op = n.getOperator().getConst<ProjectOp>();
+        return TupleUtils::getTupleProjection(op.getIndices(), n[0]);
+      }
+    }
+    break;
     case ProofRewriteRule::DT_CYCLE:
     {
       if (n.getKind() == Kind::EQUAL && n[0] != n[1])
@@ -459,10 +470,7 @@ RewriteResponse DatatypesRewriter::postRewrite(TNode in)
 
     Trace("dt-rewrite-project") << "Rewrite project: " << in << std::endl;
 
-    ProjectOp op = in.getOperator().getConst<ProjectOp>();
-    std::vector<uint32_t> indices = op.getIndices();
-    Node tuple = in[0];
-    Node ret = TupleUtils::getTupleProjection(indices, tuple);
+    Node ret = rewriteViaRule(ProofRewriteRule::DT_TUPLE_PROJECT_ELIM, in);
 
     Trace("dt-rewrite-project")
         << "Rewrite project: " << in << " ... " << ret << std::endl;

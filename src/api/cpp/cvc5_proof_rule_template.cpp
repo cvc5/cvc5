@@ -323,6 +323,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
       return "dt-nullable-lift-some";
     case ProofRewriteRule::DT_MATCH_ELIM: return "dt-match-elim";
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+      return "dt-tuple-project-elim";
     case ProofRewriteRule::MACRO_BV_EXTRACT_CONCAT:
       return "macro-bv-extract-concat";
     case ProofRewriteRule::MACRO_BV_OR_SIMPLIFY: return "macro-bv-or-simplify";
