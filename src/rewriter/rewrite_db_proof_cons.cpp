@@ -245,7 +245,18 @@ Node RewriteDbProofCons::preprocessClosureEq(CDProof* cdp,
   }
   Node eq;
   Node eqConv = ai.eqNode(bi);
-  if (ai[0] == bi[0])
+  if ((ai != a || bi != b)
+      && rr->findRule(ai, bi, theory::TheoryRewriteCtx::PRE_DSL)
+             != ProofRewriteRule::NONE)
+  {
+    // If the conversion above (e.g. removing patterns) results in an equality
+    // that is solved by a simple theory rewrite, it remains to prove the
+    // converted equality. For example, this is the case for variable
+    // elimination on a quantified formula with patterns, where we should not
+    // e.g. remove unused variables, which may be used in the pattern only.
+    eq = eqConv;
+  }
+  else if (ai[0] == bi[0])
   {
     std::vector<Node> cargs;
     ProofRule cr = expr::getCongRule(ai, cargs);
