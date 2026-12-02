@@ -247,18 +247,13 @@ TrustNode TheoryBV::ppStaticRewrite(TNode atom)
       }
     }
     // Useful for BV/2017-Preiner-scholl-smt08, but not for QF_BV
-    if (options().bv.rwExtendEq)
+    // Note that zero_extend is always eliminated by the rewriter, hence we
+    // only consider sign_extend here.
+    if (options().bv.rwExtendEq
+        && RewriteRule<SignExtendEqConst>::applies(atom))
     {
-      Node res;
-      if (RewriteRule<SignExtendEqConst>::applies(atom))
-      {
-        res = RewriteRule<SignExtendEqConst>::run<false>(atom);
-      }
-      else if (RewriteRule<ZeroExtendEqConst>::applies(atom))
-      {
-        res = RewriteRule<ZeroExtendEqConst>::run<false>(atom);
-      }
-      if (!res.isNull() && res != atom)
+      Node res = RewriteRule<SignExtendEqConst>::run<false>(atom);
+      if (res != atom)
       {
         return TrustNode::mkTrustRewrite(atom, res);
       }

@@ -1632,6 +1632,122 @@ enum ENUM(ProofRule)
   EVALUE(SETS_FILTER_DOWN),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Non-negative multiplicity**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,a)}
+   *   {\mathit{bag.count}(e,a) \geq 0}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_NON_NEG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Multiplicity of an element in a bag operator**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,t)}
+   *   {\mathit{bag.count}(e,t) = r}
+   *
+   * where :math:`r` is the multiplicity of :math:`e` in :math:`t`, given in
+   * terms of the multiplicities of :math:`e` in the arguments of :math:`t`.
+   * Writing :math:`a_e` for :math:`\mathit{bag.count}(e,a)`:
+   *
+   * - :math:`t = \mathit{bag.empty}`: :math:`r = 0`,
+   * - :math:`t = \mathit{bag}(x,c)`:
+   *   :math:`r = \mathit{ite}(e = x \wedge c \geq 1, c, 0)`,
+   * - :math:`t = \mathit{bag.union\_disjoint}(a,b)`: :math:`r = a_e + b_e`,
+   * - :math:`t = \mathit{bag.union\_max}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e > b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.inter\_min}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e < b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.difference\_subtract}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e \geq b_e, a_e - b_e, 0)`,
+   * - :math:`t = \mathit{bag.difference\_remove}(a,b)`:
+   *   :math:`r = \mathit{ite}(b_e \leq 0, a_e, 0)`,
+   * - :math:`t = \mathit{bag.setof}(a)`:
+   *   :math:`r = \mathit{ite}(a_e \geq 1, 1, 0)`.
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_DEF),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Emptiness of a bag constructor**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag}(x,c)}
+   *   {(\neg c \geq 1 \wedge \mathit{bag}(x,c) = \mathit{bag.empty}) \vee
+   *    (c \geq 1 \wedge \mathit{bag}(x,c) \neq \mathit{bag.empty})}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAKE_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags extensionality**
+   *
+   * .. math::
+   *
+   *   \inferrule{a \neq b\mid -}
+   *   {\mathit{bag.count}(k,a)\neq\mathit{bag.count}(k,b)}
+   *
+   * where :math:`k` is the :math:`\texttt{BAGS_DEQ_DIFF}` skolem for `(a, b)`.
+   * \endverbatim
+   */
+  EVALUE(BAGS_EXT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,\mathit{bag.filter}(P, a))}
+   *   {(P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *     \mathit{bag.count}(e,a)) \vee
+   *    (\neg P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) = 0)}
+   *
+   * where :math:`P(e)` is the body of :math:`P` with :math:`e` substituted for
+   * its variable if :math:`P` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter down**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(e,\mathit{bag.filter}(P, a)) \geq 1\mid -}
+   *   {P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *    \mathit{bag.count}(e,a)}
+   *
+   * where :math:`P(e)` is as in BAGS_FILTER_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) \leq
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is the body of :math:`f` with :math:`x` substituted for
+   * its variable if :math:`f` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
    *
    * .. math::
@@ -3553,6 +3669,53 @@ enum ENUM(ProofRewriteRule)
   EVALUE(DT_UPDATER_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) =
+   *   ite(t_1 = \mathit{null} \vee \ldots \vee t_n = \mathit{null},
+   *   \mathit{null}, \mathit{some}(f(\mathit{val}(t_1), \ldots,
+   *   \mathit{val}(t_n))))
+   *
+   * where :math:`\mathit{null}`, :math:`\mathit{some}` and
+   * :math:`\mathit{val}` are nullable.null, nullable.some and nullable.val.
+   * If :math:`f` is a lambda, :math:`f(\ldots)` is the result of substituting
+   * its arguments into its body.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of null**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) = \mathit{null}
+   *
+   * where :math:`t_i` is :math:`\mathit{null}` for some :math:`i`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_NULL),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of some**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, \mathit{some}(t_1), \ldots,
+   *   \mathit{some}(t_n)) = \mathit{some}(f(t_1, \ldots, t_n))
+   *
+   * where :math:`f(t_1, \ldots, t_n)` is as in
+   * :cpp:enumerator:`DT_NULLABLE_LIFT_ELIM <cvc5::ProofRewriteRule::DT_NULLABLE_LIFT_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_SOME),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- match elimination**
    *
    * .. math::
@@ -4675,10 +4838,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_1),
   /** Auto-generated from RARE rule bv-sign-extend-eq-const-2 */
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_2),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-1 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_1),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-2 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_2),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-1 */
   EVALUE(BV_ZERO_EXTEND_ULT_CONST_1),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-2 */
