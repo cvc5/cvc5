@@ -39,7 +39,8 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
                                      const Options& opts)
     : TheoryRewriter(nm), d_sygusEval(sygusEval), d_opts(opts)
 {
-  registerProofRewriteRule(ProofRewriteRule::DT_INST,
+  // MACRO_DT_INST is elaborated to ProofRule::DT_INST.
+  registerProofRewriteRule(ProofRewriteRule::MACRO_DT_INST,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_COLLAPSE_SELECTOR,
                            TheoryRewriteCtx::PRE_DSL);
@@ -63,6 +64,8 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_MATCH_ELIM,
                            TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::DT_TUPLE_PROJECT_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_CYCLE,
                            TheoryRewriteCtx::PRE_DSL);
 }
@@ -71,43 +74,19 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
 {
   switch (id)
   {
-    case ProofRewriteRule::DT_INST:
+    case ProofRewriteRule::MACRO_DT_INST:
     {
-      if (n.getKind() == Kind::EQUAL)
-      {
-        // The tuple form of this rule, which concludes
-        // (= true (= t (tuple ...))), see ProofRewriteRule::DT_INST.
-        TypeNode tn = n[0].getType();
-        if (!tn.isTuple())
-        {
-          return Node::null();
-        }
-        // Note that we set shared selectors to false, as in the case below.
-        if (n[1] != utils::getInstCons(n[0], tn.getDType(), 0, false))
-        {
-          return Node::null();
-        }
-        return nodeManager()->mkConst(true);
-      }
-      if (n.getKind() != Kind::APPLY_TESTER)
+      // Tuples do not use testers, hence this rule does not apply to them.
+      if (n.getKind() != Kind::APPLY_TESTER || n[0].getType().isTuple())
       {
         return Node::null();
       }
-      Node t = n[0];
-      TypeNode tn = t.getType();
-      Assert(tn.isDatatype());
-      if (tn.isTuple())
+      Node eq = utils::mkDtInst(n, n[0]);
+      if (eq.isNull())
       {
-        // Tuples use the form above.
         return Node::null();
       }
-      const DType& dt = tn.getDType();
-      size_t i = utils::indexOf(n.getOperator());
-      // Note that we set shared selectors to false. This proof rule will
-      // be (unintentionally) unsuccessful when reconstructing proofs of the
-      // rewriter when using shared selectors.
-      Node ticons = utils::getInstCons(t, dt, i, false);
-      return t.eqNode(ticons);
+      return eq[1];
     }
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR:
     {
@@ -281,6 +260,15 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       if (n.getKind() == Kind::MATCH)
       {
         return expandMatch(n);
+      }
+    }
+    break;
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+    {
+      if (n.getKind() == Kind::TUPLE_PROJECT)
+      {
+        ProjectOp op = n.getOperator().getConst<ProjectOp>();
+        return TupleUtils::getTupleProjection(op.getIndices(), n[0]);
       }
     }
     break;
@@ -459,10 +447,7 @@ RewriteResponse DatatypesRewriter::postRewrite(TNode in)
 
     Trace("dt-rewrite-project") << "Rewrite project: " << in << std::endl;
 
-    ProjectOp op = in.getOperator().getConst<ProjectOp>();
-    std::vector<uint32_t> indices = op.getIndices();
-    Node tuple = in[0];
-    Node ret = TupleUtils::getTupleProjection(indices, tuple);
+    Node ret = rewriteViaRule(ProofRewriteRule::DT_TUPLE_PROJECT_ELIM, in);
 
     Trace("dt-rewrite-project")
         << "Rewrite project: " << in << " ... " << ret << std::endl;

@@ -1729,6 +1729,8 @@ set(regress_0_tests
   regress0/proofs/dt-cons-eq-clash-qfdt.smt2
   regress0/proofs/dt-cons-eq-clash-ufdt.smt2
   regress0/proofs/dt-inst-tuple-no-tester.smt2
+  regress0/proofs/dt-inst-tuple-eq-refl.smt2
+  regress0/proofs/dt-inst-tuple-nested.smt2
   regress0/proofs/dt-label-exh-cyclic-eq.smt2
   regress0/proofs/dt-nullable-lift.smt2
   regress0/proofs/equal-eval-rw_340.smt2
@@ -1833,13 +1835,26 @@ set(regress_0_tests
   regress0/proofs/qgu-fuzz-3-chainres-checking.smt2
   regress0/proofs/qgu-fuzz-4-bool-chainres-postprocessing-singleton.smt2
   regress0/proofs/qgu-fuzz-5-bool-open-sat.smt2
+  regress0/proofs/re-char-in-str-star.smt2
   regress0/proofs/re-concat-star-repeat-fixpoint.smt2
   regress0/proofs/re-emp-star-eval.smt2
+  regress0/proofs/re-inter-const-const-conflict.smt2
+  regress0/proofs/re-inter-const-elim.smt2
   regress0/proofs/re-range-empty.smt2
   regress0/proofs/re-range-refl.smt2
+  regress0/proofs/re-union-const-elim.smt2
   regress0/proofs/RF-11-aci-norm-ndet.smt2
   regress0/proofs/scope.smt2
   regress0/proofs/shadow_quant.smt2
+  regress0/proofs/str-contains-cnst-split-leq-one.smt2
+  regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
+  regress0/proofs/str-contains-strip-from-int.smt2
+  regress0/proofs/str-ctn-const-split-macro.smt2
+  regress0/proofs/str-indexof-len.smt2
+  regress0/proofs/str-indexof-strip-char-pre.smt2
+  regress0/proofs/str-indexof-strip-const-prefix-macro.smt2
+  regress0/proofs/str-indexof-strip-prefix-len.smt2
+  regress0/proofs/str-leq-id.smt2
   regress0/proofs/subtype-elim-1.smt2
   regress0/proofs/subtype-elim-2.smt2
   regress0/proofs/subtype-elim-rare-fail.smt2
@@ -2611,6 +2626,7 @@ set(regress_0_tests
   regress0/strings/strings-ext.smt2
   regress0/strings/strings-native-simple.cvc.smt2
   regress0/strings/strip-endpoint-itos.smt2
+  regress0/strings/sub-matching-unsat-24.smt2
   regress0/strings/substr-rewrites.smt2
   regress0/strings/to-lower-idem.smt2
   regress0/strings/to-upper-idem.smt2

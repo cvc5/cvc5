@@ -120,7 +120,7 @@ name   = "Bitvector Theory"
   long       = "bv-rw-extend-eq"
   type       = "bool"
   default    = "false"
-  help       = "enable additional rewrites over zero/sign extend over equalities with constants (useful on BV/2017-Preiner-scholl-smt08)"
+  help       = "enable additional rewrites over sign extend over equalities with constants (useful on BV/2017-Preiner-scholl-smt08)"
 
 [[option]]
   name       = "bvEqEngine"
