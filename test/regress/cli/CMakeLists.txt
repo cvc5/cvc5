@@ -2402,6 +2402,7 @@ set(regress_0_tests
   regress0/strings/ctn-decompose-3-sym-nf.smt2
   regress0/strings/ctn-repl-to-ctn.smt2
   regress0/strings/ctn-split-no-overlap.smt2
+  regress0/strings/ctn-trans-proof-nested.smt2
   regress0/strings/ctn-trans-proof.smt2
   regress0/strings/dd.instance12194.smt2
   regress0/strings/dd.instance46612.smt2

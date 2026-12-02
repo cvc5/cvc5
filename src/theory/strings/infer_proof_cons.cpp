@@ -1275,9 +1275,12 @@ bool InferProofCons::convert(Env& env,
         break;
       }
       // Assuming (str.contains y z), we have by eager reduction that
-      // x = k1 ++ y ++ k2 and y = k3 ++ z ++ k4. Substituting these into
-      // (not (str.contains x z)) and rewriting gives false. We conclude
-      // (not (str.contains y z)) by SCOPE.
+      // x = k1 ++ y ++ k2 and y = k3 ++ z ++ k4. We use these to show that
+      // x = k1 ++ k3 ++ z ++ k4 ++ k2, and thus (str.contains x z) holds by
+      // congruence and rewriting, contradicting (not (str.contains x z)). We
+      // conclude (not (str.contains y z)) by SCOPE. Note we only apply these
+      // equalities to the first argument of (str.contains x z), since x or y
+      // may occur in z.
       std::vector<Node> subs;
       for (const Node& ctn : {ctnXY, ctnYZ})
       {
@@ -1307,12 +1310,41 @@ bool InferProofCons::convert(Env& env,
       {
         break;
       }
-      // substitute x, then y
-      Node res = psb.applyPredElim(nctnXZ, {subs[0]});
-      res = psb.applyPredElim(res, {subs[1]});
-      Trace("strings-ipc-ctn") << "Substitute " << subs << " into " << nctnXZ
-                               << " gives " << res << std::endl;
-      if (res == nm->mkConst(false))
+      // x = k1 ++ y ++ k2 = k1 ++ (k3 ++ z ++ k4) ++ k2, where the latter is
+      // rewritten.
+      Node eqy =
+          psb.tryStep(ProofRule::MACRO_SR_EQ_INTRO, {subs[1]}, {subs[0][1]});
+      if (eqy.isNull())
+      {
+        break;
+      }
+      Node eqx = psb.tryStep(ProofRule::TRANS, {subs[0], eqy}, {});
+      if (eqx.isNull())
+      {
+        break;
+      }
+      // (str.contains x z) = (str.contains (k1 ++ k3 ++ z ++ k4 ++ k2) z)
+      Node ctnXZ = nctnXZ[0];
+      Node zrefl = psb.tryStep(ProofRule::REFL, {}, {ctnXZ[1]});
+      std::vector<Node> cargs;
+      ProofRule cr = expr::getCongRule(ctnXZ, cargs);
+      Node ceq = psb.tryStep(cr, {eqx, zrefl}, cargs);
+      if (ceq.isNull())
+      {
+        break;
+      }
+      // (str.contains (k1 ++ k3 ++ z ++ k4 ++ k2) z) = true
+      Node ceqt = psb.tryStep(ProofRule::MACRO_SR_EQ_INTRO, {}, {ceq[1]});
+      Trace("strings-ipc-ctn")
+          << "Rewrite " << ceq << " via " << ceqt << std::endl;
+      if (ceqt.isNull() || ceqt[1] != nm->mkConst(true))
+      {
+        break;
+      }
+      Node ceqTrue = psb.tryStep(ProofRule::TRANS, {ceq, ceqt}, {});
+      Node ctnXZr = psb.tryStep(ProofRule::TRUE_ELIM, {ceqTrue}, {});
+      Node res = psb.tryStep(ProofRule::CONTRA, {ctnXZr, nctnXZ}, {});
+      if (!res.isNull() && res == nm->mkConst(false))
       {
         psb.addStep(ProofRule::SCOPE, {res}, {ctnYZ}, conc);
         useBuffer = true;
