@@ -14,7 +14,7 @@ set -e -o pipefail
 # place that pin lives: contrib/check-logos-compilation reads it from here, so
 # the checker that is installed and the checker that proofs/eo/cpc is checked
 # against are the same one by construction. Moving this line moves both.
-LOGOS_VERSION="b44482e0a098a365ac007557fa30c55a48b309dd"
+LOGOS_VERSION="c534ee9c65b8125bd535fbdd811d73c4f3d884ff"
 
 while [ $# -gt 0 ]; do
   case "$1" in
