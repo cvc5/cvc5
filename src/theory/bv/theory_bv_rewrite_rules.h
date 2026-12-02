@@ -152,7 +152,6 @@ enum RewriteRuleId
   SltSelf,
   MergeSignExtend,
   SignExtendEqConst,
-  ZeroExtendEqConst,
   SignExtendUltConst,
   ZeroExtendUltConst,
   IneqElimConversion,
@@ -309,7 +308,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case UltOnes: out << "UltOnes"; return out;
     case MergeSignExtend: out << "MergeSignExtend"; return out;
     case SignExtendEqConst: out << "SignExtendEqConst"; return out;
-    case ZeroExtendEqConst: out << "ZeroExtendEqConst"; return out;
     case SignExtendUltConst: out << "SignExtendUltConst"; return out;
     case ZeroExtendUltConst: out << "ZeroExtendUltConst"; return out;
     case IneqElimConversion: out << "IneqElimConversion"; return out;
@@ -464,7 +462,6 @@ struct AllRewriteRules
   RewriteRule<RedorEliminate> rule122;
   RewriteRule<RedandEliminate> rule123;
   RewriteRule<SignExtendEqConst> rule124;
-  RewriteRule<ZeroExtendEqConst> rule125;
   RewriteRule<SignExtendUltConst> rule126;
   RewriteRule<ZeroExtendUltConst> rule127;
   RewriteRule<MultSltMult> rule128;

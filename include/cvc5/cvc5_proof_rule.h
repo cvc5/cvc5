@@ -3703,6 +3703,53 @@ enum ENUM(ProofRewriteRule)
   EVALUE(DT_UPDATER_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) =
+   *   ite(t_1 = \mathit{null} \vee \ldots \vee t_n = \mathit{null},
+   *   \mathit{null}, \mathit{some}(f(\mathit{val}(t_1), \ldots,
+   *   \mathit{val}(t_n))))
+   *
+   * where :math:`\mathit{null}`, :math:`\mathit{some}` and
+   * :math:`\mathit{val}` are nullable.null, nullable.some and nullable.val.
+   * If :math:`f` is a lambda, :math:`f(\ldots)` is the result of substituting
+   * its arguments into its body.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of null**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) = \mathit{null}
+   *
+   * where :math:`t_i` is :math:`\mathit{null}` for some :math:`i`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_NULL),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of some**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, \mathit{some}(t_1), \ldots,
+   *   \mathit{some}(t_n)) = \mathit{some}(f(t_1, \ldots, t_n))
+   *
+   * where :math:`f(t_1, \ldots, t_n)` is as in
+   * :cpp:enumerator:`DT_NULLABLE_LIFT_ELIM <cvc5::ProofRewriteRule::DT_NULLABLE_LIFT_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_SOME),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- match elimination**
    *
    * .. math::
@@ -3716,6 +3763,21 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(DT_MATCH_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- tuple projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{tuple.project}_{i_1, \ldots, i_n}(t) =
+   *   \mathit{tuple}(\mathit{tuple.select}_{i_1}(t), \ldots,
+   *   \mathit{tuple.select}_{i_n}(t))
+   *
+   * where the right hand side is :math:`\mathit{tuple.unit}` if :math:`n = 0`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_TUPLE_PROJECT_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Bitvectors -- Macro extract and concat**
@@ -4838,10 +4900,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_1),
   /** Auto-generated from RARE rule bv-sign-extend-eq-const-2 */
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_2),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-1 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_1),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-2 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_2),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-1 */
   EVALUE(BV_ZERO_EXTEND_ULT_CONST_1),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-2 */
@@ -5318,6 +5376,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(SETS_CARD_MINUS),
   /** Auto-generated from RARE rule sets-card-emp */
   EVALUE(SETS_CARD_EMP),
+  /** Auto-generated from RARE rule bags-member-elim */
+  EVALUE(BAGS_MEMBER_ELIM),
+  /** Auto-generated from RARE rule bags-count-empty */
+  EVALUE(BAGS_COUNT_EMPTY),
+  /** Auto-generated from RARE rule bags-count-bag-make */
+  EVALUE(BAGS_COUNT_BAG_MAKE),
+  /** Auto-generated from RARE rule bags-subbag-elim */
+  EVALUE(BAGS_SUBBAG_ELIM),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry
