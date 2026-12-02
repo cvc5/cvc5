@@ -685,29 +685,32 @@ Node SequencesRewriter::rewriteConcat(Node node)
   Trace("strings-rewrite-debug")
       << "Strings::rewriteConcat start " << node << std::endl;
   std::vector<Node> node_vec;
-  Node preNode = Node::null();
+  // The current run of constant children. We combine it into one constant
+  // when the run ends, since combining the constants one at a time would take
+  // quadratic time in the length of the run.
+  std::vector<Node> preNodes;
+  auto mkPreNode = [&preNodes]() {
+    return preNodes.size() == 1 ? preNodes[0] : Word::mkWordFlatten(preNodes);
+  };
   for (Node tmpNode : node)
   {
     if (tmpNode.getKind() == Kind::STRING_CONCAT)
     {
       unsigned j = 0;
       // combine the first term with the previous constant if applicable
-      if (!preNode.isNull())
+      if (!preNodes.empty())
       {
         if (tmpNode[0].isConst())
         {
-          std::vector<Node> wvec;
-          wvec.push_back(preNode);
-          wvec.push_back(tmpNode[0]);
-          preNode = Word::mkWordFlatten(wvec);
-          node_vec.push_back(preNode);
+          preNodes.push_back(tmpNode[0]);
+          node_vec.push_back(mkPreNode());
         }
         else
         {
-          node_vec.push_back(preNode);
+          node_vec.push_back(mkPreNode());
           node_vec.push_back(tmpNode[0]);
         }
-        preNode = Node::null();
+        preNodes.clear();
         ++j;
       }
       // insert the middle terms to node_vec
@@ -720,34 +723,29 @@ Node SequencesRewriter::rewriteConcat(Node node)
     }
     if (!tmpNode.isConst())
     {
-      if (!preNode.isNull())
+      if (!preNodes.empty())
       {
-        if (preNode.isConst() && !Word::isEmpty(preNode))
+        Node preNode = mkPreNode();
+        if (!Word::isEmpty(preNode))
         {
           node_vec.push_back(preNode);
         }
-        preNode = Node::null();
+        preNodes.clear();
       }
       node_vec.push_back(tmpNode);
     }
     else
     {
-      if (preNode.isNull())
-      {
-        preNode = tmpNode;
-      }
-      else
-      {
-        std::vector<Node> vec;
-        vec.push_back(preNode);
-        vec.push_back(tmpNode);
-        preNode = Word::mkWordFlatten(vec);
-      }
+      preNodes.push_back(tmpNode);
     }
   }
-  if (!preNode.isNull() && (!preNode.isConst() || !Word::isEmpty(preNode)))
+  if (!preNodes.empty())
   {
-    node_vec.push_back(preNode);
+    Node preNode = mkPreNode();
+    if (!Word::isEmpty(preNode))
+    {
+      node_vec.push_back(preNode);
+    }
   }
 
   TypeNode tn = node.getType();

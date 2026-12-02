@@ -12,6 +12,7 @@
 
 #include <iostream>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "expr/node.h"
@@ -139,6 +140,56 @@ TEST_F(TestTheoryWhiteStringsWord, strings)
   ASSERT_TRUE(Word::hasOverlap(abc, b, true));
   ASSERT_FALSE(Word::hasOverlap(abc, abcd, true));
   ASSERT_TRUE(Word::hasOverlap(abc, aab, true));
+}
+
+TEST_F(TestTheoryWhiteStringsWord, findLongPatterns)
+{
+  // Patterns longer than 16 characters are searched with Knuth-Morris-Pratt.
+  auto rep = [](const std::string& s, size_t n) {
+    std::string r;
+    for (size_t i = 0; i < n; i++)
+    {
+      r += s;
+    }
+    return r;
+  };
+
+  // The worst case of std::search: looking for a^m b in a^n.
+  String an(rep("a", 2000));
+  String amb(rep("a", 100) + "b");
+  ASSERT_EQ(an.find(amb), std::string::npos);
+  ASSERT_EQ(an.rfind(amb), std::string::npos);
+  String anb(rep("a", 2000) + "b");
+  ASSERT_EQ(anb.find(amb), 1900u);
+  ASSERT_EQ(anb.rfind(amb), 0u);
+
+  // A mismatch after a partial match must continue from the longest border.
+  ASSERT_EQ(String(rep("a", 17) + "b").find(String(rep("a", 16) + "b")), 1u);
+  ASSERT_EQ(String(rep("abc", 7) + "abd").find(String(rep("abc", 5) + "abd")),
+            6u);
+
+  // Overlapping occurrences.
+  String a20(rep("a", 20));
+  String a17(rep("a", 17));
+  ASSERT_EQ(a20.find(a17), 0u);
+  ASSERT_EQ(a20.find(a17, 3), 3u);
+  ASSERT_EQ(a20.find(a17, 4), std::string::npos);
+  ASSERT_EQ(a20.rfind(a17), 0u);
+  ASSERT_EQ(a20.rfind(a17, 3), 3u);
+
+  // Two occurrences, with start offsets. For rfind, the result and the start
+  // offset count from the end of the string.
+  String q("abcdefghijklmnopq");
+  String qq("abcdefghijklmnopq-abcdefghijklmnopq");
+  ASSERT_EQ(qq.find(q), 0u);
+  ASSERT_EQ(qq.find(q, 1), 18u);
+  ASSERT_EQ(qq.find(q, 18), 18u);
+  ASSERT_EQ(qq.find(q, 19), std::string::npos);
+  ASSERT_EQ(qq.rfind(q), 0u);
+  ASSERT_EQ(qq.rfind(q, 1), 18u);
+  ASSERT_EQ(qq.rfind(q, 18), 18u);
+  ASSERT_EQ(qq.rfind(q, 19), std::string::npos);
+  ASSERT_EQ(q.find(qq), std::string::npos);
 }
 }  // namespace test
 }  // namespace cvc5::internal
