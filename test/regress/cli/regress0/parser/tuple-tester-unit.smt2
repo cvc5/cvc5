@@ -1,4 +1,4 @@
-; EXPECT: (error "Parse Error: tuple-tester-unit.smt2:7.29: Bad syntax for (_ is X), X cannot be a tuple constructor.")
+; EXPECT: (error "Parse Error: tuple-tester-unit.smt2:8.29: Bad syntax for (_ is X), X cannot be a tuple constructor.")
 ; EXIT: 1
 ; DISABLE-TESTER: dump
 ; REQUIRES: no-competition

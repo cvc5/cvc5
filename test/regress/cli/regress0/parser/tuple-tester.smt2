@@ -1,4 +1,4 @@
-; EXPECT: (error "Parse Error: tuple-tester.smt2:7.24: Symbol 'tuple' not declared as a variable")
+; EXPECT: (error "Parse Error: tuple-tester.smt2:8.24: Symbol 'tuple' not declared as a variable")
 ; EXIT: 1
 ; DISABLE-TESTER: dump
 ; REQUIRES: no-competition
