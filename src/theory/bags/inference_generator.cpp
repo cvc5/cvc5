@@ -415,14 +415,16 @@ InferInfo InferenceGenerator::mapUp1(Node n, Node x)
   return inferInfo;
 }
 
-InferInfo InferenceGenerator::mapUp2(Node n, Node uf, Node size, Node y, Node x)
+InferInfo InferenceGenerator::mapUp2(
+    Node n, CVC5_UNUSED Node uf, CVC5_UNUSED Node size, Node y, Node x)
 {
   Assert(n.getKind() == Kind::BAG_MAP && n[1].getType().isBag());
   Assert(n[0].getType().isFunction()
          && n[0].getType().getArgTypes().size() == 1);
 
   InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_UP2);
-  // uf and size are the skolems that BagsUtils::mkMapUp2 uses
+  // uf and size are the skolems that BagsUtils::mkMapUp2 uses. Only the
+  // assertions read them, so a build without assertions does not.
   AssertEqual(uf,
               d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {n[1]}));
   AssertEqual(
