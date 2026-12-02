@@ -460,30 +460,6 @@
   (and
     (or (= chi (@bv 0 mp1)) (= chi (bvnot (@bv 0 mp1))))
     (= x clo)))
-(define-cond-rule bv-zero-extend-eq-const-1
-  ((x ?BitVec) (m Int) (c Int) (nm Int) (nm1 Int) (nmm1 Int))
-  (def
-    (n (@bvsize x))
-    (clo (extract nm1 0 (@bv c nm)))
-    (chi (extract nmm1 nm1 (@bv c nm)))
-  )
-  (and (= nm1 (- n 1)) (= nmm1 (- nm 1)))
-  (= (zero_extend m x) (@bv c nm))
-  (and
-    (= chi (@bv 0 m))
-    (= x clo)))
-(define-cond-rule bv-zero-extend-eq-const-2
-  ((x ?BitVec) (m Int) (c Int) (nm Int) (nm1 Int) (nmm1 Int))
-  (def
-    (n (@bvsize x))
-    (clo (extract nm1 0 (@bv c nm)))
-    (chi (extract nmm1 nm1 (@bv c nm)))
-  )
-  (and (= nm1 (- n 1)) (= nmm1 (- nm 1)))
-  (= (@bv c nm) (zero_extend m x))
-  (and
-    (= chi (@bv 0 m))
-    (= x clo)))
 
 (define-cond-rule bv-zero-extend-ult-const-1
   ((x ?BitVec) (m Int) (c Int) (nm Int) (nm1 Int))

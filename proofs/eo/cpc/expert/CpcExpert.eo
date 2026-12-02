@@ -23,6 +23,8 @@
 (include "./rules/DatatypesExt.eo")
 (include "./rules/Transcendentals.eo")
 (include "./rules/SetsExt.eo")
+(include "./rules/Bags.eo")
+(include "./rules/Nullables.eo")
 (include "./rules/RewritesExpert.eo")
 (include "./rules/QuantifiersExpert.eo")
 

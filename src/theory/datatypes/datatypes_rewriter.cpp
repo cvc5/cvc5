@@ -23,6 +23,7 @@
 #include "theory/datatypes/project_op.h"
 #include "theory/datatypes/sygus_datatype_utils.h"
 #include "theory/datatypes/theory_datatypes_utils.h"
+#include "theory/uf/function_const.h"
 #include "tuple_utils.h"
 #include "util/rational.h"
 
@@ -53,6 +54,12 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
   registerProofRewriteRule(ProofRewriteRule::DT_COLLAPSE_UPDATER,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_UPDATER_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::DT_NULLABLE_LIFT_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::DT_NULLABLE_LIFT_NULL,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::DT_NULLABLE_LIFT_SOME,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_MATCH_ELIM,
                            TheoryRewriteCtx::PRE_DSL);
@@ -223,6 +230,30 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       if (n.getKind() == Kind::APPLY_UPDATER)
       {
         return expandUpdater(n);
+      }
+    }
+    break;
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+    {
+      if (n.getKind() == Kind::NULLABLE_LIFT)
+      {
+        return expandNullableLift(n);
+      }
+    }
+    break;
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+    {
+      if (n.getKind() == Kind::NULLABLE_LIFT)
+      {
+        return rewriteNullableLiftNull(n);
+      }
+    }
+    break;
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
+    {
+      if (n.getKind() == Kind::NULLABLE_LIFT)
+      {
+        return rewriteNullableLiftSome(n);
       }
     }
     break;
@@ -743,36 +774,92 @@ RewriteResponse DatatypesRewriter::rewriteUpdater(TNode in)
 RewriteResponse DatatypesRewriter::rewriteNullableLift(TNode n)
 {
   Assert(n.getKind() == Kind::NULLABLE_LIFT);
-  NodeManager* nm = nodeManager();
-  std::vector<Node> someArgs;
-  TypeNode type = n.getType();
-  const DType& dt = n.getType().getDType();
-  someArgs.push_back(n[0]);
-  for (size_t i = 1; i < n.getNumChildren(); i++)
+  // e.g. (nullable.lift f x nullable.null) ---> nullable.null
+  Node null = rewriteNullableLiftNull(n);
+  if (!null.isNull())
   {
-    if (n[i].isConst())
+    return RewriteResponse(REWRITE_DONE, null);
+  }
+  // e.g. (nullable.lift f (nullable.some 1) (nullable.some 2)) --->
+  //      (nullable.some (f 1 2)),
+  // only if all arguments are constants
+  for (size_t i = 1, nchild = n.getNumChildren(); i < nchild; i++)
+  {
+    if (!n[i].isConst())
     {
-      if (n[i].getNumChildren() == 0)
-      {
-        // null constructor
-        Node null = nm->mkNode(Kind::APPLY_CONSTRUCTOR, dt[0].getConstructor());
-        return RewriteResponse(REWRITE_DONE, null);
-      }
-      else
-      {
-        // some constructor
-        someArgs.push_back(n[i][0]);
-      }
+      return RewriteResponse(REWRITE_DONE, n);
     }
   }
-  if (someArgs.size() == n.getNumChildren())
+  Node some = rewriteNullableLiftSome(n);
+  Assert(!some.isNull());
+  return RewriteResponse(REWRITE_AGAIN_FULL, some);
+}
+
+Node DatatypesRewriter::rewriteNullableLiftNull(const Node& n)
+{
+  Assert(n.getKind() == Kind::NULLABLE_LIFT);
+  for (size_t i = 1, nchild = n.getNumChildren(); i < nchild; i++)
   {
-    Node some = nm->mkNode(Kind::APPLY_CONSTRUCTOR,
-                           dt[1].getConstructor(),
-                           nm->mkNode(Kind::APPLY_UF, someArgs));
-    return RewriteResponse(REWRITE_AGAIN_FULL, some);
+    // nullable.null is the only constructor without arguments
+    if (n[i].getKind() == Kind::APPLY_CONSTRUCTOR && n[i].getNumChildren() == 0)
+    {
+      const DType& dt = n.getType().getDType();
+      return nodeManager()->mkNode(Kind::APPLY_CONSTRUCTOR,
+                                   dt[0].getConstructor());
+    }
   }
-  return RewriteResponse(REWRITE_DONE, n);
+  return Node::null();
+}
+
+Node DatatypesRewriter::rewriteNullableLiftSome(const Node& n)
+{
+  Assert(n.getKind() == Kind::NULLABLE_LIFT);
+  std::vector<Node> vals;
+  for (size_t i = 1, nchild = n.getNumChildren(); i < nchild; i++)
+  {
+    // nullable.some is the only constructor with an argument
+    if (n[i].getKind() != Kind::APPLY_CONSTRUCTOR || n[i].getNumChildren() != 1)
+    {
+      return Node::null();
+    }
+    vals.push_back(n[i][0]);
+  }
+  const DType& dt = n.getType().getDType();
+  Node app = mkApply(n[0], vals);
+  return nodeManager()->mkNode(
+      Kind::APPLY_CONSTRUCTOR, dt[1].getConstructor(), app);
+}
+
+Node DatatypesRewriter::mkApply(const Node& f, const std::vector<Node>& args)
+{
+  // A constant function, e.g. (lambda ((x Int)) 0), is not a LAMBDA node but
+  // is printed as one, so it is converted in the same way.
+  Node lambda = uf::FunctionConst::toLambda(f);
+  bool subs = !lambda.isNull() && lambda[0].getNumChildren() == args.size()
+              && ElimShadowNodeConverter::eliminateShadow(lambda) == lambda;
+  if (subs)
+  {
+    // a free variable of an argument must not be bound in the body of f
+    std::unordered_set<Node> fvs;
+    for (const Node& a : args)
+    {
+      expr::getFreeVariables(a, fvs);
+    }
+    if (!fvs.empty())
+    {
+      ElimShadowNodeConverter esnc(nodeManager(), lambda, fvs);
+      subs = esnc.convert(lambda[1]) == lambda[1];
+    }
+  }
+  if (subs)
+  {
+    std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
+    return lambda[1].substitute(
+        vars.begin(), vars.end(), args.begin(), args.end());
+  }
+  std::vector<Node> children{f};
+  children.insert(children.end(), args.begin(), args.end());
+  return nodeManager()->mkNode(Kind::APPLY_UF, children);
 }
 
 Node DatatypesRewriter::normalizeCodatatypeConstant(Node n)
@@ -1204,8 +1291,7 @@ Node DatatypesRewriter::expandNullableLift(Node n)
 {
   NodeManager* nm = nodeManager();
   std::vector<Node> eqs;
-  std::vector<Node> someArgs;
-  someArgs.push_back(n[0]);
+  std::vector<Node> vals;
   TypeNode type = n.getType();
   for (size_t i = 1; i < n.getNumChildren(); i++)
   {
@@ -1215,14 +1301,14 @@ Node DatatypesRewriter::expandNullableLift(Node n)
     eqs.push_back(n[i].eqNode(null));
     Node sel = dt[1][0].getSelector();
     Node applySel = nm->mkNode(Kind::APPLY_SELECTOR, sel, n[i]);
-    someArgs.push_back(applySel);
+    vals.push_back(applySel);
   }
   Node condition = nm->mkOr(eqs);
   const DType& dt = type.getDType();
   Node thenNode = nm->mkNode(Kind::APPLY_CONSTRUCTOR, dt[0].getConstructor());
-  Node elseNode = nm->mkNode(Kind::APPLY_CONSTRUCTOR,
-                             dt[1].getConstructor(),
-                             nm->mkNode(Kind::APPLY_UF, someArgs));
+  Node app = mkApply(n[0], vals);
+  Node elseNode =
+      nm->mkNode(Kind::APPLY_CONSTRUCTOR, dt[1].getConstructor(), app);
   Node ret = nm->mkNode(Kind::ITE, condition, thenNode, elseNode);
   return ret;
 }
