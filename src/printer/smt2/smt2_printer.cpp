@@ -1334,6 +1334,7 @@ std::string Smt2Printer::smtKindString(Kind k)
     case Kind::RELATION_AGGREGATE: return "rel.aggr";
     case Kind::RELATION_PROJECT: return "rel.project";
     case Kind::SET_EMPTY_OF_TYPE: return "@set.empty_of_type";
+    case Kind::BAG_EMPTY_OF_TYPE: return "@bag.empty_of_type";
 
     // bag theory
     case Kind::BAG_TYPE: return "Bag";
