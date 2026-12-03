@@ -1778,6 +1778,40 @@ enum ENUM(ProofRule)
   EVALUE(BAGS_MAP_UP),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) =
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is as in BAGS_MAP_UP. The premise, the injectivity of
+   * :math:`f`, is proven by a subsolver.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map down, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), y}
+   *   {\mathit{bag.count}(y,\mathit{bag.map}(f, a)) =
+   *    \mathit{ite}(y = f(k), \mathit{bag.count}(k,a), 0)}
+   *
+   * where :math:`k` is the skolem
+   * :cpp:enumerator:`BAGS_MAP_PREIMAGE_INJECTIVE
+   * <cvc5::SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE>` for :math:`f`, :math:`a`
+   * and :math:`y`, and :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_DOWN_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
    *
    * .. math::
@@ -4476,6 +4510,19 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(SETS_EVAL_OP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- table projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{table.project}_{i_1, \ldots, i_n}(A) =
+   *   \mathit{bag.map}(\lambda t.\, \mathit{tuple.project}_{i_1, \ldots,
+   *   i_n}(t), A)
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_TABLE_PROJECT_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */

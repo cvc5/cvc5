@@ -11,9 +11,11 @@
  */
 #include "bags_utils.h"
 
+#include "expr/bound_var_manager.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
 #include "expr/emptybag.h"
+#include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/datatypes/project_op.h"
@@ -1161,6 +1163,47 @@ Node BagsUtils::mkFilterDown(NodeManager* nm, const Node& count)
   Node countA = nm->mkNode(Kind::BAG_COUNT, e, count[1][1]);
   Node pOfe = mkApply(nm, p, e);
   return pOfe.andNode(count.eqNode(countA));
+}
+
+Node BagsUtils::mkInjectivity(NodeManager* nm, const Node& f)
+{
+  TypeNode domainType = f.getType().getArgTypes()[0];
+  BoundVarManager* bvm = nm->getBoundVarManager();
+  Node x =
+      bvm->mkBoundVar(BoundVarId::BAGS_INJECTIVE_FIRST, f, "x", domainType);
+  Node y =
+      bvm->mkBoundVar(BoundVarId::BAGS_INJECTIVE_SECOND, f, "y", domainType);
+  Node fx = mkApply(nm, f, x);
+  Node fy = mkApply(nm, f, y);
+  Node sameImage = fx.eqNode(fy);
+  Node same = x.eqNode(y);
+  Node body = sameImage.impNode(same);
+  Node vars = nm->mkNode(Kind::BOUND_VAR_LIST, x, y);
+  return nm->mkNode(Kind::FORALL, vars, body);
+}
+
+Node BagsUtils::mkMapUpInjective(NodeManager* nm, const Node& n, const Node& x)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node countA = nm->mkNode(Kind::BAG_COUNT, x, n[1]);
+  Node countN = nm->mkNode(Kind::BAG_COUNT, mkApply(nm, n[0], x), n);
+  return countA.eqNode(countN);
+}
+
+Node BagsUtils::mkMapDownInjective(NodeManager* nm,
+                                   const Node& n,
+                                   const Node& y)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node k = nm->getSkolemManager()->mkSkolemFunction(
+      SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE, {n[0], n[1], y});
+  Node countY = nm->mkNode(Kind::BAG_COUNT, y, n);
+  Node countK = nm->mkNode(Kind::BAG_COUNT, k, n[1]);
+  Node fk = mkApply(nm, n[0], k);
+  Node isPreimage = y.eqNode(fk);
+  Node zero = nm->mkConstInt(Rational(0));
+  Node ite = nm->mkNode(Kind::ITE, isPreimage, countK, zero);
+  return countY.eqNode(ite);
 }
 
 Node BagsUtils::mkMapUp(NodeManager* nm, const Node& n, const Node& x)

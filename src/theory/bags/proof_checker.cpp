@@ -34,6 +34,8 @@ void BagsProofRuleChecker::registerTo(ProofChecker* pc)
   pc->registerChecker(ProofRule::BAGS_FILTER_UP, this);
   pc->registerChecker(ProofRule::BAGS_FILTER_DOWN, this);
   pc->registerChecker(ProofRule::BAGS_MAP_UP, this);
+  pc->registerChecker(ProofRule::BAGS_MAP_UP_INJECTIVE, this);
+  pc->registerChecker(ProofRule::BAGS_MAP_DOWN_INJECTIVE, this);
 }
 
 Node BagsProofRuleChecker::checkInternal(ProofRule id,
@@ -126,6 +128,50 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
       return Node::null();
     }
     return BagsUtils::mkMapUp(nm, args[0], args[1]);
+  }
+  else if (id == ProofRule::BAGS_MAP_UP_INJECTIVE)
+  {
+    // (= (bag.count x A) (bag.count (f x) (bag.map f A))), given that f is
+    // injective
+    Assert(children.size() == 1);
+    Assert(args.size() == 2);
+    if (args[0].getKind() != Kind::BAG_MAP)
+    {
+      return Node::null();
+    }
+    TypeNode elementType = args[0][1].getType().getBagElementType();
+    if (args[1].getType() != elementType)
+    {
+      return Node::null();
+    }
+    Node inj = BagsUtils::mkInjectivity(nm, args[0][0]);
+    if (children[0] != inj)
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkMapUpInjective(nm, args[0], args[1]);
+  }
+  else if (id == ProofRule::BAGS_MAP_DOWN_INJECTIVE)
+  {
+    // (= (bag.count y (bag.map f A)) (ite (= y (f k)) (bag.count k A) 0)),
+    // given that f is injective
+    Assert(children.size() == 1);
+    Assert(args.size() == 2);
+    if (args[0].getKind() != Kind::BAG_MAP)
+    {
+      return Node::null();
+    }
+    TypeNode elementType = args[0].getType().getBagElementType();
+    if (args[1].getType() != elementType)
+    {
+      return Node::null();
+    }
+    Node inj = BagsUtils::mkInjectivity(nm, args[0][0]);
+    if (children[0] != inj)
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkMapDownInjective(nm, args[0], args[1]);
   }
   // no rule
   return Node::null();
