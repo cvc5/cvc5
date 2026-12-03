@@ -3053,9 +3053,10 @@ Node SequencesRewriter::rewriteContains(Node node)
         Node first = nc1[0];
         nc1.erase(nc1.begin());
         Node rest = utils::mkConcat(nc1, node[0].getType());
-        Node ret = nm->mkNode(Kind::OR,
-                              nm->mkNode(Kind::STRING_CONTAINS, first, node[1]),
-                              nm->mkNode(Kind::STRING_CONTAINS, rest, node[1]));
+        Node ret =
+            nm->mkNode(Kind::OR,
+                       {nm->mkNode(Kind::STRING_CONTAINS, first, node[1]),
+                        nm->mkNode(Kind::STRING_CONTAINS, rest, node[1])});
         // str.contains( x ++ y ++ ... ++ z, "A" ) --->
         //   str.contains( x, "A" ) OR str.contains( y ++ ... ++ z, "A" )
         // We split off one component at a time, where the remainder is
