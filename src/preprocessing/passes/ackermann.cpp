@@ -33,6 +33,7 @@
 #include "preprocessing/preprocessing_pass_context.h"
 #include "proof/proof.h"
 #include "proof/proof_node_algorithm.h"
+#include "proof/proof_node_manager.h"
 #include "smt/logic_exception.h"
 
 using namespace cvc5::internal;
@@ -51,6 +52,12 @@ namespace {
  *   (=> (and (= a_1 b_1) ... (= a_n b_n)) (= (f a_1 ... a_n) (f b_1 ... b_n)))
  * to cdp, which is by congruence under the scope of the equalities between
  * arguments.
+ *
+ * Note that the proof is constructed independently and added to cdp as a
+ * single proof of the lemma. We do not add its intermediate steps to cdp,
+ * since cdp is shared among all lemmas: the premise of one lemma, e.g.
+ * (= (f a) (f b)), may be the conclusion of the congruence step of another,
+ * which would lead to open proofs when the two are linked.
  */
 void addLemmaProof(CDProof* cdp,
                    const Node& app,
@@ -58,10 +65,18 @@ void addLemmaProof(CDProof* cdp,
                    const Node& funcEq,
                    const Node& lemma)
 {
+  ProofNodeManager* pnm = cdp->getManager();
+  std::vector<std::shared_ptr<ProofNode>> premises;
+  for (const Node& eq : eqs)
+  {
+    premises.push_back(pnm->mkAssume(eq));
+  }
   std::vector<Node> cargs;
   ProofRule cr = expr::getCongRule(app, cargs);
-  cdp->addStep(funcEq, cr, eqs, cargs);
-  cdp->addStep(lemma, ProofRule::SCOPE, {funcEq}, eqs);
+  std::shared_ptr<ProofNode> pcong = pnm->mkNode(cr, premises, cargs, funcEq);
+  std::shared_ptr<ProofNode> pscope =
+      pnm->mkNode(ProofRule::SCOPE, {pcong}, eqs, lemma);
+  cdp->addProof(pscope, CDPOverwrite::ASSUME_ONLY, false);
 }
 
 void addLemmaForPair(TNode args1,
