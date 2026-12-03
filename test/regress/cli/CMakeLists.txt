@@ -36,6 +36,7 @@ set(regress_0_tests
   regress0/arith/dd-10890-round-robin.smt2
   regress0/arith/delta-minimized-row-vector-bug.smtv1.smt2
   regress0/arith/div-chainable.smt2
+  regress0/arith/div-to-real-const-proof.smt2
   regress0/arith/div.01.smt2
   regress0/arith/div.02.smt2
   regress0/arith/div.04.smt2
