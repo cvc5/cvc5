@@ -960,6 +960,10 @@ void SolverEngine::assertFormula(const Node& formula)
   beginCall();
   ensureWellFormedTerm(formula, "assertFormula");
   assertFormulaInternal(formula);
+  // Assertions invalidate the previous check-sat result. Note that the call
+  // to beginCall above may have reset the state of the SAT solver, hence we
+  // cannot e.g. get unsat cores or unsat assumptions anymore.
+  d_state->notifyAssertion();
 }
 
 Node SolverEngine::eliminateSubtypesForProof(const Node& n) const
