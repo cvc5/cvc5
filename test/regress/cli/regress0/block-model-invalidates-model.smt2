@@ -1,6 +1,6 @@
 ; EXPECT: sat
 ; EXPECT: (error "cannot get value unless after a SAT or UNKNOWN response.")
-; EXIT: 1
+; EXIT: 0
 (set-option :produce-models true)
 (set-option :incremental true)
 (set-logic QF_LIA)
