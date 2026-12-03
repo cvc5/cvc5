@@ -30,7 +30,11 @@ namespace quantifiers {
 class MasterNotifyClass : public theory::eq::EqualityEngineNotify
 {
  public:
-  MasterNotifyClass(QuantifiersEngine* qe);
+  /**
+   * @param qe The quantifiers engine to notify.
+   * @param notifyMerge Whether to forward merge notifications to qe.
+   */
+  MasterNotifyClass(QuantifiersEngine* qe, bool notifyMerge = true);
   /**
    * Called when a new equivalence class is created in the master equality
    * engine.
@@ -63,6 +67,8 @@ class MasterNotifyClass : public theory::eq::EqualityEngineNotify
  private:
   /** Pointer to quantifiers engine */
   QuantifiersEngine* d_quantEngine;
+  /** Whether to forward merge notifications */
+  bool d_notifyMerge;
 };
 
 }  // namespace quantifiers

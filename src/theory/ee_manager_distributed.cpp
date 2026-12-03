@@ -52,7 +52,9 @@ void EqEngineManagerDistributed::initializeTheories()
     Assert(d_masterEqualityEngine == nullptr);
     QuantifiersEngine* qe = d_te.getQuantifiersEngine();
     Assert(qe != nullptr);
-    d_masterEENotify.reset(new quantifiers::MasterNotifyClass(qe));
+    // Do not forward merges, so that relevant terms in the term database come
+    // only from facts, as in central mode.
+    d_masterEENotify.reset(new quantifiers::MasterNotifyClass(qe, false));
     d_masterEqualityEngine = std::make_unique<eq::EqualityEngine>(
         d_env, c, *d_masterEENotify.get(), "theory::master", false);
   }
