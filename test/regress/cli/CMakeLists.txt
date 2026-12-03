@@ -334,6 +334,8 @@ set(regress_0_tests
   regress0/bv/abstract/sat-nary-mul-refine.smt2
   regress0/bv/abstract/unsat-nary-mul-odd.smt2
   regress0/bv/abstract/unsatcore1.smt2
+  regress0/bv/ackermann-lemma-proof-nested.smt2
+  regress0/bv/ackermann-lemma-proof.smt2
   regress0/bv/ackermann1.smt2
   regress0/bv/ackermann2.smt2
   regress0/bv/ackermann3.smt2
