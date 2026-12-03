@@ -164,6 +164,15 @@ void SetDefaults::setDefaultsPre(Options& opts)
       // proofs; bv-to-bool may however be enabled internally, e.g. based on
       // the bv-sat-solver.
       SET_AND_NOTIFY(bv, bitvectorToBool, false, "safe options");
+      SET_AND_NOTIFY(
+          bv, boolToBitvector, options::BoolToBVMode::OFF, "safe options");
+      // solve-bv-as-int has no proof support, and furthermore enables
+      // bv-to-bool in setDefaultsPost. It is already disallowed in safe mode
+      // since it is marked no_support proofs; we disable it here to ensure
+      // bv-to-bool is not re-enabled if solve-bv-as-int is ever enabled
+      // internally.
+      SET_AND_NOTIFY(
+          smt, solveBVAsInt, options::SolveBVAsIntMode::OFF, "safe options");
       // never use symmetry breaker, which does not have proofs
       SET_AND_NOTIFY(uf, ufSymmetryBreaker, false, "safe options");
       // proofs not yet supported on main
