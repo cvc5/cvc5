@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --bv-to-bool
 (set-logic ALL)
 (set-info :status sat)
