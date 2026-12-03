@@ -46,6 +46,7 @@ name   = "Bitvector Theory"
   long       = "bv-to-bool"
   type       = "bool"
   default    = "false"
+  no_support = ["proofs"]
   help       = "lift bit-vectors of size 1 to booleans when possible"
 
 [[option]]
@@ -54,6 +55,7 @@ name   = "Bitvector Theory"
   long       = "bool-to-bv=MODE"
   type       = "BoolToBVMode"
   default    = "OFF"
+  no_support = ["proofs"]
   help       = "convert booleans to bit-vectors of size 1 at various levels of aggressiveness, see --bool-to-bv=help"
   help_mode  = "BoolToBV preprocessing pass modes."
 [[option.mode.OFF]]
