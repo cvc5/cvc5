@@ -1518,6 +1518,8 @@ void SolverEngine::blockModel(modes::BlockModelsMode mode)
   // above since we are accessing the model.
   beginCall();
   assertFormulaInternal(eblocker);
+  // the blocking formula invalidates the current model
+  d_state->notifyAssertion();
 }
 
 void SolverEngine::blockModelValues(const std::vector<Node>& exprs)
@@ -1537,6 +1539,8 @@ void SolverEngine::blockModelValues(const std::vector<Node>& exprs)
   // Call begin call here, for same reasons as above.
   beginCall();
   assertFormulaInternal(eblocker);
+  // the blocking formula invalidates the current model
+  d_state->notifyAssertion();
 }
 
 std::pair<Node, Node> SolverEngine::getSepHeapAndNilExpr(void)
