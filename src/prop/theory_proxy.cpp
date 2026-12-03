@@ -434,6 +434,16 @@ SatLiteral TheoryProxy::getNextDecisionRequest(bool& requirePhase,
   return res;
 }
 
+SatLiteral TheoryProxy::getNextTheoryDecisionRequest()
+{
+  TNode n = d_theoryEngine->getNextDecisionRequest();
+  if (n.isNull())
+  {
+    return undefSatLiteral;
+  }
+  return d_cnfStream->getLiteral(n);
+}
+
 bool TheoryProxy::theoryNeedCheck() const
 {
   if (d_stopSearch.get())

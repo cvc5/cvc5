@@ -353,14 +353,22 @@ int CadicalPropagator::cb_decide()
       if (!d_found_solution)
       {
         Trace("cadical::propagator") << "No solution found yet" << std::endl;
-        // The model check may have added new lemmas and new decision
+        // The model check may have added new lemmas and new theory decision
         // requests, e.g., counterexample literals for counterexample-guided
         // quantifier instantiation, which must be decided before other
-        // literals in these lemmas. Hence, we ask for the next decision
-        // request, instead of letting CaDiCaL decide on its own.
-        stopSearch = false;
-        lit = d_proxy->getNextDecisionRequest(requirePhase, stopSearch);
-        continue;
+        // literals in these lemmas. Hence, if there is such an unassigned
+        // literal, we decide on it instead of letting CaDiCaL decide on its
+        // own. We only consider decision requests from the theory engine
+        // here: deciding on literals from the decision engine before CaDiCaL
+        // has processed the new lemmas can severely degrade performance.
+        lit = d_proxy->getNextTheoryDecisionRequest();
+        if (lit != undefSatLiteral && value(lit) == SAT_VALUE_UNKNOWN)
+        {
+          Trace("cadical::propagator")
+              << "cb::decide: theory request " << lit << std::endl;
+          return toCadicalLit(lit);
+        }
+        break;
       }
       Trace("cadical::propagator") << "Found solution" << std::endl;
       d_found_solution = d_proxy->isDecisionEngineDone();
