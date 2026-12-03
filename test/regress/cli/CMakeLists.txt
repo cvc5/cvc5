@@ -2284,6 +2284,7 @@ set(regress_0_tests
   regress0/sets/cvc-sample.cvc.smt2
   regress0/sets/dt-simp-mem.smt2
   regress0/sets/emptyset.smt2
+  regress0/sets/eq-conflict-singleton-empty.smt2
   regress0/sets/eqtest.smt2
   regress0/sets/error1.smt2
   regress0/sets/error2.smt2
