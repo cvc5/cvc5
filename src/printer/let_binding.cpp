@@ -150,6 +150,23 @@ Node LetBinding::convert(Node n, bool letTop) const
   return visited[n];
 }
 
+void LetBinding::pushSkolemDefinition(TNode k, std::vector<Node>& visit)
+{
+  SkolemId skid;
+  Node cacheVal;
+  if (SkolemManager::isSkolemFunction(k, skid, cacheVal) && !cacheVal.isNull())
+  {
+    if (cacheVal.getKind() == Kind::SEXPR)
+    {
+      visit.insert(visit.end(), cacheVal.begin(), cacheVal.end());
+    }
+    else
+    {
+      visit.push_back(cacheVal);
+    }
+  }
+}
+
 void LetBinding::updateCounts(Node n)
 {
   NodeIdMap::iterator it;
@@ -174,26 +191,23 @@ void LetBinding::updateCounts(Node n)
       d_count[cur] = 0;
       if (isSkolem)
       {
-        SkolemId skid;
-        Node cacheVal;
-        if (SkolemManager::isSkolemFunction(cur, skid, cacheVal)
-            && !cacheVal.isNull())
-        {
-          if (cacheVal.getKind() == Kind::SEXPR)
-          {
-            visit.insert(visit.end(), cacheVal.begin(), cacheVal.end());
-          }
-          else
-          {
-            visit.push_back(cacheVal);
-          }
-        }
+        pushSkolemDefinition(cur, visit);
       }
       else
       {
         if (cur.hasOperator())
         {
-          visit.push_back(cur.getOperator());
+          Node op = cur.getOperator();
+          if (d_traverseSkolems && op.getKind() == Kind::SKOLEM)
+          {
+            // Skolems in operator position are never letified, since they
+            // are printed inline. We traverse their definition only.
+            pushSkolemDefinition(op, visit);
+          }
+          else
+          {
+            visit.push_back(op);
+          }
         }
         visit.insert(visit.end(), cur.begin(), cur.end());
       }
