@@ -120,7 +120,11 @@ void EqEngineManagerCentral::initializeTheories()
           << "Master equality engine is the central equality engine"
           << std::endl;
       d_masterEqualityEngine = &d_centralEqualityEngine;
+      // the quantifiers engine listens to new classes and merges of the
+      // master equality engine, e.g. to track relevant terms in the term
+      // database
       d_centralEENotify.d_newClassNotify.push_back(d_masterEENotify.get());
+      d_centralEENotify.d_mergeNotify.push_back(d_masterEENotify.get());
     }
   }
 
@@ -215,7 +219,7 @@ bool EqEngineManagerCentral::usesCentralEqualityEngine(const Options& opts,
 
 EqEngineManagerCentral::CentralNotifyClass::CentralNotifyClass(
     EqEngineManagerCentral& eemc)
-    : d_eemc(eemc), d_mNotify(nullptr), d_quantEngine(nullptr)
+    : d_eemc(eemc)
 {
 }
 
