@@ -2458,6 +2458,7 @@ set(regress_0_tests
   regress0/strings/indexof-len-oob.smt2
   regress0/strings/indexof-len-oob2.smt2
   regress0/strings/indexof-prefix-concat.smt2
+  regress0/strings/indexof-re-oob-proof.smt2
   regress0/strings/issue12797-re-unfold-proof.smt2
   regress0/strings/out-of-bound-code-point.smt2
   regress0/strings/from-int-eval.smt2

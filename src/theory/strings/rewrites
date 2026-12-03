@@ -475,6 +475,16 @@
   (= (str.indexof t s n) (str.indexof r s n))
   true)
 
+(define-cond-rule str-indexof-re-oob ((t String) (r RegLan) (n Int))
+  (> n (str.len t))
+  (str.indexof_re t r n)
+  (- 1))
+
+(define-cond-rule str-indexof-re-oob2 ((t String) (r RegLan) (n Int))
+  (> 0 n)
+  (str.indexof_re t r n)
+  (- 1))
+
 (define-rule str-indexof-re-none ((t String) (n Int))
   (str.indexof_re t re.none n)
   (- 1))

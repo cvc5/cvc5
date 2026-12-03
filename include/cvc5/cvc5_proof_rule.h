@@ -5215,6 +5215,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_FIND_EMP),
   /** Auto-generated from RARE rule str-indexof-eq-irr */
   EVALUE(STR_INDEXOF_EQ_IRR),
+  /** Auto-generated from RARE rule str-indexof-re-oob */
+  EVALUE(STR_INDEXOF_RE_OOB),
+  /** Auto-generated from RARE rule str-indexof-re-oob2 */
+  EVALUE(STR_INDEXOF_RE_OOB2),
   /** Auto-generated from RARE rule str-indexof-re-none */
   EVALUE(STR_INDEXOF_RE_NONE),
   /** Auto-generated from RARE rule str-indexof-re-emp-re */
