@@ -325,6 +325,17 @@
   (str.replace t r s)
   (str.++ s t))
 
+; The extra t in the condition avoids singleton elimination in the CPC premise.
+(define-cond-rule str-replace-substr-idx ((x ?Seq) (t ?Seq) (ts ?Seq :list) (y ?Seq) (i Int) (j Int) (z ?Seq))
+  (> (+ (str.len (str.++ t t ts)) j) (+ (str.len x) 1 (str.len t)))
+  (str.replace x (str.++ t ts (str.substr y i j)) z)
+  (str.replace x (str.++ t ts (str.substr y i (+ (str.len x) 1 (- (str.len (str.++ t ts)))))) z))
+
+(define-cond-rule str-replace-substr-idx-single ((x ?Seq) (y ?Seq) (i Int) (j Int) (z ?Seq))
+  (> j (+ (str.len x) 1))
+  (str.replace x (str.substr y i j) z)
+  (str.replace x (str.substr y i (+ (str.len x) 1)) z))
+
 (define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
   (= (str.len s) 1)
   (str.replace (str.++ ts t ss t) s r)

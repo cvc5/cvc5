@@ -3050,14 +3050,17 @@ Node SequencesRewriter::rewriteContains(Node node)
       {
         std::vector<Node> nc1;
         utils::getConcat(node[0], nc1);
-        NodeBuilder nb(nodeManager(), Kind::OR);
-        for (const Node& ncc : nc1)
-        {
-          nb << nm->mkNode(Kind::STRING_CONTAINS, ncc, node[1]);
-        }
-        Node ret = nb.constructNode();
-        // str.contains( x ++ y, "A" ) --->
-        //   str.contains( x, "A" ) OR str.contains( y, "A" )
+        Node first = nc1[0];
+        nc1.erase(nc1.begin());
+        Node rest = utils::mkConcat(nc1, node[0].getType());
+        Node ret = nm->mkNode(Kind::OR,
+                              nm->mkNode(Kind::STRING_CONTAINS, first, node[1]),
+                              nm->mkNode(Kind::STRING_CONTAINS, rest, node[1]));
+        // str.contains( x ++ y ++ ... ++ z, "A" ) --->
+        //   str.contains( x, "A" ) OR str.contains( y ++ ... ++ z, "A" )
+        // We split off one component at a time, where the remainder is
+        // rewritten further. This matches the RARE rule
+        // str-contains-split-char.
         // Remember the rewrite, we might find a better rule in following.
         maybeRew = ret;
         maybeRule = Rewrite::CTN_CONCAT_CHAR;
@@ -3672,11 +3675,15 @@ Node SequencesRewriter::rewriteReplace(Node node)
     // Check len(t) + j > len(x) + 1
     if (d_arithEntail.check(maxLen1, len0_1, true))
     {
+      // if there are no other components, we omit the length of the empty
+      // string
+      Node newLen =
+          children1.empty()
+              ? len0_1
+              : nm->mkNode(
+                    Kind::ADD, len0, one, nm->mkNode(Kind::NEG, partLen1));
       children1.push_back(nm->mkNode(
-          Kind::STRING_SUBSTR,
-          lastChild1[0],
-          lastChild1[1],
-          nm->mkNode(Kind::ADD, len0, one, nm->mkNode(Kind::NEG, partLen1))));
+          Kind::STRING_SUBSTR, lastChild1[0], lastChild1[1], newLen));
       Node res = nm->mkNode(Kind::STRING_REPLACE,
                             node[0],
                             utils::mkConcat(children1, stype),
