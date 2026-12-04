@@ -1238,8 +1238,8 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
             Node eq = fcur[i].eqNode(curv);
             // flip orientation for second child
             transc.push_back(i == 1 ? curv.eqNode(fcur[i]) : eq);
-            // trivial evaluation, add evaluation method id
-            cdp->addStep(eq, ProofRule::EVALUATE, {}, {fcur[i]});
+            // trivial evaluation
+            ensureProofEvaluate(cdp, fcur[i]);
           }
           if (transc.size() == 2)
           {
@@ -1367,10 +1367,10 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         std::vector<Node> cargs;
         ProofRule cr = expr::getCongRule(eq1[0], cargs);
         cdp->addStep(eq1, cr, fps, cargs);
-        cdp->addStep(eq2, ProofRule::EVALUATE, {}, {lhsTgt});
+        ensureProofEvaluate(cdp, lhsTgt);
         if (rhs != fcur[1])
         {
-          cdp->addStep(fcur[1].eqNode(rhs), ProofRule::EVALUATE, {}, {fcur[1]});
+          ensureProofEvaluate(cdp, fcur[1]);
           transChildren.push_back(rhs.eqNode(fcur[1]));
         }
         cdp->addStep(fcur, ProofRule::TRANS, transChildren, {});
@@ -1540,9 +1540,45 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
   auto [itv, inserted] = d_evalCache.emplace(n, Node());
   if (inserted)
   {
-    itv->second = d_eval.eval(n, {}, {});
+    Node ret = d_eval.eval(n, {}, {});
+    // The evaluator does not support equalities between values of all types,
+    // e.g. datatype values. We decide these directly.
+    if (ret.isNull() && n.getKind() == Kind::EQUAL && n[0].isConst()
+        && n[1].isConst())
+    {
+      ret = nodeManager()->mkConst(n[0] == n[1]);
+    }
+    itv->second = ret;
   }
   return itv->second;
+}
+
+void RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
+{
+  Node v = doEvaluate(n);
+  Assert(!v.isNull());
+  Node eq = n.eqNode(v);
+  if (d_eval.eval(n, {}, {}) == v)
+  {
+    cdp->addStep(eq, ProofRule::EVALUATE, {}, {n});
+    return;
+  }
+  // otherwise, it is an equality between values, see doEvaluate
+  Assert(n.getKind() == Kind::EQUAL && n[0].isConst() && n[1].isConst());
+  if (v.getConst<bool>())
+  {
+    // (= c c) = true
+    Node eqc = n[0].eqNode(n[1]);
+    cdp->addStep(eqc, ProofRule::REFL, {}, {n[0]});
+    cdp->addStep(eq, ProofRule::TRUE_INTRO, {eqc}, {});
+  }
+  else
+  {
+    // (= c1 c2) = false for distinct values c1, c2
+    Node neq = n.notNode();
+    cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {n[0], n[1]});
+    cdp->addStep(eq, ProofRule::FALSE_INTRO, {neq}, {});
+  }
 }
 
 Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,

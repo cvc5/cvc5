@@ -821,6 +821,7 @@ set(regress_0_tests
   regress0/datatypes/dt-sel-2.6.smt2
   regress0/datatypes/empty_tuprec.cvc.smt2
   regress0/datatypes/eq-clash-rec-find.smt2
+  regress0/datatypes/eq-cond-deq-cons-proof.smt2
   regress0/datatypes/example-dailler-min.smt2
   regress0/datatypes/is_test.smt2
   regress0/datatypes/issue1433.smt2
@@ -2326,6 +2327,7 @@ set(regress_0_tests
   regress0/sets/mar2014/sharing-preregister.smt2
   regress0/sets/mar2014/small.smt2
   regress0/sets/mar2014/smaller.smt2
+  regress0/sets/member-const-dt-proof.smt2
   regress0/sets/nonvar-univ.smt2
   regress0/sets/pre-proc-univ.smt2
   regress0/sets/proj-issue177.smt2
