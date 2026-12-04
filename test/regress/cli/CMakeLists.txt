@@ -258,6 +258,7 @@ set(regress_0_tests
   regress0/auflia/fuzz04.smtv1.smt2
   regress0/auflia/fuzz05.smtv1.smt2
   regress0/auflia/x2.smtv1.smt2
+  regress0/block-model-invalidates-model.smt2
   regress0/bool/issue1978.smt2
   regress0/bool/issue6717-ite-rewrite.smt2
   regress0/boolean-prec.cvc.smt2
@@ -1222,6 +1223,7 @@ set(regress_0_tests
   regress0/issue12320-difficulty-subtype-pf.smt2
   regress0/issue12386-get-assertions.smt2
   regress0/issue13120-get-assignment.smt2
+  regress0/issue13246-unsat-assumptions-after-assert.smt2
   regress0/issue2832-qualId.smt2
   regress0/issue4010-sort-inf-var.smt2
   regress0/issue4469-unc-no-reuse-var.smt2
