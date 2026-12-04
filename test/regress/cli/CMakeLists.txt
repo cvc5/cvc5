@@ -47,7 +47,10 @@ set(regress_0_tests
   regress0/arith/flatten_mon_iand.smt2
   regress0/arith/fuzz_3-eq.smtv1.smt2
   regress0/arith/incorrect1.smtv1.smt2
+  regress0/arith/int-eq-conflict-mixed-sum.smt2
   regress0/arith/int-eq-conflict-simple.smt2
+  regress0/arith/int-geq-tighten-mixed-sum.smt2
+  regress0/arith/int-geq-tighten-mixed-sum2.smt2
   regress0/arith/int-geq-tighten-simple.smt2
   regress0/arith/integers/ackermann1.smt2
   regress0/arith/integers/ackermann2.smt2
