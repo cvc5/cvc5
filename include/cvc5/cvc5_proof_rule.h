@@ -5123,6 +5123,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_CONCAT_FIND),
   /** Auto-generated from RARE rule str-contains-concat-find-contra */
   EVALUE(STR_CONTAINS_CONCAT_FIND_CONTRA),
+  /** Auto-generated from RARE rule str-contains-concat-find-contra-multi */
+  EVALUE(STR_CONTAINS_CONCAT_FIND_CONTRA_MULTI),
   /** Auto-generated from RARE rule str-contains-split-char */
   EVALUE(STR_CONTAINS_SPLIT_CHAR),
   /** Auto-generated from RARE rule str-contains-leq-len-eq */

@@ -2347,6 +2347,15 @@
   :conclusion (= (seq.contains y1 (seq.++ xs1 z1 zs1)) false)
 )
 
+(declare-rule str-contains-concat-find-contra-multi
+  ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (@T4 Type) (@T5 Type)
+    (xs1 (Seq @T0) :list) (z1 (Seq @T1)) (z2 (Seq @T2)) (zs1 (Seq @T3) :list)
+    (y1 (Seq @T4)) (ws1 (Seq @T5) :list))
+  :premises ((= (seq.contains y1 (seq.++ z1 z2 zs1)) false))
+  :args (xs1 z1 z2 zs1 y1 ws1)
+  :conclusion (= (seq.contains y1 (seq.++ xs1 z1 z2 zs1 ws1)) false)
+)
+
 (declare-rule str-contains-split-char
   ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (x1 (Seq @T0)) (y1 (Seq @T1))
     (z1 (Seq @T2) :list) (w1 (Seq @T3)))

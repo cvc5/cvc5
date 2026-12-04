@@ -2428,6 +2428,7 @@ set(regress_0_tests
   regress0/strings/complement-simple.smt2
   regress0/strings/cprop-splice.smt2
   regress0/strings/ctn-concat-char-proof.smt2
+  regress0/strings/ctn-concat-com-non-ctn-proof.smt2
   regress0/strings/ctn-decompose-3-sym.smt2
   regress0/strings/ctn-decompose-3-sym-nf.smt2
   regress0/strings/ctn-repl-to-ctn.smt2
@@ -2458,6 +2459,7 @@ set(regress_0_tests
   regress0/strings/digit-mem-dsl-rew.smt2
   regress0/strings/distinct-witness-id.smt2
   regress0/strings/eager-red-str-to-int.smt2
+  regress0/strings/eq-nctn-word-proof.smt2
   regress0/strings/escchar_25.smt2
   regress0/strings/escchar.smt2
   regress0/strings/eval-leading-zeroes.smt2
