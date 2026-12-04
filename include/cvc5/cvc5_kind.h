@@ -1247,23 +1247,28 @@ enum ENUM(Kind)
    * (:math:`k = 0`) is the zero vector, so the zero vector is in every
    * :math:`S^*`.
    *
-   * For example, the amounts that coins of 3 and 5 can pay exactly are
-   * 0, 3, 5, 6, 8, 9, 10, ...:
+   * For example, nickels, dimes and quarters (5, 10 and 25 cents) can pay
+   * exactly the multiples of 5 cents:
    *
    * .. code:: smtlib
    *
-   *     (int.star-contains (lambda ((c Int)) (or (= c 3) (= c 5))) 8)
-   *     ; = true, since 8 = 3 + 5
-   *     (int.star-contains (lambda ((c Int)) (or (= c 3) (= c 5))) 7)
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 40)
+   *     ; = true, since 40 = 25 + 10 + 5
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 42)
    *     ; = false
    *
    * - Arity: ``n + 1``
    *
-   *   - ``1:`` Term of kind :cpp:enumerator:`LAMBDA` of Sort
-   *     :math:`(\rightarrow Int \; \dots \; Int \; Bool)` with :math:`n`
-   *     arguments. Its body is a Boolean combination of linear integer
-   *     constraints over the variables of the lambda only.
+   *   - ``1:`` Term of Sort :math:`(\rightarrow Int \; \dots \; Int \; Bool)`
+   *     with :math:`n` arguments
    *   - ``2..n+1:`` Terms of Sort Int
+   *
+   * Any term of this Sort is accepted when the term is created, but solving
+   * requires the first argument to be a :cpp:enumerator:`LAMBDA` whose body
+   * is a Boolean combination of linear integer constraints over the
+   * variables of the lambda only.
    * \endrst
    *
    * - Create Term of this Kind with:
@@ -1280,6 +1285,11 @@ enum ENUM(Kind)
    *
    *     Solving this predicate requires cvc5 to be configured with
    *     ``--normaliz``.
+   *
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
    * \endrst
    */
   EVALUE(STAR_CONTAINS),

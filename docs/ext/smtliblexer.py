@@ -81,6 +81,7 @@ class SmtLibLexer(RegexLexer):
         'set\\.singleton', 'set\\.card', 'set\\.insert', 'set\\.complement',
         'set\\.universe', 'rel\\.transpose', 'rel\\.tclosure', 'rel\\.join',
         'rel\\.product', 'set\\.inter', 'set\\.map', 'set\\.filter',
+        'set\\.fold', 'set\\.all', 'set\\.some',
         # string
         'char', 'str\\.\\+\\+', 'str\\.len', 'str\\.<', 'str\\.<=', 'str\\.to_re',
         'str\\.in_re', 're\\.none', 're\\.all', 're\\.allchar', 're\\.\\+\\+',
@@ -115,7 +116,7 @@ class SmtLibLexer(RegexLexer):
             (r'".*?"', token.String),
             # reserved words (non-word and regular, see lexicon)
             (r'[!_](?=\s)', token.Name.Attribute),
-            ('(as|let|exists|forall|match|per)\\b', token.Keyword),
+            ('(as|let|exists|forall|lambda|match|par)\\b', token.Keyword),
             # Keywords (:foo, see lexicon)
             (r':[a-zA-Z~!@$%^&*_+=<>.?/-][a-zA-Z0-9~!@$%^&*_+=<>.?/-]*',
              token.Name.Attribute),

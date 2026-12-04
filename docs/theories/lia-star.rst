@@ -59,24 +59,27 @@ Examples
 --------
 
 **Coins.**
-Which amounts can coins of 3 and 5 pay exactly?
-Here :math:`S = \{3, 5\}` and :math:`S^* = \{0, 3, 5, 6, 8, 9, 10, \dots\}`.
+A parking meter takes nickels, dimes and quarters (5, 10 and 25 cents).
+Which amounts can be paid exactly?
+Here :math:`S = \{5, 10, 25\}` and :math:`S^* = \{0, 5, 10, 15, 20, \dots\}`,
+the multiples of 5.
 
 .. code:: smtlib
 
   (set-logic HO_ALL)
-  (define-fun coin ((c Int)) Bool (or (= c 3) (= c 5)))
-  (assert (int.star-contains coin 8))
+  (define-fun coin ((c Int)) Bool (or (= c 5) (= c 10) (= c 25)))
+  (assert (int.star-contains coin 40))
   (check-sat)
-  ; sat, since 8 = 3 + 5
+  ; sat, since 40 = 25 + 10 + 5
 
-Replacing 8 with 7 gives ``unsat``, since no sum of 3s and 5s is 7.
+Replacing 40 with 42 gives ``unsat``, since 42 cents is not a sum of nickels,
+dimes and quarters.
 
-**Counting coins.**
+**Fewest coins.**
 A second coordinate can count the coins.
 Use the vector :math:`(1, c)` for a coin of value :math:`c`.
 A sum of :math:`k` such vectors is :math:`(k, \mathit{total})`, so the
-predicate below holds iff 19 can be paid with exactly ``k`` coins.
+predicate below holds iff 40 cents can be paid with exactly ``k`` coins.
 
 .. code:: smtlib
 
@@ -85,15 +88,15 @@ predicate below holds iff 19 can be paid with exactly ``k`` coins.
   (declare-const k Int)
   (assert (int.star-contains
             (lambda ((count Int) (value Int))
-              (and (= count 1) (or (= value 3) (= value 5))))
-            k 19))
+              (and (= count 1) (or (= value 5) (= value 10) (= value 25))))
+            k 40))
+  (assert (<= k 3))
   (check-sat)
   ; sat
   (get-value (k))
-  ; ((k 5)), since 19 = 3 + 3 + 3 + 5 + 5
+  ; ((k 3)), since 40 = 25 + 10 + 5
 
-Adding ``(assert (< k 5))`` gives ``unsat``, since 19 cannot be paid with fewer
-than 5 coins.
+Replacing 3 with 2 gives ``unsat``, so 3 coins are the fewest that pay 40 cents.
 
 **Negative vectors.**
 Sums of :math:`-1` reach every integer that is not positive.

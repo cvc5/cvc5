@@ -198,7 +198,7 @@ Find two different members of ``A`` whose absolute values are both 5.
   (check-sat)
   ; sat
   (get-value (x y))
-  ; ((x (- 5)) (y 5))
+  ; a possible output: ((x (- 5)) (y 5))
 
 **Filter computes a set.**
 Keeping the elements of :math:`\{-2, 1, 2, 3\}` that are greater than 1 gives
@@ -234,7 +234,7 @@ Here the predicate ``even`` is introduced with ``define-fun``.
   (check-sat)
   ; sat
   (get-value (x A))
-  ; ((x 11) (A (set.singleton 11)))
+  ; a possible output: ((x 11) (A (set.singleton 11)))
 
 
 Below is a more extensive example on how to use finite sets:
