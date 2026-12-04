@@ -2974,6 +2974,7 @@ set(regress_1_tests
   regress1/arith/liastar/assume_not_nonnegative.smt2
   regress1/arith/liastar/assume_nonnegative.smt2
   regress1/arith/liastar/constant_lambda.smt2
+  regress1/arith/liastar/define_fun_coins.smt2
   regress1/arith/liastar/disjoint_union.smt2
   regress1/arith/liastar/f2_sat.smt2
   regress1/arith/liastar/f2_unsat.smt2

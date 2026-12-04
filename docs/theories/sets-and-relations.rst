@@ -62,6 +62,18 @@ a :cpp:class:`TermManager <cvc5::TermManager>` object ``tm`` and a
 +----------------------+----------------------------------------------+---------------------------------------------------------------------------+
 | Universe Set         | ``(as set.universe (Set Int))``              | ``Term t = tm.mkUniverseSet(s);``                                         |
 +----------------------+----------------------------------------------+---------------------------------------------------------------------------+
+| Map                  | ``(declare-fun f (Int) Int)``                | ``Sort i = tm.getIntegerSort();``                                         |
+|                      |                                              |                                                                           |
+|                      | ``(set.map f X)``                            | ``Term f = tm.mkConst(tm.mkFunctionSort({i}, i), "f");``                  |
+|                      |                                              |                                                                           |
+|                      |                                              | ``Term t = tm.mkTerm(Kind::SET_MAP, {f, X});``                            |
++----------------------+----------------------------------------------+---------------------------------------------------------------------------+
+| Filter               | ``(declare-fun p (Int) Bool)``               | ``Sort b = tm.getBooleanSort();``                                         |
+|                      |                                              |                                                                           |
+|                      | ``(set.filter p X)``                         | ``Term p = tm.mkConst(tm.mkFunctionSort({i}, b), "p");``                  |
+|                      |                                              |                                                                           |
+|                      |                                              | ``Term t = tm.mkTerm(Kind::SET_FILTER, {p, X});``                         |
++----------------------+----------------------------------------------+---------------------------------------------------------------------------+
 
 
 Semantics
@@ -126,11 +138,103 @@ Above, notice that we were able to find a model for the universe set of sort
 
     (set-logic ALL)
     (declare-fun x () (Set Int))
-    (assert (forall ((z Int) (set.member (* 2 z) x)))
+    (assert (forall ((z Int)) (set.member (* 2 z) x)))
     (check-sat)
 
   The reason for that is that making this formula (and similar ones) `unsat` is
   counter-intuitive when quantifiers are present.
+
+
+Map and Filter
+^^^^^^^^^^^^^^
+
+``set.map`` applies a function to every element of a set.
+``set.filter`` keeps the elements of a set that satisfy a predicate.
+
+.. math::
+
+  \text{set.map}(f, A) = \{ f(x) \mid x \in A \}
+  \qquad
+  \text{set.filter}(p, A) = \{ x \in A \mid p(x) \}
+
+Both operators take a function as their first argument, so they require a
+higher-order logic such as ``HO_ALL``.
+Higher-order logic is disabled in ``safe`` and ``stable`` builds.
+The function can be a ``lambda``, or a function introduced with ``define-fun``
+or ``declare-fun``.
+
+**Map computes a set.**
+Squaring the elements of :math:`\{-2, 1, 2, 3\}` gives :math:`\{1, 4, 9\}`.
+The result has three elements, not four, since :math:`-2` and :math:`2` have
+the same square.
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (declare-const A (Set Int))
+  (declare-const B (Set Int))
+  (assert (= A (set.insert (- 2) 1 2 (set.singleton 3))))
+  (assert (= B (set.map (lambda ((x Int)) (* x x)) A)))
+  (check-sat)
+  ; sat
+  (get-value (B))
+  ; ((B (set.union (set.singleton 9) (set.union (set.singleton 4) (set.singleton 1)))))
+
+**Map solves for a set.**
+Find two different members of ``A`` whose absolute values are both 5.
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (declare-const A (Set Int))
+  (declare-const x Int)
+  (declare-const y Int)
+  (assert (distinct x y))
+  (assert (set.member x A))
+  (assert (set.member y A))
+  (assert (= (set.map (lambda ((z Int)) (abs z)) A) (set.singleton 5)))
+  (check-sat)
+  ; sat
+  (get-value (x y))
+  ; a possible output: ((x (- 5)) (y 5))
+
+**Filter computes a set.**
+Keeping the elements of :math:`\{-2, 1, 2, 3\}` that are greater than 1 gives
+:math:`\{2, 3\}`.
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (declare-const A (Set Int))
+  (declare-const B (Set Int))
+  (assert (= A (set.insert (- 2) 1 2 (set.singleton 3))))
+  (assert (= B (set.filter (lambda ((x Int)) (> x 1)) A)))
+  (check-sat)
+  ; sat
+  (get-value (B))
+  ; ((B (set.union (set.singleton 3) (set.singleton 2))))
+
+**Filter solves for a set.**
+Find a set ``A`` that has a member greater than 10 but no even members.
+Here the predicate ``even`` is introduced with ``define-fun``.
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (define-fun even ((x Int)) Bool (= (mod x 2) 0))
+  (declare-const A (Set Int))
+  (declare-const x Int)
+  (assert (set.member x A))
+  (assert (> x 10))
+  (assert (= (set.filter even A) (as set.empty (Set Int))))
+  (check-sat)
+  ; sat
+  (get-value (x A))
+  ; a possible output: ((x 11) (A (set.singleton 11)))
 
 
 Below is a more extensive example on how to use finite sets:
