@@ -1,0 +1,15 @@
+; Alpha-equivalence proof where bodies differ by symmetry of equality between applications of different functions; used to crash.
+; EXPECT: unsat
+(set-logic ALL)
+(declare-sort U 0)
+(declare-datatypes ((Col 0)) (((Red) (Green))))
+(declare-fun p (Int) Bool)
+(declare-fun q (U) Bool)
+(declare-fun pc (Col) Bool)
+(declare-const a Int)
+(declare-const u U)
+(assert (forall ((y U)) (= (p (ite (q y) 0 a)) (pc Green))))
+(assert (forall ((x U)) (= (pc Green) (p (ite (q x) 0 a)))))
+(assert (q u))
+(assert (not (= (p 0) (pc Green))))
+(check-sat)
