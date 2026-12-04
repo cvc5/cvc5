@@ -30,11 +30,7 @@ namespace quantifiers {
 class MasterNotifyClass : public theory::eq::EqualityEngineNotify
 {
  public:
-  /**
-   * @param qe The quantifiers engine to notify.
-   * @param notifyMerge Whether to forward merge notifications to qe.
-   */
-  MasterNotifyClass(QuantifiersEngine* qe, bool notifyMerge = true);
+  MasterNotifyClass(QuantifiersEngine* qe);
   /**
    * Called when a new equivalence class is created in the master equality
    * engine.
@@ -57,7 +53,11 @@ class MasterNotifyClass : public theory::eq::EqualityEngineNotify
                                  CVC5_UNUSED TNode t2) override
   {
   }
-  void eqNotifyMerge(CVC5_UNUSED TNode t1, CVC5_UNUSED TNode t2) override;
+  /**
+   * Merges are not forwarded to the quantifiers engine, so that relevant
+   * terms in the term database come only from facts.
+   */
+  void eqNotifyMerge(CVC5_UNUSED TNode t1, CVC5_UNUSED TNode t2) override {}
   void eqNotifyDisequal(CVC5_UNUSED TNode t1,
                         CVC5_UNUSED TNode t2,
                         CVC5_UNUSED TNode reason) override
@@ -67,8 +67,6 @@ class MasterNotifyClass : public theory::eq::EqualityEngineNotify
  private:
   /** Pointer to quantifiers engine */
   QuantifiersEngine* d_quantEngine;
-  /** Whether to forward merge notifications */
-  bool d_notifyMerge;
 };
 
 }  // namespace quantifiers

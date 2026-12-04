@@ -18,21 +18,13 @@ namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
 
-MasterNotifyClass::MasterNotifyClass(QuantifiersEngine* qe, bool notifyMerge)
-    : d_quantEngine(qe), d_notifyMerge(notifyMerge)
+MasterNotifyClass::MasterNotifyClass(QuantifiersEngine* qe) : d_quantEngine(qe)
 {
 }
 
 void MasterNotifyClass::eqNotifyNewClass(TNode t)
 {
   d_quantEngine->eqNotifyNewClass(t);
-}
-void MasterNotifyClass::eqNotifyMerge(TNode t1, TNode t2)
-{
-  if (d_notifyMerge)
-  {
-    d_quantEngine->eqNotifyMerge(t1, t2);
-  }
 }
 
 }  // namespace quantifiers

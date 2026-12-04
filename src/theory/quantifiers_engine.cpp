@@ -787,13 +787,9 @@ void QuantifiersEngine::eqNotifyNewClass(TNode t)
   d_treg.eqNotifyNewClass(t);
 }
 
-void QuantifiersEngine::eqNotifyMerge(TNode t1, TNode t2)
+void QuantifiersEngine::notifyInternalFact(TNode atom)
 {
-  d_treg.eqNotifyMerge(t1, t2);
-  for (QuantifiersModule*& mdl : d_modules)
-  {
-    mdl->notifyMasterMerge(t1, t2);
-  }
+  d_treg.getTermDatabase()->setHasTerm(atom);
 }
 
 void QuantifiersEngine::markRelevant(Node q) { d_model->markRelevant(q); }
