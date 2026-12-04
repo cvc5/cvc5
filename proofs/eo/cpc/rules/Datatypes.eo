@@ -186,17 +186,10 @@
 ;   The tester refers to the unannotated constructor c. If c is an ambiguous
 ;   constructor of a parametric datatype, then t may have the annotated
 ;   constructor (_ c D) at its head, where D is the type of t, hence we
-;   compare with the instance of c for D. Tuple constructors are never
-;   annotated.
+;   compare with the instance of c for D.
 (declare-rule dt-collapse-tester ((D Type) (T Type) (c T) (t D) (b Bool))
   :args ((= (is c t) b))
-  :requires
-    ((($dt_eq_cons
-        (eo::ite (eo::or (eo::is_eq c tuple) (eo::is_eq c tuple.unit))
-          c
-          ($dt_inst_cons_of (eo::typeof t) c))
-        t)
-      b))
+  :requires ((($dt_eq_cons ($dt_inst_cons_of (eo::typeof t) c) t) b))
   :conclusion (= (is c t) b)
 )
 
