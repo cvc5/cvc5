@@ -883,9 +883,20 @@ void BaseSolver::checkCardinalityType(TypeNode tn,
           expn.push_back(len_eq_lr);
         }
       }
-      Node len = nm->mkNode(Kind::STRING_LENGTH, cols[i][0]);
-      Node cons = nm->mkNode(Kind::GEQ, len, k_node);
-      cons = rewrite(cons);
+      Node cons;
+      if (typeCardSize == 1)
+      {
+        // For string-like types of cardinality 1, there is only a single
+        // element of any length, hence distinct terms of the same length
+        // are a conflict.
+        cons = nm->mkConst(false);
+      }
+      else
+      {
+        Node len = nm->mkNode(Kind::STRING_LENGTH, cols[i][0]);
+        cons = nm->mkNode(Kind::GEQ, len, k_node);
+        cons = rewrite(cons);
+      }
       ei->d_cardinalityLemK.set(lenNeed + 1);
       if (!cons.isConst() || !cons.getConst<bool>())
       {
