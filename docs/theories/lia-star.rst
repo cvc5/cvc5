@@ -4,6 +4,8 @@ Theory Reference: LIA\*
 cvc5 extends linear integer arithmetic with the predicate
 ``int.star-contains`` of LIA\* :cite:`LevatichBPS20`.
 It checks whether an integer vector is a sum of vectors from a set.
+cvc5 solves these constraints using Hilbert bases, as described in
+:cite:`MohamedRTB26`.
 
 Requirements
 ------------
