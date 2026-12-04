@@ -325,6 +325,17 @@
   (str.replace t r s)
   (str.++ s t))
 
+; The extra t in the condition avoids singleton elimination in the CPC premise.
+(define-cond-rule str-replace-substr-idx ((x ?Seq) (t ?Seq) (ts ?Seq :list) (y ?Seq) (i Int) (j Int) (z ?Seq))
+  (> (+ (str.len (str.++ t t ts)) j) (+ (str.len x) 1 (str.len t)))
+  (str.replace x (str.++ t ts (str.substr y i j)) z)
+  (str.replace x (str.++ t ts (str.substr y i (+ (str.len x) 1 (- (str.len (str.++ t ts)))))) z))
+
+(define-cond-rule str-replace-substr-idx-single ((x ?Seq) (y ?Seq) (i Int) (j Int) (z ?Seq))
+  (> j (+ (str.len x) 1))
+  (str.replace x (str.substr y i j) z)
+  (str.replace x (str.substr y i (+ (str.len x) 1)) z))
+
 (define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
   (= (str.len s) 1)
   (str.replace (str.++ ts t ss t) s r)
@@ -463,6 +474,16 @@
   (and (<= n (str.len t)) (<= n (str.len r)) (= (str.substr t n (str.len t)) (str.substr r n (str.len r))))
   (= (str.indexof t s n) (str.indexof r s n))
   true)
+
+(define-cond-rule str-indexof-re-oob ((t String) (r RegLan) (n Int))
+  (> n (str.len t))
+  (str.indexof_re t r n)
+  (- 1))
+
+(define-cond-rule str-indexof-re-oob2 ((t String) (r RegLan) (n Int))
+  (> 0 n)
+  (str.indexof_re t r n)
+  (- 1))
 
 (define-rule str-indexof-re-none ((t String) (n Int))
   (str.indexof_re t re.none n)

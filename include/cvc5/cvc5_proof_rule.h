@@ -5155,6 +5155,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_FIND_FIRST_CONCAT),
   /** Auto-generated from RARE rule str-replace-empty */
   EVALUE(STR_REPLACE_EMPTY),
+  /** Auto-generated from RARE rule str-replace-substr-idx */
+  EVALUE(STR_REPLACE_SUBSTR_IDX),
+  /** Auto-generated from RARE rule str-replace-substr-idx-single */
+  EVALUE(STR_REPLACE_SUBSTR_IDX_SINGLE),
   /** Auto-generated from RARE rule str-replace-one-pre */
   EVALUE(STR_REPLACE_ONE_PRE),
   /** Auto-generated from RARE rule str-replace-find-pre */
@@ -5211,6 +5215,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_FIND_EMP),
   /** Auto-generated from RARE rule str-indexof-eq-irr */
   EVALUE(STR_INDEXOF_EQ_IRR),
+  /** Auto-generated from RARE rule str-indexof-re-oob */
+  EVALUE(STR_INDEXOF_RE_OOB),
+  /** Auto-generated from RARE rule str-indexof-re-oob2 */
+  EVALUE(STR_INDEXOF_RE_OOB2),
   /** Auto-generated from RARE rule str-indexof-re-none */
   EVALUE(STR_INDEXOF_RE_NONE),
   /** Auto-generated from RARE rule str-indexof-re-emp-re */
