@@ -446,6 +446,28 @@ bool InferProofCons::convert(Env& env,
             }
           }
         }
+        // Flat form inferences may moreover have explanations with the same
+        // left hand side, e.g. (= z "b") and (= z (f 1)) for STRINGS_F_CONST,
+        // where the substitution should map both z and (f 1) to "b". We
+        // reorient equalities whose left hand side is not unique, when their
+        // right hand side is not a constant and not itself the left hand side
+        // of another equality.
+        std::map<Node, size_t> lhsCount;
+        for (const Node& e : rexp)
+        {
+          lhsCount[e[0]]++;
+        }
+        for (Node& e : rexp)
+        {
+          if (lhsCount[e[0]] > 1 && !e[1].isConst() && lhsCount[e[1]] == 0)
+          {
+            lhsCount[e[0]]--;
+            lhsCount[e[1]]++;
+            e = e[1].eqNode(e[0]);
+            Trace("strings-ipc-core")
+                << "...reorient to " << e << " (duplicate lhs)" << std::endl;
+          }
+        }
         // apply substitution using the util method below
         pmainEq = convertCoreSubs(env, pf, psb, mainEq, rexp, 0, 0);
       }
@@ -493,15 +515,31 @@ bool InferProofCons::convert(Env& env,
       {
         // Should be equal to conclusion already, or rewrite to it.
         // Notice that this step is necessary to handle the "rproc"
-        // optimization in processSimpleNEq. Alternatively, this could
-        // possibly be done by CONCAT_EQ with !isRev.
+        // optimization in processSimpleNEq. We first try CONCAT_EQ with
+        // !isRev, which strips the common components from the opposite end.
+        // This is required if the conclusion and the remainder of the
+        // equality are not equivalent modulo (extended) rewriting.
         std::vector<Node> cexp;
-        if (psb.applyPredTransform(mainEqCeq,
-                                   conc,
-                                   cexp,
-                                   MethodId::SB_DEFAULT,
-                                   MethodId::SBA_SEQUENTIAL,
-                                   MethodId::RW_REWRITE_EQ_EXT))
+        Node mainEqCeqRev = psb.tryStep(
+            ProofRule::CONCAT_EQ, {mainEqCeq}, {nm->mkConst(!isRev)});
+        if (!mainEqCeqRev.isNull()
+            && (mainEqCeqRev == conc
+                || (conc.getKind() == Kind::EQUAL
+                    && mainEqCeqRev == conc[1].eqNode(conc[0]))))
+        {
+          if (mainEqCeqRev != conc)
+          {
+            psb.tryStep(ProofRule::SYMM, {mainEqCeqRev}, {});
+          }
+          useBuffer = true;
+          Trace("strings-ipc-core") << "...success via CONCAT_EQ!" << std::endl;
+        }
+        else if (psb.applyPredTransform(mainEqCeq,
+                                        conc,
+                                        cexp,
+                                        MethodId::SB_DEFAULT,
+                                        MethodId::SBA_SEQUENTIAL,
+                                        MethodId::RW_REWRITE_EQ_EXT))
         {
           Trace("strings-ipc-core") << "Transformed to " << conc
                                     << " via pred transform" << std::endl;
@@ -1351,9 +1389,58 @@ bool InferProofCons::convert(Env& env,
       }
     }
     break;
+    // ========================== cycles
+    case InferenceId::STRINGS_I_CYCLE:
+    {
+      // The explanation implies an equality of the form
+      // (= (str.++ t1 ... tn) ti), where we conclude tj = "" for j != i.
+      // We handle the case where this equality is obtained from the
+      // explanation by substitution, and the conclusion follows from it by
+      // extended equality rewriting and rewriting.
+      if (ps.d_children.empty())
+      {
+        break;
+      }
+      std::vector<Node> exps(ps.d_children.begin(), ps.d_children.end() - 1);
+      Node concE = psb.applyPredElim(ps.d_children.back(),
+                                     exps,
+                                     MethodId::SB_DEFAULT,
+                                     MethodId::SBA_SEQUENTIAL,
+                                     MethodId::RW_REWRITE_EQ_EXT);
+      Trace("strings-ipc-debug") << "... elim to " << concE << std::endl;
+      // Extended equality rewriting is not recursive, e.g. it may strip the
+      // component ti and return (= (str.++ t1 ... tn) ""), which is further
+      // rewritten to a conjunction by another extended equality rewrite.
+      if (concE != conc && concE.getKind() == Kind::EQUAL)
+      {
+        concE = psb.applyPredElim(concE,
+                                  {},
+                                  MethodId::SB_DEFAULT,
+                                  MethodId::SBA_SEQUENTIAL,
+                                  MethodId::RW_REWRITE_EQ_EXT);
+        Trace("strings-ipc-debug") << "... rewrite to " << concE << std::endl;
+      }
+      if (concE == conc)
+      {
+        useBuffer = true;
+      }
+      else if (concE.getKind() == Kind::AND)
+      {
+        for (size_t i = 0, nchild = concE.getNumChildren(); i < nchild; i++)
+        {
+          if (concE[i] == conc)
+          {
+            Node ni = nm->mkConstInt(Rational(i));
+            psb.addStep(ProofRule::AND_ELIM, {concE}, {ni}, conc);
+            useBuffer = true;
+            break;
+          }
+        }
+      }
+    }
+    break;
     // ========================== unknown and currently unsupported
     case InferenceId::STRINGS_CARDINALITY:
-    case InferenceId::STRINGS_I_CYCLE:
     case InferenceId::STRINGS_INFER_EMP:
     case InferenceId::STRINGS_RE_DELTA:
     case InferenceId::STRINGS_RE_DELTA_CONF:
