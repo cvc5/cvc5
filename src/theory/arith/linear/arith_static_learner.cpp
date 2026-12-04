@@ -397,8 +397,8 @@ std::shared_ptr<ProofNode> ArithStaticLearner::getProofFor(Node fact)
                    && cond.getNumChildren() == 2 && antec.empty()
                    && (conc[1] == conc[0][1] || conc[1] == conc[0][2]);
   bool isFlipped = isRelCond && cond[0] == conc[0][2] && cond[1] == conc[0][1];
-  bool isMinMax = isRelCond && !isFlipped && cond[0] == conc[0][1]
-                  && cond[1] == conc[0][2];
+  bool isMinMax =
+      isRelCond && !isFlipped && cond[0] == conc[0][1] && cond[1] == conc[0][2];
   if (isFlipped || isMinMax)
   {
     Kind mmk = isFlipped ? negateKind(condk) : condk;
