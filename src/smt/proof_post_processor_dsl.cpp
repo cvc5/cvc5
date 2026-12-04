@@ -146,7 +146,30 @@ bool ProofPostprocessDsl::update(Node res,
   // Attempt to reconstruct the proof of the equality into cdp using the
   // rewrite database proof reconstructor.
   // We record the subgoals in d_subgoals.
-  if (d_rdbPc.prove(cdp, res[0], res[1], recLimit, stepLimit, tm))
+  bool success = d_rdbPc.prove(cdp, res[0], res[1], recLimit, stepLimit, tm);
+  if (!success && id == ProofRule::TRUST_THEORY_REWRITE)
+  {
+    // The right hand side of a theory rewrite may not be in rewritten form,
+    // e.g. if it is an arithmetic sum whose summands are ordered based on
+    // node identifiers of terms that were since garbage collected and
+    // recreated. In this case, if both sides rewrite to the same term, we
+    // split the step into two theory rewrites to that term, which are
+    // processed further when continuing the update below.
+    Node rr = rewrite(res[1]);
+    if (rr != res[1] && rewrite(res[0]) == rr)
+    {
+      Trace("pp-dsl") << "...split via rewritten form " << rr << std::endl;
+      Node eq1 = res[0].eqNode(rr);
+      Node eq2 = res[1].eqNode(rr);
+      cdp->addStep(eq1, id, {}, {eq1, args[1], args[2]});
+      cdp->addStep(eq2, id, {}, {eq2, args[1], args[2]});
+      Node eq2s = rr.eqNode(res[1]);
+      cdp->addStep(eq2s, ProofRule::SYMM, {eq2}, {});
+      cdp->addStep(res, ProofRule::TRANS, {eq1, eq2s}, {});
+      success = true;
+    }
+  }
+  if (success)
   {
     // we will update this again, in case the elaboration introduced
     // new trust steps

@@ -589,11 +589,21 @@ bool SubtypeElimConverterCallback::prove(const Node& src,
     {
       // if e.g. (to_real 0) = 0.0, prove by evaluate
       Node peq = d_pc->checkDebug(ProofRule::EVALUATE, {}, {conv[j]});
-      if (peq != convEq[j])
+      if (peq == convEq[j])
       {
-        return false;
+        cdp->addStep(peq, ProofRule::EVALUATE, {}, {conv[j]});
       }
-      cdp->addStep(peq, ProofRule::EVALUATE, {}, {conv[j]});
+      else
+      {
+        // otherwise, e.g. (* (to_real u) (to_real k)) = (to_real (* u k)),
+        // prove by polynomial normalization
+        peq = d_pc->checkDebug(ProofRule::ARITH_POLY_NORM, {}, {convEq[j]});
+        if (peq != convEq[j])
+        {
+          return false;
+        }
+        cdp->addStep(peq, ProofRule::ARITH_POLY_NORM, {}, {convEq[j]});
+      }
     }
     else
     {

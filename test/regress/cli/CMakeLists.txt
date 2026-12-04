@@ -35,6 +35,7 @@ set(regress_0_tests
   regress0/arith/dd_cs_dekker.smt2
   regress0/arith/dd-10890-round-robin.smt2
   regress0/arith/delta-minimized-row-vector-bug.smtv1.smt2
+  regress0/arith/dio-lemma-to-real-eq.smt2
   regress0/arith/div-chainable.smt2
   regress0/arith/div-to-real-const-proof.smt2
   regress0/arith/div.01.smt2
@@ -85,6 +86,7 @@ set(regress_0_tests
   regress0/arith/issue9427-cdiv-neg.smt2
   regress0/arith/issue9643.smt2
   regress0/arith/ite-lift.smt2
+  regress0/arith/lazy-prereg-to-int-rewrite.smt2
   regress0/arith/leq.01.smtv1.smt2
   regress0/arith/liastar/no_normaliz.smt2
   regress0/arith/log1.smt2
@@ -1448,6 +1450,7 @@ set(regress_0_tests
   regress0/nl/sqrt.smt2
   regress0/nl/sqrt2-value.smt2
   regress0/nl/subs0-unsat-confirm.smt2
+  regress0/nl/subtype-elim-mult-pos-mixed.smt2
   regress0/nl/tpp-fail-pf-012921.smt2
   regress0/nl/very-easy-sat.smt2
   regress0/nl/very-simple-unsat.smt2
