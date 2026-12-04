@@ -308,7 +308,8 @@ void usortsToBitVectors(NodeManager* nm,
                         const LogicInfo& d_logic,
                         AssertionPipeline* assertions,
                         USortToBVSizeMap& usortCardinality,
-                        SubstitutionMap& usVarsToBVVars)
+                        SubstitutionMap& usVarsToBVVars,
+                        bool isSafeMode)
 {
   std::unordered_set<TNode> toProcess = getVarsWithUSorts(assertions);
 
@@ -318,6 +319,14 @@ void usortsToBitVectors(NodeManager* nm,
     if (!d_logic.isTheoryEnabled(theory::THEORY_BV))
     {
       return;
+    }
+    // the replacement of uninterpreted sorts by bit-vectors does not have
+    // proof support
+    if (isSafeMode)
+    {
+      throw SafeLogicException(
+          "Ackermannization of uninterpreted sorts to bit-vectors (e.g. as "
+          "enabled by eager bit-blasting) is not supported in safe mode.");
     }
 
     for (TNode term : toProcess)
@@ -393,7 +402,8 @@ PreprocessingPassResult Ackermann::applyInternal(
                      d_logic,
                      assertionsToPreprocess,
                      d_usortCardinality,
-                     d_usVarsToBVVars);
+                     d_usVarsToBVVars,
+                     options().base.safeMode == options::SafeMode::SAFE);
 
   return PreprocessingPassResult::NO_CONFLICT;
 }

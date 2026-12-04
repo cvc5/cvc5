@@ -1457,6 +1457,7 @@ set(regress_0_tests
   regress0/options/help.smt2
   regress0/options/interactive-mode.smt2
   regress0/options/named_muted.smt2
+  regress0/options/safe-ackermann-usort.smt2
   regress0/options/safe-bool-to-bv.smt2
   regress0/options/safe-bv-to-bool.smt2
   regress0/options/safe-declare-pool.smt2
@@ -1467,6 +1468,9 @@ set(regress_0_tests
   regress0/options/safe-options3.smt2
   regress0/options/safe-opts-warn.smt2
   regress0/options/safe-options-fatal.smt2
+  regress0/options/safe-rcons-limit.smt2
+  regress0/options/safe-set-complement.smt2
+  regress0/options/safe-tuple-project.smt2
   regress0/options/set-after-init.smt2
   regress0/options/set-and-get-options.smt2
   regress0/options/stable-declare-pool.smt2
