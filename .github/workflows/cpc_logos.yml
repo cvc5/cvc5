@@ -30,15 +30,23 @@ jobs:
       # of the run is the whole of its verdict.
       #
       # A run counts if it passed on the exact pinned commit (Logos main's run
-      # for it), or on the same content: a commit with the same git tree, i.e.
-      # the same files. The latter is the pull request's own run: Logos merges
-      # by squash, which makes a new commit, and requires a pull request's
-      # branch to be up to date with main before it merges, so the pull
-      # request's last run tested exactly the files that land on main. This
-      # way a pin can move as soon as the pull request merges, without waiting
-      # for main's run of the same files (hours when it rebuilds the proofs).
-      # A draft's run passes without building the proofs, so a pull request
-      # run counts only if its proof jobs ran and passed.
+      # for it), or if it is the run of the pull request that made the pinned
+      # commit, on that pull request's last head, and tested the same content
+      # (the same git tree, i.e. the same files). Logos merges by squash, which
+      # makes a new commit, and requires a pull request's branch to be up to
+      # date with main before it merges, so that run tested exactly the files
+      # that land on main; the tree comparison keeps this true should that
+      # requirement ever be dropped. This way a pin can move as soon as the
+      # pull request merges, without waiting for main's run of the same files:
+      # hours when it rebuilds the proofs, and never, when the next merge
+      # cancels it (Logos CI cancels a ref's run in progress).
+      #
+      # A draft's run passes without building the proofs: its cpc-proofs call
+      # is skipped. So a pull request's run counts only if one of its proof
+      # jobs (cpc-proofs / ...) passed. One is enough: whether the proofs are
+      # complete is Logos's verify job's verdict, which the run's success
+      # includes; the jobs that build nothing are skipped (publish always on a
+      # pull request, the batches and final when nothing was out of date).
       - name: Check Logos CI result
         # Authenticated: the anonymous rate limit is shared per runner IP.
         env:
@@ -53,6 +61,11 @@ jobs:
               -H "Authorization: Bearer ${GH_TOKEN}" \
               "https://api.github.com/repos/cvc5/logos/$1"
           }
+          api_error() {
+            echo "::error title=Logos CI could not be queried::$1"
+            exit 1
+          }
+          # An API error here only means that the pull request's run is tried.
           if run_url="$(api "actions/runs?head_sha=${logos_version}&status=success&per_page=100" \
               | jq -er --arg sha "${logos_version}" \
                 'first(.workflow_runs[]
@@ -64,24 +77,37 @@ jobs:
             echo "Logos CI passed for ${logos_version}: ${run_url}"
             exit 0
           fi
-          tree="$(api "commits/${logos_version}" | jq -er '.commit.tree.sha')"
-          for run_id in $(api "actions/runs?event=pull_request&status=success&per_page=100" \
-              | jq -r --arg tree "${tree}" \
+          if ! tree="$(api "commits/${logos_version}" | jq -er '.commit.tree.sha')"; then
+            api_error "Could not resolve the Logos commit ${logos_version}."
+          fi
+          if ! pulls="$(api "commits/${logos_version}/pulls")"; then
+            api_error "Could not find the pull request that made ${logos_version}."
+          fi
+          heads="$(jq -r '.[] | select(.merged_at != null and .base.ref == "main") | .head.sha' <<< "${pulls}")"
+          seen=""
+          for head in ${heads}; do
+            if ! runs="$(api "actions/workflows/ci.yml/runs?head_sha=${head}&status=success&per_page=100")"; then
+              api_error "Could not list the Logos CI runs of ${head}."
+            fi
+            for run_id in $(jq -r --arg tree "${tree}" \
                 '.workflow_runs[]
-                 | select(.name == "CI"
-                          and .status == "completed"
+                 | select(.status == "completed"
                           and .conclusion == "success"
                           and .head_commit.tree_id == $tree)
-                 | .id'); do
-            if api "actions/runs/${run_id}/jobs?per_page=100" \
-                | jq -e 'any(.jobs[]; (.name | startswith("cpc-proofs /"))
-                                      and .conclusion == "success")' > /dev/null; then
-              echo "Logos CI passed on the same content as ${logos_version} (tree ${tree}):" \
-                "https://github.com/cvc5/logos/actions/runs/${run_id}"
-              exit 0
-            fi
+                 | .id' <<< "${runs}"); do
+              if ! jobs="$(api "actions/runs/${run_id}/jobs?per_page=100")"; then
+                api_error "Could not list the jobs of Logos CI run ${run_id}."
+              fi
+              if jq -e 'any(.jobs[]; (.name | startswith("cpc-proofs /"))
+                                      and .conclusion == "success")' <<< "${jobs}" > /dev/null; then
+                echo "Logos CI passed on the same content as ${logos_version} (tree ${tree}), in the run of its pull request:" \
+                  "https://github.com/cvc5/logos/actions/runs/${run_id}"
+                exit 0
+              fi
+              seen+=" run ${run_id}: $(jq -r '[.jobs[] | "\(.name) (\(.conclusion))"] | join(", ")' <<< "${jobs}");"
+            done
           done
-          echo "::error title=Logos CI has not passed::No successful Logos CI run was found for ${logos_version}, or for a commit with its content (tree ${tree})."
+          echo "::error title=Logos CI has not passed::No successful Logos CI run was found for ${logos_version}, nor a successful run of the pull request that made it, on the same content (tree ${tree}), whose proof jobs (cpc-proofs / ...) passed.${seen:+ Runs on the same content without such a job:${seen}}"
           exit 1
 
       # ethos-eoc is a cmake/C++17 project and needs the GMP headers. Nothing
