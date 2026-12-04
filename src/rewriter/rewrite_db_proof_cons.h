@@ -239,8 +239,22 @@ class RewriteDbProofCons : protected EnvObj
    * @param eqi The proven equality
    */
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
-  /** Return the evaluation of n, which uses local caching. */
+  /**
+   * Return the evaluation of n, which uses local caching. This uses the
+   * evaluator, and otherwise evaluates n bottom-up, where operators on
+   * sequence values are evaluated via the theory rewrite SEQ_EVAL_OP.
+   */
   Node doEvaluate(const Node& n);
+  /**
+   * Return n with each of its children replaced by its evaluation, or null
+   * if a child does not evaluate.
+   */
+  Node evaluateChildren(const Node& n);
+  /**
+   * Ensure cdp has a proof of (= n v), where v is the (non-null) result of
+   * doEvaluate(n).
+   */
+  void ensureProofEvaluate(CDProof* cdp, const Node& n);
   /**
    * Return the flattening of n. For example, this returns (+ a b c) for
    * (+ (+ a b) c). This method is used in the FLATTEN tactic.

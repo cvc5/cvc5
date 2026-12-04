@@ -1977,8 +1977,9 @@
   :conclusion (= (= x1 y1) false)
 )
 
-(declare-rule str-eq-len-false ((x1 String) (y1 String))
-  :premises ((= (= (str.len x1) (str.len y1)) false))
+(declare-rule str-eq-len-false
+  ((@T0 Type) (@T1 Type) (x1 (Seq @T0)) (y1 (Seq @T1)))
+  :premises ((= (= (seq.len x1) (seq.len y1)) false))
   :args (x1 y1)
   :conclusion (= (= x1 y1) false)
 )
