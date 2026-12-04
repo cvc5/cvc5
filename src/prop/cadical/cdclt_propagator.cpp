@@ -257,8 +257,7 @@ bool CadicalPropagator::cb_check_found_model(
   // we interrupt the check to force the SAT solver to extend the model with
   // the new variables.
   size_t size = d_var_info.size();
-  bool requirePhase, stopSearch;
-  d_proxy->getNextDecisionRequest(requirePhase, stopSearch);
+  d_proxy->getNextTheoryDecisionRequest();
   if (d_var_info.size() != size)
   {
     Trace("cadical::propagator") << "cb::check_found_model end: new "
