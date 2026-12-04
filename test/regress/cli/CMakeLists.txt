@@ -2644,7 +2644,9 @@ set(regress_0_tests
   regress0/strings/strings-charat.cvc.smt2
   regress0/strings/strings-ext.smt2
   regress0/strings/strings-native-simple.cvc.smt2
+  regress0/strings/strip-endpoint-from-int-proof.smt2
   regress0/strings/strip-endpoint-itos.smt2
+  regress0/strings/strip-endpoint-overlap-proof.smt2
   regress0/strings/sub-matching-unsat-24.smt2
   regress0/strings/substr-rewrites.smt2
   regress0/strings/to-lower-idem.smt2

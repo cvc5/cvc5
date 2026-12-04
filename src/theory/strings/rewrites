@@ -270,6 +270,26 @@
   (str.contains (str.++ xs x (str.from_int n)) s)
   (str.contains (str.++ xs x) s))
 
+; used for macro expansion, when the second argument is not a constant
+(define-cond-rule str-contains-strip-from-int-post-char ((xs String :list) (x String) (n Int) (ys String :list) (y String))
+  (and (= (str.len y) 1) (not (str.is_digit y)))
+  (str.contains (str.++ xs x (str.from_int n)) (str.++ ys y))
+  (str.contains (str.++ xs x) (str.++ ys y)))
+
+; used for macro expansion
+(define-cond-rule str-contains-strip-char-pre ((c ?Seq) (t ?Seq) (ts ?Seq :list) (s ?Seq))
+  (and (= (str.len c) 1) (not (str.prefixof s (str.++ c t ts))))
+  (str.contains (str.++ c t ts) s)
+  (str.contains (str.++ t ts) s))
+
+; used for macro expansion, where t is not flattened. Note this rule is
+; restricted to strings to ensure (str.++ t c) can be used in conditions in
+; the CPC signature.
+(define-cond-rule str-contains-strip-char-post ((t String) (c String) (s String))
+  (and (= (str.len c) 1) (not (str.suffixof s (str.++ t c))))
+  (str.contains (str.++ t c) s)
+  (str.contains t s))
+
 (define-cond-rule str-contains-char ((x ?Seq) (y ?Seq))
   (= (str.len x) 1)
   (str.contains x y)
@@ -298,6 +318,12 @@
 (define-rule str-replace-prefix-concat ((t1 ?Seq) (ts ?Seq :list) (rs ?Seq :list) (s ?Seq))
   (str.replace (str.++ t1 ts rs) (str.++ t1 ts) s)
   (str.++ s rs))
+
+; used for macro expansion
+(define-cond-rule str-replace-strip-char-pre ((c ?Seq) (t ?Seq) (ts ?Seq :list) (s ?Seq) (r ?Seq))
+  (and (= (str.len c) 1) (not (str.prefixof s (str.++ c t ts))))
+  (str.replace (str.++ c t ts) s r)
+  (str.++ c (str.replace (str.++ t ts) s r)))
 
 (define-cond-rule str-replace-no-contains ((t ?Seq) (s ?Seq) (r ?Seq)) 
   (not (str.contains t s))

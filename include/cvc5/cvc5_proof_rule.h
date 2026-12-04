@@ -5135,6 +5135,12 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_STRIP_FROM_INT_PRE),
   /** Auto-generated from RARE rule str-contains-strip-from-int-post */
   EVALUE(STR_CONTAINS_STRIP_FROM_INT_POST),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-post-char */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_POST_CHAR),
+  /** Auto-generated from RARE rule str-contains-strip-char-pre */
+  EVALUE(STR_CONTAINS_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-contains-strip-char-post */
+  EVALUE(STR_CONTAINS_STRIP_CHAR_POST),
   /** Auto-generated from RARE rule str-contains-char */
   EVALUE(STR_CONTAINS_CHAR),
   /** Auto-generated from RARE rule str-at-elim */
@@ -5147,6 +5153,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_PREFIX),
   /** Auto-generated from RARE rule str-replace-prefix-concat */
   EVALUE(STR_REPLACE_PREFIX_CONCAT),
+  /** Auto-generated from RARE rule str-replace-strip-char-pre */
+  EVALUE(STR_REPLACE_STRIP_CHAR_PRE),
   /** Auto-generated from RARE rule str-replace-no-contains */
   EVALUE(STR_REPLACE_NO_CONTAINS),
   /** Auto-generated from RARE rule str-replace-find-base */
