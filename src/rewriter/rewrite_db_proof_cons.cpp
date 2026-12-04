@@ -65,11 +65,52 @@ bool RewriteDbProofCons::prove(CDProof* cdp,
                                int64_t stepLimit,
                                TheoryRewriteMode tmode)
 {
-  d_tmode = tmode;
   // clear the proof caches
   d_pcache.clear();
   // clear the evaluate cache
   d_evalCache.clear();
+  ++d_statTotalInputs;
+  if (proveInternal(cdp, a, b, recLimit, stepLimit, tmode))
+  {
+    return true;
+  }
+  // As a last resort, if b is not in rewritten form but a and b have the same
+  // rewritten form r, we prove a = r and b = r. This handles cases where the
+  // right hand side of a rewrite is not in rewritten form, e.g. an arithmetic
+  // sum whose summands are ordered based on node identifiers that have since
+  // changed. Note this does not recurse further since r is in rewritten form.
+  Node r = rewrite(b);
+  if (r == b || rewrite(a) != r)
+  {
+    return false;
+  }
+  Trace("rpc") << "...try via rewritten form " << r << std::endl;
+  Node eqa = a.eqNode(r);
+  Node eqb = b.eqNode(r);
+  if ((a != r && !proveInternal(cdp, a, r, recLimit, stepLimit, tmode))
+      || !proveInternal(cdp, b, r, recLimit, stepLimit, tmode))
+  {
+    Trace("rpc") << "...fail (via rewritten form)" << std::endl;
+    return false;
+  }
+  Node eqbs = r.eqNode(b);
+  cdp->addStep(eqbs, ProofRule::SYMM, {eqb}, {});
+  if (a != r)
+  {
+    cdp->addStep(a.eqNode(b), ProofRule::TRANS, {eqa, eqbs}, {});
+  }
+  Trace("rpc") << "...success (via rewritten form)" << std::endl;
+  return true;
+}
+
+bool RewriteDbProofCons::proveInternal(CDProof* cdp,
+                                       const Node& a,
+                                       const Node& b,
+                                       int64_t recLimit,
+                                       int64_t stepLimit,
+                                       TheoryRewriteMode tmode)
+{
+  d_tmode = tmode;
   Node eq = a.eqNode(b);
   Trace("rpc") << "RewriteDbProofCons::prove: " << a << " == " << b << ", mode "
                << tmode << std::endl;
@@ -96,7 +137,6 @@ bool RewriteDbProofCons::prove(CDProof* cdp,
       }
     } while (!eqp.isNull() && eqp[0].isClosure());
   }
-  ++d_statTotalInputs;
   bool success = false;
   // first try unconverted
   Node eqi;
