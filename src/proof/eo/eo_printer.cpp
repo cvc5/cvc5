@@ -742,6 +742,8 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
 
 void EoPrinter::printDslRule(std::ostream& out, ProofRewriteRule r)
 {
+  // Eunoia proofs may not contain let, we never letify terms here
+  options::ioutils::applyDagThresh(out, 0);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
   const rewriter::RewriteProofRule& rpr = d_rdb->getRule(r);
@@ -893,6 +895,10 @@ void EoPrinter::print(std::ostream& out,
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
+  // Eunoia proofs may not contain let. Sharing of terms is handled by the
+  // define commands printed by this class (when proofDagGlobal is true),
+  // hence we never let SMT-LIB printing letify terms.
+  options::ioutils::applyDagThresh(out, 0);
   // allocate a print channel
   EoPrintChannelOut aprint(out, d_lbindUse, d_termLetPrefix, true);
   print(aprint, pfn, psm);
@@ -959,6 +965,9 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         smt::PrintBenchmark pb(nodeManager(), &eprinter, false, &d_tproc);
         std::stringstream outDecl;
         std::stringstream outDef;
+        // never letify terms in declarations or definitions
+        options::ioutils::applyDagThresh(outDecl, 0);
+        options::ioutils::applyDagThresh(outDef, 0);
         options::ioutils::applyPrintArithLitToken(outDef, true);
         pb.printDeclarationsFrom(outDecl, outDef, definitions, assertions);
         out << outDecl.str();
