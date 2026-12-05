@@ -516,7 +516,9 @@ bool proveEqualityWithRewriteSteps(
            childrenMatch && i < nchild;
            i++)
       {
-        childrenMatch = lhs[i].getType() == rhs[i].getType();
+        TypeNode lt = lhs[i].getType();
+        TypeNode rt = rhs[i].getType();
+        childrenMatch = lt == rt;
       }
       if (!childrenMatch)
       {
