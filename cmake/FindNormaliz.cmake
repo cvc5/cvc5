@@ -87,6 +87,13 @@ if(NOT Normaliz_FOUND_SYSTEM)
   # "-g -O2", and the debug info makes up most of the size of the library.
   set(Normaliz_CFLAGS "-O2")
   set(Normaliz_CXXFLAGS "-O2")
+  if(EMSCRIPTEN)
+    # Normaliz catches exceptions of its own: e.g. when a cone is not pointed,
+    # it catches NonpointedException and restarts the computation. As for
+    # CoCoA, emcc's default -fignore-exceptions would drop these catch blocks,
+    # and the exception would reach cvc5 instead.
+    set(Normaliz_CXXFLAGS "${Normaliz_CXXFLAGS} -fexceptions")
+  endif()
 
   if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
     set(CONFIGURE_OPTS
@@ -115,7 +122,8 @@ if(NOT Normaliz_FOUND_SYSTEM)
   # autotools configure (CreateProcess cannot exec a shell script); elsewhere
   # it is empty. We invoke ./configure by its relative name because autoconf
   # 2.71's auxiliary-directory detection mishandles an absolute Windows path
-  # passed as $0 (same approach as FindCoCoA).
+  # passed as $0 (same approach as FindCoCoA). For WebAssembly,
+  # CONFIGURE_CMD_WRAPPER is emconfigure, as for GMP and MPFR.
   set(Normaliz_BUILD_COMMAND "")
   set(Normaliz_INSTALL_COMMAND "")
   if(Normaliz_STATIC_BUILD AND NOT BUILD_SHARED_LIBS)
@@ -136,7 +144,7 @@ if(NOT Normaliz_FOUND_SYSTEM)
     BUILD_IN_SOURCE YES
 
     CONFIGURE_COMMAND
-      ${CONFIGURE_ENV} ${SHELL} ./configure
+      ${CONFIGURE_ENV} ${CONFIGURE_CMD_WRAPPER} ${SHELL} ./configure
         --prefix=<INSTALL_DIR> ${LINK_OPTS} --with-pic ${Normaliz_WITH_GMP}
         ${CONFIGURE_OPTS} --without-cocoalib --without-flint --without-hashlibrary
         --without-nauty --without-e-antic --disable-openmp
