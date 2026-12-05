@@ -1734,7 +1734,16 @@ void SolverEngine::checkProof()
     Assert(pe != nullptr);
     if (d_env->getOptions().proof.proofCheck == options::ProofCheckMode::EAGER)
     {
-      pe->checkProof(d_smtSolver->getAssertions().getAssertionList());
+      // Function definitions may be justified in proofs by their quantified
+      // formula, which we use in place of the definition if applicable.
+      Assertions& as = d_smtSolver->getAssertions();
+      std::vector<Node> assertions;
+      for (const Node& a : as.getAssertionList())
+      {
+        Node q = as.getDefinitionQuant(a);
+        assertions.push_back(q.isNull() ? a : q);
+      }
+      pe->checkProof(assertions);
     }
   }
   std::shared_ptr<ProofNode> pePfn = getAvailableSatProof();
