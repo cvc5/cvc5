@@ -105,6 +105,7 @@ Kairos checker, and create scripts for generating proofs with cvc5 and checking
 them with Kairos.
 In a safe build, the regression tester ``cpc-kairos`` (the build target
 ``regress-cpc-kairos``) checks the proofs of the regressions with Kairos.
+The CI of cvc5 runs this tester in its safe build.
 
 Keeping CPC and Logos in sync
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
