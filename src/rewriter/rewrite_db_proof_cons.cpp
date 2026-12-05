@@ -1275,11 +1275,14 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
             {
               continue;
             }
+            // trivial evaluation
+            if (!ensureProofEvaluate(cdp, fcur[i]))
+            {
+              return false;
+            }
             Node eq = fcur[i].eqNode(curv);
             // flip orientation for second child
             transc.push_back(i == 1 ? curv.eqNode(fcur[i]) : eq);
-            // trivial evaluation, add evaluation method id
-            cdp->addStep(eq, ProofRule::EVALUATE, {}, {fcur[i]});
           }
           if (transc.size() == 2)
           {
@@ -1397,7 +1400,11 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         }
         Node lhsTgt = fold(nm->mkNode(cur[0].getKind(), lhsTgtc));
         Node rhs = doEvaluate(fcur[1]);
-        Assert(!rhs.isNull());
+        if (rhs.isNull())
+        {
+          Assert(false) << "Failed to evaluate " << fcur[1];
+          return false;
+        }
         Node eq1 = lhs.eqNode(lhsTgt);
         Node eq2 = lhsTgt.eqNode(rhs);
         std::vector<Node> transChildren = {eq1, eq2};
@@ -1407,10 +1414,16 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         std::vector<Node> cargs;
         ProofRule cr = expr::getCongRule(eq1[0], cargs);
         cdp->addStep(eq1, cr, fps, cargs);
-        cdp->addStep(eq2, ProofRule::EVALUATE, {}, {lhsTgt});
+        if (!ensureProofEvaluate(cdp, lhsTgt))
+        {
+          return false;
+        }
         if (rhs != fcur[1])
         {
-          cdp->addStep(fcur[1].eqNode(rhs), ProofRule::EVALUATE, {}, {fcur[1]});
+          if (!ensureProofEvaluate(cdp, fcur[1]))
+          {
+            return false;
+          }
           transChildren.push_back(rhs.eqNode(fcur[1]));
         }
         cdp->addStep(fcur, ProofRule::TRANS, transChildren, {});
@@ -1580,9 +1593,54 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
   auto [itv, inserted] = d_evalCache.emplace(n, Node());
   if (inserted)
   {
-    itv->second = d_eval.eval(n, {}, {});
+    Node ret = d_eval.eval(n, {}, {});
+    // The evaluator does not support equalities between values of all types,
+    // e.g. datatype values. We decide these directly.
+    if (ret.isNull() && isValueEq(n))
+    {
+      ret = nodeManager()->mkConst(n[0] == n[1]);
+    }
+    itv->second = ret;
   }
   return itv->second;
+}
+
+bool RewriteDbProofCons::isValueEq(const Node& n)
+{
+  return n.getKind() == Kind::EQUAL && n[0].isConst() && n[1].isConst();
+}
+
+bool RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
+{
+  Node v = doEvaluate(n);
+  if (v.isNull())
+  {
+    Trace("rpc") << "...failed to evaluate " << n << std::endl;
+    return false;
+  }
+  Node eq = n.eqNode(v);
+  // Only equalities between values may have been decided directly (see
+  // doEvaluate), hence we re-run the evaluator only for those.
+  if (!isValueEq(n) || d_eval.eval(n, {}, {}) == v)
+  {
+    cdp->addStep(eq, ProofRule::EVALUATE, {}, {n});
+    return true;
+  }
+  if (v.getConst<bool>())
+  {
+    // (= c c) = true
+    Node eqc = n[0].eqNode(n[1]);
+    cdp->addStep(eqc, ProofRule::REFL, {}, {n[0]});
+    cdp->addStep(eq, ProofRule::TRUE_INTRO, {eqc}, {});
+  }
+  else
+  {
+    // (= c1 c2) = false for distinct values c1, c2
+    Node neq = n.notNode();
+    cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {n[0], n[1]});
+    cdp->addStep(eq, ProofRule::FALSE_INTRO, {neq}, {});
+  }
+  return true;
 }
 
 Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,

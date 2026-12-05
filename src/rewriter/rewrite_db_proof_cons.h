@@ -251,8 +251,19 @@ class RewriteDbProofCons : protected EnvObj
    * @param eqi The proven equality
    */
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
-  /** Return the evaluation of n, which uses local caching. */
+  /**
+   * Return the evaluation of n, which uses local caching. In addition to the
+   * evaluator, this decides equalities between values of any type, e.g.
+   * between datatype values, which the evaluator does not support.
+   */
   Node doEvaluate(const Node& n);
+  /** Is n an equality between values, which doEvaluate decides directly? */
+  static bool isValueEq(const Node& n);
+  /**
+   * Add a proof of (= n v) to cdp, where v is the result of doEvaluate(n).
+   * Returns false if n does not evaluate.
+   */
+  bool ensureProofEvaluate(CDProof* cdp, const Node& n);
   /**
    * Return the flattening of n. For example, this returns (+ a b c) for
    * (+ (+ a b) c). This method is used in the FLATTEN tactic.
