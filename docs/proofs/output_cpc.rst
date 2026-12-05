@@ -86,6 +86,26 @@ Because the CI of cvc5 requires proofs in safe mode to be complete, that is,
 free of trust steps, every proof rule that a safe build can use is one that
 Logos verifies, apart from inputs of the kind just described.
 
+Checking with Kairos
+^^^^^^^^^^^^^^^^^^^^
+
+`Kairos <https://github.com/ajreynol/kairos>`_ is a faster checker for the
+same fragment of CPC, also written in Lean.
+It is generated from CPC and `proven to refine Logos
+<https://github.com/ajreynol/kairos#kairos>`_, that is, it accepts only the
+proofs that Logos accepts, and reports the same verdicts with the same exit
+codes; with the soundness theorem of Logos, a proof it reports as ``correct``
+is therefore a refutation of its assumptions.
+Kairos uses the parser of Logos, and hence reads the same proof syntax.
+Unlike Logos, it shares the work on common subterms of a proof, which makes
+it practical on proofs for which Logos takes too long.
+The cvc5 repository contains a
+:cvc5repo:`script <contrib/get-kairos-checker>` to download and install the
+Kairos checker, and create scripts for generating proofs with cvc5 and checking
+them with Kairos.
+In a safe build, the regression tester ``cpc-kairos`` (the build target
+``regress-cpc-kairos``) checks the proofs of the regressions with Kairos.
+
 Keeping CPC and Logos in sync
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

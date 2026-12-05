@@ -4,7 +4,6 @@
 ; DISABLE-TESTER: proof
 ; DISABLE-TESTER: alethe
 ; DISABLE-TESTER: cpc
-; DISABLE-TESTER: cpc-logos
 ; EXPECT: unsat
 ; EXPECT: (a)
 ; EXPECT: (error "cannot get unsat core unless explicitly enabled (try --produce-unsat-cores)")

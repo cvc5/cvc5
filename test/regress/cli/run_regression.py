@@ -397,30 +397,31 @@ class CpcTester(CpcTesterBase):
         return exit_code
 
 
-class CpcLogosTester(CpcTesterBase):
-    """Checks CPC proofs with the Logos proof checker. In contrast to Ethos,
-    Logos does not read Eunoia signatures, but instead has the definition of
-    CPC built in."""
+class CpcKairosTester(CpcTesterBase):
+    """Checks CPC proofs with the Kairos proof checker, which is proven to
+    accept only proofs that the Logos proof checker accepts, and reports the
+    same verdicts. In contrast to Ethos, Kairos does not read Eunoia
+    signatures, but instead has the definition of CPC built in."""
 
     def __init__(self):
-        super().__init__("cpc-logos")
+        super().__init__("cpc-kairos")
 
     def run_internal(self, benchmark_info):
-        # Logos only models the fragment of CPC that is covered by the base
+        # Kairos only models the fragment of CPC that is covered by the base
         # signature, hence it is only applicable to safe builds.
         if not benchmark_info.safe_mode:
             print_info("Skipped: requires a safe build")
             return EXIT_SKIP
-        # The maximum code point is fixed in Logos, whereas the proof may
+        # The maximum code point is fixed in Kairos, whereas the proof may
         # contain steps that depend on the alphabet.
         if get_ethos_max_code_point_args(benchmark_info):
             print_info("Skipped: requires the default alphabet of strings")
             return EXIT_SKIP
         with tempfile.NamedTemporaryFile(suffix=".cpc") as tmpf:
-            # Logos does not support trust steps. In a safe build,
+            # Kairos does not support trust steps. In a safe build,
             # --check-proofs implies --check-proofs-complete unless the
             # benchmark explicitly requests a granularity below dsl-rewrite.
-            # Such coarse proofs may still be rejected by Logos. We cannot
+            # Such coarse proofs may still be rejected by Kairos. We cannot
             # pass --check-proofs-complete directly, as it is an expert option.
             cvc5_args = [
                 "--dump-proofs",
@@ -434,7 +435,7 @@ class CpcLogosTester(CpcTesterBase):
             # it has several queries, or if it prints an unsat core or a
             # difficulty map in addition to its proof. Stripping the result
             # above then leaves the further blocks in the proof body, which
-            # Logos rejects as trailing input. A block always ends with a line
+            # Kairos rejects as trailing input. A block always ends with a line
             # that consists of a single closing parenthesis, and the body no
             # longer contains the one that closed the first block, so any such
             # line means that a further block follows.
@@ -444,7 +445,7 @@ class CpcLogosTester(CpcTesterBase):
             tmpf.write(proof)
             tmpf.flush()
             output, error, exit_status = run_process(
-                [benchmark_info.logos_binary] +
+                [benchmark_info.kairos_binary] +
                 [tmpf.name],
                 benchmark_info.benchmark_dir,
                 timeout=benchmark_info.timeout,
@@ -453,13 +454,13 @@ class CpcLogosTester(CpcTesterBase):
             exit_code = self.check_exit_status(EXIT_OK, exit_status, output,
                                                error, cvc5_args)
             if exit_code != EXIT_OK:
-                # Logos explains why it rejected a proof on standard error.
+                # Kairos explains why it rejected a proof on standard error.
                 if exit_code == EXIT_FAILURE:
                     print()
                     print_outputs(output, error)
                 return exit_code
-            # Logos prints its verdict as the only line on standard output.
-            # We do not accept the verdict "incomplete" here, since Logos
+            # Kairos prints its verdict as the only line on standard output.
+            # We do not accept the verdict "incomplete" here, since Kairos
             # must check a complete proof.
             if output.strip() != "correct":
                 print_error("Invalid proof")
@@ -604,7 +605,7 @@ g_testers = {
     "dump": DumpTester(),
     "alethe": AletheTester(),
     "cpc": CpcTester(),
-    "cpc-logos": CpcLogosTester()
+    "cpc-kairos": CpcKairosTester()
 }
 
 g_default_testers = [
@@ -630,7 +631,7 @@ BenchmarkInfo = collections.namedtuple(
         "carcara_binary",
         "carcara_rare",
         "ethos_binary",
-        "logos_binary",
+        "kairos_binary",
         "benchmark_dir",
         "benchmark_basename",
         "benchmark_ext",
@@ -973,7 +974,7 @@ def run_regression(
     carcara_binary,
     carcara_rare,
     ethos_binary,
-    logos_binary,
+    kairos_binary,
     benchmark_path,
     timeout,
 ):
@@ -1052,8 +1053,8 @@ def run_regression(
                 if "cpc" in testers:
                     testers.remove("cpc")
             if disable_tester in ("proof", "cpc"):
-                if "cpc-logos" in testers:
-                    testers.remove("cpc-logos")
+                if "cpc-kairos" in testers:
+                    testers.remove("cpc-kairos")
 
     expected_output = expected_output.strip()
     expected_error = expected_error.strip()
@@ -1119,7 +1120,7 @@ def run_regression(
             carcara_binary=carcara_binary,
             carcara_rare=carcara_rare,
             ethos_binary=ethos_binary,
-            logos_binary=logos_binary,
+            kairos_binary=kairos_binary,
             benchmark_dir=benchmark_dir,
             benchmark_basename=benchmark_basename,
             benchmark_ext=benchmark_ext,
@@ -1179,7 +1180,7 @@ def main():
     parser.add_argument("--carcara-binary", default="")
     parser.add_argument("--carcara-rare", default="")
     parser.add_argument("--ethos-binary", default="")
-    parser.add_argument("--logos-binary", default="")
+    parser.add_argument("--kairos-binary", default="")
     parser.add_argument("--cpc-sig-dir", default="")
     parser.add_argument("--cvc5-config-cache", default="",
                         help="file to cache the output of `cvc5 --show-config`")
@@ -1198,7 +1199,7 @@ def main():
     carcara_binary = os.path.abspath(g_args.carcara_binary)
     carcara_rare = os.path.abspath(g_args.carcara_rare)
     ethos_binary = os.path.abspath(g_args.ethos_binary)
-    logos_binary = os.path.abspath(g_args.logos_binary)
+    kairos_binary = os.path.abspath(g_args.kairos_binary)
 
     wrapper = g_args.wrapper
     if os.environ.get("VALGRIND") == "1" and not wrapper:
@@ -1223,7 +1224,7 @@ def main():
         carcara_binary,
         carcara_rare,
         ethos_binary,
-        logos_binary,
+        kairos_binary,
         g_args.benchmark,
         timeout,
     )

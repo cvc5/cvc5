@@ -1,5 +1,3 @@
-; Logos proof checking exceeds the 600-second timeout.
-; DISABLE-TESTER: cpc-logos
 ; EXPECT: unsat
 ; Regression for CPC proof checking of the RE_INTER_INCLUSION rewrite when the
 ; two regular expressions share a compound re.inter component. The flat-form
