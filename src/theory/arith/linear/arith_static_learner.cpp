@@ -385,11 +385,33 @@ std::shared_ptr<ProofNode> ArithStaticLearner::getProofFor(Node fact)
   CDProof cdp(d_env);
   Node cond = conc[0][0];
   Node truen = nm->mkConst(true);
-  bool isRelCond = isRelationOperator(cond.getKind());
+  // Lemmas from iteMinMax have no antecedant and have the form
+  // (<rel1> (ite (<rel2> s t) s t) r) where r is s|t, rel2 is not EQUAL, and
+  // rel1 is LEQ if rel2 is LT|LEQ (a min term) or GEQ if rel2 is GT|GEQ (a max
+  // term), or similarly (<rel1> (ite (<rel2> s t) t s) r) where rel2 is
+  // negated. Lemmas from iteConstant may have the same shape but with other
+  // relations (e.g. (>= (ite (>= z 0) 0 z) 0) under the antecedant (>= z 1)),
+  // which are proven by case splitting below.
+  Kind condk = cond.getKind();
+  bool isRelCond = isRelationOperator(condk) && condk != Kind::EQUAL
+                   && cond.getNumChildren() == 2 && antec.empty()
+                   && (conc[1] == conc[0][1] || conc[1] == conc[0][2]);
+  bool isFlipped = isRelCond && cond[0] == conc[0][2] && cond[1] == conc[0][1];
+  bool isMinMax =
+      isRelCond && !isFlipped && cond[0] == conc[0][1] && cond[1] == conc[0][2];
+  if (isFlipped || isMinMax)
+  {
+    Kind mmk = isFlipped ? negateKind(condk) : condk;
+    Kind expectk =
+        (mmk == Kind::LT || mmk == Kind::LEQ) ? Kind::LEQ : Kind::GEQ;
+    if (ck != expectk)
+    {
+      isFlipped = false;
+      isMinMax = false;
+    }
+  }
   // if we are (<rel1> (ite (<rel2> s t) t s) r) where r is s|t.
-  if (isRelCond && cond.getNumChildren() == 2 && cond[0] == conc[0][2]
-      && cond[1] == conc[0][1]
-      && (conc[1] == conc[0][1] || conc[1] == conc[0][2]))
+  if (isFlipped)
   {
     Trace("arith-static-pf") << "(Flipped) min/max term..." << std::endl;
     // flip relation, likely a min/max term.
@@ -451,9 +473,7 @@ std::shared_ptr<ProofNode> ArithStaticLearner::getProofFor(Node fact)
       return cdp.getProofFor(fact);
     }
   }
-  else if (isRelCond && cond.getNumChildren() == 2 && cond[0] == conc[0][1]
-           && cond[1] == conc[0][2]
-           && (conc[1] == conc[0][1] || conc[1] == conc[0][2]))
+  else if (isMinMax)
   {
     // if we are (<rel1> (ite (<rel2> s t) s t) r) where r is s|t.
     Trace("arith-static-pf") << "Min/max term..." << std::endl;

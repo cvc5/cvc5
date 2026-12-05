@@ -65,11 +65,52 @@ bool RewriteDbProofCons::prove(CDProof* cdp,
                                int64_t stepLimit,
                                TheoryRewriteMode tmode)
 {
-  d_tmode = tmode;
   // clear the proof caches
   d_pcache.clear();
   // clear the evaluate cache
   d_evalCache.clear();
+  ++d_statTotalInputs;
+  if (proveInternal(cdp, a, b, recLimit, stepLimit, tmode))
+  {
+    return true;
+  }
+  // As a last resort, if b is not in rewritten form but a and b have the same
+  // rewritten form r, we prove a = r and b = r. This handles cases where the
+  // right hand side of a rewrite is not in rewritten form, e.g. an arithmetic
+  // sum whose summands are ordered based on node identifiers that have since
+  // changed. Note this does not recurse further since r is in rewritten form.
+  Node r = rewrite(b);
+  if (r == b || rewrite(a) != r)
+  {
+    return false;
+  }
+  Trace("rpc") << "...try via rewritten form " << r << std::endl;
+  Node eqa = a.eqNode(r);
+  Node eqb = b.eqNode(r);
+  if ((a != r && !proveInternal(cdp, a, r, recLimit, stepLimit, tmode))
+      || !proveInternal(cdp, b, r, recLimit, stepLimit, tmode))
+  {
+    Trace("rpc") << "...fail (via rewritten form)" << std::endl;
+    return false;
+  }
+  Node eqbs = r.eqNode(b);
+  cdp->addStep(eqbs, ProofRule::SYMM, {eqb}, {});
+  if (a != r)
+  {
+    cdp->addStep(a.eqNode(b), ProofRule::TRANS, {eqa, eqbs}, {});
+  }
+  Trace("rpc") << "...success (via rewritten form)" << std::endl;
+  return true;
+}
+
+bool RewriteDbProofCons::proveInternal(CDProof* cdp,
+                                       const Node& a,
+                                       const Node& b,
+                                       int64_t recLimit,
+                                       int64_t stepLimit,
+                                       TheoryRewriteMode tmode)
+{
+  d_tmode = tmode;
   Node eq = a.eqNode(b);
   Trace("rpc") << "RewriteDbProofCons::prove: " << a << " == " << b << ", mode "
                << tmode << std::endl;
@@ -96,7 +137,6 @@ bool RewriteDbProofCons::prove(CDProof* cdp,
       }
     } while (!eqp.isNull() && eqp[0].isClosure());
   }
-  ++d_statTotalInputs;
   bool success = false;
   // first try unconverted
   Node eqi;
@@ -1235,11 +1275,14 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
             {
               continue;
             }
+            // trivial evaluation
+            if (!ensureProofEvaluate(cdp, fcur[i]))
+            {
+              return false;
+            }
             Node eq = fcur[i].eqNode(curv);
             // flip orientation for second child
             transc.push_back(i == 1 ? curv.eqNode(fcur[i]) : eq);
-            // trivial evaluation
-            ensureProofEvaluate(cdp, fcur[i]);
           }
           if (transc.size() == 2)
           {
@@ -1357,7 +1400,11 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         }
         Node lhsTgt = fold(nm->mkNode(cur[0].getKind(), lhsTgtc));
         Node rhs = doEvaluate(fcur[1]);
-        Assert(!rhs.isNull());
+        if (rhs.isNull())
+        {
+          Assert(false) << "Failed to evaluate " << fcur[1];
+          return false;
+        }
         Node eq1 = lhs.eqNode(lhsTgt);
         Node eq2 = lhsTgt.eqNode(rhs);
         std::vector<Node> transChildren = {eq1, eq2};
@@ -1367,10 +1414,16 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         std::vector<Node> cargs;
         ProofRule cr = expr::getCongRule(eq1[0], cargs);
         cdp->addStep(eq1, cr, fps, cargs);
-        ensureProofEvaluate(cdp, lhsTgt);
+        if (!ensureProofEvaluate(cdp, lhsTgt))
+        {
+          return false;
+        }
         if (rhs != fcur[1])
         {
-          ensureProofEvaluate(cdp, fcur[1]);
+          if (!ensureProofEvaluate(cdp, fcur[1]))
+          {
+            return false;
+          }
           transChildren.push_back(rhs.eqNode(fcur[1]));
         }
         cdp->addStep(fcur, ProofRule::TRANS, transChildren, {});
@@ -1546,15 +1599,15 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
   Node ret = d_eval.eval(n, {}, {});
   if (ret.isNull() && !hasAbstract)
   {
-    // The evaluator does not handle all operators, e.g. those on sequences.
-    // We evaluate the children of n and then evaluate the operator of n
-    // applied to the resulting values, where for the latter we additionally
-    // consider equalities between values and SEQ_EVAL_OP. This mirrors the
-    // proof constructed in ensureProofEvaluate.
+    // The evaluator does not support all operators, e.g. those on sequences,
+    // nor equalities between values of all types, e.g. datatype values. We
+    // evaluate the children of n, and then evaluate the operator of n applied
+    // to the resulting values. This mirrors the proof constructed in
+    // ensureProofEvaluate.
     Node napp = evaluateChildren(n);
     if (napp.isNull())
     {
-      // a child does not evaluate, ret remains null
+      // a child does not evaluate
     }
     else if (napp != n)
     {
@@ -1564,7 +1617,7 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
     {
       ret = n;
     }
-    else if (n.getKind() == Kind::EQUAL)
+    else if (isValueEq(n))
     {
       ret = nodeManager()->mkConst(n[0] == n[1]);
     }
@@ -1604,72 +1657,60 @@ Node RewriteDbProofCons::evaluateChildren(const Node& n)
     childChanged = childChanged || v != nc;
     children.push_back(v);
   }
-  if (!childChanged)
-  {
-    return n;
-  }
-  return nodeManager()->mkNode(n.getKind(), children);
+  return childChanged ? nodeManager()->mkNode(n.getKind(), children) : n;
 }
 
-void RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
+bool RewriteDbProofCons::isValueEq(const Node& n)
+{
+  return n.getKind() == Kind::EQUAL && n[0].isConst() && n[1].isConst();
+}
+
+bool RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
 {
   Node v = doEvaluate(n);
-  Assert(!v.isNull());
+  if (v.isNull())
+  {
+    Trace("rpc") << "...failed to evaluate " << n << std::endl;
+    return false;
+  }
   Node eq = n.eqNode(v);
   if (v == n)
   {
     cdp->addStep(eq, ProofRule::REFL, {}, {n});
-    return;
-  }
-  if (cdp->hasStep(eq))
-  {
-    return;
+    return true;
   }
   // if the evaluator handles n, we use a single evaluation step
   if (d_eval.eval(n, {}, {}) == v)
   {
     cdp->addStep(eq, ProofRule::EVALUATE, {}, {n});
-    return;
+    return true;
   }
   // otherwise, we follow the computation in doEvaluate
   Node napp = evaluateChildren(n);
-  Assert(!napp.isNull());
   if (napp != n)
   {
-    // n = napp by congruence
+    // n = napp by congruence, and napp = v by evaluation
     std::vector<Node> ps;
     for (const Node& nc : n)
     {
-      Node ceq = nc.eqNode(doEvaluate(nc));
-      if (ceq[0] == ceq[1])
-      {
-        cdp->addStep(ceq, ProofRule::REFL, {}, {nc});
-      }
-      else
-      {
-        ensureProofEvaluate(cdp, nc);
-      }
-      ps.push_back(ceq);
+      ensureProofEvaluate(cdp, nc);
+      ps.push_back(nc.eqNode(doEvaluate(nc)));
     }
     std::vector<Node> cargs;
     ProofRule cr = expr::getCongRule(n, cargs);
     Node eqc = n.eqNode(napp);
     cdp->addStep(eqc, cr, ps, cargs);
     ensureProofEvaluate(cdp, napp);
-    if (napp != v)
-    {
-      cdp->addStep(eq, ProofRule::TRANS, {eqc, napp.eqNode(v)}, {});
-    }
-    return;
+    cdp->addStep(eq, ProofRule::TRANS, {eqc, napp.eqNode(v)}, {});
   }
-  if (n.getKind() == Kind::EQUAL)
+  else if (isValueEq(n))
   {
     if (v.getConst<bool>())
     {
       // (= c c) = true
-      Assert(n[0] == n[1]);
-      cdp->addStep(n, ProofRule::REFL, {}, {n[0]});
-      cdp->addStep(eq, ProofRule::TRUE_INTRO, {n}, {});
+      Node eqc = n[0].eqNode(n[1]);
+      cdp->addStep(eqc, ProofRule::REFL, {}, {n[0]});
+      cdp->addStep(eq, ProofRule::TRUE_INTRO, {eqc}, {});
     }
     else
     {
@@ -1678,9 +1719,13 @@ void RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
       cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {n[0], n[1]});
       cdp->addStep(eq, ProofRule::FALSE_INTRO, {neq}, {});
     }
-    return;
   }
-  cdp->addTheoryRewriteStep(eq, ProofRewriteRule::SEQ_EVAL_OP);
+  else
+  {
+    // an operator applied to sequence values
+    cdp->addTheoryRewriteStep(eq, ProofRewriteRule::SEQ_EVAL_OP);
+  }
+  return true;
 }
 
 Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,

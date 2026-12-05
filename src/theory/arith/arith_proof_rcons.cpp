@@ -86,6 +86,15 @@ bool ArithProofRCons::solveEquality(CDProof& cdp,
                                  << m.second << ")" << std::endl;
       continue;
     }
+    // Do not solve for terms whose arguments are traversed when applying the
+    // substitution, e.g. (to_real (* 2 u)). Otherwise, a later substitution
+    // for u would not apply to this term, and the equality would be lost.
+    if (m.first.getKind() == Kind::TO_REAL && m.first[0].getNumChildren() > 0
+        && ArithSubs::shouldTraverse(m.first[0], false))
+    {
+      Trace("arith-proof-rcons") << "......non-atomic " << m.first << std::endl;
+      continue;
+    }
     Node veq_c, val;
     int ires = ArithMSum::isolate(m.first, msum, veq_c, val, Kind::EQUAL);
     if (ires == 0 || !veq_c.isNull())

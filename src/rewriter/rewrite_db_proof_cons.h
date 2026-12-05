@@ -54,6 +54,8 @@ class RewriteDbProofCons : protected EnvObj
    * are obtained by transforming a and b via RewriteDbNodeConverter.
    * 4. Try to prove a=b via THEORY_REWRITE in context
    * TheoryRewriteCtx::POST_DSL.
+   * 5. If b is not in rewritten form and a and b rewrite to the same term r,
+   * try to prove a=r and b=r using the above steps and conclude a=b.
    *
    * The option --proof-granularity=dsl-rewrite-strict essentially moves step 1
    * after step 3, that is, RARE rewrites are always preferred to
@@ -75,6 +77,16 @@ class RewriteDbProofCons : protected EnvObj
              TheoryRewriteMode tmode);
 
  private:
+  /**
+   * Implements steps 1-4 of prove above. Does not clear the caches of this
+   * class.
+   */
+  bool proveInternal(CDProof* cdp,
+                     const Node& a,
+                     const Node& b,
+                     int64_t recLimit,
+                     int64_t stepLimit,
+                     TheoryRewriteMode tmode);
   /**
    * Preprocess closure equality. This is called at the beginning of prove to
    * simplify equalities between closures. In particular we apply two possible
@@ -241,8 +253,10 @@ class RewriteDbProofCons : protected EnvObj
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
   /**
    * Return the evaluation of n, which uses local caching. This uses the
-   * evaluator, and otherwise evaluates n bottom-up, where operators on
-   * sequence values are evaluated via the theory rewrite SEQ_EVAL_OP.
+   * evaluator, and otherwise evaluates n bottom-up, where equalities between
+   * values of any type (e.g. datatype values) are decided directly, and
+   * operators on sequence values are evaluated via the theory rewrite
+   * SEQ_EVAL_OP.
    */
   Node doEvaluate(const Node& n);
   /**
@@ -250,11 +264,13 @@ class RewriteDbProofCons : protected EnvObj
    * if a child does not evaluate.
    */
   Node evaluateChildren(const Node& n);
+  /** Is n an equality between values, which doEvaluate decides directly? */
+  static bool isValueEq(const Node& n);
   /**
-   * Ensure cdp has a proof of (= n v), where v is the (non-null) result of
-   * doEvaluate(n).
+   * Add a proof of (= n v) to cdp, where v is the result of doEvaluate(n).
+   * Returns false if n does not evaluate.
    */
-  void ensureProofEvaluate(CDProof* cdp, const Node& n);
+  bool ensureProofEvaluate(CDProof* cdp, const Node& n);
   /**
    * Return the flattening of n. For example, this returns (+ a b c) for
    * (+ (+ a b) c). This method is used in the FLATTEN tactic.
