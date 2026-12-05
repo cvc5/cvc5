@@ -107,3 +107,106 @@ Sums of :math:`-1` reach every integer that is not positive.
   (assert (int.star-contains (lambda ((x Int)) (= x (- 1))) (- 5)))
   (check-sat)
   ; sat, since -5 = (-1) + (-1) + (-1) + (-1) + (-1)
+
+Finite Sets Need Only LIA
+-------------------------
+
+The coin examples above do not need ``int.star-contains``, since
+:math:`S = \{5, 10, 25\}` is finite.
+A sum of coins is :math:`5n + 10d + 25q`, where :math:`n, d, q \geq 0` count
+the nickels, dimes and quarters.
+So plain linear integer arithmetic (LIA) solves the Fewest coins example:
+
+.. code:: smtlib
+
+  (set-logic QF_LIA)
+  (set-option :produce-models true)
+  (declare-const n Int) ; nickels
+  (declare-const d Int) ; dimes
+  (declare-const q Int) ; quarters
+  (assert (and (>= n 0) (>= d 0) (>= q 0)))
+  (assert (= (+ (* 5 n) (* 10 d) (* 25 q)) 40))
+  (assert (<= (+ n d q) 3))
+  (check-sat)
+  ; sat
+  (get-value (n d q))
+  ; ((n 1) (d 1) (q 1))
+
+In general, for a finite set :math:`S = \{v_1, \dots, v_m\}`, one counter per
+vector suffices:
+
+.. math::
+
+  y \in S^* \iff y = l_1 v_1 + \dots + l_m v_m
+  \text{ for some integers } l_1, \dots, l_m \geq 0
+
+Infinite Sets Need Hilbert Bases
+--------------------------------
+
+If :math:`S` is infinite, the formula above needs a counter for each of the
+infinitely many vectors of :math:`S`, and an infinite formula is not an LIA
+formula.
+:math:`S^*` still has a finite LIA formula :cite:`MohamedRTB26`, but finding it
+takes the Hilbert basis computation below.
+``int.star-contains`` lets cvc5 do this computation for you.
+
+**Taxi rides.**
+A taxi ride costs at least 2 dollars.
+As in the Fewest coins example, the count comes first: use the vector
+:math:`(1, c)` for a ride that costs :math:`c` dollars, where the 1 counts the
+ride.
+The set of rides :math:`S = \{(1, c) \mid c \geq 2\} = \{(1, 2), (1, 3),
+(1, 4), \dots\}` is infinite.
+Can 3 rides cost 5 dollars in total?
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (assert (int.star-contains
+            (lambda ((rides Int) (cost Int)) (and (= rides 1) (>= cost 2)))
+            3 5))
+  (check-sat)
+  ; unsat, since 3 rides cost at least 6 dollars
+
+Replacing 3 rides with 2 gives ``sat``, since 5 = 2 + 3.
+
+**How cvc5 solves it.**
+cvc5 uses Hilbert bases :cite:`MohamedRTB26`.
+By a theorem on the integer points of polyhedra, a set :math:`S` defined by a
+conjunction of linear inequalities and equalities with integer coefficients
+has a finite description: finitely many *module generators* :math:`G`, and a
+finite *Hilbert basis* :math:`H = \{h_1, \dots, h_r\}`, such that
+
+.. math::
+
+  S = \{ g + l_1 h_1 + \dots + l_r h_r \mid g \in G, \;
+         l_1, \dots, l_r \in \mathbb{N} \}
+
+cvc5 computes :math:`G` and :math:`H` with the tool
+`Normaliz <https://github.com/Normaliz/Normaliz>`_.
+For the taxi rides, :math:`G = \{(1, 2)\}` and :math:`H = \{(0, 1)\}`: every
+ride is the 2 dollar minimum :math:`(1, 2)` plus some extra dollars
+:math:`(0, 1)`.
+
+From :math:`G` and :math:`H`, cvc5 writes :math:`S^*` as a finite LIA formula.
+A sum of :math:`m` rides is :math:`m` times :math:`(1, 2)` plus :math:`e`
+extra dollars, and extra dollars need at least one ride:
+
+.. code:: smtlib
+
+  (set-logic QF_LIA)
+  (declare-const m Int) ; rides
+  (declare-const e Int) ; extra dollars, above 2 dollars per ride
+  (assert (and (>= m 0) (>= e 0) (=> (= m 0) (= e 0))))
+  (assert (= 3 m))             ; number of rides
+  (assert (= 5 (+ (* 2 m) e))) ; total cost
+  (check-sat)
+  ; unsat
+
+In general, a module generator :math:`g` gets a counter :math:`m \geq 0` for
+the number of vectors of :math:`S` that use :math:`g`.
+The vectors of :math:`H` get counters in :math:`\mathbb{N}`, which are all 0
+if :math:`m = 0`.
+If :math:`S` has several module generators, or :math:`p` is a disjunction,
+cvc5 builds such a formula for each part of :math:`S` and adds them up, since
+the star of a union is the sum of the stars.

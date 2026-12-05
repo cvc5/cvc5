@@ -74,6 +74,10 @@ a :cpp:class:`TermManager <cvc5::TermManager>` object ``tm`` and a
 |                      |                                              |                                                                           |
 |                      |                                              | ``Term t = tm.mkTerm(Kind::SET_FILTER, {p, X});``                         |
 +----------------------+----------------------------------------------+---------------------------------------------------------------------------+
+| All                  | ``(set.all p X)``                            | ``Term t = tm.mkTerm(Kind::SET_ALL, {p, X});``                            |
++----------------------+----------------------------------------------+---------------------------------------------------------------------------+
+| Some                 | ``(set.some p X)``                           | ``Term t = tm.mkTerm(Kind::SET_SOME, {p, X});``                           |
++----------------------+----------------------------------------------+---------------------------------------------------------------------------+
 
 
 Semantics
@@ -235,6 +239,155 @@ Here the predicate ``even`` is introduced with ``define-fun``.
   ; sat
   (get-value (x A))
   ; a possible output: ((x 11) (A (set.singleton 11)))
+
+
+All and Some
+^^^^^^^^^^^^
+
+``set.all`` checks that every element of a set satisfies a predicate.
+``set.some`` checks that some element does.
+cvc5 expresses both with ``set.filter``, and each is the same as a quantifier
+whose variable ranges over the elements of the set:
+
+.. code:: smtlib
+
+  (set.all p A)
+  ; = (= (set.filter p A) A)
+  ; = (forall ((x T)) (=> (set.member x A) (p x)))
+
+  (set.some p A)
+  ; = (distinct (set.filter p A) (as set.empty (Set T)))
+  ; = (exists ((x T)) (and (set.member x A) (p x)))
+
+So ``set.all`` and ``set.some`` replace quantifiers that are bounded by a set
+with quantifier-free constraints, which cvc5 often solves faster than the
+quantified formulas :cite:`MohamedFRTBC25`.
+
+**All: everyone passed.**
+Every student in a class passed the exam with a score of at least 60.
+Can one of the scores be 55?
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (declare-const scores (Set Int)) ; the scores of the students
+  (assert (set.all (lambda ((s Int)) (>= s 60)) scores))
+  (assert (set.member 55 scores))
+  (check-sat)
+  ; unsat
+
+Replacing the ``set.all`` constraint with
+``(forall ((s Int)) (=> (set.member s scores) (>= s 60)))`` gives the same
+answer, but needs quantifier reasoning.
+
+**Some: someone can drive.**
+A car carries two children, aged 9 and 12, and a parent.
+Someone must be at least 16 years old to drive.
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (declare-const parent Int)
+  (declare-const passengers (Set Int)) ; the ages of the passengers
+  (assert (= passengers (set.insert 9 12 (set.singleton parent))))
+  (assert (set.some (lambda ((age Int)) (>= age 16)) passengers))
+  (check-sat)
+  ; sat
+  (get-value (parent))
+  ; a possible output: ((parent 16))
+
+**Min and max.**
+For a non-empty set ``A``, ``m`` is the largest element of ``A`` iff ``m`` is
+in ``A`` and every element of ``A`` is at most ``m``.
+The smallest element is similar.
+One ``set.all`` can bound every element on both sides.
+For example, an auction got bids of 120, 135 and 150 dollars:
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :produce-models true)
+  (declare-const bids (Set Int))
+  (declare-const lowest Int)
+  (declare-const highest Int)
+  (assert (= bids (set.insert 120 135 (set.singleton 150))))
+  (assert (set.member lowest bids))
+  (assert (set.member highest bids))
+  (assert (set.all (lambda ((b Int)) (<= lowest b highest)) bids))
+  (check-sat)
+  ; sat
+  (get-value (lowest highest))
+  ; ((lowest 120) (highest 150))
+
+Here ``(<= lowest b highest)`` means ``lowest`` :math:`\leq` ``b``
+:math:`\leq` ``highest``.
+If ``bids`` is empty, these constraints are ``unsat``, since an empty set has
+no smallest or largest element.
+
+**Min and max of an unknown set.**
+The same constraints work when the set is not known.
+Suppose we only know that Alice bid 120 dollars and Bob bid 150 dollars.
+Can the highest bid be 140 dollars?
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (declare-const bids (Set Int))
+  (declare-const lowest Int)
+  (declare-const highest Int)
+  (assert (set.member lowest bids))
+  (assert (set.member highest bids))
+  (assert (set.all (lambda ((b Int)) (<= lowest b highest)) bids))
+  (assert (set.member 120 bids)) ; Alice's bid
+  (assert (set.member 150 bids)) ; Bob's bid
+  (assert (= highest 140))
+  (check-sat)
+  ; unsat, since Bob bid more than 140
+
+Replacing 140 with 160 gives ``sat``: then someone else bid 160 dollars.
+
+**When does cvc5 terminate?**
+The procedure that cvc5 implements for ``set.filter``, and hence for
+``set.all`` and ``set.some``, terminates with ``sat`` or ``unsat`` on
+constraints that meet three conditions :cite:`MohamedFRTBC25`:
+
+1. The predicates contain no sets. For example,
+   ``(lambda ((x Int)) (set.member x B))`` is not allowed, and neither is a
+   ``set.all`` or ``set.some`` inside another one.
+2. The predicates and the other constraints on elements are in a decidable
+   theory, e.g., linear integer arithmetic, but not nonlinear arithmetic or
+   quantifiers.
+3. The only other set operators are ``=``, ``set.empty``, ``set.singleton``,
+   ``set.insert``, ``set.member``, ``set.subset``, ``set.union``,
+   ``set.inter``, ``set.minus`` and ``rel.product``. In particular, there is no
+   ``set.card``, no ``set.map``, and no set of sets such as
+   ``(Set (Set Int))``.
+
+A ``set.all`` over a relation ``B`` nested inside another ``set.all`` over a
+relation ``A`` can be written as one ``set.all`` over ``(rel.product A B)``,
+whose predicate takes the concatenation of a tuple of ``A`` and a tuple of
+``B``, if ``B`` does not mention the variable of the outer predicate.
+That form has no nesting, so it meets the conditions if the inner predicate
+does.
+
+Outside these conditions, cvc5 may answer ``unknown`` or not terminate.
+For example, the constraint below says that every element of ``A`` has a
+larger element in ``A``.
+This is ``unsat``, since a finite set has a largest element.
+But the inner ``set.some`` mentions the set ``A``, so cvc5 keeps generating
+new elements of ``A`` and does not terminate.
+The option ``tlimit-per`` makes it give up and answer ``unknown``:
+
+.. code:: smtlib
+
+  (set-logic HO_ALL)
+  (set-option :tlimit-per 5000) ; give up after 5 seconds
+  (declare-const A (Set Int))
+  (assert (set.member 0 A))
+  (assert (set.all (lambda ((x Int)) (set.some (lambda ((y Int)) (> y x)) A)) A))
+  (check-sat)
+  ; unknown
 
 
 Below is a more extensive example on how to use finite sets:
