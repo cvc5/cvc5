@@ -126,12 +126,10 @@ void PropPfManager::checkProof(const std::vector<Node>& assertions)
   Assert(conflictProof);
   // connect it with CNF proof
   d_pfpp->process(conflictProof);
-  // add given assertions d_assertions
-  for (const Node& assertion : assertions)
-  {
-    d_assertions.push_back(assertion);
-  }
+  // check closedness w.r.t. d_assertions and the given assertions. We use a
+  // local vector, since the given assertions are only relevant for this check.
   std::vector<Node> avec{d_assertions.begin(), d_assertions.end()};
+  avec.insert(avec.end(), assertions.begin(), assertions.end());
   pfnEnsureClosedWrt(options(),
                      conflictProof.get(),
                      avec,
