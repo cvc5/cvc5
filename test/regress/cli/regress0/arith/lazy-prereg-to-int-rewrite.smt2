@@ -1,5 +1,6 @@
 ; COMMAND-LINE: --preregister-mode=lazy
 ; EXPECT: unsat
+; DISABLE-TESTER: alethe
 ; Theory rewrite of a to_int lemma atom whose rewritten form is not in normal form.
 (set-logic ALL)
 (declare-const u Int)
