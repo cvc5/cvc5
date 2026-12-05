@@ -122,10 +122,14 @@ void PropPfManager::checkProof(const context::CDList<Node>& assertions)
 {
   Trace("sat-proof") << "PropPfManager::checkProof: Checking if resolution "
                         "proof of false is closed\n";
-  std::shared_ptr<ProofNode> conflictProof = getProof(false);
+  // Get the proof connected with the CNF proof. Note we must not connect the
+  // CNF proof to the proof returned by getProof(false), which is the SAT
+  // solver's proof itself, since that would update its proof nodes in place.
+  // Those nodes may be saved by the SAT solver to justify clauses that survive
+  // a pop, while the CNF proof may depend on assertions of the current user
+  // level.
+  std::shared_ptr<ProofNode> conflictProof = getProof(true);
   Assert(conflictProof);
-  // connect it with CNF proof
-  d_pfpp->process(conflictProof);
   // add given assertions d_assertions
   for (const Node& assertion : assertions)
   {
