@@ -54,6 +54,8 @@ class RewriteDbProofCons : protected EnvObj
    * are obtained by transforming a and b via RewriteDbNodeConverter.
    * 4. Try to prove a=b via THEORY_REWRITE in context
    * TheoryRewriteCtx::POST_DSL.
+   * 5. If b is not in rewritten form and a and b rewrite to the same term r,
+   * try to prove a=r and b=r using the above steps and conclude a=b.
    *
    * The option --proof-granularity=dsl-rewrite-strict essentially moves step 1
    * after step 3, that is, RARE rewrites are always preferred to
@@ -75,6 +77,16 @@ class RewriteDbProofCons : protected EnvObj
              TheoryRewriteMode tmode);
 
  private:
+  /**
+   * Implements steps 1-4 of prove above. Does not clear the caches of this
+   * class.
+   */
+  bool proveInternal(CDProof* cdp,
+                     const Node& a,
+                     const Node& b,
+                     int64_t recLimit,
+                     int64_t stepLimit,
+                     TheoryRewriteMode tmode);
   /**
    * Preprocess closure equality. This is called at the beginning of prove to
    * simplify equalities between closures. In particular we apply two possible
