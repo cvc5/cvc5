@@ -245,11 +245,13 @@ class RewriteDbProofCons : protected EnvObj
    * between datatype values, which the evaluator does not support.
    */
   Node doEvaluate(const Node& n);
+  /** Is n an equality between values, which doEvaluate decides directly? */
+  static bool isValueEq(const Node& n);
   /**
-   * Add a proof of (= n v) to cdp, where v is the result of doEvaluate(n),
-   * which is assumed not to be null.
+   * Add a proof of (= n v) to cdp, where v is the result of doEvaluate(n).
+   * Returns false if n does not evaluate.
    */
-  void ensureProofEvaluate(CDProof* cdp, const Node& n);
+  bool ensureProofEvaluate(CDProof* cdp, const Node& n);
   /**
    * Return the flattening of n. For example, this returns (+ a b c) for
    * (+ (+ a b) c). This method is used in the FLATTEN tactic.

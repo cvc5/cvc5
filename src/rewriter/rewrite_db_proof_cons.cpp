@@ -1235,11 +1235,14 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
             {
               continue;
             }
+            // trivial evaluation
+            if (!ensureProofEvaluate(cdp, fcur[i]))
+            {
+              return false;
+            }
             Node eq = fcur[i].eqNode(curv);
             // flip orientation for second child
             transc.push_back(i == 1 ? curv.eqNode(fcur[i]) : eq);
-            // trivial evaluation
-            ensureProofEvaluate(cdp, fcur[i]);
           }
           if (transc.size() == 2)
           {
@@ -1357,7 +1360,11 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         }
         Node lhsTgt = fold(nm->mkNode(cur[0].getKind(), lhsTgtc));
         Node rhs = doEvaluate(fcur[1]);
-        Assert(!rhs.isNull());
+        if (rhs.isNull())
+        {
+          Assert(false) << "Failed to evaluate " << fcur[1];
+          return false;
+        }
         Node eq1 = lhs.eqNode(lhsTgt);
         Node eq2 = lhsTgt.eqNode(rhs);
         std::vector<Node> transChildren = {eq1, eq2};
@@ -1367,10 +1374,16 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
         std::vector<Node> cargs;
         ProofRule cr = expr::getCongRule(eq1[0], cargs);
         cdp->addStep(eq1, cr, fps, cargs);
-        ensureProofEvaluate(cdp, lhsTgt);
+        if (!ensureProofEvaluate(cdp, lhsTgt))
+        {
+          return false;
+        }
         if (rhs != fcur[1])
         {
-          ensureProofEvaluate(cdp, fcur[1]);
+          if (!ensureProofEvaluate(cdp, fcur[1]))
+          {
+            return false;
+          }
           transChildren.push_back(rhs.eqNode(fcur[1]));
         }
         cdp->addStep(fcur, ProofRule::TRANS, transChildren, {});
@@ -1543,8 +1556,7 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
     Node ret = d_eval.eval(n, {}, {});
     // The evaluator does not support equalities between values of all types,
     // e.g. datatype values. We decide these directly.
-    if (ret.isNull() && n.getKind() == Kind::EQUAL && n[0].isConst()
-        && n[1].isConst())
+    if (ret.isNull() && isValueEq(n))
     {
       ret = nodeManager()->mkConst(n[0] == n[1]);
     }
@@ -1553,18 +1565,27 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
   return itv->second;
 }
 
-void RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
+bool RewriteDbProofCons::isValueEq(const Node& n)
+{
+  return n.getKind() == Kind::EQUAL && n[0].isConst() && n[1].isConst();
+}
+
+bool RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
 {
   Node v = doEvaluate(n);
-  Assert(!v.isNull());
+  if (v.isNull())
+  {
+    Trace("rpc") << "...failed to evaluate " << n << std::endl;
+    return false;
+  }
   Node eq = n.eqNode(v);
-  if (d_eval.eval(n, {}, {}) == v)
+  // Only equalities between values may have been decided directly (see
+  // doEvaluate), hence we re-run the evaluator only for those.
+  if (!isValueEq(n) || d_eval.eval(n, {}, {}) == v)
   {
     cdp->addStep(eq, ProofRule::EVALUATE, {}, {n});
-    return;
+    return true;
   }
-  // otherwise, it is an equality between values, see doEvaluate
-  Assert(n.getKind() == Kind::EQUAL && n[0].isConst() && n[1].isConst());
   if (v.getConst<bool>())
   {
     // (= c c) = true
@@ -1579,6 +1600,7 @@ void RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
     cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {n[0], n[1]});
     cdp->addStep(eq, ProofRule::FALSE_INTRO, {neq}, {});
   }
+  return true;
 }
 
 Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,
