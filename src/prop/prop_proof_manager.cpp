@@ -250,8 +250,6 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
   // retrieve the SAT solver's refutation proof
   Trace("sat-proof") << "PropPfManager::getProof: Getting proof of false\n";
 
-  // get the proof based on the proof mode
-  options::PropProofMode pmode = options().proof.propProofMode;
   std::shared_ptr<ProofNode> conflictProof;
   // take proof from SAT solver as is
   conflictProof = d_satSolver->getProof();
@@ -277,13 +275,9 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
     d_propProofs[connectCnf] = conflictProof;
     return conflictProof;
   }
-  // Must clone if we are using the original proof, since we don't want to
-  // modify the original SAT proof. Note that other propProofMode settings
-  // may also require cloning here.
-  if (pmode == options::PropProofMode::PROOF)
-  {
-    conflictProof = conflictProof->clone();
-  }
+  // Must clone, since we don't want to modify the original SAT proof, whose
+  // proof nodes may be saved by the SAT solver and survive a pop.
+  conflictProof = conflictProof->clone();
   // connect it with CNF proof
   d_pfpp->process(conflictProof);
   if (TraceIsOn("sat-proof"))

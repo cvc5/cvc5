@@ -1,4 +1,5 @@
 ; COMMAND-LINE: --incremental --check-proofs --proof-check=eager
+; COMMAND-LINE: --incremental --check-proofs --proof-check=eager --prop-proof-mode=sat-external-prove
 ; EXPECT: unsat
 ; EXPECT: unsat
 (set-logic QF_UF)
