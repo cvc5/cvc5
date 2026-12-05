@@ -20,6 +20,7 @@
 #include "proof/proof_node.h"
 #include "proof/proof_node_manager.h"
 #include "proof/proof_rule_checker.h"
+#include "rewriter/rewrites.h"
 #include "theory/arith/arith_poly_norm.h"
 #include "theory/builtin/generic_op.h"
 #include "theory/quantifiers/term_util.h"
@@ -30,18 +31,46 @@ namespace expr {
 namespace {
 
 /**
- * Reorder the children of an n-ary AC term using the provided ordering.
+ * Get the rewrite rule that swaps the two children of a binary commutative
+ * term of kind k, or ProofRewriteRule::NONE if no such rule is available.
+ */
+ProofRewriteRule getCommRule(Kind k)
+{
+  switch (k)
+  {
+    case Kind::EQUAL: return ProofRewriteRule::EQ_SYMM;
+    case Kind::XOR: return ProofRewriteRule::BOOL_XOR_COMM;
+    default: break;
+  }
+  return ProofRewriteRule::NONE;
+}
+
+/**
+ * Reorder the children of an n-ary AC term, or of a binary commutative term
+ * for which getCommRule returns a rule, using the provided ordering.
  *
  * This is used by proveEqualityWithRewriteSteps to make its pre-rewrite
  * normalization align with a desired ordering. If the ordering does not apply,
- * or the reordered term is not related to the original by ACI normalization,
- * this returns n unchanged.
+ * or the reordered term is not related to the original by ACI normalization
+ * (resp. by the commutativity rule), this returns n unchanged.
  */
 Node getOrderedACITerm(const Node& n,
                        const EqualityNodeLessCallback& orderChildren)
 {
-  if (!orderChildren || n.getNumChildren() < 2
-      || !theory::quantifiers::TermUtil::isAssoc(n.getKind(), true)
+  if (!orderChildren || n.getNumChildren() < 2)
+  {
+    return n;
+  }
+  if (n.getNumChildren() == 2
+      && getCommRule(n.getKind()) != ProofRewriteRule::NONE)
+  {
+    if (orderChildren(n[1], n[0]))
+    {
+      return n.getNodeManager()->mkNode(n.getKind(), n[1], n[0]);
+    }
+    return n;
+  }
+  if (!theory::quantifiers::TermUtil::isAssoc(n.getKind(), true)
       || !theory::quantifiers::TermUtil::isComm(n.getKind(), true))
   {
     return n;
@@ -64,6 +93,43 @@ Node getOrderedACITerm(const Node& n,
   }
   Node sn = n.getNodeManager()->mkNode(n.getKind(), children);
   return expr::isACINorm(n, sn) ? sn : n;
+}
+
+/**
+ * Add a step to cdp for eq, which is an equality between a term and its
+ * reordering computed by getOrderedACITerm (or vice versa). For binary
+ * commutative terms, we use the commutativity rewrite rule if the rewrite
+ * database is available, or MACRO_SR_PRED_INTRO otherwise, if eq rewrites to
+ * true. For AC terms we use ACI_NORM. Returns true if a step was added.
+ */
+bool addOrderedTermStep(Env& env, CDProof& cdp, const Node& eq)
+{
+  Assert(eq.getKind() == Kind::EQUAL);
+  const Node& lhs = eq[0];
+  ProofRewriteRule prr = getCommRule(lhs.getKind());
+  if (prr == ProofRewriteRule::NONE || lhs.getNumChildren() != 2)
+  {
+    cdp.addStep(eq, ProofRule::ACI_NORM, {}, {eq});
+    return true;
+  }
+  ProofChecker* pc = env.getProofNodeManager()->getChecker();
+  if (pc->getRewriteDatabase() != nullptr)
+  {
+    NodeManager* nm = lhs.getNodeManager();
+    cdp.addStep(eq,
+                ProofRule::DSL_REWRITE,
+                {},
+                {rewriter::mkRewriteRuleNode(nm, prr), lhs[0], lhs[1]});
+    return true;
+  }
+  // otherwise, we use rewriting
+  Node eqr = env.rewriteViaMethod(eq);
+  if (!eqr.isConst() || !eqr.getConst<bool>())
+  {
+    return false;
+  }
+  cdp.addStep(eq, ProofRule::MACRO_SR_PRED_INTRO, {}, {eq});
+  return true;
 }
 
 }  // namespace
@@ -440,9 +506,21 @@ bool proveEqualityWithRewriteSteps(
       }
       // if AC reasoning is not available, we attempt to recurse on children
       // and reconstruct via congruence.
-      if (lhs.getKind() != rhs.getKind()
-          || lhs.getNumChildren() != rhs.getNumChildren()
-          || lhs.getNumChildren() == 0)
+      bool childrenMatch = lhs.getKind() == rhs.getKind()
+                           && lhs.getNumChildren() == rhs.getNumChildren()
+                           && lhs.getNumChildren() > 0;
+      // the children must also have the same types, so that the equalities
+      // between them are well-typed (e.g. this may fail for applications of
+      // different functions)
+      for (size_t i = 0, nchild = lhs.getNumChildren();
+           childrenMatch && i < nchild;
+           i++)
+      {
+        TypeNode lt = lhs[i].getType();
+        TypeNode rt = rhs[i].getType();
+        childrenMatch = lt == rt;
+      }
+      if (!childrenMatch)
       {
         Node eqr = env.rewriteViaMethod(eq);
         if (allowPredIntro && eqr.isConst() && eqr.getConst<bool>())
@@ -487,7 +565,10 @@ bool proveEqualityWithRewriteSteps(
       if (lhs != an)
       {
         Node aeq = lhs.eqNode(an);
-        cdp.addStep(aeq, ProofRule::ACI_NORM, {}, {aeq});
+        if (!addOrderedTermStep(env, cdp, aeq))
+        {
+          return false;
+        }
         transEq.push_back(aeq);
       }
       if (an != bn)
@@ -498,7 +579,10 @@ bool proveEqualityWithRewriteSteps(
       {
         // prove reverse by ACI_NORM, skips need for SYMM
         Node beq = bn.eqNode(rhs);
-        cdp.addStep(beq, ProofRule::ACI_NORM, {}, {beq});
+        if (!addOrderedTermStep(env, cdp, beq))
+        {
+          return false;
+        }
         transEq.push_back(beq);
       }
       Assert(!transEq.empty());
