@@ -122,7 +122,9 @@ std::pair<Node, Node> decomposeSum(NodeManager* nm, Sum&& sum);
  * @param a The first term.
  * @param b The second term.
  * @return a pair p such that p.first <> p.second is equivalent to a <> b and
- * p.first does not contain constant sums and p.second is constant.
+ * p.first does not contain constant sums and p.second is constant. The
+ * monomials of the sum are collected via addToSumNoMixed, that is, TO_REAL
+ * is dropped from monomials.
  */
 std::pair<Node, Node> decomposeRelation(NodeManager* nm,
                                         const Node& a,
