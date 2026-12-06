@@ -963,7 +963,11 @@ void EoPrinter::print(EoPrintChannelOut& aout,
       if (n.getKind() == Kind::EQUAL && n[0].isVar()
           && n[1].getKind() != Kind::LAMBDA)
       {
-        d_lbindUse->addDefinition(d_tproc.convert(n[0]), d_tproc.convert(n[1]));
+        // convert separately to ensure node ids are assigned in a
+        // deterministic order
+        Node sym = d_tproc.convert(n[0]);
+        Node body = d_tproc.convert(n[1]);
+        d_lbindUse->addDefinition(sym, body);
         letDefs.insert(n[0]);
       }
     }
