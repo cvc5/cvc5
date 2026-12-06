@@ -13,6 +13,7 @@
 #include "smt/sygus_solver.h"
 
 #include <sstream>
+#include <unordered_map>
 
 #include "base/modal_exception.h"
 #include "expr/dtype.h"
@@ -678,6 +679,57 @@ void SygusSolver::checkDefinitionsSygusDt(const Node& fn, TypeNode tn) const
         }
       }
     }
+  }
+  // The grammar must derive a finite term, since otherwise enumerating the
+  // values of its datatype does not terminate. Compute the productive
+  // non-terminals as a least fixed point, in time linear in the size of the
+  // grammar: a constructor is productive once all of its non-terminal
+  // arguments are. Other arguments, such as the payload of (Constant T), are
+  // leaves.
+  std::unordered_map<TypeNode, std::vector<size_t>> users;
+  std::vector<size_t> pending;
+  std::vector<TypeNode> owner;
+  std::vector<TypeNode> productive;
+  std::unordered_set<TypeNode> isProductive;
+  for (const TypeNode& tnp : toProcess)
+  {
+    for (const std::shared_ptr<DTypeConstructor>& c :
+         tnp.getDType().getConstructors())
+    {
+      size_t npending = 0;
+      for (size_t j = 0, nargs = c->getNumArgs(); j < nargs; ++j)
+      {
+        TypeNode tnc = c->getArgType(j);
+        if (tnc.isSygusDatatype())
+        {
+          users[tnc].push_back(owner.size());
+          npending++;
+        }
+      }
+      pending.push_back(npending);
+      owner.push_back(tnp);
+      if (npending == 0 && isProductive.insert(tnp).second)
+      {
+        productive.push_back(tnp);
+      }
+    }
+  }
+  // productive doubles as the worklist
+  for (size_t i = 0; i < productive.size(); ++i)
+  {
+    for (size_t k : users[productive[i]])
+    {
+      if (--pending[k] == 0 && isProductive.insert(owner[k]).second)
+      {
+        productive.push_back(owner[k]);
+      }
+    }
+  }
+  if (isProductive.find(tn) == isProductive.end())
+  {
+    std::stringstream ss;
+    ss << "ERROR: the grammar of " << fn << " does not derive any finite term";
+    throw LogicException(ss.str());
   }
 }
 
