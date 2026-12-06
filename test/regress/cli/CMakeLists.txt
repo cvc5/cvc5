@@ -1785,6 +1785,7 @@ set(regress_0_tests
   regress0/proofs/issue12942-cpc-alpha-eq.smt2
   regress0/proofs/issue13126-pop-factoring-assume.smt2
   regress0/proofs/issue13272-define-fun-quant-check-proof.smt2
+  regress0/proofs/issue13273-pop-check-proof-in-place.smt2
   regress0/proofs/issue13068-proof-log-lemma-order.smt2
   regress0/proofs/issue13091-incremental-scoped-assump.smt2
   regress0/proofs/issue8983-trust-subs.smt2
