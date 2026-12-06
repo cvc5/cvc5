@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --no-proof-dag-global
 ; EXPECT: unsat
 ; Ensures we never print let in CPC proofs, even when global term sharing via

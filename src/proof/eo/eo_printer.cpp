@@ -879,7 +879,16 @@ void EoPrinter::printLetList(std::ostream& out, LetBinding& lbind)
   for (size_t i = 0, nlets = letList.size(); i < nlets; i++)
   {
     Node n = letList[i];
-    // use define command which does not invoke type checking
+    // use define commands, which do not invoke type checking
+    Node def = lbind.getDefinition(n);
+    if (!def.isNull())
+    {
+      // a defined symbol, whose definition is printed with the let binding
+      out << "(define " << n << " () ";
+      Printer::getPrinter(out)->toStream(out, def, &lbind, true);
+      out << ")" << std::endl;
+      continue;
+    }
     out << "(define " << d_termLetPrefix << lbind.getId(n);
     out << " () ";
     Printer::getPrinter(out)->toStream(out, n, &lbind, false);
@@ -942,6 +951,23 @@ void EoPrinter::print(EoPrintChannelOut& aout,
   const std::vector<Node>& assertions =
       ascope != nullptr ? ascope->getArguments() : d_emptyVec;
 
+  // If we are using a global let binding, the ordinary definitions of
+  // constants are printed with the let binding, which ensures they are printed
+  // after the terms their bodies depend on, and before the terms that contain
+  // them.
+  std::unordered_set<Node> letDefs;
+  if (d_lbindUse != nullptr && !options().proof.proofPrintReference)
+  {
+    for (const Node& n : definitions)
+    {
+      if (n.getKind() == Kind::EQUAL && n[0].isVar()
+          && n[1].getKind() != Kind::LAMBDA)
+      {
+        d_lbindUse->addDefinition(d_tproc.convert(n[0]), d_tproc.convert(n[1]));
+        letDefs.insert(n[0]);
+      }
+    }
+  }
   bool wasAlloc;
   for (size_t i = 0; i < 2; i++)
   {
@@ -969,12 +995,14 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         options::ioutils::applyDagThresh(outDecl, 0);
         options::ioutils::applyDagThresh(outDef, 0);
         options::ioutils::applyPrintArithLitToken(outDef, true);
-        pb.printDeclarationsFrom(outDecl, outDef, definitions, assertions);
+        pb.printDeclarationsFrom(
+            outDecl, outDef, definitions, assertions, &letDefs);
         out << outDecl.str();
-        // [2] print the definitions
+        // [2] print the definitions not printed with the let binding
         out << outDef.str();
       }
-      // [3] print proof-level term bindings
+      // [3] print proof-level term bindings, including the definitions in
+      // letDefs
       printLetList(out, d_lbind);
     }
     // [4] print (unique) assumptions, including definitions, which are the
