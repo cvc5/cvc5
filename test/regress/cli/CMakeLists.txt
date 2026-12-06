@@ -71,6 +71,7 @@ set(regress_0_tests
   regress0/arith/integers/issue6146-stale-vars.smt2
   regress0/arith/issue12058.smt2
   regress0/arith/issue12754-div-zero-intreal.smt2
+  regress0/arith/issue13274-real-as-int-incremental.smt2
   regress0/arith/issue1399.smt2
   regress0/arith/issue3412.smt2
   regress0/arith/issue3413.smt2
