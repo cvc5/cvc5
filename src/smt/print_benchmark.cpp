@@ -37,10 +37,12 @@ struct BenchmarkNoPrintAttributeId
 using BenchmarkNoPrintAttribute =
     expr::Attribute<BenchmarkNoPrintAttributeId, bool>;
 
-void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
-                                           std::ostream& outDef,
-                                           const std::vector<Node>& defs,
-                                           const std::vector<Node>& terms)
+void PrintBenchmark::printDeclarationsFrom(
+    std::ostream& outDecl,
+    std::ostream& outDef,
+    const std::vector<Node>& defs,
+    const std::vector<Node>& terms,
+    const std::unordered_set<Node>* skipDefs)
 {
   std::unordered_set<TypeNode> unorderedTypes;
   std::unordered_set<TNode> typeVisited;
@@ -198,6 +200,13 @@ void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
     // print the ordinary definitions
     for (const Node& f : ordinaryDefs)
     {
+      // a definition is also a declaration
+      alreadyPrintedDecl.insert(f);
+      if (skipDefs != nullptr && skipDefs->find(f) != skipDefs->end())
+      {
+        // printed by the caller
+        continue;
+      }
       itd = defMap.find(f);
       Assert(itd != defMap.end());
       Assert(!itd->second.first);
@@ -208,8 +217,6 @@ void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
       }
       d_printer->toStreamCmdDefineFunction(outDef, f, def);
       outDef << std::endl;
-      // a definition is also a declaration
-      alreadyPrintedDecl.insert(f);
     }
     // print a recursive function definition block
     if (!recDefs.empty())
