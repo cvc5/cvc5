@@ -414,6 +414,7 @@ set(regress_0_tests
   regress0/bv/calc2_sec2_shifter_mult_bmc15.atlas.delta01.smtv1.smt2
   regress0/bv/central-ee-theoryof-term.smt2
   regress0/bv/concat-extract-merge-adj-ex.smt2
+  regress0/bv/concat-extract-merge-elab.smt2
   regress0/bv/core/a78test0002.smtv1.smt2
   regress0/bv/core/a95test0002.smtv1.smt2
   regress0/bv/core/bitvec0.delta01.smtv1.smt2
