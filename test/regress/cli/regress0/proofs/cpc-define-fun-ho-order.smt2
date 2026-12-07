@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; EXPECT: unsat
 ; Ensures that function definitions (as lambdas) are printed after the
 ; definitions of the constants they depend on in CPC proofs.
