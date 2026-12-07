@@ -73,6 +73,7 @@ The following flags enable optional packages (disable with --no-<option name>).
   --glpk                   use GLPK simplex solver
   --cryptominisat          use the CryptoMiniSat SAT solver
   --kissat                 use the Kissat SAT solver
+  --mimalloc               use the mimalloc memory allocator in the cvc5 binary
   --poly                   use the LibPoly library [default=yes]
   --cocoa                  use the CoCoA library
   --editline               support the editline library
@@ -149,6 +150,7 @@ docs_ga=default
 glpk=default
 gpl=default
 kissat=default
+mimalloc=default
 poly=ON
 cocoa=default
 normaliz=default
@@ -162,9 +164,7 @@ java_bindings=default
 editline=default
 mpfr=ON
 build_shared=ON
-safe_mode=default
 slow_tests=default
-stable_mode=default
 static_binary=default
 statistics=default
 tracing=default
@@ -275,6 +275,9 @@ do
 
     --kissat) kissat=ON;;
     --no-kissat) kissat=OFF;;
+
+    --mimalloc) mimalloc=ON;;
+    --no-mimalloc) mimalloc=OFF;;
 
     --win64) win64=ON;;
 
@@ -423,9 +426,9 @@ do
 
     *) [ $buildtype != default ] && die "more than one build type specified (try -h)"
        case $1 in
-         unrestricted)    buildtype=Production;;
-         stable)          buildtype=Production; stable_mode=ON;;
-         safe)            buildtype=Production; safe_mode=ON;;
+         unrestricted)    buildtype=Unrestricted;;
+         stable)          buildtype=Stable;;
+         safe)            buildtype=Safe;;
          debug)           buildtype=Debug;;
          testing)         buildtype=Testing;;
          competition)     buildtype=Competition;;
@@ -470,10 +473,6 @@ cmake_opts="$cmake_opts -DCMAKE_BUILD_TYPE=$buildtype"
   && cmake_opts="$cmake_opts -DENABLE_IPO=$ipo"
 [ $assertions != default ] \
   && cmake_opts="$cmake_opts -DENABLE_ASSERTIONS=$assertions"
-[ $safe_mode != default ] \
-  && cmake_opts="$cmake_opts -DENABLE_SAFE_MODE=$safe_mode"
-[ $stable_mode != default ] \
-  && cmake_opts="$cmake_opts -DENABLE_STABLE_MODE=$stable_mode"
 [ $clang_tidy != default ] \
   && cmake_opts="$cmake_opts -DENABLE_CLANG_TIDY=$clang_tidy"
 [ $coverage != default ] \
@@ -538,6 +537,8 @@ fi
   && cmake_opts="$cmake_opts -DUSE_GLPK=$glpk"
 [ $kissat != default ] \
   && cmake_opts="$cmake_opts -DUSE_KISSAT=$kissat"
+[ $mimalloc != default ] \
+  && cmake_opts="$cmake_opts -DUSE_MIMALLOC=$mimalloc"
 [ $poly != default ] \
   && cmake_opts="$cmake_opts -DUSE_POLY=$poly"
 [ $cocoa != default ] \

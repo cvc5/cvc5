@@ -610,10 +610,14 @@ libcvc5_add_sources(
   theory/bags/bags_utils.h
   theory/bags/infer_info.cpp
   theory/bags/infer_info.h
+  theory/bags/infer_proof_cons.cpp
+  theory/bags/infer_proof_cons.h
   theory/bags/inference_generator.cpp
   theory/bags/inference_generator.h
   theory/bags/inference_manager.cpp
   theory/bags/inference_manager.h
+  theory/bags/proof_checker.cpp
+  theory/bags/proof_checker.h
   theory/bags/rewrites.cpp
   theory/bags/rewrites.h
   theory/bags/solver_state.cpp
@@ -1344,17 +1348,6 @@ libcvc5_add_sources(
   theory/valuation.h
 )
 
-# suppress deprecated warnings to not error in CI
-set_source_files_properties(api/cpp/cvc5.cpp
-  PROPERTIES COMPILE_OPTIONS
-  "-Wno-deprecated-declarations;-Wno-error=deprecated-declarations")
-set_source_files_properties(api/c/cvc5.cpp
-  PROPERTIES COMPILE_OPTIONS
-  "-Wno-deprecated-declarations;-Wno-error=deprecated-declarations")
-set_source_files_properties(api/cpp/cvc5_parser.cpp
-  PROPERTIES COMPILE_OPTIONS
-  "-Wno-deprecated-declarations;-Wno-error=deprecated-declarations")
-
 #-----------------------------------------------------------------------------#
 # Add required include paths for this and all subdirectories.
 
@@ -1490,6 +1483,7 @@ set(REWRITES_FILES
 set(REWRITES_FILES_EXPERT
   ${PROJECT_SOURCE_DIR}/src/theory/arith/rewrites-transcendentals
   ${PROJECT_SOURCE_DIR}/src/theory/sets/rewrites-card
+  ${PROJECT_SOURCE_DIR}/src/theory/bags/rewrites
 )
 
 #-----------------------------------------------------------------------------#

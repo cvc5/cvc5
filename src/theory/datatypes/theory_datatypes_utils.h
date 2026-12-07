@@ -49,6 +49,25 @@ Node applySelector(const DTypeConstructor& dc,
  */
 Node getInstCons(Node n, const DType& dt, size_t index, bool shareSel);
 /**
+ * Make the conclusion of ProofRule::DT_INST for premise prem and datatype
+ * term t. This is (= prem (= t C(sel_1(t), ..., sel_n(t)))), where either:
+ * - t is not a tuple and prem is the tester is_C(t), or
+ * - t is a tuple, C is the tuple constructor and prem is true, since tuples
+ * do not use testers.
+ * Returns the null node if prem and t do not have one of these forms.
+ *
+ * For example, if t is a term of a datatype with constructor
+ * (cons (head Int) (tail List)), this returns, in SMT-LIB syntax:
+ *   (= ((_ is cons) t) (= t (cons (head t) (tail t))))
+ * when prem is ((_ is cons) t). If t is a term of type (Tuple Int Bool), this
+ * returns:
+ *   (= true (= t (tuple ((_ tuple.select 0) t) ((_ tuple.select 1) t))))
+ * when prem is true.
+ *
+ * Note that we do not use shared selectors for the selectors sel_i above.
+ */
+Node mkDtInst(const Node& prem, const Node& t);
+/**
  * Apply constructor, taking into account whether the datatype is parametric.
  *
  * Return the index^th constructor of dt applied to children, where tn is the

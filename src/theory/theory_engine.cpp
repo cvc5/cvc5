@@ -928,7 +928,7 @@ bool TheoryEngine::solve(TrustNode tliteral,
 
   TheoryId tid = d_env.theoryOf(atom);
   // Note that ppAssert is called before ppRewrite.
-  if (!isTheoryEnabled(tid) && tid != THEORY_SAT_SOLVER)
+  if (!isTheoryEnabled(tid))
   {
     // don't throw an exception yet
     // Instead ppStaticRewrite will be called on atom, which may throw an
@@ -951,7 +951,7 @@ TrustNode TheoryEngine::ppRewrite(TNode term,
   // since there are corner cases where facts may involve terms that belong
   // to other theories, e.g. equalities between variables belong to UF when
   // theoryof-mode is `term`.
-  if (!isTheoryEnabled(tid) && tid != THEORY_SAT_SOLVER)
+  if (!isTheoryEnabled(tid))
   {
     stringstream ss;
     ss << "The logic was specified as " << logicInfo().getLogicString()
@@ -993,7 +993,7 @@ TrustNode TheoryEngine::ppRewrite(TNode term,
 TrustNode TheoryEngine::ppStaticRewrite(TNode term)
 {
   TheoryId tid = d_env.theoryOf(term);
-  if (!isTheoryEnabled(tid) && tid != THEORY_SAT_SOLVER)
+  if (!isTheoryEnabled(tid))
   {
     // If the theory is not enabled, then we require eliminating the term
     // here.
@@ -1224,8 +1224,29 @@ void TheoryEngine::assertToTheory(TNode assertion,
   }
 
   // Try and assert (note that we assert the non-normalized one)
-  if (markPropagation(
-          assertion, originalAssertion, toTheoryIdProp, fromTheoryId))
+  bool doAssert = markPropagation(
+      assertion, originalAssertion, toTheoryIdProp, fromTheoryId);
+  if (toTheoryIdProp != toTheoryId)
+  {
+    // The theory uses the central equality engine, hence the mark above (on
+    // THEORY_BUILTIN) only records whether the central equality engine knows
+    // the literal, e.g., because the owner of the literal asserted it. If the
+    // owner is not the theory of the type of the equality, which is possible
+    // with --theoryof-mode=term (e.g., THEORY_UF owns (= x t) for a bit-vector
+    // variable x), the theory of the type would never receive the literal as
+    // a fact. Theories that only reason via the equality engine do not need
+    // it, but theories that are not complete for their equalities without
+    // their facts do, e.g., the bit-blasting solvers of THEORY_BV and
+    // THEORY_FP. We thus track separately whether the theory received it.
+    TNode atom = assertion.getKind() == Kind::NOT ? assertion[0] : assertion;
+    if (d_env.theoryOf(atom) != toTheoryId
+        && d_env.theoryOf(atom[0].getType()) == toTheoryId)
+    {
+      doAssert = markPropagation(
+          assertion, originalAssertion, toTheoryId, fromTheoryId);
+    }
+  }
+  if (doAssert)
   {
     // Check if has been pre-registered with the theory
     bool preregistered = d_propEngine->isSatLiteral(assertion)

@@ -133,6 +133,7 @@ option(USE_CRYPTOMINISAT "Use CryptoMiniSat SAT solver")
 option(USE_EDITLINE      "Use Editline for better interactive support")
 option(USE_GLPK          "Use GLPK simplex solver")
 option(USE_KISSAT        "Use Kissat SAT solver")
+option(USE_MIMALLOC      "Use the mimalloc memory allocator in the cvc5 binary")
 option(USE_MPFR          "Use MPFR for FP constant folding instead of SymFPU")
 option(USE_POLY          "Use LibPoly for polynomial arithmetic")
 option(USE_NORMALIZ      "Use Normaliz for liastar solver extension")
@@ -238,18 +239,26 @@ endif()
 
 # Note: Module CodeCoverage requires the name of the debug build to conform
 #       to cmake standards (first letter uppercase).
-set(BUILD_TYPES Production Debug Testing Competition)
+set(BUILD_TYPES Unrestricted Stable Safe Debug Testing Competition)
 
 if(ENABLE_ASAN OR ENABLE_UBSAN OR ENABLE_TSAN)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# Set the default build type to Production
+# Set the default build type to Unrestricted
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE
-      Production CACHE STRING "Options are: ${BUILD_TYPES}" FORCE)
+      Unrestricted CACHE STRING "Options are: ${BUILD_TYPES}" FORCE)
   # Provide drop down menu options in cmake-gui
   set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS ${BUILD_TYPES})
+endif()
+
+# Deprecated alias for build type Unrestricted.
+if(CMAKE_BUILD_TYPE STREQUAL "Production")
+  message(DEPRECATION
+    "Build type 'Production' is deprecated, use 'Unrestricted' instead.")
+  set(CMAKE_BUILD_TYPE
+      Unrestricted CACHE STRING "Options are: ${BUILD_TYPES}" FORCE)
 endif()
 
 # Check if specified build type is valid.
@@ -375,6 +384,19 @@ if(ENABLE_IPO)
       # it takes effect whatever CMake's defaults are: the last flag wins.
       foreach(lang C CXX)
         list(APPEND CMAKE_${lang}_COMPILE_OPTIONS_IPO -ffat-lto-objects)
+      endforeach()
+    endif()
+    # CMake < 3.24 passes plain -flto to GCC, so lto-wrapper compiles the LTRANS
+    # partitions serially at link time ("using serial compilation of N LTRANS
+    # jobs"). Request parallel LTRANS compilation, as CMake >= 3.24 does. This
+    # can be removed once cmake_minimum_required is raised to 3.24 or later.
+    # Like CMake, skip GCC < 11 on Windows, which may not support -flto=auto.
+    if(CMAKE_VERSION VERSION_LESS 3.24
+       AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+       AND (NOT CMAKE_HOST_WIN32
+            OR NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11.0))
+      foreach(lang C CXX)
+        list(APPEND CMAKE_${lang}_LINK_OPTIONS_IPO -flto=auto)
       endforeach()
     endif()
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
@@ -651,6 +673,19 @@ if(USE_KISSAT)
   add_definitions(-DCVC5_USE_KISSAT)
 endif()
 
+if(USE_MIMALLOC)
+  # mimalloc replaces malloc and friends by linking its object file into the
+  # cvc5 binary (never into libcvc5). This is not supported on Windows and for
+  # WebAssembly, and it conflicts with the sanitizers' own allocators.
+  if(WIN32 OR NOT (WASM STREQUAL "OFF"))
+    message(FATAL_ERROR "mimalloc is not supported on this platform.")
+  endif()
+  if(ENABLE_ASAN OR ENABLE_TSAN)
+    message(FATAL_ERROR "mimalloc cannot be used together with ASan or TSan.")
+  endif()
+  find_package(MiMalloc REQUIRED)
+endif()
+
 # disable libraries that cannot be used in safe mode
 if(ENABLE_SAFE_MODE)
   if(USE_POLY)
@@ -880,8 +915,6 @@ if (ENABLE_SAFE_MODE)
   print_config("Build profile             " "safe")
 elseif (ENABLE_STABLE_MODE)
   print_config("Build profile             " "stable")
-elseif (CVC5_BUILD_PROFILE_STRING STREQUAL "production")
-  print_config("Build profile             " "unrestricted")
 else()
   print_config("Build profile             " "${CVC5_BUILD_PROFILE_STRING}")
 endif()
@@ -926,6 +959,7 @@ else()
   print_config("FP literal backend        " "symfpu" FOUND_SYSTEM ${SymFPU_FOUND_SYSTEM})
 endif()
 print_config("Editline                  " ${USE_EDITLINE})
+print_config("mimalloc                  " ${USE_MIMALLOC})
 message("")
 print_config("Api docs                  " ${BUILD_DOCS})
 message("")
