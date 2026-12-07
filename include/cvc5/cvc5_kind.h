@@ -1231,19 +1231,66 @@ enum ENUM(Kind)
   EVALUE(PI),
   /**
    * Star contains predicate.
-   * Given a set S of integer vectors of the same dimension,
-   * the star operator (S*) represents the set of all linear combinations
-   * of vectors from S.
-   * Here we are interested only in sets of vectors given using
-   * set-builder notation (set comprehension).
-   * Suppose S = {(x_1,...,x_n) | p(x_1,...,x_n}, then the syntax
-   * (int.star-contains (lambda ((x_1 Int) ... (x_n Int)) p) y_1 ... y_n)
-   * represents the predicate (y_1,...,y_n) ∈ S*
-   * where y_1, ..., y_n are integer terms.
-   * This membership means either (p y_1 ... y_n) holds or there exists
-   * nonnegative integers l_1,...,l_k and vectors
-   * v_1,...,v_k such that p(v_i) holds for all i=1,...,k and
-   * (y_1,..., y_n) = l_1*v_1 + ... + l_k*v_k.
+   *
+   * \rst
+   * (int.star-contains :math:`p \; y_1 \; \dots \; y_n`) holds iff
+   * :math:`(y_1, \dots, y_n)` is a sum of vectors that satisfy :math:`p`.
+   * Formally, let :math:`S = \{ v \in \mathbb{Z}^n \mid p(v) \}`. Then the
+   * predicate holds iff :math:`(y_1, \dots, y_n) \in S^*`, where
+   *
+   * .. math::
+   *
+   *     S^* = \{ v_1 + \dots + v_k \mid k \geq 0, \;
+   *              v_1, \dots, v_k \in S \}
+   *
+   * A vector may be used more than once in a sum. The empty sum
+   * (:math:`k = 0`) is the zero vector, so the zero vector is in every
+   * :math:`S^*`.
+   *
+   * For example, nickels, dimes and quarters (5, 10 and 25 cents) can pay
+   * exactly the multiples of 5 cents:
+   *
+   * .. code:: smtlib
+   *
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 40)
+   *     ; = true, since 40 = 25 + 10 + 5
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 42)
+   *     ; = false
+   *
+   * - Arity: ``n + 1``
+   *
+   *   - ``1:`` Term of Sort :math:`(\rightarrow Int \; \dots \; Int \; Bool)`
+   *     with :math:`n` arguments
+   *   - ``2..n+1:`` Terms of Sort Int
+   *
+   * Any term of this Sort is accepted when the term is created, but solving
+   * requires the first argument to be a :cpp:enumerator:`LAMBDA` whose body
+   * is a Boolean combination of linear integer constraints over the
+   * variables of the lambda only.
+   * \endrst
+   *
+   * - Create Term of this Kind with:
+   *
+   *   - TermManager::mkTerm(Kind, const std::vector<Term>&)
+   *   - TermManager::mkTerm(const Op&, const std::vector<Term>&)
+   *
+   * - Create Op of this kind with:
+   *
+   *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
+   *
+   * \rst
+   * .. note::
+   *
+   *     Solving this predicate requires cvc5 to be configured with
+   *     ``--normaliz``.
+   *
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
    */
   EVALUE(STAR_CONTAINS),
 
@@ -2149,7 +2196,8 @@ enum ENUM(Kind)
    *
    * \rst
    * .. note::  This kind is deprecated and replaced by
-   *            `BITVECTOR_UBV_TO_INT`. It will be removed in a future
+   *            :cpp:enumerator:`BITVECTOR_UBV_TO_INT`.
+   *            It will be removed in a future
    *            release.
    * \endrst
    */
@@ -3566,18 +3614,19 @@ enum ENUM(Kind)
    * Set comprehension
    *
    * \rst
-   * A set comprehension is specified by a variable list :math:`x_1 ... x_n`,
-   * a predicate :math:`P[x_1...x_n]`, and a term :math:`t[x_1...x_n]`. A
+   * A set comprehension is specified by a variable list
+   * :math:`x_1 \dots x_n`, a predicate :math:`P[x_1 \dots x_n]`, and a term
+   * :math:`t[x_1 \dots x_n]`. A
    * comprehension :math:`C` with the above form has members given by the
    * following semantics:
    *
    * .. math::
    *
-   *  \forall y. ( \exists x_1...x_n. P[x_1...x_n] \wedge t[x_1...x_n] = y )
-   *  \Leftrightarrow (set.member \; y \; C)
+   *   \forall y.\> ( \exists x_1 \dots x_n.\> P[x_1 \dots x_n] \wedge t[x_1 \dots x_n] = y )
+   *   \Leftrightarrow (set.member \; y \; C)
    *
    * where :math:`y` ranges over the element Sort of the (set) Sort of the
-   * comprehension. If :math:`t[x_1..x_n]` is not provided, it is equivalent
+   * comprehension. If :math:`t[x_1 \dots x_n]` is not provided, it is equivalent
    * to :math:`y` in the above formula.
    *
    * - Arity: ``3``
@@ -3690,7 +3739,17 @@ enum ENUM(Kind)
    * This operator applies the first argument, a function of
    * Sort :math:`(\rightarrow S_1 \; S_2)`, to every element of the second
    * argument, a set of Sort (Set :math:`S_1`), and returns a set of Sort
-   * (Set :math:`S_2`).
+   * (Set :math:`S_2`). That is,
+   * (set.map :math:`f \; A`) :math:`= \{ f(x) \mid x \in A \}`.
+   *
+   * Elements with the same image appear once in the result. Below,
+   * :math:`-2` and :math:`2` are both mapped to :math:`4`:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.map (lambda ((x Int)) (* x x))
+   *              (set.insert (- 2) 1 2 (set.singleton 3)))
+   *     ; = (set.insert 1 4 (set.singleton 9))
    *
    * - Arity: ``2``
    *
@@ -3724,12 +3783,21 @@ enum ENUM(Kind)
    * :math:`(\rightarrow T \; Bool)` as a first argument, and a set :math:`A`
    * of Sort (Set :math:`T`) as a second argument, and returns a subset of Sort
    * (Set :math:`T`) that includes all elements of :math:`A` that satisfy
-   * :math:`p`.
+   * :math:`p`. That is,
+   * (set.filter :math:`p \; A`) :math:`= \{ x \in A \mid p(x) \}`.
+   *
+   * For example:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.filter (lambda ((x Int)) (> x 1))
+   *                 (set.insert (- 2) 1 2 (set.singleton 3)))
+   *     ; = (set.insert 2 (set.singleton 3))
    *
    * - Arity: ``2``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow T \; Bool)`
-   *   - ``2:`` Term of bag Sort (Set :math:`T`)
+   *   - ``2:`` Term of set Sort (Set :math:`T`)
    * \endrst
    *
    * - Create Term of this Kind with:
@@ -3807,11 +3875,11 @@ enum ENUM(Kind)
    * (set.fold :math:`f \; t \; A`) folds the elements of set :math:`A`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
-   * - Arity: ``2``
+   * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
    *   - ``2:`` Term of Sort :math:`S_2` (the initial value)
-   *   - ``3:`` Term of bag Sort (Set :math:`S_1`)
+   *   - ``3:`` Term of set Sort (Set :math:`S_1`)
    * \endrst
    *
    * - Create Term of this Kind with:
@@ -4021,6 +4089,13 @@ enum ENUM(Kind)
    * It returns a set of relations of type :math:`(Set \; T)` where
    * :math:`T` is the type of :math:`A`.
    *
+   * The parts are not empty, so an empty relation has no parts:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ rel.group 0) (as set.empty (Relation Int Int)))
+   *     ; = (as set.empty (Set (Relation Int Int)))
+   *
    * - Arity: ``1``
    *
    *   - ``1:`` Term of relation sort
@@ -4048,23 +4123,35 @@ enum ENUM(Kind)
    * \rst
    *
    * Relation aggregate operator has the form
-   * :math:`((\_ \; rel.aggr \; n_1 ... n_k) \; f \; i \; A)`
-   * where :math:`n_1, ..., n_k` are natural numbers,
+   * :math:`((\_ \; rel.aggr \; n_1 \dots n_k) \; f \; i \; A)`
+   * where :math:`n_1, \dots, n_k` are natural numbers,
    * :math:`f` is a function of type
-   * :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`,
+   * :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`,
    * :math:`i` has the type :math:`T`,
-   * and :math:`A` has type :math:`(Relation \;  T_1 \; ... \; T_j)`.
+   * and :math:`A` has type :math:`(Relation \;  T_1 \; \dots \; T_j)`.
    * The returned type is :math:`(Set \; T)`.
    *
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
    *
+   * Each part of :math:`((\_ \; rel.group \; n_1 \dots n_k) \; A)` gives one
+   * element, so an empty relation gives the empty set, as SQL's ``GROUP BY``
+   * gives no rows for an empty table:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ rel.aggr 0) f i (as set.empty (Relation Int Int)))
+   *     ; = (as set.empty (Set T))
+   *
+   * SQL's aggregate without ``GROUP BY``, one row also for an empty table,
+   * is a fold: ``(set.singleton (set.fold f i A))``.
+   *
    * - Arity: ``3``
    *
-   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`
+   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`
    *   - ``2:`` Term of Sort :math:`T`
-   *   - ``3:`` Term of relation sort :math:`Relation T_1 ... T_j`
+   *   - ``3:`` Term of relation sort :math:`Relation T_1 \dots T_j`
    *
    * - Indices: ``n``
    *   - ``1..n:`` Indices of the projection
@@ -4509,6 +4596,7 @@ enum ENUM(Kind)
    * of type :math:`(Bag \; E)` based on the equivalence relations :math:`r` of
    * type :math:`(\rightarrow \; E \; E \; Bool)`.
    * It returns a bag of bags of type :math:`(Bag \; (Bag \; E))`.
+   * The parts are not empty, so an empty bag has no parts.
    *
    * - Arity: ``2``
    *
@@ -4579,23 +4667,35 @@ enum ENUM(Kind)
    * \rst
    *
    * Table aggregate operator has the form
-   * :math:`((\_ \; table.aggr \; n_1 ... n_k) \; f \; i \; A)`
-   * where :math:`n_1, ..., n_k` are natural numbers,
+   * :math:`((\_ \; table.aggr \; n_1 \dots n_k) \; f \; i \; A)`
+   * where :math:`n_1, \dots, n_k` are natural numbers,
    * :math:`f` is a function of type
-   * :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`,
+   * :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`,
    * :math:`i` has the type :math:`T`,
-   * and :math:`A` has type :math:`(Table \;  T_1 \; ... \; T_j)`.
+   * and :math:`A` has type :math:`(Table \;  T_1 \; \dots \; T_j)`.
    * The returned type is :math:`(Bag \; T)`.
    *
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
    *
+   * Each part of :math:`((\_ \; table.group \; n_1 \dots n_k) \; A)` gives one
+   * element, the fold of the part, so an empty table gives the empty bag, as
+   * SQL's ``GROUP BY`` gives no rows for an empty table:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ table.aggr 0) f i (as bag.empty (Table Int Int)))
+   *     ; = (as bag.empty (Bag T))
+   *
+   * SQL's aggregate without ``GROUP BY``, one row also for an empty table,
+   * is a fold: ``(bag (bag.fold f i A) 1)``.
+   *
    * - Arity: ``3``
    *
-   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; ... \; T_j)\; T \; T)`
+   *   - ``1:`` Term of sort :math:`(\rightarrow (Tuple \;  T_1 \; \dots \; T_j)\; T \; T)`
    *   - ``2:`` Term of Sort :math:`T`
-   *   - ``3:`` Term of table sort :math:`Table T_1 ... T_j`
+   *   - ``3:`` Term of table sort :math:`Table T_1 \dots T_j`
    *
    * - Indices: ``n``
    *   - ``1..n:`` Indices of the projection
@@ -4657,6 +4757,13 @@ enum ENUM(Kind)
    * with indices :math:`n_1 \; \dots \; n_k` are in the same part.
    * It returns a bag of tables of type :math:`(Bag \; T)` where
    * :math:`T` is the type of :math:`A`.
+   *
+   * The parts are not empty, so an empty table has no parts:
+   *
+   * .. code:: smtlib
+   *
+   *     ((_ table.group 0) (as bag.empty (Table Int Int)))
+   *     ; = (as bag.empty (Bag (Table Int Int)))
    *
    * - Arity: ``1``
    *
@@ -5763,7 +5870,7 @@ enum ENUM(Kind)
    *
    *     (seq.++ (seq.unit c1) ... (seq.unit cn))
    *
-   * where :math:`n \leq 0` and :math:`c_1, ..., c_n` are constants of some
+   * where :math:`n \leq 0` and :math:`c_1, \dots, c_n` are constants of some
    * sort. The elements can be extracted with Term::getSequenceValue().
    * \endrst
    *
@@ -6154,15 +6261,6 @@ typedef enum ENUM(Kind) ENUM(Kind);
 CVC5_EXPORT const char* cvc5_kind_to_string(Cvc5Kind kind);
 #else
 /**
- * Get the string representation of a given kind.
- * @param kind The kind
- * @return The string representation.
- * @warning This function is deprecated and replaced by
- *          `std::to_string(Kind kind)`. It will be removed in a future release.
- */
-[[deprecated("use std::to_string(Kind) instead.")]] CVC5_EXPORT std::string
-kindToString(Kind kind);
-/**
  * Serialize a kind to given stream.
  * @param out  The output stream.
  * @param kind The kind to be serialized to the given output stream.
@@ -6455,16 +6553,6 @@ typedef enum ENUM(SortKind) ENUM(SortKind);
  */
 CVC5_EXPORT const char* cvc5_sort_kind_to_string(Cvc5SortKind kind);
 #else
-/**
- * Get the string representation of a given kind.
- * @param k the sort kind
- * @return the string representation of kind k
- * @warning This function is deprecated and replaced by
- *          `std::to_string(SortKind kind)`. It will be removed in a future
- *          release.
- */
-[[deprecated("use std::to_string(SortKind) instead.")]] CVC5_EXPORT std::string
-sortKindToString(SortKind k);
 /**
  * Serialize a kind to given stream.
  * @param out the output stream

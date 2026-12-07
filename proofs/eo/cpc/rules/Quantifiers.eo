@@ -83,7 +83,7 @@
 ; - xs @List: The first bound variable list.
 ; return: true if xs is variable list that is pairwise unique.
 (define $is_unique_var_list ((xs @List))
-  (eo::and ($is_var_list xs) (eo::eq (eo::list_setof @list xs) xs)))
+  (eo::and ($is_var_list xs) ($is_unique_list xs)))
 
 ; program: $is_renaming_rec
 ; args:
@@ -133,19 +133,6 @@
       (($contains_atomic_term_list_free t vs) false)
       (($contains_atomic_term_list_free t ts) false))
   :conclusion (= t ($rename_simul t vs ts))
-)
-
-;;;;; ProofRewriteRule::BETA_REDUCE
-; rule: beta-reduce
-; implements: ProofRewriteRule::BETA_REDUCE.
-; args:
-; - eq : Bool. The equality to prove between terms a and b.
-; requires: Showing that a beta-reduces to b.
-; conclusion: The given equality.
-(declare-rule beta-reduce ((T Type) (a T) (b T))
-  :args ((= a b))
-  :requires ((($beta_reduce a @list.nil) b))
-  :conclusion (= a b)
 )
 
 ;;;;; ProofRule::QUANT_VAR_REORDERING

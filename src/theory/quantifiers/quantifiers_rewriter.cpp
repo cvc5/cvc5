@@ -202,6 +202,15 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       {
         return Node::null();
       }
+      // ITE miniscoping only applies if the condition has no bound variables
+      if (k == Kind::ITE)
+      {
+        std::vector<Node> args(n[0].begin(), n[0].end());
+        if (expr::hasSubterm(n[1][0], args))
+        {
+          return Node::null();
+        }
+      }
       // note that qa is not needed; moreover external proofs should be agnostic
       // to it
       QAttributes qa;
@@ -1922,6 +1931,12 @@ Node QuantifiersRewriter::computePrenex(Node q,
                                         bool pol,
                                         bool prenexAgg) const
 {
+  if (!expr::hasClosure(body))
+  {
+    // There is nothing to pull out of body. We return here so that we do not
+    // traverse body once for each path to a shared subterm.
+    return body;
+  }
   NodeManager* nm = nodeManager();
   Kind k = body.getKind();
   if (k == Kind::FORALL)

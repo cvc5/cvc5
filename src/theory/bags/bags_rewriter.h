@@ -54,6 +54,12 @@ class BagsRewriter : public TheoryRewriter
    * See the rewrite rules for these kinds below.
    */
   RewriteResponse preRewrite(TNode n) override;
+  /**
+   * Rewrite n based on the proof rewrite rule id, which is
+   * ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM, the reduction of table.project
+   * that TheoryBags::ppRewrite applies.
+   */
+  Node rewriteViaRule(ProofRewriteRule id, const Node& n) override;
 
  private:
   /**

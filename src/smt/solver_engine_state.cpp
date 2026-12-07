@@ -57,6 +57,12 @@ void SolverEngineState::notifyDefinition()
   }
 }
 
+void SolverEngineState::notifyAssertion()
+{
+  // asserting a formula is treated the same as a definition
+  notifyDefinition();
+}
+
 void SolverEngineState::notifyCheckSat()
 {
   // process the pending pops

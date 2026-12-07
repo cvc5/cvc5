@@ -109,6 +109,7 @@ const char* toString(ProofRule rule)
     case ProofRule::FALSE_ELIM: return "FALSE_ELIM";
     case ProofRule::HO_APP_ENCODE: return "HO_APP_ENCODE";
     case ProofRule::HO_CONG: return "HO_CONG";
+    case ProofRule::UBV_TO_INT_RANGE: return "UBV_TO_INT_RANGE";
     //================================================= Array rules
     case ProofRule::ARRAYS_READ_OVER_WRITE: return "ARRAYS_READ_OVER_WRITE";
     case ProofRule::ARRAYS_READ_OVER_WRITE_CONTRA:
@@ -123,6 +124,7 @@ const char* toString(ProofRule rule)
     case ProofRule::BV_POLY_NORM_EQ: return "BV_POLY_NORM_EQ";
     //================================================= Datatype rules
     case ProofRule::DT_SPLIT: return "DT_SPLIT";
+    case ProofRule::DT_INST: return "DT_INST";
     //================================================= Quantifiers rules
     case ProofRule::SKOLEM_INTRO: return "SKOLEM_INTRO";
     case ProofRule::SKOLEMIZE: return "SKOLEMIZE";
@@ -136,6 +138,16 @@ const char* toString(ProofRule rule)
     case ProofRule::SETS_CHOOSE_MEMBER: return "SETS_CHOOSE_MEMBER";
     case ProofRule::SETS_FILTER_DOWN: return "SETS_FILTER_DOWN";
     case ProofRule::SETS_FILTER_UP: return "SETS_FILTER_UP";
+    //================================================= Bags rules
+    case ProofRule::BAGS_COUNT_NON_NEG: return "BAGS_COUNT_NON_NEG";
+    case ProofRule::BAGS_COUNT_DEF: return "BAGS_COUNT_DEF";
+    case ProofRule::BAGS_MAKE_SPLIT: return "BAGS_MAKE_SPLIT";
+    case ProofRule::BAGS_EXT: return "BAGS_EXT";
+    case ProofRule::BAGS_FILTER_UP: return "BAGS_FILTER_UP";
+    case ProofRule::BAGS_FILTER_DOWN: return "BAGS_FILTER_DOWN";
+    case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
+    case ProofRule::BAGS_MAP_UP_INJECTIVE: return "BAGS_MAP_UP_INJECTIVE";
+    case ProofRule::BAGS_MAP_DOWN_INJECTIVE: return "BAGS_MAP_DOWN_INJECTIVE";
     //================================================= String rules
     case ProofRule::CONCAT_EQ: return "CONCAT_EQ";
     case ProofRule::CONCAT_UNIFY: return "CONCAT_UNIFY";
@@ -218,10 +230,7 @@ const char* toString(ProofRule rule)
     case ProofRule::FF_POLY_COMBINATION: return "FF_POLY_COMBINATION";
     case ProofRule::FF_DISEQ: return "FF_DISEQ";
     case ProofRule::FF_POLY_NORM: return "FF_POLY_NORM";
-    case ProofRule::FF_POLY_NORM_EQ:
-      return "FF_POLY_NORM_EQ";
-      //================================================= External rules
-    case ProofRule::ALETHE_RULE: return "ALETHE_RULE";
+    case ProofRule::FF_POLY_NORM_EQ: return "FF_POLY_NORM_EQ";
     //================================================= Unknown rule
     case ProofRule::UNKNOWN: return "UNKNOWN";
     default: return "?";
@@ -299,7 +308,7 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::QUANT_VAR_ELIM_EQ: return "quant-var-elim-eq";
     case ProofRewriteRule::MACRO_QUANT_REWRITE_BODY:
       return "macro-quant-rewrite-body";
-    case ProofRewriteRule::DT_INST: return "dt-inst";
+    case ProofRewriteRule::MACRO_DT_INST: return "macro-dt-inst";
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR: return "dt-collapse-selector";
     case ProofRewriteRule::DT_COLLAPSE_TESTER: return "dt-collapse-tester";
     case ProofRewriteRule::DT_COLLAPSE_TESTER_SINGLETON:
@@ -310,7 +319,15 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::DT_CYCLE: return "dt-cycle";
     case ProofRewriteRule::DT_COLLAPSE_UPDATER: return "dt-collapse-updater";
     case ProofRewriteRule::DT_UPDATER_ELIM: return "dt-updater-elim";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+      return "dt-nullable-lift-elim";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+      return "dt-nullable-lift-null";
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
+      return "dt-nullable-lift-some";
     case ProofRewriteRule::DT_MATCH_ELIM: return "dt-match-elim";
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+      return "dt-tuple-project-elim";
     case ProofRewriteRule::MACRO_BV_EXTRACT_CONCAT:
       return "macro-bv-extract-concat";
     case ProofRewriteRule::MACRO_BV_OR_SIMPLIFY: return "macro-bv-or-simplify";
@@ -375,6 +392,14 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::STR_IN_RE_SIGMA_STAR: return "str-in-re-sigma-star";
     case ProofRewriteRule::MACRO_SUBSTR_STRIP_SYM_LENGTH:
       return "macro-substr-strip-sym-length";
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+      return "bags-table-project-elim";
+    case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_SYM_LENGTH:
+      return "macro-str-indexof-strip-sym-length";
+    case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_CONST_PREFIX:
+      return "macro-str-indexof-strip-const-prefix";
+    case ProofRewriteRule::MACRO_STR_CTN_CONST_SPLIT:
+      return "macro-str-ctn-const-split";
     case ProofRewriteRule::SETS_EVAL_OP:
       return "sets-eval-op";
       //================================================= RARE rules

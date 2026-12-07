@@ -12,6 +12,9 @@
 
 #include "smt/print_benchmark.h"
 
+#include <algorithm>
+#include <unordered_map>
+
 #include "expr/attribute.h"
 #include "expr/dtype.h"
 #include "expr/node_algorithm.h"
@@ -34,10 +37,12 @@ struct BenchmarkNoPrintAttributeId
 using BenchmarkNoPrintAttribute =
     expr::Attribute<BenchmarkNoPrintAttributeId, bool>;
 
-void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
-                                           std::ostream& outDef,
-                                           const std::vector<Node>& defs,
-                                           const std::vector<Node>& terms)
+void PrintBenchmark::printDeclarationsFrom(
+    std::ostream& outDecl,
+    std::ostream& outDef,
+    const std::vector<Node>& defs,
+    const std::vector<Node>& terms,
+    const std::unordered_set<Node>* skipDefs)
 {
   std::unordered_set<TypeNode> unorderedTypes;
   std::unordered_set<TNode> typeVisited;
@@ -94,10 +99,39 @@ void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
         datatypeBlock.push_back(ctn);
       }
     }
-    // print the mutually recursive datatype block if necessary
-    if (!datatypeBlock.empty())
+    // Print each set of mutually recursive datatypes (those reachable from one
+    // another) as its own block. Sorting by the number of reachable types
+    // ensures dependencies are printed first.
+    std::unordered_map<TypeNode, std::unordered_set<TypeNode>> reach;
+    for (const TypeNode& dt : datatypeBlock)
     {
-      d_printer->toStreamCmdDatatypeDeclaration(outDecl, datatypeBlock);
+      std::vector<TypeNode> reachable;
+      std::unordered_set<TypeNode> processed;
+      getConnectedSubfieldTypes(dt, reachable, processed);
+      reach[dt].insert(reachable.begin(), reachable.end());
+    }
+    std::stable_sort(datatypeBlock.begin(),
+                     datatypeBlock.end(),
+                     [&reach](const TypeNode& a, const TypeNode& b) {
+                       return reach[a].size() < reach[b].size();
+                     });
+    std::unordered_set<TypeNode> printed;
+    for (const TypeNode& dt : datatypeBlock)
+    {
+      if (printed.find(dt) != printed.end())
+      {
+        continue;
+      }
+      std::vector<TypeNode> block;
+      for (const TypeNode& odt : datatypeBlock)
+      {
+        if (reach[dt].count(odt) > 0 && reach[odt].count(dt) > 0)
+        {
+          block.push_back(odt);
+          printed.insert(odt);
+        }
+      }
+      d_printer->toStreamCmdDatatypeDeclaration(outDecl, block);
       outDecl << std::endl;
     }
   }
@@ -166,6 +200,13 @@ void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
     // print the ordinary definitions
     for (const Node& f : ordinaryDefs)
     {
+      // a definition is also a declaration
+      alreadyPrintedDecl.insert(f);
+      if (skipDefs != nullptr && skipDefs->find(f) != skipDefs->end())
+      {
+        // printed by the caller
+        continue;
+      }
       itd = defMap.find(f);
       Assert(itd != defMap.end());
       Assert(!itd->second.first);
@@ -176,8 +217,6 @@ void PrintBenchmark::printDeclarationsFrom(std::ostream& outDecl,
       }
       d_printer->toStreamCmdDefineFunction(outDef, f, def);
       outDef << std::endl;
-      // a definition is also a declaration
-      alreadyPrintedDecl.insert(f);
     }
     // print a recursive function definition block
     if (!recDefs.empty())

@@ -171,6 +171,13 @@ void Cmd::resetSolver(cvc5::Solver* solver)
   solver->resetInternal();
 }
 
+cvc5::Term Cmd::mkStringTerm(cvc5::TermManager& tm, const std::u32string& s)
+{
+  // get the internal node manager via an arbitrary term of tm
+  cvc5::Term t = tm.mkTrue();
+  return cvc5::Term(t.d_nm, t.d_nm->mkConstString(s));
+}
+
 internal::Node Cmd::termToNode(const cvc5::Term& term)
 {
   return term.getNode();
@@ -828,6 +835,13 @@ void ResetCommand::invoke(cvc5::Solver* solver, SymManager* sm)
   {
     sm->reset();
     resetSolver(solver);
+    // The solver is now reset to its original options. The options below
+    // are cached in the symbol manager since they affect parsing, so we
+    // restore them here.
+    sm->setGlobalDeclarations(solver->getOption("global-declarations")
+                              == "true");
+    sm->setFreshDeclarations(solver->getOption("fresh-declarations") == "true");
+    sm->setTermSortOverload(solver->getOption("term-sort-overload") == "true");
     d_commandStatus = CommandSuccess::instance();
   }
   catch (exception& e)
@@ -897,6 +911,10 @@ DeclarationDefinitionCommand::DeclarationDefinitionCommand(
     : d_symbol(id)
 {
 }
+
+// Defined here so that it is the key function of this abstract class, whose
+// type info is then emitted only in libcvc5parser (see ~CVC5ApiException()).
+DeclarationDefinitionCommand::~DeclarationDefinitionCommand() = default;
 
 std::string DeclarationDefinitionCommand::getSymbol() const { return d_symbol; }
 
@@ -1531,6 +1549,11 @@ void GetAssignmentCommand::invoke(cvc5::Solver* solver, SymManager* sm)
     std::vector<std::string> names;
     for (const std::pair<const cvc5::Term, std::string>& e : enames)
     {
+      // only Boolean named terms are included in the assignment
+      if (!e.first.getSort().isBoolean())
+      {
+        continue;
+      }
       terms.push_back(e.first);
       names.push_back(e.second);
     }
@@ -1546,7 +1569,10 @@ void GetAssignmentCommand::invoke(cvc5::Solver* solver, SymManager* sm)
       cvc5::Term name = tm.mkVar(tm.getBooleanSort(), names[i]);
       sexprs.push_back(tm.mkTerm(cvc5::Kind::SEXPR, {name, values[i]}));
     }
-    d_result = tm.mkTerm(cvc5::Kind::SEXPR, sexprs);
+    // SEXPR requires at least one child, the empty assignment is represented
+    // by the null term
+    d_result =
+        sexprs.empty() ? cvc5::Term() : tm.mkTerm(cvc5::Kind::SEXPR, sexprs);
     d_commandStatus = CommandSuccess::instance();
   }
   catch (cvc5::CVC5ApiRecoverableException& e)
@@ -1563,7 +1589,14 @@ cvc5::Term GetAssignmentCommand::getResult() const { return d_result; }
 void GetAssignmentCommand::printResult(CVC5_UNUSED cvc5::Solver* solver,
                                        std::ostream& out) const
 {
-  out << d_result << endl;
+  if (d_result.isNull())
+  {
+    out << "()" << endl;
+  }
+  else
+  {
+    out << d_result << endl;
+  }
 }
 
 std::string GetAssignmentCommand::getCommandName() const

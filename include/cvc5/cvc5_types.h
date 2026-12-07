@@ -53,7 +53,7 @@ enum ENUM(UnknownExplanation)
   EVALUE(RESOURCEOUT),
   /** Memory limit reached. */
   EVALUE(MEMOUT),
-  /** Solver was interrupted. */
+  /** Solver was interrupted (e.g., via a terminator). */
   EVALUE(INTERRUPTED),
   /** Unsupported feature encountered. */
   EVALUE(UNSUPPORTED),
@@ -677,7 +677,7 @@ namespace cvc5::modes {
 #endif
 
 /**
- * The different reasons for returning an "unknown" result.
+ * The input languages supported by the parser.
  */
 enum ENUM(InputLanguage)
 {

@@ -391,8 +391,14 @@ bool RegExpEntail::isConstRegExp(TNode t)
           return false;
         }
       }
-      else if (ck == Kind::REGEXP_RV)
+      else if (ck == Kind::REGEXP_RV || ck == Kind::REGEXP_ALL
+               || ck == Kind::REGEXP_DIFF || ck == Kind::REGEXP_PLUS
+               || ck == Kind::REGEXP_OPT || ck == Kind::REGEXP_LOOP
+               || ck == Kind::REGEXP_REPEAT)
       {
+        // Regular expression operators that are eliminated by the rewriter
+        // are not handled by testConstStringInRegExp, nor by the proof checker
+        // for evaluating memberships.
         return false;
       }
       else if (ck == Kind::REGEXP_RANGE)
