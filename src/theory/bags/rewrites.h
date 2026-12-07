@@ -554,15 +554,21 @@ enum class Rewrite : uint32_t
   MAP_IDENTITY,
   /**
    * A filter whose conjuncts fix one term to two distinct constants keeps no
-   * row; and a conjunct that another one implies goes.
+   * row.
    *
-   * For X : (Bag (Tuple Int Int)) and Y : (Bag (Tuple Int (Nullable Int))),
+   * For X : (Bag (Tuple Int Int)),
    *
    *   (bag.filter
    *     (lambda ((t (Tuple Int Int)))
    *       (and (= ((_ tuple.select 0) t) 1) (= ((_ tuple.select 0) t) 2)))
    *     X)
    *   ---> (as bag.empty (Bag (Tuple Int Int)))
+   */
+  FILTER_CONFLICTING_CONSTANTS,
+  /**
+   * A conjunct of a filter that the other conjuncts imply goes.
+   *
+   * For Y : (Bag (Tuple Int (Nullable Int))),
    *
    *   (bag.filter
    *     (lambda ((t (Tuple Int (Nullable Int))))
@@ -573,8 +579,12 @@ enum class Rewrite : uint32_t
    *          (lambda ((t (Tuple Int (Nullable Int))))
    *            (= ((_ tuple.select 1) t) (nullable.some 5)))
    *          Y)
+   *
+   * The other implications: (nullable.is_some e) and (not (= e nullable.null))
+   * for an e that is never null, and (>= (* a b) 1) next to (>= a 1) and
+   * (>= b 1).
    */
-  FILTER_CONFLICTING_CONSTANTS,
+  FILTER_IMPLIED_CONJUNCTS,
   /**
    * A projection is a map, which the rules for maps then reach.
    *

@@ -60,6 +60,7 @@ const char* toString(Rewrite r)
     case Rewrite::MAP_IDENTITY: return "MAP_IDENTITY";
     case Rewrite::FILTER_CONFLICTING_CONSTANTS:
       return "FILTER_CONFLICTING_CONSTANTS";
+    case Rewrite::FILTER_IMPLIED_CONJUNCTS: return "FILTER_IMPLIED_CONJUNCTS";
     case Rewrite::PROJECT_TO_MAP: return "PROJECT_TO_MAP";
     case Rewrite::ALL_EMPTY: return "ALL_EMPTY";
     case Rewrite::ALL_BAG_MAKE: return "ALL_BAG_MAKE";

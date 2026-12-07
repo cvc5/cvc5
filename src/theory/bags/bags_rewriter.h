@@ -43,13 +43,14 @@ struct BagsRewriteResponse
 }; /* struct BagsRewriteResponse */
 
 /**
- * Keys and NOT NULL columns of table constants that the input asserts. The
- * rewriter of the theory has none, so what it returns depends only on the
- * node it rewrites. Static learning reads them off the top-level assertions
- * (BagsRewriter::readTableFact) and, with a BagsRewriter of its own that has
- * them, learns F => (= t t') for the terms t of the input (see
- * TableFactsLearner). For X : (Bag (Tuple Int (Nullable Int) Int)), the
- * assertions
+ * The SQL constraints UNIQUE and NOT NULL of table constants that the input
+ * asserts: a key is a UNIQUE (or PRIMARY KEY) constraint, and a NOT NULL
+ * column a NOT NULL constraint. The rewriter of the theory has none, so what
+ * it returns depends only on the node it rewrites. Static learning reads them
+ * off the top-level assertions (BagsRewriter::readTableFact) and, with a
+ * BagsRewriter of its own that has them, learns F => (= t t') for the terms t
+ * of the input (see TableFactsLearner). For
+ * X : (Bag (Tuple Int (Nullable Int) Int)), the assertions
  *
  *   (= (bag.setof ((_ table.project 0 2) X)) ((_ table.project 0 2) X))
  *   (= (bag.filter
@@ -58,7 +59,8 @@ struct BagsRewriteResponse
  *        X)
  *      (as bag.empty (Bag (Tuple Int (Nullable Int) Int))))
  *
- * give d_keys = {X: {{0, 2}}} and d_notNull = {X: {1}}.
+ * give d_keys = {X: {{0, 2}}}, SQL's UNIQUE (c0, c2), and d_notNull = {X: {1}},
+ * SQL's c1 NOT NULL.
  */
 struct TableFacts
 {
@@ -216,13 +218,31 @@ class BagsRewriter : public TheoryRewriter
    * - UNION_MAX_EMPTY
    *     (bag.union_max (as bag.empty (Bag Int)) A)
    *     ---> A
-   * - UNION_MAX_UNION_LEFT, also for bag.union_max and (bag.union_disjoint B A)
+   * - UNION_MAX_UNION_LEFT, one rule for four forms: each union of A and B
+   *   contains A
+   *     (bag.union_max A (bag.union_max A B))
+   *     ---> (bag.union_max A B)
+   *
+   *     (bag.union_max A (bag.union_max B A))
+   *     ---> (bag.union_max B A)
+   *
    *     (bag.union_max A (bag.union_disjoint A B))
    *     ---> (bag.union_disjoint A B)
-   * - UNION_MAX_UNION_RIGHT, also for bag.union_disjoint and
-   *   (bag.union_max B A)
+   *
+   *     (bag.union_max A (bag.union_disjoint B A))
+   *     ---> (bag.union_disjoint B A)
+   * - UNION_MAX_UNION_RIGHT, the same with the union first
    *     (bag.union_max (bag.union_max A B) A)
    *     ---> (bag.union_max A B)
+   *
+   *     (bag.union_max (bag.union_max B A) A)
+   *     ---> (bag.union_max B A)
+   *
+   *     (bag.union_max (bag.union_disjoint A B) A)
+   *     ---> (bag.union_disjoint A B)
+   *
+   *     (bag.union_max (bag.union_disjoint B A) A)
+   *     ---> (bag.union_disjoint B A)
    */
   BagsRewriteResponse rewriteUnionMax(const TNode& n) const;
 
@@ -235,9 +255,13 @@ class BagsRewriter : public TheoryRewriter
    * - UNION_DISJOINT_EMPTY_LEFT
    *     (bag.union_disjoint (as bag.empty (Bag Int)) A)
    *     ---> A
-   * - UNION_DISJOINT_MAX_MIN, also with the sides swapped
+   * - UNION_DISJOINT_MAX_MIN, one rule for the orders of the arguments, as
+   *   max(a, b) + min(a, b) = a + b
    *     (bag.union_disjoint (bag.union_max A B) (bag.inter_min A B))
    *     ---> (bag.union_disjoint A B)
+   *
+   *     (bag.union_disjoint (bag.inter_min B A) (bag.union_max A B))
+   *     ---> (bag.union_disjoint B A)
    */
   BagsRewriteResponse rewriteUnionDisjoint(const TNode& n) const;
 
@@ -253,13 +277,30 @@ class BagsRewriter : public TheoryRewriter
    * - INTERSECTION_SAME
    *     (bag.inter_min A A)
    *     ---> A
-   * - INTERSECTION_SHARED_LEFT, also for bag.union_max and (bag.union_disjoint
-   *   B A)
+   * - INTERSECTION_SHARED_LEFT, one rule for four forms: each union of A and
+   *   B contains A
+   *     (bag.inter_min A (bag.union_max A B))
+   *     ---> A
+   *
+   *     (bag.inter_min A (bag.union_max B A))
+   *     ---> A
+   *
    *     (bag.inter_min A (bag.union_disjoint A B))
    *     ---> A
-   * - INTERSECTION_SHARED_RIGHT, also for bag.union_disjoint and
-   *   (bag.union_max B A)
+   *
+   *     (bag.inter_min A (bag.union_disjoint B A))
+   *     ---> A
+   * - INTERSECTION_SHARED_RIGHT, the same with the union first
    *     (bag.inter_min (bag.union_max A B) A)
+   *     ---> A
+   *
+   *     (bag.inter_min (bag.union_max B A) A)
+   *     ---> A
+   *
+   *     (bag.inter_min (bag.union_disjoint A B) A)
+   *     ---> A
+   *
+   *     (bag.inter_min (bag.union_disjoint B A) A)
    *     ---> A
    */
   BagsRewriteResponse rewriteIntersectionMin(const TNode& n) const;
@@ -282,11 +323,25 @@ class BagsRewriter : public TheoryRewriter
    * - SUBTRACT_DISJOINT_SHARED_RIGHT
    *     (bag.difference_subtract (bag.union_disjoint B A) A)
    *     ---> B
-   * - SUBTRACT_FROM_UNION, also for bag.union_disjoint and (bag.union_max B A)
+   * - SUBTRACT_FROM_UNION, one rule for four forms: each union of A and B
+   *   contains A
    *     (bag.difference_subtract A (bag.union_max A B))
    *     ---> (as bag.empty (Bag Int))
-   * - SUBTRACT_MIN, also for (bag.inter_min B A)
+   *
+   *     (bag.difference_subtract A (bag.union_max B A))
+   *     ---> (as bag.empty (Bag Int))
+   *
+   *     (bag.difference_subtract A (bag.union_disjoint A B))
+   *     ---> (as bag.empty (Bag Int))
+   *
+   *     (bag.difference_subtract A (bag.union_disjoint B A))
+   *     ---> (as bag.empty (Bag Int))
+   * - SUBTRACT_MIN, one rule for two forms: each intersection of A and B is
+   *   in A
    *     (bag.difference_subtract (bag.inter_min A B) A)
+   *     ---> (as bag.empty (Bag Int))
+   *
+   *     (bag.difference_subtract (bag.inter_min B A) A)
    *     ---> (as bag.empty (Bag Int))
    */
   BagsRewriteResponse rewriteDifferenceSubtract(const TNode& n) const;
@@ -303,11 +358,25 @@ class BagsRewriter : public TheoryRewriter
    * - REMOVE_SAME
    *     (bag.difference_remove A A)
    *     ---> (as bag.empty (Bag Int))
-   * - REMOVE_FROM_UNION, also for bag.union_max and (bag.union_disjoint B A)
+   * - REMOVE_FROM_UNION, one rule for four forms: each union of A and B
+   *   contains A
+   *     (bag.difference_remove A (bag.union_max A B))
+   *     ---> (as bag.empty (Bag Int))
+   *
+   *     (bag.difference_remove A (bag.union_max B A))
+   *     ---> (as bag.empty (Bag Int))
+   *
    *     (bag.difference_remove A (bag.union_disjoint A B))
    *     ---> (as bag.empty (Bag Int))
-   * - REMOVE_MIN, also for (bag.inter_min B A)
+   *
+   *     (bag.difference_remove A (bag.union_disjoint B A))
+   *     ---> (as bag.empty (Bag Int))
+   * - REMOVE_MIN, one rule for two forms: each intersection of A and B is
+   *   in A
    *     (bag.difference_remove (bag.inter_min A B) A)
+   *     ---> (as bag.empty (Bag Int))
+   *
+   *     (bag.difference_remove (bag.inter_min B A) A)
    *     ---> (as bag.empty (Bag Int))
    */
   BagsRewriteResponse rewriteDifferenceRemove(const TNode& n) const;
@@ -355,16 +424,18 @@ class BagsRewriter : public TheoryRewriter
    *         (tuple ((_ tuple.select 0) t) ((_ tuple.select 1) t)))
    *       X)
    *     ---> X
-   * - NOT_NULL_COLUMNS (assumeNonNull)
+   * - NOT_NULL_COLUMNS (assumeNonNull), SELECT c1 + 1 FROM Y
    *     (bag.map
    *       (lambda ((t (Tuple Int (Nullable Int))))
-   *         (tuple (ite (nullable.is_some ((_ tuple.select 1) t))
-   *                     (nullable.val ((_ tuple.select 1) t))
-   *                     0)))
+   *         (tuple
+   *           (ite (nullable.is_some ((_ tuple.select 1) t))
+   *                (nullable.some (+ (nullable.val ((_ tuple.select 1) t)) 1))
+   *                (as nullable.null (Nullable Int)))))
    *       Y)
    *     ---> (bag.map
    *            (lambda ((t (Tuple Int (Nullable Int))))
-   *              (tuple (nullable.val ((_ tuple.select 1) t))))
+   *              (tuple (nullable.some
+   *                       (+ (nullable.val ((_ tuple.select 1) t)) 1))))
    *            Y)
    * - MAP_CONST
    *     (bag.map g (bag 1 3))
@@ -464,7 +535,7 @@ class BagsRewriter : public TheoryRewriter
    * - FILTER_CONFLICTING_CONSTANTS
    *     (bag.filter (lambda ((y Int)) (and (= y 1) (= y 2))) A)
    *     ---> (as bag.empty (Bag Int))
-   *
+   * - FILTER_IMPLIED_CONJUNCTS
    *     (bag.filter
    *       (lambda ((y (Nullable Int)))
    *         (and (nullable.is_some y) (= y (nullable.some 5))))

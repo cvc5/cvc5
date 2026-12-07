@@ -1745,7 +1745,7 @@ BagsRewriteResponse BagsRewriter::postRewriteFilter(const TNode& n) const
           }
         }
       }
-      // FILTER_CONFLICTING_CONSTANTS, the conjuncts that others imply go:
+      // FILTER_IMPLIED_CONJUNCTS, the conjuncts that others imply go:
       //   (and (nullable.is_some a) (= a (nullable.some 5)))
       //   ---> (= a (nullable.some 5))
       //   (and (nullable.is_some e) q), for e in nonNull
@@ -1813,7 +1813,7 @@ BagsRewriteResponse BagsRewriter::postRewriteFilter(const TNode& n) const
                 : (kept.size() == 1 ? kept[0] : d_nm->mkNode(Kind::AND, kept));
         Node ret =
             d_nm->mkNode(Kind::BAG_FILTER, mkLambda(P[0][0], newBody), A);
-        return BagsRewriteResponse(ret, Rewrite::FILTER_CONFLICTING_CONSTANTS);
+        return BagsRewriteResponse(ret, Rewrite::FILTER_IMPLIED_CONJUNCTS);
       }
     }
     if (body.getKind() == Kind::AND)
