@@ -742,6 +742,8 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
 
 void EoPrinter::printDslRule(std::ostream& out, ProofRewriteRule r)
 {
+  // restore the options of out when this method returns
+  options::ioutils::Scope scope(out);
   // Eunoia proofs may not contain let, we never letify terms here
   options::ioutils::applyDagThresh(out, 0);
   options::ioutils::applyPrintArithLitToken(out, true);
@@ -951,17 +953,17 @@ void EoPrinter::print(EoPrintChannelOut& aout,
   const std::vector<Node>& assertions =
       ascope != nullptr ? ascope->getArguments() : d_emptyVec;
 
-  // If we are using a global let binding, the ordinary definitions of
-  // constants are printed with the let binding, which ensures they are printed
-  // after the terms their bodies depend on, and before the terms that contain
-  // them.
+  // If we are using a global let binding, the ordinary definitions are
+  // printed with the let binding, which ensures they are printed after the
+  // terms their bodies depend on, and before the terms that contain them. This
+  // includes definitions of functions as lambdas (in higher-order logic),
+  // whose bodies may depend on other defined symbols.
   std::unordered_set<Node> letDefs;
   if (d_lbindUse != nullptr && !options().proof.proofPrintReference)
   {
     for (const Node& n : definitions)
     {
-      if (n.getKind() == Kind::EQUAL && n[0].isVar()
-          && n[1].getKind() != Kind::LAMBDA)
+      if (n.getKind() == Kind::EQUAL && n[0].isVar())
       {
         // convert separately to ensure node ids are assigned in a
         // deterministic order
