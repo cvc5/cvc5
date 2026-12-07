@@ -63,6 +63,18 @@ class BagSolver : protected EnvObj
   bool checkBagMake();
 
  private:
+  /**
+   * @return true if bag, a representative when this check started, still is.
+   *
+   * The loops over the bags of SolverState send lemmas right away, and the
+   * terms of a lemma join the equality engine when it is sent. A new term can
+   * merge two classes by congruence: given (= B1 B2), a lemma term
+   * (bag.filter p B1) joins the class of (bag.filter p B2), and either term
+   * may become the representative. The loops skip a bag that is no longer a
+   * representative: the lemma ends this round, and the next full effort check
+   * sees the merged class.
+   */
+  bool isRepresentative(const Node& bag) const;
   /** apply inference rules for empty bags */
   void checkEmpty(const Node& n);
 
