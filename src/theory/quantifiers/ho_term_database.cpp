@@ -92,7 +92,11 @@ Node HoTermDb::getOperatorRepresentative(TNode op) const
   // The map above only contains operators that have ground terms. If op has
   // none, it may still be equal to an operator that does, in which case we
   // use the representative of that operator.
-  if (!d_hoOpRep.empty() && op.getType().isFunction())
+  // This applies only to function symbols, as in finishResetInternal. The
+  // term that stands for a parametric operator such as HO_APPLY can also
+  // have function type (a partial application), but it takes other
+  // arguments than the functions it is equal to.
+  if (!d_hoOpRep.empty() && op.isVar() && op.getType().isFunction())
   {
     eq::EqualityEngine* ee = d_qstate.getEqualityEngine();
     if (ee->hasTerm(op))
