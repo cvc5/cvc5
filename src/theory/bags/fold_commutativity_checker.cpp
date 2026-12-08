@@ -10,7 +10,7 @@
  * Check that the function of each fold ignores the order of the elements.
  */
 
-#include "theory/bags/fold_checker.h"
+#include "theory/bags/fold_commutativity_checker.h"
 
 #include <algorithm>
 #include <sstream>
@@ -123,7 +123,7 @@ bool isMinOrMax(Rewriter* rw, const Node& ite, const Node& r)
  * @param r The accumulator variable of the function
  * @param body The body of the function
  * @return true if the function ignores the order of the elements for one of
- * the syntactic reasons in FoldChecker
+ * the syntactic reasons in FoldCommutativityChecker
  */
 bool isOrderIndependentForm(Rewriter* rw,
                             const Node& x,
@@ -151,9 +151,9 @@ bool isOrderIndependentForm(Rewriter* rw,
 
 }  // namespace
 
-FoldChecker::FoldChecker(Env& env) : EnvObj(env) {}
+FoldCommutativityChecker::FoldCommutativityChecker(Env& env) : EnvObj(env) {}
 
-void FoldChecker::check(const Node& n)
+void FoldCommutativityChecker::check(const Node& n)
 {
   std::unordered_set<TNode> visited;
   std::vector<TNode> toVisit{n};
@@ -169,13 +169,13 @@ void FoldChecker::check(const Node& n)
     if (k == Kind::BAG_FOLD || k == Kind::SET_FOLD || k == Kind::TABLE_AGGREGATE
         || k == Kind::RELATION_AGGREGATE)
     {
-      checkFold(cur);
+      checkFunction(cur);
     }
     toVisit.insert(toVisit.end(), cur.begin(), cur.end());
   }
 }
 
-void FoldChecker::checkFold(const Node& fold)
+void FoldCommutativityChecker::checkFunction(const Node& fold)
 {
   NodeManager* nm = nodeManager();
   Kind k = fold.getKind();

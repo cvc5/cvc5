@@ -29,7 +29,7 @@ namespace cvc5::internal {
 class LazyCDProof;
 
 namespace theory::bags {
-class FoldChecker;
+class FoldCommutativityChecker;
 }
 
 namespace smt {
@@ -157,7 +157,8 @@ class Assertions : protected EnvObj
   /** Maps definitions to their quantified formula, if they have one */
   context::CDHashMap<Node, Node> d_defQuant;
   /** Checks that the function of each fold ignores the order of elements */
-  std::unique_ptr<theory::bags::FoldChecker> d_foldChecker;
+  std::unique_ptr<theory::bags::FoldCommutativityChecker>
+      d_foldCommutativityChecker;
 };
 
 }  // namespace smt

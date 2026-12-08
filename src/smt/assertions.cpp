@@ -26,7 +26,7 @@
 #include "proof/method_id.h"
 #include "proof/proof_node_algorithm.h"
 #include "smt/env.h"
-#include "theory/bags/fold_checker.h"
+#include "theory/bags/fold_commutativity_checker.h"
 #include "theory/builtin/proof_checker.h"
 #include "theory/trust_substitutions.h"
 #include "util/result.h"
@@ -43,7 +43,8 @@ Assertions::Assertions(Env& env)
       d_assertionListDefs(userContext()),
       d_globalDefineFunLemmasIndex(userContext(), 0),
       d_defQuant(userContext()),
-      d_foldChecker(std::make_unique<theory::bags::FoldChecker>(env))
+      d_foldCommutativityChecker(
+          std::make_unique<theory::bags::FoldCommutativityChecker>(env))
 {
 }
 
@@ -117,7 +118,7 @@ void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
   if (logicInfo().isTheoryEnabled(THEORY_BAGS)
       || logicInfo().isTheoryEnabled(THEORY_SETS))
   {
-    d_foldChecker->check(n);
+    d_foldCommutativityChecker->check(n);
   }
   // add to assertion list
   d_assertionList.push_back(n);

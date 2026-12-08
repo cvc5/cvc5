@@ -608,8 +608,8 @@ libcvc5_add_sources(
   theory/bags/bags_statistics.h
   theory/bags/bags_utils.cpp
   theory/bags/bags_utils.h
-  theory/bags/fold_checker.cpp
-  theory/bags/fold_checker.h
+  theory/bags/fold_commutativity_checker.cpp
+  theory/bags/fold_commutativity_checker.h
   theory/bags/infer_info.cpp
   theory/bags/infer_info.h
   theory/bags/infer_proof_cons.cpp
