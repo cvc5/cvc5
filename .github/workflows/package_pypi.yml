@@ -111,7 +111,7 @@ jobs:
       run: echo "bin=$(cygpath -m $(dirname $(which cc)))" >> $GITHUB_OUTPUT
 
     - name: Build wheels
-      uses: pypa/cibuildwheel@v4.2.0
+      uses: pypa/cibuildwheel@v4.3.5
       with:
         package-dir: ./build/src/api/python/
       env:
