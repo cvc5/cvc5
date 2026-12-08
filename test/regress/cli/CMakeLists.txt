@@ -1171,6 +1171,7 @@ set(regress_0_tests
   regress0/ho/issue-ho-elim-fmf-bad-model.smt2
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
   regress0/ho/issue13288-lazy-lambda-eqc.smt2
+  regress0/ho/issue13298-model-ext-inconsistent.smt2
   regress0/ho/issue4434-const-preserve.smt2
   regress0/ho/issue4477.smt2
   regress0/ho/issue4990-care-graph.smt2
@@ -2117,6 +2118,8 @@ set(regress_0_tests
   regress0/quantifiers/selector-trigger.smt2
   regress0/quantifiers/simp-len.smt2
   regress0/quantifiers/simp-typ-test.smt2
+  regress0/quantifiers/sygus-inst-ho-nwf-grammar.smt2
+  regress0/quantifiers/sygus-inst-ho-nwf-grammar-unsat.smt2
   regress0/quantifiers/ufnia-fv-delta.smt2
   regress0/quantifiers/var-elim-bv-partial.smt2
   regress0/quantifiers/var-elim-ineq-real.smt2

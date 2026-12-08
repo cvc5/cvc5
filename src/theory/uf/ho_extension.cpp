@@ -905,6 +905,12 @@ bool HoExtension::collectModelInfoHo(TheoryModel* m,
   // non-standard alternative to using a type enumerator over function
   // values to assign unique values.
   int addedLemmas = checkExtensionality(m);
+  if (addedLemmas != 0)
+  {
+    // The model may be inconsistent at this point, in which case we must not
+    // assert further equalities to it.
+    return false;
+  }
   // for equivalence classes that we know to assign a lambda directly
   for (const std::pair<const Node, Node>& p : d_lambdaEqc)
   {
@@ -918,7 +924,7 @@ bool HoExtension::collectModelInfoHo(TheoryModel* m,
     // we don't assign the function definition here, which is handled internally
     // in the model builder.
   }
-  return addedLemmas == 0;
+  return true;
 }
 
 bool HoExtension::collectModelInfoHoTerm(Node n, TheoryModel* m)
