@@ -54,6 +54,10 @@ cvc5 1.5.0 prerelease
       a `Solver`, use `SymbolManager(TermManager)`. A `Solver` must now be
       constructed from a `TermManager` (`Solver(tm)`); `Solver()` no longer
       implicitly creates a new term manager.
+  * Removed the experimental kind `Kind::EQ_RANGE` (SMT-LIB: `eqrange`) for
+    equality of two arrays over an index range, and the corresponding proof
+    rewrite rule `ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND`.
+    **Note**: this is a breaking change.
   * New function `TermManager::mkGrammar()` (C++), `TermManager.mkGrammar()`
     (Java, Python) for creating SyGuS grammars. A grammar is associated with
     a term manager, not with a solver, and can be used with any solver

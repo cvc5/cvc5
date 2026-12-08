@@ -36,10 +36,6 @@ enum class BoundVarId
    */
   ARITH_TR_PURIFY,
   /**
-   * A bound variable corresponding to the index used in the eqrange expansion.
-   */
-  ARRAYS_EQ_RANGE,
-  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a bag, used
    * for axiomatizing the behavior of some term.

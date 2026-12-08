@@ -329,7 +329,6 @@ const static std::unordered_map<Kind, std::pair<internal::Kind, std::string>>
         KIND_ENUM(Kind::SELECT, internal::Kind::SELECT),
         KIND_ENUM(Kind::STORE, internal::Kind::STORE),
         KIND_ENUM(Kind::CONST_ARRAY, internal::Kind::STORE_ALL),
-        KIND_ENUM(Kind::EQ_RANGE, internal::Kind::EQ_RANGE),
         /* Datatypes -------------------------------------------------------- */
         KIND_ENUM(Kind::APPLY_SELECTOR, internal::Kind::APPLY_SELECTOR),
         KIND_ENUM(Kind::APPLY_CONSTRUCTOR, internal::Kind::APPLY_CONSTRUCTOR),
