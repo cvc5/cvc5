@@ -1964,6 +1964,7 @@ set(regress_0_tests
   regress0/quantifiers/issue10104-gcd-exists.smt2
   regress0/quantifiers/issue10675-prenex-none.smt2
   regress0/quantifiers/issue13290-mbqi-enum-const-array.smt2
+  regress0/quantifiers/issue13289-sygus-inst-ho-free-var.smt2
   regress0/quantifiers/issue8575-bv2nat.smt2
   regress0/quantifiers/issue8848-dvd-plus.smt2
   regress0/quantifiers/nl-sqrt2-q.smt2
