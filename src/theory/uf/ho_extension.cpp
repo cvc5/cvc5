@@ -297,7 +297,7 @@ unsigned HoExtension::checkExtensionality(TheoryModel* m)
   bool isCollectModel = (m != nullptr);
   Trace("uf-ho") << "HoExtension::checkExtensionality, collectModel="
                  << isCollectModel << "..." << std::endl;
-  std::map<TypeNode, std::vector<Node> > func_eqcs;
+  std::map<TypeNode, std::vector<Node>> func_eqcs;
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
   bool hasFunctions = false;
   while (!eqcs_i.isFinished())
@@ -388,7 +388,7 @@ unsigned HoExtension::checkExtensionality(TheoryModel* m)
     return 0;
   }
 
-  for (std::map<TypeNode, std::vector<Node> >::iterator itf = func_eqcs.begin();
+  for (std::map<TypeNode, std::vector<Node>>::iterator itf = func_eqcs.begin();
        itf != func_eqcs.end();
        ++itf)
   {
@@ -533,7 +533,7 @@ unsigned HoExtension::checkAppCompletion()
   std::set<TNode> rlvOp;
   eq::EqualityEngine* ee = d_state.getEqualityEngine();
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
-  std::map<TNode, std::vector<Node> > apply_uf;
+  std::map<TNode, std::vector<Node>> apply_uf;
   while (!eqcs_i.isFinished())
   {
     Node eqc = (*eqcs_i);
@@ -590,7 +590,7 @@ unsigned HoExtension::checkAppCompletion()
           {
             rlvOp.insert(rop);
             // now, try each pending APPLY_UF for this operator
-            std::map<TNode, std::vector<Node> >::iterator itu =
+            std::map<TNode, std::vector<Node>>::iterator itu =
                 apply_uf.find(rop);
             if (itu != apply_uf.end())
             {
