@@ -297,7 +297,7 @@ unsigned HoExtension::checkExtensionality(TheoryModel* m)
   bool isCollectModel = (m != nullptr);
   Trace("uf-ho") << "HoExtension::checkExtensionality, collectModel="
                  << isCollectModel << "..." << std::endl;
-  std::map<TypeNode, std::vector<Node> > func_eqcs;
+  std::map<TypeNode, std::vector<Node>> func_eqcs;
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
   bool hasFunctions = false;
   while (!eqcs_i.isFinished())
@@ -388,7 +388,7 @@ unsigned HoExtension::checkExtensionality(TheoryModel* m)
     return 0;
   }
 
-  for (std::map<TypeNode, std::vector<Node> >::iterator itf = func_eqcs.begin();
+  for (std::map<TypeNode, std::vector<Node>>::iterator itf = func_eqcs.begin();
        itf != func_eqcs.end();
        ++itf)
   {
@@ -533,7 +533,7 @@ unsigned HoExtension::checkAppCompletion()
   std::set<TNode> rlvOp;
   eq::EqualityEngine* ee = d_state.getEqualityEngine();
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
-  std::map<TNode, std::vector<Node> > apply_uf;
+  std::map<TNode, std::vector<Node>> apply_uf;
   while (!eqcs_i.isFinished())
   {
     Node eqc = (*eqcs_i);
@@ -590,7 +590,7 @@ unsigned HoExtension::checkAppCompletion()
           {
             rlvOp.insert(rop);
             // now, try each pending APPLY_UF for this operator
-            std::map<TNode, std::vector<Node> >::iterator itu =
+            std::map<TNode, std::vector<Node>>::iterator itu =
                 apply_uf.find(rop);
             if (itu != apply_uf.end())
             {
@@ -617,7 +617,18 @@ unsigned HoExtension::checkLazyLambda()
 {
   Trace("uf-ho") << "HoExtension::checkLazyLambda..." << std::endl;
   NodeManager* nm = nodeManager();
-  unsigned numLemmas = 0;
+  // The lemmas we find are sent only after we are done iterating over the
+  // equality engine. Sending a lemma preregisters its terms, which may add
+  // them to the equality engine and merge equivalence classes that we are
+  // iterating over.
+  std::vector<std::pair<TrustNode, InferenceId>> lemmas;
+  auto sendLemmas = [&]() {
+    for (const std::pair<TrustNode, InferenceId>& l : lemmas)
+    {
+      d_im.trustedLemma(l.first, l.second);
+    }
+    return static_cast<unsigned>(lemmas.size());
+  };
   d_lambdaEqc.clear();
   eq::EqualityEngine* ee = d_state.getEqualityEngine();
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
@@ -722,8 +733,8 @@ unsigned HoExtension::checkLazyLambda()
         Node lem = nm->mkNode(Kind::IMPLIES, fgEq, univ);
         if (cacheLemma(lem))
         {
-          d_im.lemma(lem, InferenceId::UF_HO_LAMBDA_UNIV_EQ);
-          numLemmas++;
+          lemmas.emplace_back(TrustNode::mkTrustLemma(lem),
+                              InferenceId::UF_HO_LAMBDA_UNIV_EQ);
         }
       }
     }
@@ -746,8 +757,7 @@ unsigned HoExtension::checkLazyLambda()
       {
         Trace("uf-ho-lemma")
             << "uf-ho-lemma : lazy lift : " << lem << std::endl;
-        d_im.trustedLemma(tlem, InferenceId::UF_HO_LAMBDA_LAZY_LIFT);
-        numLemmas++;
+        lemmas.emplace_back(tlem, InferenceId::UF_HO_LAMBDA_LAZY_LIFT);
       }
       // The model value for this equivalence class is determined by the
       // applications of its normal functions, not by the lambda, since the
@@ -768,7 +778,7 @@ unsigned HoExtension::checkLazyLambda()
                        << std::endl;
   if (normalEqFuns.empty())
   {
-    return numLemmas;
+    return sendLemmas();
   }
   // if we have normal functions that are equal to lambdas, go back
   // and ensure they are mapped properly
@@ -826,12 +836,12 @@ unsigned HoExtension::checkLazyLambda()
       Node lem = nm->mkNode(Kind::IMPLIES, premise, conc);
       if (cacheLemma(lem))
       {
-        d_im.lemma(lem, InferenceId::UF_HO_LAMBDA_APP_REDUCE);
-        numLemmas++;
+        lemmas.emplace_back(TrustNode::mkTrustLemma(lem),
+                            InferenceId::UF_HO_LAMBDA_APP_REDUCE);
       }
     }
   }
-  return numLemmas;
+  return sendLemmas();
 }
 
 unsigned HoExtension::check()
