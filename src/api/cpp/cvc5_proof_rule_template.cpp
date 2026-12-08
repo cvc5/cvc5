@@ -281,8 +281,6 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-arrays-normalize-op";
     case ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_CONSTANT:
       return "macro-arrays-normalize-constant";
-    case ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND:
-      return "arrays-eq-range-expand";
     case ProofRewriteRule::EXISTS_ELIM: return "exists-elim";
     case ProofRewriteRule::QUANT_UNUSED_VARS: return "quant-unused-vars";
     case ProofRewriteRule::MACRO_QUANT_ELIM_SHADOW:

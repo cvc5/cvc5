@@ -2981,47 +2981,6 @@ enum ENUM(Kind)
    *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
    */
   EVALUE(CONST_ARRAY),
-  /**
-   * \rst
-   * Equality over arrays :math:`a` and :math:`b` over a given range
-   * :math:`[i,j]`, i.e.,
-   *
-   * .. math::
-   *
-   *   \forall k . i \leq k \leq j \Rightarrow a[k] = b[k]
-   *
-   * \endrst
-   *
-   * - Arity: ``4``
-   *
-   *   - ``1:`` Term of array Sort (first array)
-   *   - ``2:`` Term of array Sort (second array)
-   *   - ``3:`` Term of array index Sort (lower bound of range, inclusive)
-   *   - ``4:`` Term of array index Sort (upper bound of range, inclusive)
-   *
-   * - Create Term of this Kind with:
-   *
-   *   - TermManager::mkTerm(Kind, const std::vector<Term>&)
-   *   - TermManager::mkTerm(const Op&, const std::vector<Term>&)
-   *
-   * - Create Op of this kind with:
-   *
-   *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
-   *
-   * \rst
-   * .. warning::
-   *
-   *     This kind is experimental and may be changed or removed in future
-   *     versions.
-   *
-   * .. note::
-   *
-   *     We currently support the creation of array equalities over index Sorts
-   *     bit-vector, floating-point, Int and Real. Requires to enable option
-   *     :ref:`arrays-exp<lbl-option-arrays-exp>`.
-   * \endrst
-   */
-  EVALUE(EQ_RANGE),
 
   /* Datatypes ------------------------------------------------------------- */
 
