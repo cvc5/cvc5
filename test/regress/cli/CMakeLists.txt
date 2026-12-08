@@ -4964,19 +4964,26 @@ foreach(tester ${testers})
     DEPENDS build-regress)
 endforeach()
 
-# The cpc-logos tester requires a safe build, since Logos only supports the
+# The cpc-kairos tester requires a safe build, since Kairos only supports the
 # fragment of CPC that is used in safe mode. The target is added in any case,
 # so that invoking it in a non-safe build reports why it is not available
 # instead of checking nothing.
+#
+# Kairos checks the CPC of the Logos commit it is pinned to, so its verdicts
+# are only meaningful if that is the Logos commit cvc5 is pinned to. The target
+# checks this before running any regression, so that a mismatch is reported
+# once instead of as a failure of every regression.
 if(ENABLE_SAFE_MODE)
-  add_custom_target(regress-cpc-logos
-    COMMAND ${CMAKE_COMMAND} -E env RUN_REGRESSION_ARGS='--tester cpc-logos'
+  add_custom_target(regress-cpc-kairos
+    COMMAND bash ${PROJECT_SOURCE_DIR}/contrib/get-kairos-checker --check
+      ${PROJECT_SOURCE_DIR}/deps/bin/kairos
+    COMMAND ${CMAKE_COMMAND} -E env RUN_REGRESSION_ARGS='--tester cpc-kairos'
       ctest --output-on-failure -L "regress[0-2]" -j${CTEST_NTHREADS} $$ARGS
     DEPENDS build-regress)
 else()
-  add_custom_target(regress-cpc-logos
+  add_custom_target(regress-cpc-kairos
     COMMAND ${CMAKE_COMMAND} -E echo
-      "Error: target regress-cpc-logos requires a safe build of cvc5, configure with ./configure.sh safe-mode"
+      "Error: target regress-cpc-kairos requires a safe build of cvc5, configure with ./configure.sh safe-mode"
     COMMAND ${CMAKE_COMMAND} -E false)
 endif()
 
@@ -5044,7 +5051,7 @@ macro(cvc5_add_regression_test level file)
     --carcara-binary ${PROJECT_SOURCE_DIR}/deps/bin/carcara
     --carcara-rare ${PROJECT_SOURCE_DIR}/proofs/alethe/rewrites.eo
     --ethos-binary ${PROJECT_SOURCE_DIR}/deps/bin/ethos
-    --logos-binary ${PROJECT_SOURCE_DIR}/deps/bin/logos
+    --kairos-binary ${PROJECT_SOURCE_DIR}/deps/bin/kairos
     --cpc-sig-dir ${PROJECT_SOURCE_DIR}/proofs/eo
     --cvc5-config-cache ${cvc5_config_cache}
     ${wrapper}

@@ -86,6 +86,40 @@ Because the CI of cvc5 requires proofs in safe mode to be complete, that is,
 free of trust steps, every proof rule that a safe build can use is one that
 Logos verifies, apart from inputs of the kind just described.
 
+Checking with Kairos
+^^^^^^^^^^^^^^^^^^^^
+
+`Kairos <https://github.com/ajreynol/kairos>`_ is a faster checker for the
+same fragment of CPC, also written in Lean.
+It is generated from CPC and `proven to refine Logos
+<https://github.com/ajreynol/kairos#kairos>`_, that is, it accepts only the
+proofs that Logos accepts, and reports the same verdicts with the same exit
+codes; with the soundness theorem of Logos, a proof it reports as ``correct``
+is therefore a refutation of its assumptions.
+Kairos uses the parser of Logos, and hence reads the same proof syntax.
+Unlike Logos, it shares the work on common subterms of a proof, which makes
+it practical on proofs for which Logos takes too long.
+The cvc5 repository contains a
+:cvc5repo:`script <contrib/get-kairos-checker>` to download and install the
+Kairos checker, and create scripts for generating proofs with cvc5 and checking
+them with Kairos.
+In a safe build, the regression tester ``cpc-kairos`` (the build target
+``regress-cpc-kairos``) checks the proofs of the regressions with Kairos.
+The CI of cvc5 does not run this tester.
+
+Kairos is generated from the CPC of the Logos commit that it is pinned to, in
+its own ``lake-manifest.json``, whereas the commit of Kairos this repository is
+pinned to is ``KAIROS_VERSION`` in
+:cvc5repo:`contrib/get-kairos-checker <contrib/get-kairos-checker>`.
+Its verdicts are therefore only meaningful for cvc5 if Kairos is pinned to the
+same commit of Logos as this repository (see below).
+The script records the Logos commit of the Kairos it installs, and
+``contrib/get-kairos-checker --check`` compares it with the pin of this
+repository.
+The target ``regress-cpc-kairos`` performs this check before running any
+regression, and the tester ``cpc-kairos`` before checking each proof, so that
+both fail immediately if the two commits differ.
+
 Keeping CPC and Logos in sync
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -124,6 +158,14 @@ Logos is regenerated and repaired against a new version of the signature by the
 <https://github.com/cvc5/logos#regenerating-the-calculus>`_.
 Until the pin is moved, the :cvc5repo:`cpc-logos <.github/workflows/cpc_logos.yml>`
 workflow fails on the cvc5 pull request that changes the signature.
+
+Moving ``LOGOS_VERSION`` also requires a version of Kairos that is pinned to
+the new commit of Logos for the ``cpc-kairos`` tester to run.
+Updating Kairos to that commit and moving ``KAIROS_VERSION`` to it, in the same
+pull request or a later one, is encouraged but not required: the CI of cvc5
+does not run Kairos, and the guarantee above rests on Logos alone.
+Until Kairos is updated, the ``cpc-kairos`` tester fails immediately with a
+message naming both commits of Logos.
 
 A rule that is needed in cvc5's safe mode but cannot readily be proven in Logos
 does not have to hold up that pull request.
