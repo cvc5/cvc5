@@ -15,6 +15,7 @@
 #ifndef CVC5__SMT__ASSERTIONS_H
 #define CVC5__SMT__ASSERTIONS_H
 
+#include <memory>
 #include <vector>
 
 #include "context/cdhashmap.h"
@@ -26,6 +27,10 @@
 namespace cvc5::internal {
 
 class LazyCDProof;
+
+namespace theory::bags {
+class FoldChecker;
+}
 
 namespace smt {
 
@@ -151,6 +156,8 @@ class Assertions : protected EnvObj
   std::shared_ptr<LazyCDProof> d_defFunRewPf;
   /** Maps definitions to their quantified formula, if they have one */
   context::CDHashMap<Node, Node> d_defQuant;
+  /** Checks that the function of each fold ignores the order of elements */
+  std::unique_ptr<theory::bags::FoldChecker> d_foldChecker;
 };
 
 }  // namespace smt

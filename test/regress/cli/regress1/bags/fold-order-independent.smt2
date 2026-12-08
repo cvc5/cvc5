@@ -1,5 +1,5 @@
 ; REQUIRES: unrestricted-mode
-; Folds whose function ignores the order of the elements are still rewritten.
+; Folds whose function ignores the order of the elements are accepted.
 (set-logic HO_ALL)
 (set-info :status unsat)
 (declare-const x Int)
@@ -30,5 +30,9 @@
             (tuple 17 3))
   ; and
   (bag.fold (lambda ((e Bool) (r Bool)) (and e r)) true
-            (bag.union_disjoint (bag true 1) (bag false 1)))))
+            (bag.union_disjoint (bag true 1) (bag false 1)))
+  ; MIN again, shown by the subsolver
+  (distinct (bag.fold (lambda ((e Int) (r Int)) (- (+ e r) (ite (> e r) e r)))
+                      100 (bag.union_disjoint (bag 7 1) (bag 5 1)))
+            5)))
 (check-sat)

@@ -34,12 +34,8 @@ namespace sets {
 
 TheorySetsRewriter::TheorySetsRewriter(NodeManager* nm,
                                        bool cardEnabled,
-                                       bool relsEnabled,
-                                       Rewriter* rw)
-    : TheoryRewriter(nm),
-      d_cardEnabled(cardEnabled),
-      d_relsEnabled(relsEnabled),
-      d_rewriter(rw)
+                                       bool relsEnabled)
+    : TheoryRewriter(nm), d_cardEnabled(cardEnabled), d_relsEnabled(relsEnabled)
 {
   registerProofRewriteRule(ProofRewriteRule::SETS_EVAL_OP,
                            TheoryRewriteCtx::POST_DSL);
@@ -1033,11 +1029,6 @@ RewriteResponse TheorySetsRewriter::postRewriteFold(TNode n)
     {
       // (set.fold f t (set.union A B)) =
       // (set.fold f (set.fold f t A) (set.minus B A)))
-      // if f ignores the order of the elements
-      if (!bags::BagsUtils::isLeftCommutative(d_rewriter, f))
-      {
-        return RewriteResponse(REWRITE_DONE, n);
-      }
       Node A = n[2][0];
       Node B = n[2][1];
       Node foldA = nm->mkNode(Kind::SET_FOLD, f, t, A);

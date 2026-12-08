@@ -26,6 +26,7 @@
 #include "proof/method_id.h"
 #include "proof/proof_node_algorithm.h"
 #include "smt/env.h"
+#include "theory/bags/fold_checker.h"
 #include "theory/builtin/proof_checker.h"
 #include "theory/trust_substitutions.h"
 #include "util/result.h"
@@ -41,7 +42,8 @@ Assertions::Assertions(Env& env)
       d_assertionList(userContext()),
       d_assertionListDefs(userContext()),
       d_globalDefineFunLemmasIndex(userContext(), 0),
-      d_defQuant(userContext())
+      d_defQuant(userContext()),
+      d_foldChecker(std::make_unique<theory::bags::FoldChecker>(env))
 {
 }
 
@@ -110,6 +112,13 @@ std::unordered_set<Node> Assertions::getCurrentAssertionListDefitions() const
 
 void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
 {
+  // The folds are checked before n is rewritten, since rewriting may evaluate
+  // a fold in some order of its elements.
+  if (logicInfo().isTheoryEnabled(THEORY_BAGS)
+      || logicInfo().isTheoryEnabled(THEORY_SETS))
+  {
+    d_foldChecker->check(n);
+  }
   // add to assertion list
   d_assertionList.push_back(n);
   if (n.isConst() && n.getConst<bool>())

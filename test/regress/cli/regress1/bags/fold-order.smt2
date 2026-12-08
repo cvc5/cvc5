@@ -1,9 +1,12 @@
 ; REQUIRES: unrestricted-mode
-; bag.fold combines the elements in an unspecified order, and (- e r) gives
-; different values in different orders. Both bags below are {1, 2}, so their
-; folds are equal. They were rewritten in two different orders, -1 and 1.
+; SCRUBBER: grep -o "depends on the order of the elements"
+; EXPECT: depends on the order of the elements
+; EXIT: 1
+; bag.fold combines the elements in an unspecified order, so its function
+; must not depend on it, and (- e r) does. Both bags below are {1, 2}, but
+; their folds used to be rewritten in two different orders, -1 and 1, and the
+; answer was unsat.
 (set-logic HO_ALL)
-(set-info :status sat)
 (define-fun f ((e Int) (r Int)) Int (- e r))
 (declare-const x Int)
 (declare-const y Int)

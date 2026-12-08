@@ -82,39 +82,10 @@ class BagsUtils
                                        const std::map<Node, Node>& elements);
 
   /**
-   * @param rw The rewriter, or nullptr
    * @param n has the form (bag.fold f t A) where A is a constant bag
-   * @return a single value which is the result of the fold, or n if that
-   * value may depend on the order of the elements of A, see isLeftCommutative
+   * @return a single value which is the result of the fold
    */
-  static Node evaluateBagFold(Rewriter* rw, TNode n);
-
-  /**
-   * Whether the result of folding f does not depend on the order of the
-   * elements, because
-   *   (f x (f y r)) = (f y (f x r))   for all x, y and r.
-   * The order in which bag.fold and set.fold combine the elements is
-   * unspecified, so they may be rewritten in a fixed order only if this
-   * holds. For example:
-   *
-   *   (lambda ((x Int) (r Int)) (+ r 1))              ; ignores x, e.g. COUNT
-   *   (lambda ((x Int) (r Int)) (+ x r))              ; uses an associative and
-   *                                                   ; commutative operator
-   *   (lambda ((x Int) (r Int)) (ite (< x r) x r))    ; a minimum or maximum
-   *   (lambda ((x Int) (r (Tuple Int Int)))           ; the rewriter shows the
-   *     (tuple (+ x ((_ tuple.select 0) r))           ; equality, up to the
-   *            (+ 1 ((_ tuple.select 1) r))))         ; order of commutative
-   *                                                   ; arguments, e.g. the
-   *                                                   ; sum and count of AVG
-   *
-   * but not (lambda ((x Int) (r Int)) (- x r)): folding (bag.union_disjoint
-   * (bag 1 1) (bag 2 1)) from 0 gives 1 in one order and -1 in the other.
-   *
-   * @param rw The rewriter, needed for the last two forms, or nullptr
-   * @param f A function of sort (-> T U U)
-   * @return true if f has one of the forms above
-   */
-  static bool isLeftCommutative(Rewriter* rw, const Node& f);
+  static Node evaluateBagFold(TNode n);
 
   /**
    * @param n has the form (bag.partition r A) where A is a constant bag

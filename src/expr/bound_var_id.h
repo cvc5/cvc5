@@ -66,13 +66,6 @@ enum class BoundVarId
   BAGS_INJECTIVE_FIRST,
   BAGS_INJECTIVE_SECOND,
   /**
-   * The three bound variables x, y and r that BagsUtils::isLeftCommutative
-   * uses to compare (f x (f y r)) with (f y (f x r)) for a fold function f.
-   */
-  BAGS_FOLD_FIRST,
-  BAGS_FOLD_SECOND,
-  BAGS_FOLD_ACCUMULATOR,
-  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a set, used
    * for axiomatizing the behavior of some term.

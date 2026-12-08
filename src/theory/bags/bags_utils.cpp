@@ -11,18 +11,15 @@
  */
 #include "bags_utils.h"
 
-#include "expr/aci_norm.h"
 #include "expr/bound_var_manager.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
 #include "expr/emptybag.h"
-#include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/datatypes/project_op.h"
 #include "theory/datatypes/tuple_utils.h"
-#include "theory/quantifiers/term_util.h"
 #include "theory/rewriter.h"
 #include "theory/sets/normal_form.h"
 #include "theory/type_enumerator.h"
@@ -146,7 +143,7 @@ Node BagsUtils::evaluate(Rewriter* rewriter, TNode n)
     case Kind::BAG_FILTER: return evaluateBagFilter(n);
     case Kind::BAG_ALL: return evaluateBagAll(n);
     case Kind::BAG_SOME: return evaluateBagSome(n);
-    case Kind::BAG_FOLD: return evaluateBagFold(rewriter, n);
+    case Kind::BAG_FOLD: return evaluateBagFold(n);
     case Kind::BAG_PARTITION: return evaluateBagPartition(rewriter, n);
     case Kind::TABLE_AGGREGATE: return evaluateTableAggregate(n);
     case Kind::TABLE_PRODUCT: return evaluateProduct(n);
@@ -725,7 +722,7 @@ Node BagsUtils::evaluateBagSome(TNode n)
   return filter.eqNode(empty).notNode();
 }
 
-Node BagsUtils::evaluateBagFold(Rewriter* rw, TNode n)
+Node BagsUtils::evaluateBagFold(TNode n)
 {
   Assert(n.getKind() == Kind::BAG_FOLD);
 
@@ -742,12 +739,6 @@ Node BagsUtils::evaluateBagFold(Rewriter* rw, TNode n)
   Node ret = n[1];  // initial value
   Node A = n[2];    // bag
   std::map<Node, Rational> elements = BagsUtils::getBagElements(A);
-  if (elements.size() > 1 && !isLeftCommutative(rw, f))
-  {
-    // the elements are combined in an unspecified order, and the value may
-    // depend on it
-    return n;
-  }
 
   std::map<Node, Rational>::iterator it = elements.begin();
   while (it != elements.end())
@@ -763,122 +754,6 @@ Node BagsUtils::evaluateBagFold(Rewriter* rw, TNode n)
     ++it;
   }
   return ret;
-}
-
-namespace {
-
-/**
- * @param rw The rewriter
- * @param ite A term (ite c u v)
- * @param r A variable
- * @return true if ite is the minimum or the maximum of g and r in a total
- * order: {u, v} = {g, r}, g does not contain r, and c compares g and r, e.g.
- * (ite (< x r) x r).
- */
-bool isMinOrMax(Rewriter* rw, const Node& ite, const Node& r)
-{
-  Assert(ite.getKind() == Kind::ITE);
-  Node g;
-  if (ite[1] == r)
-  {
-    g = ite[2];
-  }
-  else if (ite[2] == r)
-  {
-    g = ite[1];
-  }
-  if (g.isNull() || expr::hasSubterm(g, r))
-  {
-    return false;
-  }
-  TypeNode type = r.getType();
-  std::vector<Kind> comparisons;
-  if (type.isRealOrInt())
-  {
-    comparisons = {Kind::LT, Kind::LEQ};
-  }
-  else if (type.isString())
-  {
-    comparisons = {Kind::STRING_LT, Kind::STRING_LEQ};
-  }
-  else if (type.isBitVector())
-  {
-    comparisons = {Kind::BITVECTOR_ULT,
-                   Kind::BITVECTOR_ULE,
-                   Kind::BITVECTOR_SLT,
-                   Kind::BITVECTOR_SLE};
-  }
-  // c, or its negation, must be one of the comparisons of g and r. The
-  // rewriter puts each in a normal form, e.g. (< x r) and (ite (< x r) x r)
-  // become (not (>= (+ x (* -1 r)) 0)) and (ite (>= (+ x (* -1 r)) 0) r x).
-  NodeManager* nm = r.getNodeManager();
-  Node c = rw->rewrite(ite[0]);
-  Node notC = rw->rewrite(ite[0].notNode());
-  for (Kind k : comparisons)
-  {
-    for (const auto& [a, b] : {std::pair(g, r), std::pair(r, g)})
-    {
-      Node comparison = rw->rewrite(nm->mkNode(k, a, b));
-      if (comparison == c || comparison == notC)
-      {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-}  // namespace
-
-bool BagsUtils::isLeftCommutative(Rewriter* rw, const Node& f)
-{
-  // A constant function, e.g. (lambda ((x Int) (r Int)) 0), is not a LAMBDA
-  // node, but it is converted to one.
-  Node lambda = uf::FunctionConst::toLambda(f);
-  if (lambda.isNull() || lambda[0].getNumChildren() != 2)
-  {
-    return false;
-  }
-  Node x = lambda[0][0];
-  Node r = lambda[0][1];
-  Node body = lambda[1];
-  if (!expr::hasSubterm(body, x))
-  {
-    // (f x r) is (g r) for some g
-    return true;
-  }
-  Kind k = body.getKind();
-  if (quantifiers::TermUtil::isAssoc(k) && quantifiers::TermUtil::isComm(k)
-      && std::count(body.begin(), body.end(), r) == 1
-      && std::all_of(body.begin(), body.end(), [&r](const Node& c) {
-           return c == r || !expr::hasSubterm(c, r);
-         }))
-  {
-    // (f x r) is (op g r) for an associative and commutative op, where g
-    // does not contain r
-    return true;
-  }
-  if (rw == nullptr)
-  {
-    return false;
-  }
-  if (k == Kind::ITE && isMinOrMax(rw, body, r))
-  {
-    return true;
-  }
-  NodeManager* nm = f.getNodeManager();
-  BoundVarManager* bvm = nm->getBoundVarManager();
-  Node x1 = bvm->mkBoundVar(BoundVarId::BAGS_FOLD_FIRST, f, "x", x.getType());
-  Node x2 = bvm->mkBoundVar(BoundVarId::BAGS_FOLD_SECOND, f, "y", x.getType());
-  Node acc =
-      bvm->mkBoundVar(BoundVarId::BAGS_FOLD_ACCUMULATOR, f, "r", r.getType());
-  Node f2 = nm->mkNode(Kind::APPLY_UF, {f, x2, acc});
-  Node f1 = nm->mkNode(Kind::APPLY_UF, {f, x1, acc});
-  Node f1f2 = rw->rewrite(nm->mkNode(Kind::APPLY_UF, {f, x1, f2}));
-  Node f2f1 = rw->rewrite(nm->mkNode(Kind::APPLY_UF, {f, x2, f1}));
-  // the rewriter does not sort the arguments of every commutative operator,
-  // e.g. of and, which isACINorm does
-  return f1f2 == f2f1 || expr::isACINorm(f1f2, f2f1);
 }
 
 Node BagsUtils::evaluateBagPartition(Rewriter* rewriter, TNode n)

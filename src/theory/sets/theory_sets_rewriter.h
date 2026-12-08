@@ -24,17 +24,9 @@ namespace sets {
 class TheorySetsRewriter : public TheoryRewriter
 {
  public:
-  /**
-   * @param nm The node manager
-   * @param cardEnabled Whether sets+cardinality is enabled
-   * @param relsEnabled Whether relations are enabled
-   * @param rw The rewriter, used to check the function of set.fold, see
-   * bags::BagsUtils::isLeftCommutative, or nullptr
-   */
   TheorySetsRewriter(NodeManager* nm,
                      bool cardEnabled = true,
-                     bool relsEnabled = true,
-                     Rewriter* rw = nullptr);
+                     bool relsEnabled = true);
 
   /**
    * Rewrite n based on the proof rewrite rule id.
@@ -185,8 +177,6 @@ class TheorySetsRewriter : public TheoryRewriter
   bool d_cardEnabled;
   /** Are relations enabled? */
   bool d_relsEnabled;
-  /** The rewriter, or nullptr */
-  Rewriter* d_rewriter;
 }; /* class TheorySetsRewriter */
 
 }  // namespace sets

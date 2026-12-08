@@ -14,7 +14,6 @@
 #include "expr/emptybag.h"
 #include "test_smt.h"
 #include "theory/bags/bags_rewriter.h"
-#include "theory/bags/bags_utils.h"
 #include "theory/strings/type_enumerator.h"
 #include "util/rational.h"
 #include "util/string.h"
@@ -757,30 +756,6 @@ TEST_F(TestTheoryWhiteBagsRewriter, fold)
   RewriteResponse response4 = d_rewriter->postRewrite(node4);
   ASSERT_TRUE(response4.d_node == fold
               && response2.d_status == REWRITE_AGAIN_FULL);
-
-  // f(x,y) = x - y depends on the order of the elements, which is
-  // unspecified, so neither the fold of a union nor the fold of a constant
-  // bag with two elements is rewritten
-  ASSERT_TRUE(BagsUtils::isLeftCommutative(nullptr, f));
-  Node difference = d_nodeManager->mkNode(Kind::SUB, x, y);
-  Node g = d_nodeManager->mkNode(Kind::LAMBDA, xy, difference);
-  ASSERT_FALSE(BagsUtils::isLeftCommutative(rr, g));
-  Node node5 = d_nodeManager->mkNode(Kind::BAG_FOLD, g, one, disjoint);
-  RewriteResponse response5 = d_rewriter->postRewrite(node5);
-  ASSERT_TRUE(response5.d_node == node5 && response5.d_status == REWRITE_DONE);
-  Node bagOne = d_nodeManager->mkNode(Kind::BAG_MAKE, one, one);
-  Node bagTen = d_nodeManager->mkNode(Kind::BAG_MAKE, ten, one);
-  Node oneTen = d_nodeManager->mkNode(Kind::BAG_UNION_DISJOINT, bagOne, bagTen);
-  Node node6 = d_nodeManager->mkNode(Kind::BAG_FOLD, g, one, oneTen);
-  ASSERT_EQ(rr->rewrite(node6).getKind(), Kind::BAG_FOLD);
-
-  // the minimum is recognized
-  Node less = d_nodeManager->mkNode(Kind::LT, x, y);
-  Node minimum = d_nodeManager->mkNode(Kind::ITE, less, x, y);
-  Node h = d_nodeManager->mkNode(Kind::LAMBDA, xy, minimum);
-  ASSERT_TRUE(BagsUtils::isLeftCommutative(rr, h));
-  Node node7 = d_nodeManager->mkNode(Kind::BAG_FOLD, h, ten, oneTen);
-  ASSERT_EQ(rr->rewrite(node7), one);
 }
 
 }  // namespace test
