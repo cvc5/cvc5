@@ -1170,6 +1170,7 @@ set(regress_0_tests
   regress0/ho/issue12703-lambda-dup-binder.smt2
   regress0/ho/issue-ho-elim-fmf-bad-model.smt2
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
+  regress0/ho/issue13288-lazy-lambda-eqc.smt2
   regress0/ho/issue4434-const-preserve.smt2
   regress0/ho/issue4477.smt2
   regress0/ho/issue4990-care-graph.smt2
