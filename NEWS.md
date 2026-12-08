@@ -14,6 +14,11 @@ cvc5 1.5.0 prerelease
   satisfiability query results, allowing access to stale models and other
   query-dependent information. (#13077)
 
+- Fixes wrong `unsat` answers for `bag.fold` and `set.fold` with a function
+  whose result depends on the order of the elements, e.g.
+  `(lambda ((x Int) (r Int)) (- x r))`. The order is unspecified, so such a
+  fold is no longer evaluated or split in a fixed order.
+
 - **Arithmetic**: Added a new extension of the arithmetic solver for solving
   liastar (LIA*) constraints. The new predicate `int.star-contains` denotes
   membership in a star set. The extension depends on Normaliz, which is

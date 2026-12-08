@@ -75,7 +75,8 @@ RewriteResponse BagsRewriter::postRewrite(TNode n)
   else if (BagsUtils::areChildrenConstants(n))
   {
     Node value = BagsUtils::evaluate(d_rewriter, n);
-    response = BagsRewriteResponse(value, Rewrite::CONSTANT_EVALUATION);
+    response = BagsRewriteResponse(
+        value, value == n ? Rewrite::NONE : Rewrite::CONSTANT_EVALUATION);
   }
   else
   {
@@ -674,7 +675,11 @@ BagsRewriteResponse BagsRewriter::postRewriteFold(const TNode& n) const
   Node bag = n[2];
   if (bag.isConst())
   {
-    Node value = BagsUtils::evaluateBagFold(n);
+    Node value = BagsUtils::evaluateBagFold(d_rewriter, n);
+    if (value == n)
+    {
+      return BagsRewriteResponse(n, Rewrite::NONE);
+    }
     return BagsRewriteResponse(value, Rewrite::FOLD_CONST);
   }
   Kind k = bag.getKind();
@@ -685,7 +690,7 @@ BagsRewriteResponse BagsRewriter::postRewriteFold(const TNode& n) const
       if (bag[1].isConst() && bag[1].getConst<Rational>() > Rational(0))
       {
         // (bag.fold f t (bag x n)) = (f t ... (f t (f t x))) n times, n > 0
-        Node value = BagsUtils::evaluateBagFold(n);
+        Node value = BagsUtils::evaluateBagFold(d_rewriter, n);
         return BagsRewriteResponse(value, Rewrite::FOLD_BAG);
       }
       break;
@@ -693,7 +698,12 @@ BagsRewriteResponse BagsRewriter::postRewriteFold(const TNode& n) const
     case Kind::BAG_UNION_DISJOINT:
     {
       // (bag.fold f t (bag.union_disjoint A B)) =
-      //       (bag.fold f (bag.fold f t A) B) where A < B to break symmetry
+      //       (bag.fold f (bag.fold f t A) B) where A < B to break symmetry,
+      // if f ignores the order of the elements
+      if (!BagsUtils::isLeftCommutative(d_rewriter, f))
+      {
+        break;
+      }
       Node A = bag[0] < bag[1] ? bag[0] : bag[1];
       Node B = bag[0] < bag[1] ? bag[1] : bag[0];
       Node foldA = d_nm->mkNode(Kind::BAG_FOLD, f, t, A);

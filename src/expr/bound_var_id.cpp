@@ -30,6 +30,9 @@ const char* toString(BoundVarId id)
       return "BAGS_TABLE_PROJECT_ELEMENT";
     case BoundVarId::BAGS_INJECTIVE_FIRST: return "BAGS_INJECTIVE_FIRST";
     case BoundVarId::BAGS_INJECTIVE_SECOND: return "BAGS_INJECTIVE_SECOND";
+    case BoundVarId::BAGS_FOLD_FIRST: return "BAGS_FOLD_FIRST";
+    case BoundVarId::BAGS_FOLD_SECOND: return "BAGS_FOLD_SECOND";
+    case BoundVarId::BAGS_FOLD_ACCUMULATOR: return "BAGS_FOLD_ACCUMULATOR";
     case BoundVarId::SETS_FIRST_INDEX: return "SETS_FIRST_INDEX";
     case BoundVarId::STRINGS_RE_ELIM_CONCAT_INDEX:
       return "STRINGS_RE_ELIM_CONCAT_INDEX";

@@ -3875,6 +3875,18 @@ enum ENUM(Kind)
    * (set.fold :math:`f \; t \; A`) folds the elements of set :math:`A`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
+   * The elements are combined in an unspecified order, so the result is
+   * determined only if it does not depend on that order, e.g. if
+   * :math:`f(x, f(y, r)) = f(y, f(x, r))` for all :math:`x`, :math:`y` and
+   * :math:`r`:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.fold (lambda ((x Int) (r Int)) (+ x r)) 0
+   *               (set.insert 1 (set.singleton 2)))   ; 3
+   *     (set.fold (lambda ((x Int) (r Int)) (- x r)) 0
+   *               (set.insert 1 (set.singleton 2)))   ; 1 or -1
+   *
    * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
@@ -4536,7 +4548,19 @@ enum ENUM(Kind)
    * (bag.fold :math:`f \; t \; B`) folds the elements of bag :math:`B`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
-   * - Arity: ``2``
+   * The elements are combined in an unspecified order, so the result is
+   * determined only if it does not depend on that order, e.g. if
+   * :math:`f(x, f(y, r)) = f(y, f(x, r))` for all :math:`x`, :math:`y` and
+   * :math:`r`:
+   *
+   * .. code:: smtlib
+   *
+   *     (bag.fold (lambda ((x Int) (r Int)) (+ x r)) 0
+   *               (bag.union_disjoint (bag 1 1) (bag 2 1)))   ; 3
+   *     (bag.fold (lambda ((x Int) (r Int)) (- x r)) 0
+   *               (bag.union_disjoint (bag 1 1) (bag 2 1)))   ; 1 or -1
+   *
+   * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
    *   - ``2:`` Term of Sort :math:`S_2` (the initial value)
