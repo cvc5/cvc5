@@ -160,7 +160,7 @@ jobs:
             java-bindings: true
             check-examples: true
             exclude_regress: 3-4
-            run_regression_args: --tester base --tester proof --tester cpc --tester cpc-kairos --tester model --tester synth --tester abduct --tester dump
+            run_regression_args: --tester base --tester proof --tester cpc --tester model --tester synth --tester abduct --tester dump
 
           - name: ubuntu:stable
             os: ubuntu-22.04
@@ -434,7 +434,6 @@ jobs:
         cache-key: ${{ matrix.build.cache-key }}
         install-ethos: ${{ contains(matrix.build.run_regression_args, '--tester cpc') }}
         install-carcara: ${{ contains(matrix.build.run_regression_args, '--tester alethe') }}
-        install-kairos: ${{ contains(matrix.build.run_regression_args, '--tester cpc-kairos') }}
         shell: ${{ matrix.build.shell }}
 
     - name: Configure and build

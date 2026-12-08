@@ -417,6 +417,22 @@ class CpcKairosTester(CpcTesterBase):
         if get_ethos_max_code_point_args(benchmark_info):
             print_info("Skipped: requires the default alphabet of strings")
             return EXIT_SKIP
+        # Kairos checks the CPC of the Logos commit it is pinned to, which is
+        # the CPC of cvc5 only if cvc5 is pinned to the same commit. Otherwise
+        # its verdicts say nothing about cvc5's proofs, so we fail before
+        # generating a proof. The regress-cpc-kairos target performs the same
+        # check once before running any regression.
+        check_pin = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "..", "..", "..", "contrib",
+                                 "get-kairos-checker")
+        output, error, exit_status = run_process(
+            ["bash", check_pin, "--check", benchmark_info.kairos_binary],
+            benchmark_info.benchmark_dir, timeout=benchmark_info.timeout)
+        if exit_status != EXIT_OK:
+            print_error("Kairos does not refine the Logos commit cvc5 is "
+                        "pinned to")
+            print_outputs(output.decode(), error.decode())
+            return EXIT_FAILURE
         with tempfile.NamedTemporaryFile(suffix=".cpc") as tmpf:
             # Kairos does not support trust steps. In a safe build,
             # --check-proofs implies --check-proofs-complete unless the

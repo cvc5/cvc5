@@ -4956,8 +4956,15 @@ endforeach()
 # fragment of CPC that is used in safe mode. The target is added in any case,
 # so that invoking it in a non-safe build reports why it is not available
 # instead of checking nothing.
+#
+# Kairos checks the CPC of the Logos commit it is pinned to, so its verdicts
+# are only meaningful if that is the Logos commit cvc5 is pinned to. The target
+# checks this before running any regression, so that a mismatch is reported
+# once instead of as a failure of every regression.
 if(ENABLE_SAFE_MODE)
   add_custom_target(regress-cpc-kairos
+    COMMAND bash ${PROJECT_SOURCE_DIR}/contrib/get-kairos-checker --check
+      ${PROJECT_SOURCE_DIR}/deps/bin/kairos
     COMMAND ${CMAKE_COMMAND} -E env RUN_REGRESSION_ARGS='--tester cpc-kairos'
       ctest --output-on-failure -L "regress[0-2]" -j${CTEST_NTHREADS} $$ARGS
     DEPENDS build-regress)

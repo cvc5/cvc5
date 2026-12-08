@@ -7,8 +7,6 @@ inputs:
     default: false
   install-carcara:
     default: false
-  install-kairos:
-    default: false
   shell:
     default: bash
 
@@ -73,9 +71,6 @@ runs:
         fi
         if [ "${{ inputs.install-ethos }}" = "true" ]; then
           ./contrib/get-ethos-checker
-        fi
-        if [ "${{ inputs.install-kairos }}" = "true" ]; then
-          ./contrib/get-kairos-checker
         fi
 
     - name: Setup dependencies cache

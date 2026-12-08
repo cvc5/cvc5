@@ -7,22 +7,55 @@
 # written in Lean. It is generated from CPC and proven to refine Logos
 # (https://github.com/cvc5/logos): it accepts only proofs that Logos accepts,
 # and reports the same verdicts with the same exit codes. Kairos pins the
-# Logos commit it refines in its own lake-manifest.json.
+# Logos commit it refines in its own lake-manifest.json. That commit is
+# recorded next to the installed binary, in kairos.logos-version, since Kairos
+# checks the CPC of that Logos commit, which agrees with the CPC of cvc5 only
+# if it is the Logos commit cvc5 is pinned to (in contrib/get-logos-checker).
 #
 # Usage: contrib/get-kairos-checker [OPTION]...
 #
-#   --version      print the pinned Kairos commit and exit
-#   -h, --help     show this message
+#   --version         print the pinned Kairos commit and exit
+#   --check [BINARY]  check that the Kairos binary BINARY (by default the one
+#                     installed in deps/bin) refines the Logos commit cvc5 is
+#                     pinned to, and exit
+#   -h, --help        show this message
 
 set -e -o pipefail
 
 # The commit of ajreynol/kairos this repository is pinned to.
 KAIROS_VERSION="e98c461a77e70c17565c6d4e1727e72ad931522e"
 
+SCRIPT_DIR="$(dirname "$(realpath "$0")")"
+CVC_DIR=`realpath $SCRIPT_DIR/../`
+
+# Compares the Logos commit recorded next to the Kairos binary $1 with the one
+# cvc5 is pinned to, and exits with 0 if they are the same and 1 otherwise.
+function check_logos_pin {
+  local binary="$1"
+  local recorded="$binary.logos-version"
+  local expected
+  expected="$(bash "$SCRIPT_DIR/get-logos-checker" --version)"
+  if [ ! -f "$recorded" ]; then
+    echo "error: $recorded does not exist, so the Logos commit that $binary" \
+      "refines is unknown; reinstall Kairos with contrib/get-kairos-checker" >&2
+    exit 1
+  fi
+  local actual
+  actual="$(cat "$recorded")"
+  if [ "$actual" != "$expected" ]; then
+    echo "error: Kairos refines Logos $actual, but cvc5 is pinned to Logos" \
+      "$expected (in contrib/get-logos-checker); move one pin to match the" \
+      "other, and reinstall Kairos with contrib/get-kairos-checker" >&2
+    exit 1
+  fi
+  exit 0
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) echo "$KAIROS_VERSION"; exit 0 ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --check) check_logos_pin "${2:-$CVC_DIR/deps/bin/kairos}" ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "error: unknown option $1" >&2; exit 1 ;;
   esac
 done
@@ -39,8 +72,6 @@ function download {
   fi
 }
 
-SCRIPT_DIR="$(dirname "$(realpath "$0")")"
-CVC_DIR=`realpath $SCRIPT_DIR/../`
 mkdir -p $CVC_DIR/deps
 pushd $CVC_DIR/deps
 
@@ -100,6 +131,12 @@ fi
 lake build kairos
 mkdir -p $BASE_DIR/bin
 cp ./.lake/build/bin/kairos $BASE_DIR/bin/kairos
+# Record the Logos commit that Kairos refines, which lake has just resolved
+# from the lake-manifest.json of Kairos, for check_logos_pin above.
+python3 -c 'import json, sys
+print(next(p["rev"] for p in json.load(open(sys.argv[1]))["packages"]
+           if p["name"] == "Cpc"))' lake-manifest.json \
+  > $BASE_DIR/bin/kairos.logos-version
 popd
 
 ##### signatures
