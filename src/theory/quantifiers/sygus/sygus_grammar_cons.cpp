@@ -565,8 +565,19 @@ void SygusGrammarCons::addDefaultRulesTo(
     {
       std::vector<TypeNode> cargs = tn.getArgTypes();
       // add APPLY_UF for the previous rules added (i.e. the function variables)
+      const std::vector<Node>& ntSyms = g.getNtSyms();
       for (const Node& r : prevRules)
       {
+        // Skip the rule (lambda X. A) that mkDefaultGrammar adds for a
+        // function at top-level. It is not a function variable: the
+        // non-terminal A would be in the operator of the application, where
+        // it is not replaced when the rule is turned into a sygus constructor,
+        // so that the terms of the grammar would have A as a free variable.
+        if (r.getKind() == Kind::LAMBDA
+            && std::find(ntSyms.begin(), ntSyms.end(), r[1]) != ntSyms.end())
+        {
+          continue;
+        }
         addRuleTo(nm, g, typeToNtSym, Kind::APPLY_UF, r, cargs);
       }
       if (env.getOptions().quantifiers.sygusGrammarHoPartial)

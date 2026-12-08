@@ -54,6 +54,18 @@ enum class BoundVarId
    */
   BAGS_SECOND_INDEX,
   /**
+   * The bound variable of the lambda that (table.project A) is reduced to,
+   * (bag.map (lambda ((t T)) (tuple.project t)) A).
+   */
+  BAGS_TABLE_PROJECT_ELEMENT,
+  /**
+   * The two bound variables of the injectivity formula of a function f,
+   * (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y))), see
+   * BagsUtils::mkInjectivity.
+   */
+  BAGS_INJECTIVE_FIRST,
+  BAGS_INJECTIVE_SECOND,
+  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a set, used
    * for axiomatizing the behavior of some term.

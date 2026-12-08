@@ -393,19 +393,23 @@ void TheoryProxy::enqueueTheoryLiteral(const SatLiteral& l)
   d_queue.push(std::make_pair(literalNode, context()->getLevel() - 1));
 }
 
+SatLiteral TheoryProxy::getNextTheoryDecisionRequest()
+{
+  TNode n = d_theoryEngine->getNextDecisionRequest();
+  return n.isNull() ? undefSatLiteral : d_cnfStream->getLiteral(n);
+}
+
 SatLiteral TheoryProxy::getNextDecisionRequest(bool& requirePhase,
                                                bool& stopSearch)
 {
   Trace("theory-proxy") << "TheoryProxy: getNextDecisionRequest" << std::endl;
   requirePhase = false;
   stopSearch = false;
-  SatLiteral res = undefSatLiteral;
-  TNode n = d_theoryEngine->getNextDecisionRequest();
-  if (!n.isNull())
+  SatLiteral res = getNextTheoryDecisionRequest();
+  if (res != undefSatLiteral)
   {
     Trace("theory-proxy") << "... return next theory decision" << std::endl;
     requirePhase = true;
-    res = d_cnfStream->getLiteral(n);
   }
   else
   {

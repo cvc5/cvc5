@@ -152,7 +152,6 @@ enum RewriteRuleId
   SltSelf,
   MergeSignExtend,
   SignExtendEqConst,
-  ZeroExtendEqConst,
   SignExtendUltConst,
   ZeroExtendUltConst,
   IneqElimConversion,
@@ -161,7 +160,6 @@ enum RewriteRuleId
   ExtractNot,
   ExtractSignExtend,
   DoubleNeg,
-  NegMult,
   NegSub,
   NegAdd,
   NotConcat,
@@ -299,7 +297,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case MultDistribConst: out << "MultDistribConst"; return out;
     case SolveEq: out << "SolveEq"; return out;
     case BitwiseEq: out << "BitwiseEq"; return out;
-    case NegMult: out << "NegMult"; return out;
     case NegSub: out << "NegSub"; return out;
     case AndSimplify: out << "AndSimplify"; return out;
     case OrSimplify: out << "OrSimplify"; return out;
@@ -309,7 +306,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case UltOnes: out << "UltOnes"; return out;
     case MergeSignExtend: out << "MergeSignExtend"; return out;
     case SignExtendEqConst: out << "SignExtendEqConst"; return out;
-    case ZeroExtendEqConst: out << "ZeroExtendEqConst"; return out;
     case SignExtendUltConst: out << "SignExtendUltConst"; return out;
     case ZeroExtendUltConst: out << "ZeroExtendUltConst"; return out;
     case IneqElimConversion: out << "IneqElimConversion"; return out;
@@ -385,7 +381,6 @@ struct AllRewriteRules
   RewriteRule<SgtEliminate> rule12;
   RewriteRule<UgeEliminate> rule13;
   RewriteRule<SgeEliminate> rule14;
-  RewriteRule<NegMult> rule15;
   RewriteRule<NegSub> rule16;
   RewriteRule<RepeatEliminate> rule17;
   RewriteRule<RotateLeftEliminate> rule18;
@@ -464,7 +459,6 @@ struct AllRewriteRules
   RewriteRule<RedorEliminate> rule122;
   RewriteRule<RedandEliminate> rule123;
   RewriteRule<SignExtendEqConst> rule124;
-  RewriteRule<ZeroExtendEqConst> rule125;
   RewriteRule<SignExtendUltConst> rule126;
   RewriteRule<ZeroExtendUltConst> rule127;
   RewriteRule<MultSltMult> rule128;

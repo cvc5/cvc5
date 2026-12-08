@@ -57,6 +57,39 @@ Node getInstCons(Node n, const DType& dt, size_t index, bool shareSel)
   return n_ic;
 }
 
+Node mkDtInst(const Node& prem, const Node& t)
+{
+  TypeNode tn = t.getType();
+  if (!tn.isDatatype())
+  {
+    return Node::null();
+  }
+  size_t index;
+  if (tn.isTuple())
+  {
+    // Tuples have a single constructor, and their premise is true.
+    if (!prem.isConst() || !prem.getType().isBoolean()
+        || !prem.getConst<bool>())
+    {
+      return Node::null();
+    }
+    index = 0;
+  }
+  else
+  {
+    if (prem.getKind() != Kind::APPLY_TESTER || prem[0] != t)
+    {
+      return Node::null();
+    }
+    index = indexOf(prem.getOperator());
+  }
+  // Note that we set shared selectors to false. This rule will be
+  // (unintentionally) unsuccessful when reconstructing proofs of inferences
+  // that use shared selectors.
+  Node inst = getInstCons(t, tn.getDType(), index, false);
+  return prem.eqNode(t.eqNode(inst));
+}
+
 Node mkApplyCons(TypeNode tn,
                  const DType& dt,
                  size_t index,
