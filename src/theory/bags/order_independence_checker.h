@@ -12,8 +12,8 @@
 
 #include "cvc5_private.h"
 
-#ifndef CVC5__THEORY__BAGS__FOLD_COMMUTATIVITY_CHECKER_H
-#define CVC5__THEORY__BAGS__FOLD_COMMUTATIVITY_CHECKER_H
+#ifndef CVC5__THEORY__BAGS__ORDER_INDEPENDENCE_CHECKER_H
+#define CVC5__THEORY__BAGS__ORDER_INDEPENDENCE_CHECKER_H
 
 #include <unordered_set>
 
@@ -47,10 +47,10 @@ namespace bags {
  * Otherwise the rewriter, or else a subsolver, has to show the equality. Each
  * function is checked once.
  */
-class FoldCommutativityChecker : protected EnvObj
+class OrderIndependenceChecker : protected EnvObj
 {
  public:
-  FoldCommutativityChecker(Env& env);
+  OrderIndependenceChecker(Env& env);
   /**
    * @param n A formula, whose defined functions may not be expanded yet
    * @throw LogicException if the function of a fold in n is not shown to
@@ -74,4 +74,4 @@ class FoldCommutativityChecker : protected EnvObj
 }  // namespace theory
 }  // namespace cvc5::internal
 
-#endif /* CVC5__THEORY__BAGS__FOLD_COMMUTATIVITY_CHECKER_H */
+#endif /* CVC5__THEORY__BAGS__ORDER_INDEPENDENCE_CHECKER_H */
