@@ -289,8 +289,11 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
       // normal form in both cases. We justify the remaining equality with a
       // trusted step, which the DSL proof reconstruction may fill in later.
       // Otherwise, the expected conclusion would be unproven here.
+      Trace("smt-proof-pp") << "...MACRO_SR_EQ_INTRO conclusion mismatch for "
+                            << t << ": computed " << tr << ", expected "
+                            << res[1] << std::endl;
       Node eq = tr.eqNode(res[1]);
-      cdp->addTrustedStep(eq, TrustId::SUBS_MAP, {}, {});
+      cdp->addTrustedStep(eq, TrustId::MACRO_SR_EQ_INTRO_MISMATCH, {}, {});
       tchildren.push_back(eq);
       tr = res[1];
     }
