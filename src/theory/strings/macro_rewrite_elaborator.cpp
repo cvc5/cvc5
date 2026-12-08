@@ -391,26 +391,101 @@ bool MacroRewriteElaborator::ensureProofForReInterUnionConstElim(CDProof* cdp,
                      << std::endl;
   Kind k = eq[0].getKind();
   Assert(k == Kind::REGEXP_INTER || k == Kind::REGEXP_UNION);
+  if (k == Kind::REGEXP_INTER && eq[1].getKind() == Kind::REGEXP_NONE)
+  {
+    // The intersection contains (str.to_re c) and a constant regex r such
+    // that c is not in r. Since the other members may not be constant, we
+    // prove:
+    //   (re.inter ... (str.to_re c) ... r ...)
+    //   = (re.inter (re.inter (str.to_re c) r) R)  by ACI_NORM
+    //   = (re.inter re.none R)                     by congruence, where
+    //     (re.inter (str.to_re c) r) = re.none is by re-inter-cstring-neg
+    //   = re.none                                  by ABSORB
+    // where R is the intersection of the remaining members.
+    Node c;
+    Node r;
+    for (const Node& cc : eq[0])
+    {
+      if (cc.getKind() != Kind::STRING_TO_REGEXP || !cc[0].isConst())
+      {
+        continue;
+      }
+      String s = cc[0].getConst<String>();
+      for (const Node& rc : eq[0])
+      {
+        if (rc != cc && RegExpEntail::isConstRegExp(rc)
+            && !RegExpEntail::testConstStringInRegExp(s, rc))
+        {
+          c = cc;
+          r = rc;
+          break;
+        }
+      }
+      if (!c.isNull())
+      {
+        break;
+      }
+    }
+    if (c.isNull())
+    {
+      Trace("brc-macro") << "...failed to find conflict" << std::endl;
+      return false;
+    }
+    Node cr = nm->mkNode(Kind::REGEXP_INTER, c, r);
+    Node crEq = cr.eqNode(eq[1]);
+    Trace("brc-macro") << "...conflict " << crEq << std::endl;
+    cdp->addTrustedStep(crEq, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+    std::vector<Node> rest;
+    bool removedC = false;
+    bool removedR = false;
+    for (const Node& cc : eq[0])
+    {
+      if (!removedC && cc == c)
+      {
+        removedC = true;
+        continue;
+      }
+      if (!removedR && cc == r)
+      {
+        removedR = true;
+        continue;
+      }
+      rest.push_back(cc);
+    }
+    if (rest.empty())
+    {
+      if (eq[0] != cr)
+      {
+        Node eqa = eq[0].eqNode(cr);
+        cdp->addStep(eqa, ProofRule::ACI_NORM, {}, {eqa});
+        cdp->addStep(eq, ProofRule::TRANS, {eqa, crEq}, {});
+      }
+      return true;
+    }
+    Node remr = rest.size() == 1 ? rest[0] : nm->mkNode(k, rest);
+    Node lhs = nm->mkNode(k, cr, remr);
+    Node eqa = eq[0].eqNode(lhs);
+    cdp->addStep(eqa, ProofRule::ACI_NORM, {}, {eqa});
+    std::vector<Node> cargs;
+    ProofRule congRule = expr::getCongRule(lhs, cargs);
+    Node refl = remr.eqNode(remr);
+    cdp->addStep(refl, ProofRule::REFL, {}, {remr});
+    Node noneRem = nm->mkNode(k, eq[1], remr);
+    Node eqc = lhs.eqNode(noneRem);
+    cdp->addStep(eqc, congRule, {crEq, refl}, cargs);
+    Node eqn = noneRem.eqNode(eq[1]);
+    cdp->addStep(eqn, ProofRule::ABSORB, {}, {eqn});
+    cdp->addStep(eq, ProofRule::TRANS, {eqa, eqc, eqn}, {});
+    return true;
+  }
   if (k == Kind::REGEXP_INTER && eq[1].getKind() != Kind::REGEXP_INTER)
   {
-    // the result is a single (str.to_re c) or re.none, which is handled by
-    // re-inter-cstring or re-inter-cstring-neg, after ensuring the relevant
-    // constant is first.
-    ArithEntail ae(nm, nullptr);
-    StringsEntail se(nullptr, ae);
-    SequencesRewriter srew(nm, ae, se, nullptr);
-    Node tgt;
-    Node res = srew.rewriteViaMacroReInterUnionConstElim(eq[0], tgt);
-    if (eq[1].getKind() == Kind::STRING_TO_REGEXP)
-    {
-      tgt = eq[1];
-    }
-    else
-    {
-      Assert(eq[1].getKind() == Kind::REGEXP_NONE && !tgt.isNull());
-    }
+    // the result is a single (str.to_re c), which is handled by
+    // re-inter-cstring, after ensuring the relevant constant is first.
+    Node tgt = eq[1];
+    Assert(tgt.getKind() == Kind::STRING_TO_REGEXP);
     Trace("brc-macro") << "...target is " << tgt << std::endl;
-    if (!tgt.isNull() && tgt != eq[0][0])
+    if (tgt != eq[0][0])
     {
       std::vector<Node> newChildren;
       newChildren.push_back(tgt);
