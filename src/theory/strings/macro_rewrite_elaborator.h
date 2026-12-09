@@ -211,7 +211,7 @@ class MacroRewriteElaborator : protected EnvObj
    * str-replace-strip-char-pre, and str.from_int components of str.contains
    * via the RARE rules str-contains-strip-from-int-pre/post/post-char. We do
    * not handle stripping constants from the end of str.replace or
-   * str.indexof terms here.
+   * str.indexof terms here, nor sequence terms.
    *
    * @param cdp The proof to add to.
    * @param eq The rewrite proven by
@@ -226,6 +226,31 @@ class MacroRewriteElaborator : protected EnvObj
                                             const Node& eq,
                                             const std::vector<Node>& nb,
                                             const std::vector<Node>& ne);
+  /**
+   * Helper for ensureProofForStripEndpointsStepwise, which strips the next
+   * character c from the beginning of the first argument of a str.replace
+   * term, where a non-empty constant pre was already stripped from it.
+   * The current term curr is (str.++ pre (str.replace (str.++ c hay) s r)).
+   * We prove that curr is equal to (str.++ pre' (str.replace hay s r)), where
+   * pre' is the constant (str.++ pre c). We apply str-replace-strip-char-pre
+   * to the str.replace term and lift it to curr via congruence, and merge c
+   * into pre via ACI_NORM, EVALUATE and congruence.
+   *
+   * @param cdp The proof to add to.
+   * @param curr The current term, which is updated to the result.
+   * @param pre The constant already stripped from the beginning.
+   * @param c The character to strip.
+   * @param hay The components of the first argument of the str.replace term
+   * after c is stripped.
+   * @param transEq The steps of the overall transitivity proof, which we
+   * append the equalities proven by this method to.
+   */
+  void addReplaceStripStepUnderPrefix(CDProof* cdp,
+                                      Node& curr,
+                                      const Node& pre,
+                                      const Node& c,
+                                      const std::vector<Node>& hay,
+                                      std::vector<Node>& transEq);
   /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_STR_COMPONENT_CTN.
