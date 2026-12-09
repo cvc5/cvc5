@@ -1,7 +1,7 @@
 This file contains a summary of important user-visible changes.
 
-cvc5 1.5.0 prerelease
-=====================
+cvc5 1.5.0
+==========
 
 - Added a **terminator** to the C++, C, Python and Java APIs (class
   `Terminator` and `Solver::setTerminator()`, `cvc5_set_terminator()` in C,
