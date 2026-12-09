@@ -106,9 +106,9 @@ Node BagReduction::reduceCardToFold(Node node)
       BoundVarId::BAGS_SECOND_INDEX, node, "r", nm->integerType());
   Node one = nm->mkConstInt(Rational(1));
   Node zero = nm->mkConstInt(Rational(0));
-  Node step = nm->mkNode(Kind::LAMBDA,
-                         nm->mkNode(Kind::BOUND_VAR_LIST, x, r),
-                         nm->mkNode(Kind::ADD, r, one));
+  Node step = nm->mkNode(
+      Kind::LAMBDA,
+      {nm->mkNode(Kind::BOUND_VAR_LIST, x, r), nm->mkNode(Kind::ADD, r, one)});
   return nm->mkNode(Kind::BAG_FOLD, step, zero, A);
 }
 
@@ -232,7 +232,7 @@ Node BagReduction::reduceAggregateToMap(Node node)
       bvm->mkBoundVar(BoundVarId::BAGS_SECOND_INDEX, node, "x", elementType);
   Node keyOfX = datatypes::TupleUtils::getTupleProjection(indices, x);
   Node hasKey = nm->mkNode(
-      Kind::LAMBDA, nm->mkNode(Kind::BOUND_VAR_LIST, x), keyOfX.eqNode(key));
+      Kind::LAMBDA, {nm->mkNode(Kind::BOUND_VAR_LIST, x), keyOfX.eqNode(key)});
   Node rows = nm->mkNode(Kind::BAG_FILTER, hasKey, A);
   // The rows of a group agree with the key on the grouped columns. The
   // function reads these columns from the key, which shows that the result
@@ -292,10 +292,10 @@ Node BagReduction::reduceGroupFold(Node node, Node f, Node t, Node rows)
     }
     Node own = datatypes::TupleUtils::nthElementOfTuple(y, i);
     Node index = nm->mkConstInt(Rational(i));
-    Node yi = bvm->mkBoundVar(BoundVarId::BAGS_TABLE_AGGR_COMPONENT,
-                              nm->mkNode(Kind::SEXPR, node, index),
-                              "y",
-                              b.getType());
+    Node cacheVal = nm->mkNode(Kind::SEXPR, node, index);
+    TypeNode componentType = b.getType();
+    Node yi = bvm->mkBoundVar(
+        BoundVarId::BAGS_TABLE_AGGR_COMPONENT, cacheVal, "y", componentType);
     Node bi = b.substitute(TNode(own), TNode(yi));
     if (expr::hasSubterm(bi, y))
     {

@@ -178,7 +178,7 @@ class BagSolver : protected EnvObj
    */
   using BagElementsMap = context::CDHashMap<
       Node,
-      std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node> > > >;
+      std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node>>>>;
   BagElementsMap d_mapCache;
   /** The atoms (<= (bag.count e A) 1) that preferSingleOccurrence split on */
   context::CDHashSet<Node> d_singleOccurrence;

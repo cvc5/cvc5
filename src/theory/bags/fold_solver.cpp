@@ -377,7 +377,7 @@ Node FoldSolver::liftIte(const Node& op, const Node& t)
   NodeManager* nm = nodeManager();
   if (t.getKind() == Kind::ITE)
   {
-    return nm->mkNode(Kind::ITE, t[0], liftIte(op, t[1]), liftIte(op, t[2]));
+    return nm->mkNode(Kind::ITE, {t[0], liftIte(op, t[1]), liftIte(op, t[2])});
   }
   Kind k = op.getType().isDatatypeTester() ? Kind::APPLY_TESTER
                                            : Kind::APPLY_SELECTOR;
@@ -415,7 +415,9 @@ const std::vector<Node>& FoldSolver::getComponentsOfStep(const Node& f)
     {
       return ret;
     }
-    steps.push_back(mkStep(elementType, ri.getType(), rewrite(body)));
+    TypeNode componentType = ri.getType();
+    Node componentBody = rewrite(body);
+    steps.push_back(mkStep(elementType, componentType, componentBody));
   }
   ret = steps;
   return ret;
@@ -468,8 +470,9 @@ const FoldSolver::NullableSum& FoldSolver::getNullableSumOfStep(const Node& f)
   // what e adds to a value that is not null
   Node we = liftIte(val, apply(f, e, mkSome(zero)));
   // (f e (nullable.some v)) = (nullable.some (+ v (w e)))
-  Node onSome =
-      apply(f, e, mkSome(v)).eqNode(mkSome(nm->mkNode(Kind::ADD, v, we)));
+  Node stepped = apply(f, e, mkSome(v));
+  Node added = mkSome(nm->mkNode(Kind::ADD, v, we));
+  Node onSome = stepped.eqNode(added);
   if (!isValid(onSome))
   {
     return ret;
@@ -482,7 +485,7 @@ const FoldSolver::NullableSum& FoldSolver::getNullableSumOfStep(const Node& f)
   Node fromNull = apply(f, e, null);
   Node starts = liftIte(isSome, fromNull);
   Node started = nm->mkNode(Kind::IMPLIES, starts, fromNull.eqNode(mkSome(we)));
-  Node skipped = nm->mkNode(Kind::IMPLIES, starts.notNode(), we.eqNode(zero));
+  Node skipped = nm->mkNode(Kind::IMPLIES, {starts.notNode(), we.eqNode(zero)});
   if (isValid(nm->mkNode(Kind::AND, started, skipped)))
   {
     ret.d_fromNull = true;
@@ -549,9 +552,13 @@ const FoldSolver::Semilattice& FoldSolver::getSemilatticeOfStep(const Node& f)
   Node c1 = NodeManager::mkDummySkolem("a", accType);
   Node c2 = NodeManager::mkDummySkolem("b", accType);
   Node c3 = NodeManager::mkDummySkolem("c", accType);
-  Node commutative = apply(h, c1, c2).eqNode(apply(h, c2, c1));
-  Node associative =
-      apply(h, c1, apply(h, c2, c3)).eqNode(apply(h, apply(h, c1, c2), c3));
+  Node h12 = apply(h, c1, c2);
+  Node h21 = apply(h, c2, c1);
+  Node commutative = h12.eqNode(h21);
+  Node h23 = apply(h, c2, c3);
+  Node left = apply(h, c1, h23);
+  Node right = apply(h, h12, c3);
+  Node associative = left.eqNode(right);
   Node idempotent = apply(h, c1, c1).eqNode(c1);
   if (isValid(nm->mkNode(Kind::AND, commutative, associative, idempotent)))
   {
@@ -649,9 +656,9 @@ Node FoldSolver::mkFoldValue(const Node& f,
         Node c = mkSum(ns.d_starts, bag, depth);
         activate(c);
         fromNull = nm->mkNode(Kind::ITE,
-                              c.eqNode(d_zero),
-                              null,
-                              nm->mkNode(Kind::APPLY_CONSTRUCTOR, some, s));
+                              {c.eqNode(d_zero),
+                               null,
+                               nm->mkNode(Kind::APPLY_CONSTRUCTOR, some, s)});
       }
       else
       {
@@ -670,9 +677,9 @@ Node FoldSolver::mkFoldValue(const Node& f,
       activate(c);
       return nm->mkNode(
           Kind::ITE,
-          c.eqNode(d_zero),
-          null,
-          nm->mkNode(Kind::APPLY_CONSTRUCTOR, dt[1].getConstructor(), s));
+          {c.eqNode(d_zero),
+           null,
+           nm->mkNode(Kind::APPLY_CONSTRUCTOR, dt[1].getConstructor(), s)});
     }
   }
   // a fold that combines the elements by an operation such as min or max
@@ -865,9 +872,9 @@ void FoldSolver::computeActive()
     {
       const std::pair<size_t, std::vector<Node>>& first = ins.first->second;
       eqs.insert(eqs.end(), first.second.begin(), first.second.end());
-      sendLemma(eqs.empty() ? Node::null() : nm->mkAnd(eqs),
-                k.eqNode(skolems[first.first]),
-                InferenceId::BAGS_FOLD_CONG);
+      Node premise = eqs.empty() ? Node::null() : nm->mkAnd(eqs);
+      Node same = k.eqNode(skolems[first.first]);
+      sendLemma(premise, same, InferenceId::BAGS_FOLD_CONG);
       skolems.push_back(k);
       values.push_back(values[first.first]);
       continue;
@@ -1007,9 +1014,9 @@ void FoldSolver::expand(size_t i)
   if (!first.first.isNull())
   {
     eqs.insert(eqs.end(), first.second.begin(), first.second.end());
-    sendLemma(eqs.empty() ? Node::null() : nm->mkAnd(eqs),
-              a.d_val.eqNode(first.first),
-              InferenceId::BAGS_FOLD_CONG);
+    Node premise = eqs.empty() ? Node::null() : nm->mkAnd(eqs);
+    Node same = a.d_val.eqNode(first.first);
+    sendLemma(premise, same, InferenceId::BAGS_FOLD_CONG);
     setDistributed(i, {first.first});
     return;
   }
@@ -1150,11 +1157,11 @@ void FoldSolver::expand(size_t i)
           break;
         }
         // the two smallest cases of a multiplicity that is not a constant
-        Node none = nm->mkNode(
-            Kind::IMPLIES, positive.notNode(), a.d_val.eqNode(a.d_init));
-        Node once = nm->mkNode(Kind::IMPLIES,
-                               c.eqNode(d_one),
-                               a.d_val.eqNode(apply(a.d_fun, e, a.d_init)));
+        Node none = nm->mkNode(Kind::IMPLIES,
+                               {positive.notNode(), a.d_val.eqNode(a.d_init)});
+        Node once = nm->mkNode(
+            Kind::IMPLIES,
+            {c.eqNode(d_one), a.d_val.eqNode(apply(a.d_fun, e, a.d_init))});
         sendLemma(premise, none.andNode(once), InferenceId::BAGS_FOLD_BAG_MAKE);
         break;
       }
@@ -1257,12 +1264,10 @@ void FoldSolver::expand(size_t i)
         }
         else if (!a.d_combine.isNull())
         {
-          child = mkSemilatticeFold(a.d_combine,
-                                    mkWeight(childType, apply(a.d_part, gx)),
-                                    mkWeight(childType, apply(a.d_guard, gx)),
-                                    a.d_init,
-                                    u[1],
-                                    depth);
+          Node part = mkWeight(childType, apply(a.d_part, gx));
+          Node guard = mkWeight(childType, apply(a.d_guard, gx));
+          child = mkSemilatticeFold(
+              a.d_combine, part, guard, a.d_init, u[1], depth);
         }
         else
         {
@@ -1725,7 +1730,9 @@ bool FoldSolver::expandProduct(size_t i, const Node& u, const Node& premise)
         //   = sum((ite (p (A's part of x)) (w x) 0), (table.product A C))
         Node px = apply(t[0], parts(x, argType).first);
         Node body = rewrite(nm->mkNode(Kind::ITE, px, a.d_fun[1], zero));
-        Node child = mkSum(mkWeight(elementType, body), mkProduct(t[1]), depth);
+        Node weight = mkWeight(elementType, body);
+        Node product = mkProduct(t[1]);
+        Node child = mkSum(weight, product, depth);
         sendLemma(prem, a.d_val.eqNode(child), InferenceId::BAGS_FOLD_PRODUCT);
         activate(child);
         setDistributed(i, {child});
@@ -1829,8 +1836,8 @@ void FoldSolver::nestProduct(size_t i, const Node& u, const Node& premise)
   }
   Node r = getAccVar(sumType);
   Node step = nm->mkNode(Kind::LAMBDA,
-                         nm->mkNode(Kind::BOUND_VAR_LIST, y, r),
-                         nm->mkNode(Kind::ADD, r, innerBody));
+                         {nm->mkNode(Kind::BOUND_VAR_LIST, y, r),
+                          nm->mkNode(Kind::ADD, r, innerBody)});
   Node inner = nm->mkNode(Kind::BAG_FOLD, step, zero, innerBag);
   Node body = outerConds.empty()
                   ? inner
@@ -2751,9 +2758,9 @@ void FoldSolver::checkSums(TheoryModel* m,
         Node zeroJ =
             NodeManager::mkConstRealOrInt(rootJ.getType(), Rational(0));
         premises.push_back(rootJ.eqNode(zeroJ));
-        supported = sendLemma(nodeManager()->mkAnd(premises),
-                              rootI.eqNode(zeroI),
-                              InferenceId::BAGS_FOLD_SUPPORT)
+        Node premise = nodeManager()->mkAnd(premises);
+        Node isZero = rootI.eqNode(zeroI);
+        supported = sendLemma(premise, isZero, InferenceId::BAGS_FOLD_SUPPORT)
                     || supported;
       }
       if (supported)
@@ -3116,9 +3123,9 @@ void FoldSolver::checkFolds(TheoryModel* m, const std::vector<size_t>& folds)
           a.d_combine.isNull()
               ? sm->mkSkolemFunction(SkolemId::BAGS_FOLD_REST, {a.d_val, e})
               : a.d_val;
-      if (sendLemma(nm->mkNode(Kind::GEQ, count, d_one),
-                    a.d_val.eqNode(apply(a.d_fun, e, r)),
-                    InferenceId::BAGS_FOLD_STEP))
+      Node occurs = nm->mkNode(Kind::GEQ, count, d_one);
+      Node step = a.d_val.eqNode(apply(a.d_fun, e, r));
+      if (sendLemma(occurs, step, InferenceId::BAGS_FOLD_STEP))
       {
         numSteps++;
       }
@@ -3139,9 +3146,9 @@ void FoldSolver::checkFolds(TheoryModel* m, const std::vector<size_t>& folds)
     Node r = sm->mkSkolemFunction(SkolemId::BAGS_FOLD_REST, {a.d_val, k});
     Node count = nm->mkNode(Kind::BAG_COUNT, k, a.d_bag);
     Node conclusion = nm->mkNode(Kind::AND,
-                                 nm->mkNode(Kind::GEQ, count, d_one),
-                                 a.d_val.eqNode(apply(a.d_fun, k, r)),
-                                 r.eqNode(a.d_val).notNode());
+                                 {nm->mkNode(Kind::GEQ, count, d_one),
+                                  a.d_val.eqNode(apply(a.d_fun, k, r)),
+                                  r.eqNode(a.d_val).notNode()});
     sent = sendLemma(a.d_val.eqNode(a.d_init).notNode(),
                      conclusion,
                      InferenceId::BAGS_FOLD_LAST)
@@ -3157,13 +3164,18 @@ void FoldSolver::checkFolds(TheoryModel* m, const std::vector<size_t>& folds)
   {
     const Agg& a = d_aggInfo[d_active[folds[i]]];
     const BagModel& bma = getBagModel(m, a.d_bag);
+    Node initA = m->getValue(a.d_init);
     for (size_t j = 0, n = folds.size(); j < n; j++)
     {
       const Agg& b = d_aggInfo[d_active[folds[j]]];
       if (j == i || a.d_fun != b.d_fun || values[i] == values[j]
           || !ee->hasTerm(b.d_bag) || ee->areEqual(a.d_bag, b.d_bag)
-          || ee->areDisequal(a.d_bag, b.d_bag, false)
-          || m->getValue(a.d_init) != m->getValue(b.d_init))
+          || ee->areDisequal(a.d_bag, b.d_bag, false))
+      {
+        continue;
+      }
+      Node initB = m->getValue(b.d_init);
+      if (initA != initB)
       {
         continue;
       }
