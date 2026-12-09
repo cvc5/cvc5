@@ -89,8 +89,9 @@ IllegalChecker::IllegalChecker(Env& e)
     d_illegalKinds.insert(Kind::MATCH);
     // catches all occurrences of nullables
     d_illegalKinds.insert(Kind::NULLABLE_TYPE);
-    // tuple projections are eliminated by the rewriter via a rule that is
-    // only supported in the expert signature
+    // tuple projections are eliminated by the rewriter via the rule
+    // ProofRewriteRule::DT_TUPLE_PROJECT_ELIM, which is only supported in the
+    // expert signature
     d_illegalKinds.insert(Kind::TUPLE_PROJECT);
   }
   if (logicInfo().hasCardinalityConstraints() && !options().uf.ufCardExp)
