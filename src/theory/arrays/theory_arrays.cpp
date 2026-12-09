@@ -320,20 +320,13 @@ TrustNode TheoryArrays::ppRewrite(TNode term,
   Kind k = term.getKind();
   if (!options().arrays.arraysExp)
   {
-    if (k == Kind::EQ_RANGE || k == Kind::STORE_ALL)
+    if (k == Kind::STORE_ALL)
     {
       std::stringstream ss;
       ss << "Term of kind `" << k
          << "` not supported in default mode, try `--arrays-exp`.";
       throw LogicException(ss.str());
     }
-  }
-  // see if we need to expand definitions
-  Node texp = d_rewriter.expandDefinition(term);
-  if (!texp.isNull())
-  {
-    // do not track proofs here
-    return TrustNode::mkTrustRewrite(term, texp, nullptr);
   }
   if (!d_preprocess)
   {

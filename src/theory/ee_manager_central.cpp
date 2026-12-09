@@ -215,7 +215,7 @@ bool EqEngineManagerCentral::usesCentralEqualityEngine(const Options& opts,
 
 EqEngineManagerCentral::CentralNotifyClass::CentralNotifyClass(
     EqEngineManagerCentral& eemc)
-    : d_eemc(eemc), d_mNotify(nullptr), d_quantEngine(nullptr)
+    : d_eemc(eemc)
 {
 }
 

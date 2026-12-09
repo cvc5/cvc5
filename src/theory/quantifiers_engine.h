@@ -92,8 +92,11 @@ class QuantifiersEngine : protected EnvObj
   void assertQuantifier(Node q, bool pol);
   /** notification when master equality engine is updated */
   void eqNotifyNewClass(TNode t);
-  /** notification when master equality engine merges two classes*/
-  void eqNotifyMerge(TNode t1, TNode t2);
+  /**
+   * Notification that atom is the atom of an internal fact asserted by a
+   * theory, which marks its terms as relevant in the term database.
+   */
+  void notifyInternalFact(TNode atom);
   /** mark relevant quantified formula, this will indicate it should be checked
    * before the others */
   void markRelevant(Node q);
