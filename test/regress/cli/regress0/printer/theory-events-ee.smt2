@@ -1,0 +1,18 @@
+; COMMAND-LINE: --ee-mode=central -o theory-events-ee
+; SCRUBBER: grep -E '^\(ee-'
+; EXPECT: (ee-new-class 1 b)
+; EXPECT: (ee-new-class 1 f)
+; EXPECT: (ee-new-class 1 (f b))
+; EXPECT: (ee-new-class 1 (f (f b)))
+; EXPECT: (ee-new-class 1 (f (f (f b))))
+; EXPECT: (ee-merge 1 b (f (f b)))
+; EXPECT: (ee-merge 1 (f (f (f b))) (f b))
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-fun f (U) U)
+(declare-fun a () U)
+(declare-fun b () U)
+(assert (= a (f b)))
+(assert (= b (f a)))
+(assert (not (= (f (f a)) a)))
+(check-sat)

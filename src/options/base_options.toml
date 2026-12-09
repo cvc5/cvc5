@@ -233,12 +233,13 @@ name   = "Base"
 [[option.mode.THEORY_EVENTS]]
   name = "theory-events"
   help = "print the events at the interface of the theory solvers: the terms registered and the literals asserted to them, their check calls, backtracking, and the facts, lemmas, conflicts, propagations and explanations they produce"
-  description = "With ``-o theory-events``, cvc5 prints one line per event at the interface of the theory solvers, each with the current SAT context level: ``(prereg k t)``, ``(assert k T lit)``, ``(check k T effort)``, ``(pop k)`` (the level after a backtrack), ``(fact k T id lit exp)``, ``(lemma k T id lem)``, ``(conflict k T id conf)``, ``(propagate k T lit)``, ``(explain k lit exp)`` (the explanation of a propagated literal, when the SAT solver asks for it), ``(phase k lit pol)``, ``(model-unsound k T id)`` and ``(refutation-unsound k T id)``."
+  description = "With ``-o theory-events``, cvc5 prints one line per event at the interface of the theory solvers, each with the current SAT context level: ``(prereg k t)``, ``(assert k T lit)``, ``(check k T effort)``, ``(pop k)`` (the level after a pop of the SAT context, which happens when the SAT solver backtracks, but also when the user context is popped, e.g. on ``pop`` and ``reset-assertions``), ``(fact k T id lit exp)``, ``(lemma k T id lem)``, ``(conflict k T id conf)`` (the conflict as reported by theory ``T``), ``(conflict-clause k T id cl)`` (the clause asserted to the SAT solver for that conflict, after it is explained with theory combination and processed by ``--conflict-process``), ``(propagate k T lit)``, ``(explain k lit exp)`` (the explanation of a propagated literal, when the SAT solver asks for it), ``(phase k lit pol)``, ``(model-unsound k T id)`` and ``(refutation-unsound k T id)``. Lemmas and conflict clauses are printed before they are preprocessed by the SAT solver's interface, so they may contain e.g. purification skolems and unrewritten literals and differ from the output of ``-o lemmas``."
   example-file = "regress0/printer/theory-events.smt2"
 [[option.mode.THEORY_EVENTS_EE]]
   name = "theory-events-ee"
   help = "print the notifications of the central equality engine to the theory solvers: new classes, merges and disequalities"
-  description = "With ``-o theory-events-ee``, cvc5 prints the notifications of the central equality engine (``--ee-mode=central``), each with the current SAT context level: ``(ee-new-class k t)``, ``(ee-merge k t1 t2)`` and ``(ee-diseq k t1 t2 reason)``."
+  description = "With ``-o theory-events-ee``, cvc5 prints the notifications of the central equality engine, each with the current SAT context level: ``(ee-new-class k t)``, ``(ee-merge k t1 t2)`` and ``(ee-diseq k t1 t2 reason)``. These notifications exist only with ``--ee-mode=central``; with the default ``--ee-mode=distributed`` nothing is printed."
+  example-file = "regress0/printer/theory-events-ee.smt2"
 [[option.mode.TRUSTED_PROOF_STEPS]]
   name = "trusted-proof-steps"
   help = "print formulas corresponding to trusted proof steps in final proofs"

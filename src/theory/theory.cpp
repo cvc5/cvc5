@@ -73,6 +73,7 @@ Theory::Theory(TheoryId id,
       d_pnm(d_env.isTheoryProofProducing() ? d_env.getProofNodeManager()
                                            : nullptr),
       d_checkEarlyExit(true),
+      d_outputTheoryEvents(isOutputOn(OutputTag::THEORY_EVENTS)),
       d_id(id),
       d_facts(d_env.getContext()),
       d_factsHead(d_env.getContext(), 0),
@@ -541,23 +542,16 @@ EqualityStatus Theory::getEqualityStatus(TNode a, TNode b)
   return EQUALITY_UNKNOWN;
 }
 
-void Theory::assertFact(TNode assertion, bool isPreregistered)
+void Theory::printAssertEvent(TNode assertion)
 {
-  Trace("theory") << "Theory<" << getId() << ">::assertFact["
-                  << context()->getLevel() << "](" << assertion << ", "
-                  << (isPreregistered ? "true" : "false") << ")" << std::endl;
-  if (isOutputOn(OutputTag::THEORY_EVENTS))
-  {
-    output(OutputTag::THEORY_EVENTS)
-        << "(assert " << context()->getLevel() << " " << d_id << " "
-        << assertion << ")" << std::endl;
-  }
-  d_facts.push_back(Assertion(assertion, isPreregistered));
+  output(OutputTag::THEORY_EVENTS)
+      << "(assert " << context()->getLevel() << " " << d_id << " " << assertion
+      << ")" << std::endl;
 }
 
 void Theory::check(Effort level)
 {
-  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  if (d_outputTheoryEvents)
   {
     output(OutputTag::THEORY_EVENTS)
         << "(check " << context()->getLevel() << " " << d_id << " " << level

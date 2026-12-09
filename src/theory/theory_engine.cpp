@@ -1704,15 +1704,8 @@ void TheoryEngine::lemma(TrustNode tlemma,
   // spendResource();
   Assert(tlemma.getKind() == TrustNodeKind::LEMMA
          || tlemma.getKind() == TrustNodeKind::CONFLICT);
-  // conflicts are printed by TheoryEngine::conflict
-  if (tlemma.getKind() == TrustNodeKind::LEMMA
-      && isOutputOn(OutputTag::THEORY_EVENTS))
-  {
-    output(OutputTag::THEORY_EVENTS)
-        << "(lemma " << context()->getLevel() << " " << from << " " << id << " "
-        << tlemma.getProven() << ")" << endl;
-  }
-
+  // note that conflict processing may turn a conflict into a lemma
+  bool isConflict = tlemma.getKind() == TrustNodeKind::CONFLICT;
   // minimize or generalize conflict
   if (d_cp)
   {
@@ -1721,6 +1714,17 @@ void TheoryEngine::lemma(TrustNode tlemma,
     {
       tlemma = tproc;
     }
+  }
+
+  // Print the clause as it is sent to the SAT solver, i.e. after conflict
+  // processing and, for conflicts, after explaining with theory combination.
+  // The theory-local form of a conflict is printed by TheoryEngine::conflict.
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << (isConflict ? "(conflict-clause " : "(lemma ")
+        << context()->getLevel() << " " << from << " " << id << " "
+        << tlemma.getProven() << ")" << endl;
   }
 
   // get the node
