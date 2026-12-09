@@ -102,6 +102,7 @@ set(regress_0_tests
   regress0/arith/miplib.cvc.smt2
   regress0/arith/miplib2.cvc.smt2
   regress0/arith/miplib4.cvc.smt2
+  regress0/arith/miplib-trick-frac.smt2
   regress0/arith/miplibtrick.smtv1.smt2
   regress0/arith/mod-neg-rewrite.smt2
   regress0/arith/mod-simp.smt2

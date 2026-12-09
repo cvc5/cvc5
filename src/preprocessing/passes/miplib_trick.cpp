@@ -546,27 +546,26 @@ PreprocessingPassResult MipLibTrick::applyInternal(
               newVars.push_back(varRef);
             }
           }
-          Node sum;
-          if (pos.getKind() == Kind::AND)
+          // The new variables are integer. If var is real, we cast them to
+          // real, and the coefficients may be fractional.
+          TypeNode vtype = var.getType();
+          bool isReal = vtype.isReal();
+          std::vector<Node> summands;
+          size_t nvars = pos.getKind() == Kind::AND ? pos.getNumChildren() : 1;
+          for (size_t jj = 0; jj < nvars; ++jj)
           {
-            NodeBuilder sumb(nodeManager(), Kind::ADD);
-            for (size_t jj = 0; jj < pos.getNumChildren(); ++jj)
+            Node v = newVars[jj];
+            if (isReal)
             {
-              sumb << nm->mkNode(
-                  Kind::MULT, nm->mkConstInt(coef[pos_var][jj]), newVars[jj]);
+              v = nm->mkNode(Kind::TO_REAL, v);
             }
-            sum = sumb;
+            summands.push_back(nm->mkNode(
+                Kind::MULT,
+                NodeManager::mkConstRealOrInt(vtype, coef[pos_var][jj]),
+                v));
           }
-          else
-          {
-            sum = nm->mkNode(
-                Kind::MULT, nm->mkConstInt(coef[pos_var][0]), newVars[0]);
-          }
-          // the new variables are integer, cast to real if var is real
-          if (var.getType().isReal())
-          {
-            sum = nm->mkNode(Kind::TO_REAL, sum);
-          }
+          Node sum = summands.size() == 1 ? summands[0]
+                                          : nm->mkNode(Kind::ADD, summands);
           Trace("miplib") << "vars[] " << var << endl
                           << "    eq " << rewrite(sum) << endl;
           Node newAssertion = var.eqNode(rewrite(sum));
