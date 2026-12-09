@@ -10,8 +10,8 @@
  * White box testing of cvc5::internal::Subs.
  */
 
-#include "test_node.h"
 #include "expr/subs.h"
+#include "test_node.h"
 
 namespace cvc5::internal {
 namespace test {
@@ -21,7 +21,7 @@ namespace test {
 class TestSubsEraseWhite : public TestNode
 {
  protected:
-   Node d_x;
+  Node d_x;
 
   void SetUp() override
   {
