@@ -1,5 +1,5 @@
 ; REQUIRES: unrestricted-mode
-; COMMAND-LINE: --bv-intro-pow2
+; COMMAND-LINE: --bv-intro-pow2 --bv-static-learn-pow2
 ; DISABLE-TESTER: unsat-core
 (set-info :smt-lib-version 2.6)
 (set-logic QF_BV)
