@@ -68,6 +68,10 @@ cvc5 1.5.0 prerelease
     released when the solver is deleted, but via `cvc5_grammar_release()` or
     `cvc5_term_manager_release()`.
     **Note**: this is a breaking change.
+  * `Solver::getQuantifierElimination()`,
+    `Solver::getQuantifierEliminationDisjunct()`, `Solver::getAbduct()` and
+    `Solver::getInterpolant()` now raise an exception if the given formula
+    contains free variables. (#13066)
   
 - **C++ API**
   * `Statistics::begin()` now skips internal and defaulted statistics by
@@ -142,6 +146,23 @@ cvc5 1.5.0 prerelease
   coprime, which led to wrong answers by the coverings solver. We fix this
   on PR #13184.
 
+- Fixes **model soundness** issues in:
+  * the theory of arrays, where reads over writes were simplified in lemmas
+    based on disequalities between indices (#13215);
+  * the CaDiCaL propagator, where theory decision requests were not
+    prioritized, e.g., for regular expression memberships (a regression in
+    cvc5 1.4.0, #13216);
+  * `--finite-model-find` together with `--sort-inference`;
+  * `table.join` and `rel.table_join` with more than one pair of columns;
+  * finite datatypes built from instantiated parametric datatypes, which were
+    considered infinite (#13118);
+  * `--strings-alpha-card=1`.
+
+- Fixes **refutation soundness** issues in:
+  * the symmetry breaker for uninterpreted functions (enabled by default);
+  * the reductions of inverse trigonometric functions (#13174);
+  * the finite field solver with `--ff-solver=split` (#13108).
+
 - **Arithmetic**: Updated defaults for quantifier-free non-linear arithmetic.
   The linear Diophantine equation solver (`--dio-solver`), whose performance
   was significantly improved, is no longer disabled in quantifier-free
@@ -163,11 +184,39 @@ cvc5 1.5.0 prerelease
   denote code points up to `N-1`. CPC proofs generated with this option, for
   `N` at least 128, can be checked by Ethos with `--max-code-point=N-1`.
 
-- **Build**: Added the configure option `--mimalloc`, which downloads and links
-  the [mimalloc](https://github.com/microsoft/mimalloc) memory allocator into
-  the `cvc5` binary (requires `--auto-download`). This significantly improves
-  performance on Linux and macOS. The cvc5 library is not affected. The Linux
-  and macOS release binaries are now built with this option.
+- Option `produce-unsat-assumptions` no longer enables unsat cores: only the
+  assumptions of `check-sat-assuming` are now passed to the SAT solver as
+  assumptions, which improves performance on incremental problems with many
+  assertions and calls to `check-sat-assuming`. Note that `get-unsat-core` now
+  requires `produce-unsat-cores` to be enabled, as required by SMT-LIB.
+
+- Options `--bv-to-bool`, `--bool-to-bv` and `--pre-skolem-quant` are now
+  marked as not supporting proofs, and can thus no longer be set in safe mode.
+
+- **Parser**: Ambiguous occurrences of overloaded symbols, e.g., of a
+  user-declared constant `true` of sort `Int`, now raise an error and require a
+  type cast via `as`. (#13073) Testers of tuples, e.g., `((_ is tuple) x)`, are
+  no longer supported. Further fixes include corner cases in the lexer (e.g.,
+  `(_ bv-1 4)` is no longer accepted as a bit-vector constant), `set-info` with
+  attributes without a value, `get-assignment` (#13120), and `reset` and
+  `reset-assertions` (#13119, #13121).
+
+- **Build**
+  * Added the configure option `--mimalloc`, which downloads and links the
+    [mimalloc](https://github.com/microsoft/mimalloc) memory allocator into
+    the `cvc5` binary (requires `--auto-download`). This significantly
+    improves performance on Linux and macOS. The cvc5 library is not affected.
+    The Linux and macOS release binaries are now built with this option.
+  * The Linux and macOS release binaries are now built with interprocedural
+    optimization (`--ipo`). Further, GMP, MPFR and GLPK are now compiled with
+    optimization when built by cvc5. Previously, they were compiled without
+    optimization, which affected the release binaries and the Python wheels.
+  * Added CMake build types `Unrestricted`, `Stable` and `Safe`, which match
+    the build types of `configure.sh`. CMake build type `Production` is
+    deprecated and now an alias for `Unrestricted`.
+  * PyPy wheels are no longer built.
+  * Linux Python wheels no longer report a modified version, e.g.,
+    `1.4.2-modified`.
 
 - **Proofs**
   * CPC proofs in logics that are not higher-order now treat a `define-fun`
@@ -181,6 +230,11 @@ cvc5 1.5.0 prerelease
   * New proof rules have been added to CPC, including a range lemma for
     `ubv_to_int` and new RARE rewrite rules for arithmetic, bit-vectors, sets,
     strings and regular expressions.
+  * The theory of bags is now proof-producing, including the reduction of
+    `table.project`. Lemmas of the Ackermannization preprocessing pass
+    (`--ackermann`) are now proven instead of trusted.
+  * Fixes open proofs and unsat cores in incremental mode (#12761, #13091,
+    #13116).
   * The current CPC proofs are checkable by Ethos 0.3.0
     (see `./contrib/get-ethos-checker`).
 
