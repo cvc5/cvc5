@@ -123,8 +123,19 @@ cvc5 1.5.0 prerelease
     a power of two, e.g., `(_ FloatingPoint 2 4)`.
 
   The SymFPU version built by cvc5 is now patched to fix these issues
-  (`cmake/deps-utils/symfpu-*.patch`). A system-wide SymFPU is only used if
-  it includes these patches.
+  (`cmake/deps-utils/symfpu-0001-*.patch` and `symfpu-0002-*.patch`).
+  Note that a patched version of SymFPU is now required. In practice, since
+  upstream SymFPU does not include these patches, cvc5 now always builds its
+  own patched version instead of using a system-wide SymFPU.
+
+- Fixed an assertion failure in SymFPU when constant folding `fp.to_sbv` if the
+  result is the minimum signed value of the target bit-width, e.g., for `-8.0`
+  to a signed 4-bit bit-vector, or undefined, e.g., for `-2^n` to a signed
+  `n`-bit bit-vector. This only affected builds with assertions enabled that
+  are configured without MPFR (`--no-mpfr`), including when evaluating terms in
+  a model (e.g., with `--check-models`). Results and the bit-blasted encoding
+  are unchanged. The SymFPU version built by cvc5 is now patched to fix this
+  (`cmake/deps-utils/symfpu-0004-*.patch`). (#12734)
 
 - **Coverings**: fix a bug on `makeFinestSquareFreeBasis`. In certain cases
   this function was returning a set of polynomials that are not pairwise
