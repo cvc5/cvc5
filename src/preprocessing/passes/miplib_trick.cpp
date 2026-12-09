@@ -562,6 +562,11 @@ PreprocessingPassResult MipLibTrick::applyInternal(
             sum = nm->mkNode(
                 Kind::MULT, nm->mkConstInt(coef[pos_var][0]), newVars[0]);
           }
+          // the new variables are integer, cast to real if var is real
+          if (var.getType().isReal())
+          {
+            sum = nm->mkNode(Kind::TO_REAL, sum);
+          }
           Trace("miplib") << "vars[] " << var << endl
                           << "    eq " << rewrite(sum) << endl;
           Node newAssertion = var.eqNode(rewrite(sum));
