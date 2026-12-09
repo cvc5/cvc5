@@ -446,26 +446,28 @@ bool InferProofCons::convert(Env& env,
             }
           }
         }
-        // Flat form inferences may moreover have explanations with the same
-        // left hand side, e.g. (= z "b") and (= z (f 1)) for STRINGS_F_CONST,
-        // where the substitution should map both z and (f 1) to "b". We
-        // reorient equalities whose left hand side is not unique, when their
-        // right hand side is not a constant and not itself the left hand side
-        // of another equality.
-        std::map<Node, size_t> lhsCount;
-        for (const Node& e : rexp)
+        else if (infer == InferenceId::STRINGS_F_CONST)
         {
-          lhsCount[e[0]]++;
-        }
-        for (Node& e : rexp)
-        {
-          if (lhsCount[e[0]] > 1 && !e[1].isConst() && lhsCount[e[1]] == 0)
+          // STRINGS_F_CONST may moreover have explanations with the same left
+          // hand side, e.g. (= z "b") and (= z (f 1)), where the substitution
+          // should map both z and (f 1) to "b". We reorient equalities whose
+          // left hand side is not unique, when their right hand side is not a
+          // constant and not itself the left hand side of another equality.
+          std::map<Node, size_t> lhsCount;
+          for (const Node& e : rexp)
           {
-            lhsCount[e[0]]--;
-            lhsCount[e[1]]++;
-            e = e[1].eqNode(e[0]);
-            Trace("strings-ipc-core")
-                << "...reorient to " << e << " (duplicate lhs)" << std::endl;
+            lhsCount[e[0]]++;
+          }
+          for (Node& e : rexp)
+          {
+            if (lhsCount[e[0]] > 1 && !e[1].isConst() && lhsCount[e[1]] == 0)
+            {
+              lhsCount[e[0]]--;
+              lhsCount[e[1]]++;
+              e = e[1].eqNode(e[0]);
+              Trace("strings-ipc-core")
+                  << "...reorient to " << e << " (duplicate lhs)" << std::endl;
+            }
           }
         }
         // apply substitution using the util method below
