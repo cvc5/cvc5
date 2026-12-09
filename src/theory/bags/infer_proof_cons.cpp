@@ -26,6 +26,43 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
+namespace {
+/**
+ * Does the body of the lambda f bind variables, as the function that
+ * table.aggr reduces to does, whose body folds a filter? The proof rules for
+ * injective functions state the injectivity of f as
+ *   (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y)))
+ * and beta-reduce (f x) and (f y). A proof checker that identifies variables
+ * by name and type rejects that when a binder in the body has the name of x
+ * or y, so the rules are not used for such f.
+ */
+bool hasBinderInBody(const Node& f)
+{
+  if (f.getKind() != Kind::LAMBDA)
+  {
+    return false;
+  }
+  std::unordered_set<TNode> visited;
+  std::vector<TNode> visit;
+  visit.push_back(f[1]);
+  while (!visit.empty())
+  {
+    TNode cur = visit.back();
+    visit.pop_back();
+    if (!visited.insert(cur).second)
+    {
+      continue;
+    }
+    if (cur.isClosure())
+    {
+      return true;
+    }
+    visit.insert(visit.end(), cur.begin(), cur.end());
+  }
+  return false;
+}
+}  // namespace
+
 InferProofCons::InferProofCons(Env& env)
     : EnvObj(env), d_lemmaId(userContext()), d_lemmaExp(userContext())
 {
@@ -219,7 +256,7 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
         break;
       }
       Node t = SkolemManager::getUnpurifiedForm(conc[1][1]);
-      if (t.getKind() != Kind::BAG_MAP)
+      if (t.getKind() != Kind::BAG_MAP || hasBinderInBody(t[0]))
       {
         break;
       }
@@ -247,7 +284,7 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
         break;
       }
       Node t = SkolemManager::getUnpurifiedForm(conc[0][1]);
-      if (t.getKind() != Kind::BAG_MAP)
+      if (t.getKind() != Kind::BAG_MAP || hasBinderInBody(t[0]))
       {
         break;
       }
