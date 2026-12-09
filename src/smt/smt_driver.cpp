@@ -26,12 +26,15 @@
 namespace cvc5::internal {
 namespace smt {
 
-SmtDriver::SmtDriver(Env& env, SmtSolver& smt, ContextManager* ctx)
+SmtDriver::SmtDriver(Env& env,
+                     SmtSolver& smt,
+                     ContextManager* ctx,
+                     bool isInternalSubsolver)
     : EnvObj(env),
       d_smt(smt),
       d_ctx(ctx),
       d_ap(env),
-      d_illegalChecker(env),
+      d_illegalChecker(env, isInternalSubsolver),
       d_hasAssumptions(false),
       d_modelVerifier(env),
       d_satFromModelVerify(false)
@@ -229,8 +232,10 @@ void SmtDriver::notifyPostSolve() { d_smt.resetTrail(); }
 
 SmtDriverSingleCall::SmtDriverSingleCall(Env& env,
                                          SmtSolver& smt,
-                                         ContextManager* ctx)
-    : SmtDriver(env, smt, ctx), d_assertionListIndex(userContext(), 0)
+                                         ContextManager* ctx,
+                                         bool isInternalSubsolver)
+    : SmtDriver(env, smt, ctx, isInternalSubsolver),
+      d_assertionListIndex(userContext(), 0)
 {
 }
 
