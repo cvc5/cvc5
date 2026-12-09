@@ -263,6 +263,21 @@ class MacroRewriteElaborator : protected EnvObj
   bool ensureProofForStrComponentCtn(CDProof* cdp, const Node& eq);
   /**
    * Elaborate a rewrite eq that was proven by
+   * ProofRewriteRule::MACRO_STR_COMPONENT_NCTN, i.e.
+   * (str.contains t (str.++ s_1 ... s_n)) = false. We find a constant
+   * component s_i of length greater than one such that (str.contains t s_i)
+   * rewrites to false, and apply the RARE rule str-contains-concat-find-contra
+   * with z := s_i. We do not rely on RARE matching here, since it splits
+   * string constants into characters and hence cannot match z to s_i.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The rewrite proven by
+   * ProofRewriteRule::MACRO_STR_COMPONENT_NCTN.
+   * @return true if added a closed proof of eq to cdp.
+   */
+  bool ensureProofForStrComponentNctn(CDProof* cdp, const Node& eq);
+  /**
+   * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT.
    *
    * @param cdp The proof to add to.

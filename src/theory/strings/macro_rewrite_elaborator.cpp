@@ -77,6 +77,8 @@ bool MacroRewriteElaborator::ensureProofFor(CDProof* cdp,
       return ensureProofForOverlap(id, cdp, eq);
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
       return ensureProofForStrComponentCtn(cdp, eq);
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
+      return ensureProofForStrComponentNctn(cdp, eq);
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
       return ensureProofForStrConstNCtnConcat(cdp, eq);
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:
@@ -1656,6 +1658,48 @@ bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
   cdp->addTrustedStep(eq2, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
   cdp->addStep(eq, ProofRule::TRANS, {eq1, eq2}, {});
   return true;
+}
+
+bool MacroRewriteElaborator::ensureProofForStrComponentNctn(CDProof* cdp,
+                                                            const Node& eq)
+{
+  Trace("brc-macro") << "Expand macro str component nctn " << eq << std::endl;
+  Node ctn = eq[0];
+  if (ctn.getKind() != Kind::STRING_CONTAINS || !eq[1].isConst()
+      || eq[1].getConst<bool>())
+  {
+    return false;
+  }
+  NodeManager* nm = nodeManager();
+  std::vector<Node> nc2;
+  utils::getConcat(ctn[1], nc2);
+  for (size_t i = 0, nchild = nc2.size(); i < nchild; i++)
+  {
+    if (!nc2[i].isConst() || Word::getLength(nc2[i]) <= 1)
+    {
+      continue;
+    }
+    Node ctnc = nm->mkNode(Kind::STRING_CONTAINS, ctn[0], nc2[i]);
+    Node r = d_env.getRewriter()->rewrite(ctnc);
+    if (!r.isConst() || r.getConst<bool>())
+    {
+      continue;
+    }
+    // str-contains-concat-find-contra has variables (xs z y zs)
+    std::vector<Node> xs(nc2.begin(), nc2.begin() + i);
+    std::vector<Node> zs(nc2.begin() + i + 1, nc2.end());
+    std::vector<Node> subs{nm->mkNode(Kind::SEXPR, xs),
+                           nc2[i],
+                           ctn[0],
+                           nm->mkNode(Kind::SEXPR, zs)};
+    if (addDslRewriteStep(
+            cdp, eq, ProofRewriteRule::STR_CONTAINS_CONCAT_FIND_CONTRA, subs))
+    {
+      return true;
+    }
+  }
+  Trace("brc-macro") << "...failed" << std::endl;
+  return false;
 }
 
 bool MacroRewriteElaborator::ensureProofForStrConstNCtnConcat(CDProof* cdp,

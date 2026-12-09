@@ -240,13 +240,6 @@
   (str.contains y (str.++ xs z zs))
   false)
 
-; Same as above, where the non-contained part spans at least two children, e.g.
-; a string constant of length >1, which RARE matching splits into characters.
-(define-cond-rule str-contains-concat-find-contra-multi ((xs ?Seq :list) (z1 ?Seq) (z2 ?Seq) (zs ?Seq :list) (y ?Seq) (ws ?Seq :list))
-  (not (str.contains y (str.++ z1 z2 zs)))
-  (str.contains y (str.++ xs z1 z2 zs ws))
-  false)
-
 (define-cond-rule str-contains-split-char ((x ?Seq) (y ?Seq) (z ?Seq :list) (w ?Seq))
   (= (str.len w) 1)
   (str.contains (str.++ x y z) w)
