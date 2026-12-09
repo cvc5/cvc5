@@ -68,6 +68,11 @@ class SolverEngineState : protected EnvObj
    */
   void notifyDefinition();
   /**
+   * Notify there was an assertion. Invalidates the previous check-sat result
+   * in the same way as notifyDefinition.
+   */
+  void notifyAssertion();
+  /**
    * Notify that we are about to call check-sat. This call is made prior to
    * initializing the assertions.
    */

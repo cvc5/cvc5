@@ -172,6 +172,7 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::STRING_DECOMPOSE:
     case ProofRule::STRING_EXT:
     case ProofRule::DT_SPLIT:
+    case ProofRule::DT_INST:
     case ProofRule::ITE_EQ:
     case ProofRule::INSTANTIATE:
     case ProofRule::SKOLEMIZE:
@@ -293,8 +294,18 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::ARITH_TRANS_SINE_TANGENT_PI:
     case ProofRule::SETS_FILTER_UP:
     case ProofRule::SETS_FILTER_DOWN:
+    case ProofRule::BAGS_COUNT_NON_NEG:
+    case ProofRule::BAGS_COUNT_DEF:
+    case ProofRule::BAGS_MAKE_SPLIT:
+    case ProofRule::BAGS_EXT:
+    case ProofRule::BAGS_FILTER_UP:
+    case ProofRule::BAGS_FILTER_DOWN:
+    case ProofRule::BAGS_MAP_UP:
+    case ProofRule::BAGS_MAP_UP_INJECTIVE:
+    case ProofRule::BAGS_MAP_DOWN_INJECTIVE:
     {
       // only supported in unrestricted builds
+      // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {
         return true;
@@ -317,14 +328,12 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::DISTINCT_CARD_CONFLICT:
     case ProofRewriteRule::DISTINCT_TRUE:
     case ProofRewriteRule::DISTINCT_FALSE:
-    case ProofRewriteRule::BETA_REDUCE:
     case ProofRewriteRule::UBV_TO_INT_ELIM:
     case ProofRewriteRule::INT_TO_BV_ELIM:
     case ProofRewriteRule::ARITH_STRING_PRED_ENTAIL:
     case ProofRewriteRule::ARITH_STRING_PRED_SAFE_APPROX:
     case ProofRewriteRule::EXISTS_ELIM:
     case ProofRewriteRule::QUANT_UNUSED_VARS:
-    case ProofRewriteRule::DT_INST:
     case ProofRewriteRule::DT_COLLAPSE_SELECTOR:
     case ProofRewriteRule::DT_COLLAPSE_TESTER:
     case ProofRewriteRule::DT_COLLAPSE_TESTER_SINGLETON:
@@ -376,7 +385,16 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     }
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
+    case ProofRewriteRule::BETA_REDUCE:
     case ProofRewriteRule::LAMBDA_ELIM:
+    // bags is an expert theory
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+    // tuple.project is in the expert signature
+    case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
+    // nullables are in the expert signature
+    case ProofRewriteRule::DT_NULLABLE_LIFT_ELIM:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_NULL:
+    case ProofRewriteRule::DT_NULLABLE_LIFT_SOME:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)
       {
@@ -724,6 +742,10 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
 
 void EoPrinter::printDslRule(std::ostream& out, ProofRewriteRule r)
 {
+  // restore the options of out when this method returns
+  options::ioutils::Scope scope(out);
+  // Eunoia proofs may not contain let, we never letify terms here
+  options::ioutils::applyDagThresh(out, 0);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
   const rewriter::RewriteProofRule& rpr = d_rdb->getRule(r);
@@ -859,7 +881,16 @@ void EoPrinter::printLetList(std::ostream& out, LetBinding& lbind)
   for (size_t i = 0, nlets = letList.size(); i < nlets; i++)
   {
     Node n = letList[i];
-    // use define command which does not invoke type checking
+    // use define commands, which do not invoke type checking
+    Node def = lbind.getDefinition(n);
+    if (!def.isNull())
+    {
+      // a defined symbol, whose definition is printed with the let binding
+      out << "(define " << n << " () ";
+      Printer::getPrinter(out)->toStream(out, def, &lbind, true);
+      out << ")" << std::endl;
+      continue;
+    }
     out << "(define " << d_termLetPrefix << lbind.getId(n);
     out << " () ";
     Printer::getPrinter(out)->toStream(out, n, &lbind, false);
@@ -875,6 +906,10 @@ void EoPrinter::print(std::ostream& out,
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
+  // Eunoia proofs may not contain let. Sharing of terms is handled by the
+  // define commands printed by this class (when proofDagGlobal is true),
+  // hence we never let SMT-LIB printing letify terms.
+  options::ioutils::applyDagThresh(out, 0);
   // allocate a print channel
   EoPrintChannelOut aprint(out, d_lbindUse, d_termLetPrefix, true);
   print(aprint, pfn, psm);
@@ -918,6 +953,27 @@ void EoPrinter::print(EoPrintChannelOut& aout,
   const std::vector<Node>& assertions =
       ascope != nullptr ? ascope->getArguments() : d_emptyVec;
 
+  // If we are using a global let binding, the ordinary definitions are
+  // printed with the let binding, which ensures they are printed after the
+  // terms their bodies depend on, and before the terms that contain them. This
+  // includes definitions of functions as lambdas (in higher-order logic),
+  // whose bodies may depend on other defined symbols.
+  std::unordered_set<Node> letDefs;
+  if (d_lbindUse != nullptr && !options().proof.proofPrintReference)
+  {
+    for (const Node& n : definitions)
+    {
+      if (n.getKind() == Kind::EQUAL && n[0].isVar())
+      {
+        // convert separately to ensure node ids are assigned in a
+        // deterministic order
+        Node sym = d_tproc.convert(n[0]);
+        Node body = d_tproc.convert(n[1]);
+        d_lbindUse->addDefinition(sym, body);
+        letDefs.insert(n[0]);
+      }
+    }
+  }
   bool wasAlloc;
   for (size_t i = 0; i < 2; i++)
   {
@@ -941,13 +997,18 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         smt::PrintBenchmark pb(nodeManager(), &eprinter, false, &d_tproc);
         std::stringstream outDecl;
         std::stringstream outDef;
+        // never letify terms in declarations or definitions
+        options::ioutils::applyDagThresh(outDecl, 0);
+        options::ioutils::applyDagThresh(outDef, 0);
         options::ioutils::applyPrintArithLitToken(outDef, true);
-        pb.printDeclarationsFrom(outDecl, outDef, definitions, assertions);
+        pb.printDeclarationsFrom(
+            outDecl, outDef, definitions, assertions, &letDefs);
         out << outDecl.str();
-        // [2] print the definitions
+        // [2] print the definitions not printed with the let binding
         out << outDef.str();
       }
-      // [3] print proof-level term bindings
+      // [3] print proof-level term bindings, including the definitions in
+      // letDefs
       printLetList(out, d_lbind);
     }
     // [4] print (unique) assumptions, including definitions, which are the

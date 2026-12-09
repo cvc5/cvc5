@@ -30,6 +30,7 @@ const char* toString(TrustId id)
     // core
     case TrustId::THEORY_INFERENCE_ARITH: return "THEORY_INFERENCE_ARITH";
     case TrustId::THEORY_INFERENCE_ARRAYS: return "THEORY_INFERENCE_ARRAYS";
+    case TrustId::THEORY_INFERENCE_BAGS: return "THEORY_INFERENCE_BAGS";
     case TrustId::THEORY_INFERENCE_DATATYPES:
       return "THEORY_INFERENCE_DATATYPES";
     case TrustId::THEORY_INFERENCE_SEP: return "THEORY_INFERENCE_SEP";
@@ -98,6 +99,8 @@ const char* toString(TrustId id)
     case TrustId::SUBS_NO_ELABORATE: return "SUBS_NO_ELABORATE";
     case TrustId::SUBS_MAP: return "SUBS_MAP";
     case TrustId::SUBS_EQ: return "SUBS_EQ";
+    case TrustId::MACRO_SR_EQ_INTRO_MISMATCH:
+      return "MACRO_SR_EQ_INTRO_MISMATCH";
     case TrustId::ARITH_PRED_CAST_TYPE: return "ARITH_PRED_CAST_TYPE";
     case TrustId::RE_ELIM: return "RE_ELIM";
     case TrustId::QUANTIFIERS_PREPROCESS: return "QUANTIFIERS_PREPROCESS";

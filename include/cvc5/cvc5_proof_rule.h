@@ -1473,6 +1473,36 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(DT_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- Instantiation**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid F}{F}
+   *
+   * where :math:`F` is
+   *
+   * .. math::
+   *
+   *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`.
+   *
+   * If :math:`t` is a tuple, :math:`F` is instead
+   *
+   * .. math::
+   *
+   *    \top = (t = \mathit{tuple}(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * Since tuples have a single constructor, their tester is trivially true.
+   * cvc5 does not use tuple testers in terms or proofs.
+   * \endverbatim
+   */
+  EVALUE(DT_INST),
 
   /**
    * \verbatim embed:rst:leading-asterisk
@@ -1630,6 +1660,156 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(SETS_FILTER_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Non-negative multiplicity**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,a)}
+   *   {\mathit{bag.count}(e,a) \geq 0}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_NON_NEG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Multiplicity of an element in a bag operator**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,t)}
+   *   {\mathit{bag.count}(e,t) = r}
+   *
+   * where :math:`r` is the multiplicity of :math:`e` in :math:`t`, given in
+   * terms of the multiplicities of :math:`e` in the arguments of :math:`t`.
+   * Writing :math:`a_e` for :math:`\mathit{bag.count}(e,a)`:
+   *
+   * - :math:`t = \mathit{bag.empty}`: :math:`r = 0`,
+   * - :math:`t = \mathit{bag}(x,c)`:
+   *   :math:`r = \mathit{ite}(e = x \wedge c \geq 1, c, 0)`,
+   * - :math:`t = \mathit{bag.union\_disjoint}(a,b)`: :math:`r = a_e + b_e`,
+   * - :math:`t = \mathit{bag.union\_max}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e > b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.inter\_min}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e < b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.difference\_subtract}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e \geq b_e, a_e - b_e, 0)`,
+   * - :math:`t = \mathit{bag.difference\_remove}(a,b)`:
+   *   :math:`r = \mathit{ite}(b_e \leq 0, a_e, 0)`,
+   * - :math:`t = \mathit{bag.setof}(a)`:
+   *   :math:`r = \mathit{ite}(a_e \geq 1, 1, 0)`.
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_DEF),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Emptiness of a bag constructor**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag}(x,c)}
+   *   {(\neg c \geq 1 \wedge \mathit{bag}(x,c) = \mathit{bag.empty}) \vee
+   *    (c \geq 1 \wedge \mathit{bag}(x,c) \neq \mathit{bag.empty})}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAKE_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags extensionality**
+   *
+   * .. math::
+   *
+   *   \inferrule{a \neq b\mid -}
+   *   {\mathit{bag.count}(k,a)\neq\mathit{bag.count}(k,b)}
+   *
+   * where :math:`k` is the :math:`\texttt{BAGS_DEQ_DIFF}` skolem for `(a, b)`.
+   * \endverbatim
+   */
+  EVALUE(BAGS_EXT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,\mathit{bag.filter}(P, a))}
+   *   {(P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *     \mathit{bag.count}(e,a)) \vee
+   *    (\neg P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) = 0)}
+   *
+   * where :math:`P(e)` is the body of :math:`P` with :math:`e` substituted for
+   * its variable if :math:`P` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter down**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(e,\mathit{bag.filter}(P, a)) \geq 1\mid -}
+   *   {P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *    \mathit{bag.count}(e,a)}
+   *
+   * where :math:`P(e)` is as in BAGS_FILTER_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) \leq
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is the body of :math:`f` with :math:`x` substituted for
+   * its variable if :math:`f` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) =
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is as in BAGS_MAP_UP. The premise, the injectivity of
+   * :math:`f`, is proven by a subsolver.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map down, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), y}
+   *   {\mathit{bag.count}(y,\mathit{bag.map}(f, a)) =
+   *    \mathit{ite}(y = f(k), \mathit{bag.count}(k,a), 0)}
+   *
+   * where :math:`k` is the skolem
+   * :cpp:enumerator:`BAGS_MAP_PREIMAGE_INJECTIVE
+   * <cvc5::SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE>` for :math:`f`, :math:`a`
+   * and :math:`y`, and :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_DOWN_INJECTIVE),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
@@ -3125,19 +3305,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_ARRAYS_NORMALIZE_CONSTANT),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arrays -- Expansion of array range equality**
-   *
-   * .. math::
-   *
-   *   \mathit{eqrange}(a,b,i,j)=
-   *   \forall x.\> i \leq x \leq j \rightarrow
-   *   \mathit{select}(a,x)=\mathit{select}(b,x)
-   *
-   * \endverbatim
-   */
-  EVALUE(ARRAYS_EQ_RANGE_EXPAND),
-  /**
-   * \verbatim embed:rst:leading-asterisk
    * **Quantifiers -- Exists elimination**
    *
    * .. math::
@@ -3384,27 +3551,22 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_REWRITE_BODY),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Datatypes -- Instantiation**
+   * **Datatypes -- Macro instantiation**
    *
    * .. math::
    *
    *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
    *
-   * where :math:`C` is the :math:`n^{\mathit{th}}` constructor of the type of
-   * :math:`t`, and :math:`\mathit{is}_C` is the discriminator (tester) for
-   * :math:`C`.
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`. The type of :math:`t` is not a tuple.
    *
-   * If :math:`t` is a tuple, this rule instead has the form
-   *
-   * .. math::
-   *
-   *    true = (t = \mathit{tuple}(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
-   *
-   * Since tuples have a single constructor, their tester is trivially true.
-   * cvc5 does not use tuple testers in terms or proofs.
+   * This rule is elaborated to an application of
+   * :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
    * \endverbatim
    */
-  EVALUE(DT_INST),
+  EVALUE(MACRO_DT_INST),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- collapse selector**
@@ -3546,11 +3708,58 @@ enum ENUM(ProofRewriteRule)
    *
    * If :math:`t` is a tuple, the right hand side is instead
    * :math:`c(s_0(t), \ldots, s, \ldots s_n(t))`, since cvc5 does not use
-   * tuple testers, see :cpp:enumerator:`DT_INST <cvc5::ProofRewriteRule::DT_INST>`.
+   * tuple testers, see :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
    *
    * \endverbatim
    */
   EVALUE(DT_UPDATER_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) =
+   *   ite(t_1 = \mathit{null} \vee \ldots \vee t_n = \mathit{null},
+   *   \mathit{null}, \mathit{some}(f(\mathit{val}(t_1), \ldots,
+   *   \mathit{val}(t_n))))
+   *
+   * where :math:`\mathit{null}`, :math:`\mathit{some}` and
+   * :math:`\mathit{val}` are nullable.null, nullable.some and nullable.val.
+   * If :math:`f` is a lambda, :math:`f(\ldots)` is the result of substituting
+   * its arguments into its body.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of null**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) = \mathit{null}
+   *
+   * where :math:`t_i` is :math:`\mathit{null}` for some :math:`i`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_NULL),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of some**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, \mathit{some}(t_1), \ldots,
+   *   \mathit{some}(t_n)) = \mathit{some}(f(t_1, \ldots, t_n))
+   *
+   * where :math:`f(t_1, \ldots, t_n)` is as in
+   * :cpp:enumerator:`DT_NULLABLE_LIFT_ELIM <cvc5::ProofRewriteRule::DT_NULLABLE_LIFT_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_SOME),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- match elimination**
@@ -3566,6 +3775,21 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(DT_MATCH_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- tuple projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{tuple.project}_{i_1, \ldots, i_n}(t) =
+   *   \mathit{tuple}(\mathit{tuple.select}_{i_1}(t), \ldots,
+   *   \mathit{tuple.select}_{i_n}(t))
+   *
+   * where the right hand side is :math:`\mathit{tuple.unit}` if :math:`n = 0`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_TUPLE_PROJECT_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Bitvectors -- Macro extract and concat**
@@ -4211,6 +4435,52 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_SUBSTR_STRIP_SYM_LENGTH),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings indexof strip symbolic length**
+   *
+   * .. math::
+   *
+   *   str.indexof(s, t, n) = str.len(s_1) + str.indexof(s_2, t, n - str.len(s_1))
+   *
+   * where :math:`s` is equivalent to :math:`s_1 \cdot s_2`, the length of
+   * :math:`s_1` is at most :math:`n`, :math:`n` is at most the length of
+   * :math:`s`, and :math:`t` is contained in the suffix of :math:`s` starting
+   * at :math:`n`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_INDEXOF_STRIP_SYM_LENGTH),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings indexof strip constant prefix**
+   *
+   * .. math::
+   *
+   *   str.indexof(c \cdot s, t, 0) = str.len(c_1) + str.indexof(c_2 \cdot s, t, 0)
+   *
+   * where :math:`c` is a constant that is equivalent to :math:`c_1 \cdot c_2`,
+   * :math:`c \cdot s` contains :math:`t`, and :math:`t` does not occur
+   * in :math:`c \cdot s` starting at any of the first :math:`|c_1|`
+   * positions.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_INDEXOF_STRIP_CONST_PREFIX),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings contains split constant**
+   *
+   * .. math::
+   *
+   *   str.contains(c, t) = (t = \epsilon \vee t = c_1 \vee \ldots \vee t = c_n)
+   *
+   * where :math:`c` is a constant consisting of the characters
+   * :math:`c_1, \ldots, c_n`, and the length of :math:`t` is at most one.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_CTN_CONST_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Sets -- sets evaluate operator**
    *
    * .. math::
@@ -4227,6 +4497,19 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(SETS_EVAL_OP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- table projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{table.project}_{i_1, \ldots, i_n}(A) =
+   *   \mathit{bag.map}(\lambda t.\, \mathit{tuple.project}_{i_1, \ldots,
+   *   i_n}(t), A)
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_TABLE_PROJECT_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */
@@ -4675,10 +4958,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_1),
   /** Auto-generated from RARE rule bv-sign-extend-eq-const-2 */
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_2),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-1 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_1),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-2 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_2),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-1 */
   EVALUE(BV_ZERO_EXTEND_ULT_CONST_1),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-2 */
@@ -4837,6 +5116,12 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_LEQ_LEN_EQ),
   /** Auto-generated from RARE rule str-contains-emp */
   EVALUE(STR_CONTAINS_EMP),
+  /** Auto-generated from RARE rule str-contains-cnst-split-leq-one */
+  EVALUE(STR_CONTAINS_CNST_SPLIT_LEQ_ONE),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-pre */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_PRE),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-post */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_POST),
   /** Auto-generated from RARE rule str-contains-char */
   EVALUE(STR_CONTAINS_CHAR),
   /** Auto-generated from RARE rule str-at-elim */
@@ -4857,6 +5142,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_FIND_FIRST_CONCAT),
   /** Auto-generated from RARE rule str-replace-empty */
   EVALUE(STR_REPLACE_EMPTY),
+  /** Auto-generated from RARE rule str-replace-substr-idx */
+  EVALUE(STR_REPLACE_SUBSTR_IDX),
+  /** Auto-generated from RARE rule str-replace-substr-idx-single */
+  EVALUE(STR_REPLACE_SUBSTR_IDX_SINGLE),
   /** Auto-generated from RARE rule str-replace-one-pre */
   EVALUE(STR_REPLACE_ONE_PRE),
   /** Auto-generated from RARE rule str-replace-find-pre */
@@ -4891,6 +5180,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_OOB),
   /** Auto-generated from RARE rule str-indexof-oob2 */
   EVALUE(STR_INDEXOF_OOB2),
+  /** Auto-generated from RARE rule str-indexof-len */
+  EVALUE(STR_INDEXOF_LEN),
+  /** Auto-generated from RARE rule str-indexof-strip-char-pre */
+  EVALUE(STR_INDEXOF_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-indexof-strip-prefix-len */
+  EVALUE(STR_INDEXOF_STRIP_PREFIX_LEN),
+  /** Auto-generated from RARE rule str-indexof-strip-sym-len */
+  EVALUE(STR_INDEXOF_STRIP_SYM_LEN),
   /** Auto-generated from RARE rule str-indexof-contains-pre */
   EVALUE(STR_INDEXOF_CONTAINS_PRE),
   /** Auto-generated from RARE rule str-indexof-contains-concat-pre */
@@ -4905,6 +5202,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_FIND_EMP),
   /** Auto-generated from RARE rule str-indexof-eq-irr */
   EVALUE(STR_INDEXOF_EQ_IRR),
+  /** Auto-generated from RARE rule str-indexof-re-oob */
+  EVALUE(STR_INDEXOF_RE_OOB),
+  /** Auto-generated from RARE rule str-indexof-re-oob2 */
+  EVALUE(STR_INDEXOF_RE_OOB2),
   /** Auto-generated from RARE rule str-indexof-re-none */
   EVALUE(STR_INDEXOF_RE_NONE),
   /** Auto-generated from RARE rule str-indexof-re-emp-re */
@@ -4937,6 +5238,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_LEQ_EMPTY),
   /** Auto-generated from RARE rule str-leq-empty-eq */
   EVALUE(STR_LEQ_EMPTY_EQ),
+  /** Auto-generated from RARE rule str-leq-id */
+  EVALUE(STR_LEQ_ID),
   /** Auto-generated from RARE rule str-leq-concat-false */
   EVALUE(STR_LEQ_CONCAT_FALSE),
   /** Auto-generated from RARE rule str-leq-concat-true */
@@ -4967,6 +5270,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_REPL_CHAR),
   /** Auto-generated from RARE rule str-contains-repl-self-tgt-char */
   EVALUE(STR_CONTAINS_REPL_SELF_TGT_CHAR),
+  /** Auto-generated from RARE rule str-contains-repl-self-tgt-leq-one */
+  EVALUE(STR_CONTAINS_REPL_SELF_TGT_LEQ_ONE),
   /** Auto-generated from RARE rule str-contains-repl-self */
   EVALUE(STR_CONTAINS_REPL_SELF),
   /** Auto-generated from RARE rule str-contains-repl-tgt */
@@ -5019,6 +5324,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(RE_UNION_ALL),
   /** Auto-generated from RARE rule re-union-const-elim */
   EVALUE(RE_UNION_CONST_ELIM),
+  /** Auto-generated from RARE rule re-inter-const-elim */
+  EVALUE(RE_INTER_CONST_ELIM),
   /** Auto-generated from RARE rule re-inter-all */
   EVALUE(RE_INTER_ALL),
   /** Auto-generated from RARE rule re-star-none */
@@ -5047,6 +5354,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(RE_INTER_CSTRING),
   /** Auto-generated from RARE rule re-inter-cstring-neg */
   EVALUE(RE_INTER_CSTRING_NEG),
+  /** Auto-generated from RARE rule re-inter-const-const-conflict */
+  EVALUE(RE_INTER_CONST_CONST_CONFLICT),
   /** Auto-generated from RARE rule str-substr-len-include */
   EVALUE(STR_SUBSTR_LEN_INCLUDE),
   /** Auto-generated from RARE rule str-substr-len-include-pre */
@@ -5105,6 +5414,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_IN_RE_FROM_INT_NEMP_DIG_RANGE),
   /** Auto-generated from RARE rule str-in-re-from-int-dig-range */
   EVALUE(STR_IN_RE_FROM_INT_DIG_RANGE),
+  /** Auto-generated from RARE rule re-char-in-str-star */
+  EVALUE(RE_CHAR_IN_STR_STAR),
   /** Auto-generated from RARE rule eq-refl */
   EVALUE(EQ_REFL),
   /** Auto-generated from RARE rule eq-symm */
@@ -5155,6 +5466,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(SETS_CARD_MINUS),
   /** Auto-generated from RARE rule sets-card-emp */
   EVALUE(SETS_CARD_EMP),
+  /** Auto-generated from RARE rule bags-member-elim */
+  EVALUE(BAGS_MEMBER_ELIM),
+  /** Auto-generated from RARE rule bags-count-empty */
+  EVALUE(BAGS_COUNT_EMPTY),
+  /** Auto-generated from RARE rule bags-count-bag-make */
+  EVALUE(BAGS_COUNT_BAG_MAKE),
+  /** Auto-generated from RARE rule bags-subbag-elim */
+  EVALUE(BAGS_SUBBAG_ELIM),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry

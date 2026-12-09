@@ -960,6 +960,10 @@ void SolverEngine::assertFormula(const Node& formula)
   beginCall();
   ensureWellFormedTerm(formula, "assertFormula");
   assertFormulaInternal(formula);
+  // Assertions invalidate the previous check-sat result. Note that the call
+  // to beginCall above may have reset the state of the SAT solver, hence we
+  // cannot e.g. get unsat cores or unsat assumptions anymore.
+  d_state->notifyAssertion();
 }
 
 Node SolverEngine::eliminateSubtypesForProof(const Node& n) const
@@ -1514,6 +1518,8 @@ void SolverEngine::blockModel(modes::BlockModelsMode mode)
   // above since we are accessing the model.
   beginCall();
   assertFormulaInternal(eblocker);
+  // the blocking formula invalidates the current model
+  d_state->notifyAssertion();
 }
 
 void SolverEngine::blockModelValues(const std::vector<Node>& exprs)
@@ -1533,6 +1539,8 @@ void SolverEngine::blockModelValues(const std::vector<Node>& exprs)
   // Call begin call here, for same reasons as above.
   beginCall();
   assertFormulaInternal(eblocker);
+  // the blocking formula invalidates the current model
+  d_state->notifyAssertion();
 }
 
 std::pair<Node, Node> SolverEngine::getSepHeapAndNilExpr(void)
@@ -1726,7 +1734,16 @@ void SolverEngine::checkProof()
     Assert(pe != nullptr);
     if (d_env->getOptions().proof.proofCheck == options::ProofCheckMode::EAGER)
     {
-      pe->checkProof(d_smtSolver->getAssertions().getAssertionList());
+      // Function definitions may be justified in proofs by their quantified
+      // formula, which we use in place of the definition if applicable.
+      Assertions& as = d_smtSolver->getAssertions();
+      std::vector<Node> assertions;
+      for (const Node& a : as.getAssertionList())
+      {
+        Node q = as.getDefinitionQuant(a);
+        assertions.push_back(q.isNull() ? a : q);
+      }
+      pe->checkProof(assertions);
     }
   }
   std::shared_ptr<ProofNode> pePfn = getAvailableSatProof();

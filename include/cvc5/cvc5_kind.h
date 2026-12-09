@@ -1231,19 +1231,66 @@ enum ENUM(Kind)
   EVALUE(PI),
   /**
    * Star contains predicate.
-   * Given a set S of integer vectors of the same dimension,
-   * the star operator (S*) represents the set of all linear combinations
-   * of vectors from S.
-   * Here we are interested only in sets of vectors given using
-   * set-builder notation (set comprehension).
-   * Suppose S = {(x_1,...,x_n) | p(x_1,...,x_n}, then the syntax
-   * (int.star-contains (lambda ((x_1 Int) ... (x_n Int)) p) y_1 ... y_n)
-   * represents the predicate (y_1,...,y_n) ∈ S*
-   * where y_1, ..., y_n are integer terms.
-   * This membership means either (p y_1 ... y_n) holds or there exists
-   * nonnegative integers l_1,...,l_k and vectors
-   * v_1,...,v_k such that p(v_i) holds for all i=1,...,k and
-   * (y_1,..., y_n) = l_1*v_1 + ... + l_k*v_k.
+   *
+   * \rst
+   * (int.star-contains :math:`p \; y_1 \; \dots \; y_n`) holds iff
+   * :math:`(y_1, \dots, y_n)` is a sum of vectors that satisfy :math:`p`.
+   * Formally, let :math:`S = \{ v \in \mathbb{Z}^n \mid p(v) \}`. Then the
+   * predicate holds iff :math:`(y_1, \dots, y_n) \in S^*`, where
+   *
+   * .. math::
+   *
+   *     S^* = \{ v_1 + \dots + v_k \mid k \geq 0, \;
+   *              v_1, \dots, v_k \in S \}
+   *
+   * A vector may be used more than once in a sum. The empty sum
+   * (:math:`k = 0`) is the zero vector, so the zero vector is in every
+   * :math:`S^*`.
+   *
+   * For example, nickels, dimes and quarters (5, 10 and 25 cents) can pay
+   * exactly the multiples of 5 cents:
+   *
+   * .. code:: smtlib
+   *
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 40)
+   *     ; = true, since 40 = 25 + 10 + 5
+   *     (int.star-contains
+   *       (lambda ((c Int)) (or (= c 5) (= c 10) (= c 25))) 42)
+   *     ; = false
+   *
+   * - Arity: ``n + 1``
+   *
+   *   - ``1:`` Term of Sort :math:`(\rightarrow Int \; \dots \; Int \; Bool)`
+   *     with :math:`n` arguments
+   *   - ``2..n+1:`` Terms of Sort Int
+   *
+   * Any term of this Sort is accepted when the term is created, but solving
+   * requires the first argument to be a :cpp:enumerator:`LAMBDA` whose body
+   * is a Boolean combination of linear integer constraints over the
+   * variables of the lambda only.
+   * \endrst
+   *
+   * - Create Term of this Kind with:
+   *
+   *   - TermManager::mkTerm(Kind, const std::vector<Term>&)
+   *   - TermManager::mkTerm(const Op&, const std::vector<Term>&)
+   *
+   * - Create Op of this kind with:
+   *
+   *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
+   *
+   * \rst
+   * .. note::
+   *
+   *     Solving this predicate requires cvc5 to be configured with
+   *     ``--normaliz``.
+   *
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
    */
   EVALUE(STAR_CONTAINS),
 
@@ -2981,47 +3028,6 @@ enum ENUM(Kind)
    *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
    */
   EVALUE(CONST_ARRAY),
-  /**
-   * \rst
-   * Equality over arrays :math:`a` and :math:`b` over a given range
-   * :math:`[i,j]`, i.e.,
-   *
-   * .. math::
-   *
-   *   \forall k . i \leq k \leq j \Rightarrow a[k] = b[k]
-   *
-   * \endrst
-   *
-   * - Arity: ``4``
-   *
-   *   - ``1:`` Term of array Sort (first array)
-   *   - ``2:`` Term of array Sort (second array)
-   *   - ``3:`` Term of array index Sort (lower bound of range, inclusive)
-   *   - ``4:`` Term of array index Sort (upper bound of range, inclusive)
-   *
-   * - Create Term of this Kind with:
-   *
-   *   - TermManager::mkTerm(Kind, const std::vector<Term>&)
-   *   - TermManager::mkTerm(const Op&, const std::vector<Term>&)
-   *
-   * - Create Op of this kind with:
-   *
-   *   - TermManager::mkOp(Kind, const std::vector<uint32_t>&)
-   *
-   * \rst
-   * .. warning::
-   *
-   *     This kind is experimental and may be changed or removed in future
-   *     versions.
-   *
-   * .. note::
-   *
-   *     We currently support the creation of array equalities over index Sorts
-   *     bit-vector, floating-point, Int and Real. Requires to enable option
-   *     :ref:`arrays-exp<lbl-option-arrays-exp>`.
-   * \endrst
-   */
-  EVALUE(EQ_RANGE),
 
   /* Datatypes ------------------------------------------------------------- */
 
@@ -3692,7 +3698,17 @@ enum ENUM(Kind)
    * This operator applies the first argument, a function of
    * Sort :math:`(\rightarrow S_1 \; S_2)`, to every element of the second
    * argument, a set of Sort (Set :math:`S_1`), and returns a set of Sort
-   * (Set :math:`S_2`).
+   * (Set :math:`S_2`). That is,
+   * (set.map :math:`f \; A`) :math:`= \{ f(x) \mid x \in A \}`.
+   *
+   * Elements with the same image appear once in the result. Below,
+   * :math:`-2` and :math:`2` are both mapped to :math:`4`:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.map (lambda ((x Int)) (* x x))
+   *              (set.insert (- 2) 1 2 (set.singleton 3)))
+   *     ; = (set.insert 1 4 (set.singleton 9))
    *
    * - Arity: ``2``
    *
@@ -3726,12 +3742,21 @@ enum ENUM(Kind)
    * :math:`(\rightarrow T \; Bool)` as a first argument, and a set :math:`A`
    * of Sort (Set :math:`T`) as a second argument, and returns a subset of Sort
    * (Set :math:`T`) that includes all elements of :math:`A` that satisfy
-   * :math:`p`.
+   * :math:`p`. That is,
+   * (set.filter :math:`p \; A`) :math:`= \{ x \in A \mid p(x) \}`.
+   *
+   * For example:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.filter (lambda ((x Int)) (> x 1))
+   *                 (set.insert (- 2) 1 2 (set.singleton 3)))
+   *     ; = (set.insert 2 (set.singleton 3))
    *
    * - Arity: ``2``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow T \; Bool)`
-   *   - ``2:`` Term of bag Sort (Set :math:`T`)
+   *   - ``2:`` Term of set Sort (Set :math:`T`)
    * \endrst
    *
    * - Create Term of this Kind with:
@@ -3809,11 +3834,11 @@ enum ENUM(Kind)
    * (set.fold :math:`f \; t \; A`) folds the elements of set :math:`A`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
-   * - Arity: ``2``
+   * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
    *   - ``2:`` Term of Sort :math:`S_2` (the initial value)
-   *   - ``3:`` Term of bag Sort (Set :math:`S_1`)
+   *   - ``3:`` Term of set Sort (Set :math:`S_1`)
    * \endrst
    *
    * - Create Term of this Kind with:

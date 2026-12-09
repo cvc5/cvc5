@@ -40,6 +40,7 @@ enum class TrustId : uint32_t
    */
   THEORY_INFERENCE_ARITH,
   THEORY_INFERENCE_ARRAYS,
+  THEORY_INFERENCE_BAGS,
   THEORY_INFERENCE_DATATYPES,
   THEORY_INFERENCE_SEP,
   THEORY_INFERENCE_SETS,
@@ -183,6 +184,13 @@ enum class TrustId : uint32_t
   SUBS_MAP,
   /** A proof of a substitution x=t that could not be shown by rewrite */
   SUBS_EQ,
+  /**
+   * An equality between two rewritten forms of the same term, used when the
+   * expected conclusion of a MACRO_SR_EQ_INTRO step does not coincide with the
+   * result of applying the substitution and rewriting during proof
+   * post-processing.
+   */
+  MACRO_SR_EQ_INTRO_MISMATCH,
   /** A step of the form (~ s t) = (~ (to_real s) (to_real t)) */
   ARITH_PRED_CAST_TYPE,
   /**

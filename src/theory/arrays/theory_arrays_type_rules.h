@@ -63,16 +63,6 @@ struct ArraysProperties
   static Node mkGroundTerm(TypeNode type);
 };
 
-struct ArrayEqRangeTypeRule
-{
-  static TypeNode preComputeType(NodeManager* nm, TNode n);
-
-  static TypeNode computeType(NodeManager* nodeManager,
-                              TNode n,
-                              bool check,
-                              std::ostream* errOut);
-};
-
 }  // namespace arrays
 }  // namespace theory
 }  // namespace cvc5::internal

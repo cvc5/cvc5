@@ -150,7 +150,12 @@ void Smt2Printer::toStream(std::ostream& out,
     toStream(out, n, nullptr, toDepth);
     return;
   }
-  LetBinding lbind("_let_", dag + 1);
+  // If we print skolem definitions, we must traverse skolems, since terms
+  // within their definitions may be letified.
+  LetBinding lbind("_let_",
+                   dag + 1,
+                   false,
+                   options::ioutils::getPrintSkolemDefinitions(out));
 
   std::string cparen;
   std::vector<Node> letList;
@@ -1224,7 +1229,6 @@ std::string Smt2Printer::smtKindString(Kind k)
     case Kind::SELECT: return "select";
     case Kind::STORE: return "store";
     case Kind::ARRAY_TYPE: return "Array";
-    case Kind::EQ_RANGE: return "eqrange";
 
     // ff theory
     case Kind::FINITE_FIELD_ADD: return "ff.add";
@@ -1334,6 +1338,7 @@ std::string Smt2Printer::smtKindString(Kind k)
     case Kind::RELATION_AGGREGATE: return "rel.aggr";
     case Kind::RELATION_PROJECT: return "rel.project";
     case Kind::SET_EMPTY_OF_TYPE: return "@set.empty_of_type";
+    case Kind::BAG_EMPTY_OF_TYPE: return "@bag.empty_of_type";
 
     // bag theory
     case Kind::BAG_TYPE: return "Bag";

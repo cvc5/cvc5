@@ -21,6 +21,7 @@
 #include "context/cdlist.h"
 #include "expr/attribute.h"
 #include "expr/node_trie.h"
+#include "proof/eager_proof_generator.h"
 #include "theory/care_pair_argument_callback.h"
 #include "theory/datatypes/datatypes_rewriter.h"
 #include "theory/datatypes/inference_manager.h"
@@ -325,6 +326,8 @@ class TheoryDatatypes : public Theory
   DatatypesProofRuleChecker d_checker;
   /** The care pair argument callback, used for theory combination */
   CarePairArgumentCallback d_cpacb;
+  /** Proves the expansion of nullable.lift, if proofs are enabled */
+  std::unique_ptr<EagerProofGenerator> d_epg;
 }; /* class TheoryDatatypes */
 
 }  // namespace datatypes

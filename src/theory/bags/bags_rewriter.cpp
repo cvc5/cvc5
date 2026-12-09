@@ -13,6 +13,7 @@
 #include "theory/bags/bags_rewriter.h"
 
 #include "expr/emptybag.h"
+#include "theory/bags/bag_reduction.h"
 #include "theory/bags/bags_utils.h"
 #include "theory/rewriter.h"
 #include "util/rational.h"
@@ -41,6 +42,18 @@ BagsRewriter::BagsRewriter(NodeManager* nm,
 {
   d_zero = d_nm->mkConstInt(Rational(0));
   d_one = d_nm->mkConstInt(Rational(1));
+  registerProofRewriteRule(ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
+}
+
+Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
+{
+  if (id == ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM
+      && n.getKind() == Kind::TABLE_PROJECT)
+  {
+    return BagReduction::reduceProjectOperator(n);
+  }
+  return Node::null();
 }
 
 RewriteResponse BagsRewriter::postRewrite(TNode n)

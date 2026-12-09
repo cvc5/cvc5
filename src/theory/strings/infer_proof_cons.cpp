@@ -1212,6 +1212,145 @@ bool InferProofCons::convert(Env& env,
       }
     }
     break;
+    case InferenceId::STRINGS_CTN_TRANS:
+    {
+      // The conclusion is (not (str.contains y z)), and the premises are an
+      // explanation of (str.contains x y) and (not (str.contains x z)), where
+      // each includes the equalities used to normalize their arguments.
+      if (conc.getKind() != Kind::NOT
+          || conc[0].getKind() != Kind::STRING_CONTAINS)
+      {
+        break;
+      }
+      Node ctnYZ = conc[0];
+      std::vector<Node> pos;
+      std::vector<Node> neg;
+      std::vector<Node> eqs;
+      for (const Node& c : ps.d_children)
+      {
+        if (c.getKind() == Kind::STRING_CONTAINS)
+        {
+          pos.push_back(c);
+        }
+        else if (c.getKind() == Kind::NOT
+                 && c[0].getKind() == Kind::STRING_CONTAINS)
+        {
+          neg.push_back(c);
+        }
+        else
+        {
+          eqs.push_back(c);
+        }
+      }
+      // find (str.contains x y)
+      Node ctnXY;
+      for (const Node& p : pos)
+      {
+        Node pr = psb.applyPredElim(p, eqs);
+        if (pr.getKind() == Kind::STRING_CONTAINS && pr[1] == ctnYZ[0])
+        {
+          ctnXY = pr;
+          break;
+        }
+      }
+      if (ctnXY.isNull())
+      {
+        break;
+      }
+      // find (not (str.contains x z))
+      Node nctnXZ;
+      for (const Node& n : neg)
+      {
+        Node nr = psb.applyPredElim(n, eqs);
+        if (nr.getKind() == Kind::NOT
+            && nr[0].getKind() == Kind::STRING_CONTAINS && nr[0][0] == ctnXY[0]
+            && nr[0][1] == ctnYZ[1])
+        {
+          nctnXZ = nr;
+          break;
+        }
+      }
+      if (nctnXZ.isNull())
+      {
+        break;
+      }
+      // Assuming (str.contains y z), we have by eager reduction that
+      // x = k1 ++ y ++ k2 and y = k3 ++ z ++ k4. We use these to show that
+      // x = k1 ++ k3 ++ z ++ k4 ++ k2, and thus (str.contains x z) holds by
+      // congruence and rewriting, contradicting (not (str.contains x z)). We
+      // conclude (not (str.contains y z)) by SCOPE. Note we only apply these
+      // equalities to the first argument of (str.contains x z), since x or y
+      // may occur in z.
+      std::vector<Node> subs;
+      for (const Node& ctn : {ctnXY, ctnYZ})
+      {
+        Node red = psb.tryStep(ProofRule::STRING_EAGER_REDUCTION, {}, {ctn});
+        if (red.isNull())
+        {
+          break;
+        }
+        Node eq = psb.applyPredElim(red, {ctn}, MethodId::SB_LITERAL);
+        Trace("strings-ipc-ctn")
+            << "Reduction " << red << " to " << eq << std::endl;
+        if (eq.getKind() != Kind::EQUAL)
+        {
+          break;
+        }
+        if (eq[0] != ctn[0] && eq[1] == ctn[0])
+        {
+          eq = psb.tryStep(ProofRule::SYMM, {eq}, {});
+        }
+        if (eq.isNull() || eq[0] != ctn[0])
+        {
+          break;
+        }
+        subs.push_back(eq);
+      }
+      if (subs.size() != 2)
+      {
+        break;
+      }
+      // x = k1 ++ y ++ k2 = k1 ++ (k3 ++ z ++ k4) ++ k2, where the latter is
+      // rewritten.
+      Node eqy =
+          psb.tryStep(ProofRule::MACRO_SR_EQ_INTRO, {subs[1]}, {subs[0][1]});
+      if (eqy.isNull())
+      {
+        break;
+      }
+      Node eqx = psb.tryStep(ProofRule::TRANS, {subs[0], eqy}, {});
+      if (eqx.isNull())
+      {
+        break;
+      }
+      // (str.contains x z) = (str.contains (k1 ++ k3 ++ z ++ k4 ++ k2) z)
+      Node ctnXZ = nctnXZ[0];
+      Node zrefl = psb.tryStep(ProofRule::REFL, {}, {ctnXZ[1]});
+      std::vector<Node> cargs;
+      ProofRule cr = expr::getCongRule(ctnXZ, cargs);
+      Node ceq = psb.tryStep(cr, {eqx, zrefl}, cargs);
+      if (ceq.isNull())
+      {
+        break;
+      }
+      // (str.contains (k1 ++ k3 ++ z ++ k4 ++ k2) z) = true
+      Node ceqt = psb.tryStep(ProofRule::MACRO_SR_EQ_INTRO, {}, {ceq[1]});
+      Trace("strings-ipc-ctn")
+          << "Rewrite " << ceq << " via " << ceqt << std::endl;
+      if (ceqt.isNull() || ceqt[1] != nm->mkConst(true))
+      {
+        break;
+      }
+      Node ceqTrue = psb.tryStep(ProofRule::TRANS, {ceq, ceqt}, {});
+      Node ctnXZr = psb.tryStep(ProofRule::TRUE_ELIM, {ceqTrue}, {});
+      Node res = psb.tryStep(ProofRule::CONTRA, {ctnXZr, nctnXZ}, {});
+      if (!res.isNull() && res == nm->mkConst(false))
+      {
+        psb.addStep(ProofRule::SCOPE, {res}, {ctnYZ}, conc);
+        useBuffer = true;
+      }
+    }
+    break;
     // ========================== unknown and currently unsupported
     case InferenceId::STRINGS_CARDINALITY:
     case InferenceId::STRINGS_I_CYCLE:
@@ -1222,7 +1361,6 @@ bool InferProofCons::convert(Env& env,
     case InferenceId::STRINGS_FLOOP:
     case InferenceId::STRINGS_FLOOP_CONFLICT:
     case InferenceId::STRINGS_DEQ_NORM_EMP:
-    case InferenceId::STRINGS_CTN_TRANS:
     default:
       // do nothing, these will be converted to THEORY_INFERENCE_STRINGS below
       // since the rule is unknown.
