@@ -144,6 +144,14 @@ class TheoryProxy : protected EnvObj, public Registrar
    */
   SatLiteral getNextDecisionRequest(bool& requirePhase, bool& stopSearch);
 
+  /**
+   * Get the next decision request of the theory engine only. The returned
+   * literal must be decided as-is, in its given polarity.
+   *
+   * @return The next theory decision, or undefSatLiteral if there is none.
+   */
+  SatLiteral getNextTheoryDecisionRequest();
+
   bool theoryNeedCheck() const;
 
   /** Is model unsound */
