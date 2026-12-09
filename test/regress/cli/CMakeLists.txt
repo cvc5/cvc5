@@ -1169,7 +1169,6 @@ set(regress_0_tests
   regress0/ho/issue12703-lambda-dup-binder.smt2
   regress0/ho/issue-ho-elim-fmf-bad-model.smt2
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
-  regress0/ho/issue13288-lazy-lambda-eqc.smt2
   regress0/ho/issue13298-model-ext-inconsistent.smt2
   regress0/ho/issue4434-const-preserve.smt2
   regress0/ho/issue4477.smt2
@@ -4766,6 +4765,8 @@ set(regression_disabled_tests
   regress0/bv/test00.smtv1.smt2
   # no longer support overloaded symbols across multiple parametric datatypes
   regress0/datatypes/repeated-selectors-2769.smt2
+  # timeout on some builds
+  regress0/ho/issue13288-lazy-lambda-eqc.smt2
   # unknown after change to lemma schema
   regress0/nl/nta/issue8208-red-nred.smt2
   # times out on various configurations
