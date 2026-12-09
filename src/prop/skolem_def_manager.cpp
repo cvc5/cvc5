@@ -108,9 +108,15 @@ bool SkolemDefManager::hasSkolems(TNode n)
         // introduced in a lemma prior to its definition being introduced.
         // This is for example the case in strings reduction for Booleans,
         // ground term purification for E-matching, etc.
+        // The same holds for purification skolems of any type. For example,
+        // the term database for higher-order introduces the purification
+        // skolem of a partial application in a lemma, and lambda lifting may
+        // later purify the same term in the body of a lambda, which gives the
+        // skolem its definition.
         d_hasSkolems[cur] = (ck == Kind::SKOLEM
                              && (d_skDefs.find(cur) != d_skDefs.end()
-                                 || cur.getType().isBoolean()));
+                                 || cur.getType().isBoolean()
+                                 || cur.getSkolemId() == SkolemId::PURIFY));
       }
       else
       {
