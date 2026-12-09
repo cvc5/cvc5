@@ -11,7 +11,7 @@
  *
  * Ported from Z3: src/smt/smt_statistics.h.
  * Z3 is Copyright (c) Microsoft Corporation and licensed under the MIT
- * License.
+ * License, see licenses/z3-LICENSE.
  */
 
 #include "cvc5_private.h"

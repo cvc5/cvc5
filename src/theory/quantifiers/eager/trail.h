@@ -11,7 +11,7 @@
  *
  * Ported from Z3: src/util/trail.h.
  * Z3 is Copyright (c) Microsoft Corporation and licensed under the MIT
- * License.
+ * License, see licenses/z3-LICENSE.
  *
  * The trail objects are Z3's: undo actions, pushed when the state changes. The
  * stack is a context-dependent list of them, on a context of the core's own.
