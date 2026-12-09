@@ -13,11 +13,14 @@
 #include "theory/bags/bag_solver.h"
 
 #include "expr/emptybag.h"
+#include "options/bags_options.h"
 #include "theory/bags/bags_utils.h"
+#include "theory/bags/fold_solver.h"
 #include "theory/bags/inference_generator.h"
 #include "theory/bags/inference_manager.h"
 #include "theory/bags/solver_state.h"
 #include "theory/bags/term_registry.h"
+#include "theory/theory_model.h"
 #include "theory/uf/equality_engine_iterator.h"
 #include "util/rational.h"
 
@@ -29,17 +32,29 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
-BagSolver::BagSolver(Env& env, SolverState& s, InferenceManager& im)
+BagSolver::BagSolver(Env& env,
+                     SolverState& s,
+                     InferenceManager& im,
+                     FoldSolver& fold)
     : EnvObj(env),
       d_state(s),
       d_ig(env, &s, &im),
       d_im(im),
-      d_mapCache(userContext())
+      d_fold(fold),
+      d_mapCache(userContext()),
+      d_singleOccurrence(userContext()),
+      d_forcedMapElements(userContext()),
+      d_mapUpImages(userContext()),
+      d_forcedMapUp(userContext())
 {
   d_zero = nodeManager()->mkConstInt(Rational(0));
   d_one = nodeManager()->mkConstInt(Rational(1));
   d_true = nodeManager()->mkConst(true);
   d_false = nodeManager()->mkConst(false);
+  if (options().bags.bagsFoldSolver)
+  {
+    d_ig.setFoldSolver(&fold);
+  }
 }
 
 BagSolver::~BagSolver() {}
@@ -115,6 +130,88 @@ void BagSolver::checkQuantifiedOperations()
     for (const Node& e : d_state.getElements(n))
     {
       checkNonNegativeCountTerms(n, d_state.getRepresentative(e));
+    }
+  }
+}
+
+void BagSolver::checkFold() { d_fold.checkFull(); }
+
+void BagSolver::reset()
+{
+  d_skippedMapElements.clear();
+  d_skippedMapUp.clear();
+}
+
+bool BagSolver::needsCheckLastEffort() const
+{
+  return !d_skippedMapElements.empty() || !d_skippedMapUp.empty();
+}
+
+void BagSolver::checkLastCall(TheoryModel* m)
+{
+  NodeManager* nm = nodeManager();
+  for (const std::pair<Node, Node>& p : d_skippedMapUp)
+  {
+    const Node& n = p.first;
+    const Node& x = p.second;
+    // x occurs in A: its image must occur in the map
+    Node inA = m->getValue(nm->mkNode(Kind::BAG_COUNT, x, n[1]));
+    if (!inA.isConst() || inA.getConst<Rational>().sgn() <= 0)
+    {
+      continue;
+    }
+    Node fx = d_ig.mkApplyFunction(n[0], x);
+    Node inMap = m->getValue(nm->mkNode(Kind::BAG_COUNT, fx, n));
+    if (inMap.isConst() && inMap.getConst<Rational>().sgn() > 0)
+    {
+      continue;
+    }
+    Trace("bags-map-members") << "BagSolver: the image of " << x
+                              << " does not occur in " << n << std::endl;
+    d_forcedMapUp.insert(nm->mkNode(Kind::SEXPR, n, x));
+    InferInfo up = d_state.isInjective(n[0]) ? d_ig.mapUpInjective(n, x)
+                                             : d_ig.mapUp1(n, x);
+    d_im.lemmaTheoryInference(&up);
+  }
+  for (const std::pair<Node, Node>& p : d_skippedMapElements)
+  {
+    const Node& n = p.first;
+    const Node& y = p.second;
+    Node yv = m->getValue(y);
+    // does an element that occurs in A map to y in the model?
+    bool mapped = false;
+    Node bag = d_state.getRepresentative(n[1]);
+    for (const std::pair<Node, Node>& ec : d_state.getElementCountPairs(bag))
+    {
+      Node cv = m->getValue(ec.second);
+      if (!cv.isConst() || cv.getConst<Rational>().sgn() <= 0)
+      {
+        continue;
+      }
+      Node fx = d_ig.mkApplyFunction(n[0], ec.first);
+      if (m->getValue(fx) == yv)
+      {
+        mapped = true;
+        break;
+      }
+    }
+    if (!mapped)
+    {
+      continue;
+    }
+    Trace("bags-map-members")
+        << "BagSolver: an element of " << n[1] << " maps to " << y
+        << ", which does not occur in the map" << std::endl;
+    d_forcedMapElements.insert(nm->mkNode(Kind::SEXPR, n, y));
+    if (d_state.isInjective(n[0]))
+    {
+      InferInfo down = d_ig.mapDownInjective(n, y);
+      d_im.lemmaTheoryInference(&down);
+    }
+    else
+    {
+      InferInfo count = d_ig.mapCount(n, y, d_fold.mkMapCount(n, y));
+      d_im.lemmaTheoryInference(&count);
     }
   }
 }
@@ -277,20 +374,112 @@ void BagSolver::checkDisequalBagTerms()
   }
 }
 
+bool BagSolver::isMember(const Node& e, const Node& bag)
+{
+  NodeManager* nm = nodeManager();
+  Node count = nm->mkNode(Kind::BAG_COUNT, e, bag);
+  Node member = rewrite(nm->mkNode(Kind::GEQ, count, d_one));
+  if (member.isConst())
+  {
+    return member.getConst<bool>();
+  }
+  bool value = false;
+  if (d_state.getValuation().hasSatValue(member, value))
+  {
+    return value;
+  }
+  // not decided: first try with e not in the bag
+  Node split = nm->mkNode(Kind::OR, member, member.notNode());
+  if (d_im.lemma(split, InferenceId::BAGS_MAP_MEMBER))
+  {
+    d_im.preferPhase(member, false);
+  }
+  return false;
+}
+
+bool BagSolver::usesMapUpElement(const Node& n, const Node& x)
+{
+  NodeManager* nm = nodeManager();
+  if (!d_forcedMapUp.contains(nm->mkNode(Kind::SEXPR, n, x)))
+  {
+    // is a term of the class of x an image under n?
+    eq::EqualityEngine* ee = d_state.getEqualityEngine();
+    bool isImage = false;
+    if (ee->hasTerm(x))
+    {
+      eq::EqClassIterator it =
+          eq::EqClassIterator(ee->getRepresentative(x), ee);
+      while (!it.isFinished() && !isImage)
+      {
+        isImage = d_mapUpImages.contains(nm->mkNode(Kind::SEXPR, n, *it));
+        ++it;
+      }
+    }
+    else
+    {
+      isImage = d_mapUpImages.contains(nm->mkNode(Kind::SEXPR, n, x));
+    }
+    if (isImage)
+    {
+      d_skippedMapUp.emplace_back(n, x);
+      return false;
+    }
+  }
+  // The image, and the term that preprocessing puts in its place in a lemma:
+  // (div x 2) becomes a skolem there, which is the term the equality engine
+  // has.
+  Node fx = d_ig.mkApplyFunction(n[0], x);
+  d_mapUpImages.insert(nm->mkNode(Kind::SEXPR, n, fx));
+  Node pfx = d_state.getValuation().getPreprocessedTerm(fx);
+  if (pfx != fx)
+  {
+    d_mapUpImages.insert(nm->mkNode(Kind::SEXPR, n, pfx));
+  }
+  return true;
+}
+
+bool BagSolver::usesMapElement(const Node& n,
+                               const Node& mapSkolem,
+                               const Node& y)
+{
+  if (isMember(y, mapSkolem)
+      || d_forcedMapElements.contains(nodeManager()->mkNode(Kind::SEXPR, n, y)))
+  {
+    return true;
+  }
+  d_skippedMapElements.emplace_back(n, y);
+  return false;
+}
+
 void BagSolver::checkMap(Node n)
 {
   Assert(n.getKind() == Kind::BAG_MAP);
   const set<Node>& downwards = d_state.getElements(n);
   const set<Node>& upwards = d_state.getElements(n[1]);
+  // with the fold solver, only the terms that occur in the bags are used
+  bool members = options().bags.bagsFoldSolver && options().bags.bagsMapMembers;
+  Node mapSkolem;
+  if (members)
+  {
+    mapSkolem = d_ig.getMapSkolem(n);
+  }
   if (d_state.isInjective(n[0]))
   {
     for (const Node& z : downwards)
     {
+      if (members && !usesMapElement(n, mapSkolem, z))
+      {
+        continue;
+      }
       InferInfo upInference = d_ig.mapDownInjective(n, z);
       d_im.lemmaTheoryInference(&upInference);
     }
     for (const Node& x : upwards)
     {
+      if (members && (!isMember(x, n[1]) || !usesMapUpElement(n, x)))
+      {
+        continue;
+      }
       InferInfo upInference = d_ig.mapUpInjective(n, x);
       d_im.lemmaTheoryInference(&upInference);
     }
@@ -299,8 +488,28 @@ void BagSolver::checkMap(Node n)
   {
     for (const Node& x : upwards)
     {
+      if (members && (!isMember(x, n[1]) || !usesMapUpElement(n, x)))
+      {
+        continue;
+      }
       InferInfo upInference = d_ig.mapUp1(n, x);
       d_im.lemmaTheoryInference(&upInference);
+    }
+    if (options().bags.bagsFoldSolver)
+    {
+      // the multiplicity of y in (bag.map f A) is a sum over A, which the
+      // fold solver reasons about
+      for (const Node& z : downwards)
+      {
+        Node y = d_state.getRepresentative(z);
+        if (members && !usesMapElement(n, mapSkolem, y))
+        {
+          continue;
+        }
+        InferInfo count = d_ig.mapCount(n, y, d_fold.mkMapCount(n, y));
+        d_im.lemmaTheoryInference(&count);
+      }
+      return;
     }
 
     for (const Node& z : downwards)
@@ -357,11 +566,42 @@ void BagSolver::checkFilter(Node n)
   }
 }
 
+void BagSolver::preferSingleOccurrence(const Node& bag, const Node& e)
+{
+  // The multiplicity of a row of a product is the product of two
+  // multiplicities, which is not linear. First try with the rows of the
+  // arguments occurring at most once.
+  NodeManager* nm = nodeManager();
+  Node count = nm->mkNode(Kind::BAG_COUNT, e, bag);
+  Node atMostOnce = rewrite(nm->mkNode(Kind::LEQ, count, d_one));
+  if (atMostOnce.isConst() || d_singleOccurrence.contains(atMostOnce))
+  {
+    return;
+  }
+  d_singleOccurrence.insert(atMostOnce);
+  Node split = nm->mkNode(Kind::OR, atMostOnce, atMostOnce.notNode());
+  if (d_im.lemma(split, InferenceId::BAGS_PRODUCT_SINGLE))
+  {
+    d_im.preferPhase(atMostOnce, true);
+  }
+}
+
 void BagSolver::checkProduct(Node n)
 {
   Assert(n.getKind() == Kind::TABLE_PRODUCT);
   const set<Node>& elementsA = d_state.getElements(n[0]);
   const set<Node>& elementsB = d_state.getElements(n[1]);
+  if (options().bags.bagsFoldSolver)
+  {
+    for (const Node& e1 : elementsA)
+    {
+      preferSingleOccurrence(n[0], d_state.getRepresentative(e1));
+    }
+    for (const Node& e2 : elementsB)
+    {
+      preferSingleOccurrence(n[1], d_state.getRepresentative(e2));
+    }
+  }
 
   for (const Node& e1 : elementsA)
   {

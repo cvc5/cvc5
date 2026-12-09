@@ -55,6 +55,11 @@ enum class BoundVarId
    */
   BAGS_TABLE_PROJECT_ELEMENT,
   /**
+   * The accumulator of the fold of one component of the result of a
+   * table.aggr term, see BagReduction::reduceGroupFold.
+   */
+  BAGS_TABLE_AGGR_COMPONENT,
+  /**
    * The two bound variables of the injectivity formula of a function f,
    * (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y))), see
    * BagsUtils::mkInjectivity.

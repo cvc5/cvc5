@@ -41,6 +41,8 @@ enum class Step : uint32_t
   BAGS_CHECK_BASIC_OPERATIONS,
   // check bag operations with quantifiers
   BAGS_CHECK_QUANTIFIED_OPERATIONS,
+  // check bag.fold, and the sums that bag.card and bag.map reduce to
+  BAGS_CHECK_FOLD,
   // reset the per-pass full-effort state
   SETS_CHECK_RESET,
   // check basic sets operations

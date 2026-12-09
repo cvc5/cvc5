@@ -14,7 +14,9 @@
 
 #include "expr/attribute.h"
 #include "expr/bound_var_manager.h"
+#include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
+#include "theory/datatypes/tuple_utils.h"
 #include "theory/smt_engine_subsolver.h"
 #include "theory/uf/equality_engine.h"
 
@@ -176,6 +178,26 @@ void SolverState::checkInjectivity(Node n)
     d_functions[f] = false;
     return;
   }
+  if (isInjectiveByForm(f))
+  {
+    d_functions[f] = true;
+    return;
+  }
+  if (expr::hasSubtermKinds({Kind::BAG_FOLD,
+                             Kind::BAG_CARD,
+                             Kind::BAG_COUNT,
+                             Kind::BAG_MAP,
+                             Kind::BAG_FILTER,
+                             Kind::TABLE_AGGREGATE,
+                             Kind::TABLE_GROUP},
+                            f))
+  {
+    // A function that computes with bags, such as the fold of a group in a
+    // table.aggr term, is not checked: the rules for functions that are not
+    // injective are sound for every function.
+    d_functions[f] = false;
+    return;
+  }
 
   TypeNode domainType = f.getType().getArgTypes()[0];
   Node x = NodeManager::mkDummySkolem("x", domainType);
@@ -198,6 +220,36 @@ void SolverState::checkInjectivity(Node n)
   {
     d_functions[f] = false;
   }
+}
+
+bool SolverState::isInjectiveByForm(Node f) const
+{
+  if (f.getKind() != Kind::LAMBDA || f[0].getNumChildren() != 1)
+  {
+    return false;
+  }
+  Node x = f[0][0];
+  Node body = f[1];
+  if (body == x)
+  {
+    return true;
+  }
+  TypeNode tn = x.getType();
+  if (!tn.isTuple() || body.getKind() != Kind::APPLY_CONSTRUCTOR
+      || !body.getType().isTuple())
+  {
+    return false;
+  }
+  // the body is a tuple that has every column of x among its components
+  for (size_t i = 0, n = tn.getTupleLength(); i < n; i++)
+  {
+    Node column = datatypes::TupleUtils::nthElementOfTuple(x, i);
+    if (std::find(body.begin(), body.end(), column) == body.end())
+    {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool SolverState::isInjective(Node n) const

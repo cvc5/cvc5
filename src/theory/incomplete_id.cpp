@@ -44,6 +44,7 @@ const char* toString(IncompleteId i)
     case IncompleteId::QUANTIFIERS_SYGUS_NO_WF_GRAMMAR:
       return "QUANTIFIERS_SYGUS_NO_WF_GRAMMAR";
     case IncompleteId::SEP: return "SEP";
+    case IncompleteId::BAGS_FOLD: return "BAGS_FOLD";
     case IncompleteId::SETS_HO_CARD: return "SETS_HO_CARD";
     case IncompleteId::SETS_RELS_CARD: return "SETS_RELS_CARD";
     case IncompleteId::SETS_FMF_BOUND_CARD: return "SETS_FMF_BOUND_CARD";

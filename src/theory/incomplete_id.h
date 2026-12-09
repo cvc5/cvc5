@@ -61,6 +61,9 @@ enum class IncompleteId
   QUANTIFIERS_SYGUS_NO_WF_GRAMMAR,
   // incomplete due to separation logic
   SEP,
+  // the fold solver of the theory of bags could not make the value of a
+  // bag.fold term agree with the bag of the candidate model
+  BAGS_FOLD,
   // Higher order operators like sets.map were used in combination with set
   // cardinality constraints
   SETS_HO_CARD,

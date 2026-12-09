@@ -3114,6 +3114,48 @@ set(regress_1_tests
   regress1/bags/fold1.smt2
   regress1/bags/fold2.smt2
   regress1/bags/fold3.smt2
+  regress1/bags/fold_solver_aggr_filter.smt2
+  regress1/bags/fold_solver_aggr_sat.smt2
+  regress1/bags/fold_solver_aggr_union_count.smt2
+  regress1/bags/fold_solver_aggr_union_one_side.smt2
+  regress1/bags/fold_solver_card_filter.smt2
+  regress1/bags/fold_solver_card_map.smt2
+  regress1/bags/fold_solver_card_union.smt2
+  regress1/bags/fold_solver_correlated_filter.smt2
+  regress1/bags/fold_solver_count_card.smt2
+  regress1/bags/fold_solver_count_union_nested.smt2
+  regress1/bags/fold_solver_cycle_reuse_sat.smt2
+  regress1/bags/fold_solver_cycle_sat.smt2
+  regress1/bags/fold_solver_cycle_unsat.smt2
+  regress1/bags/fold_solver_distinct_duplicates.smt2
+  regress1/bags/fold_solver_group_count_union.smt2
+  regress1/bags/fold_solver_in_vs_exists.smt2
+  regress1/bags/fold_solver_key_filter.smt2
+  regress1/bags/fold_solver_map_constant_column.smt2
+  regress1/bags/fold_solver_map_count_sat.smt2
+  regress1/bags/fold_solver_map_filter_cycle_sat.smt2
+  regress1/bags/fold_solver_map_union.smt2
+  regress1/bags/fold_solver_max_ge_min.smt2
+  regress1/bags/fold_solver_project_filter.smt2
+  regress1/bags/fold_solver_project_filter_split.smt2
+  regress1/bags/fold_solver_project_product.smt2
+  regress1/bags/fold_solver_project_project.smt2
+  regress1/bags/fold_solver_semijoin.smt2
+  regress1/bags/fold_solver_setof_project_union.smt2
+  regress1/bags/fold_solver_sql_count.smt2
+  regress1/bags/fold_solver_sql_min_union.smt2
+  regress1/bags/fold_solver_sql_sum_union.smt2
+  regress1/bags/fold_solver_sum_card_sat.smt2
+  regress1/bags/fold_solver_sum_const_card.smt2
+  regress1/bags/fold_solver_sum_filter_split.smt2
+  regress1/bags/fold_solver_sum_map_double.smt2
+  regress1/bags/fold_solver_sum_nonneg.smt2
+  regress1/bags/fold_solver_sum_plus_one.smt2
+  regress1/bags/fold_solver_sum_same_weights.smt2
+  regress1/bags/fold_solver_sum_union.smt2
+  regress1/bags/fold_solver_uf_fold_sat.smt2
+  regress1/bags/fold_solver_uf_map_filter.smt2
+  regress1/bags/fold_solver_uf_map_sat.smt2
   regress1/bags/fuzzy1.smt2
   regress1/bags/fuzzy2.smt2
   regress1/bags/fuzzy3.smt2

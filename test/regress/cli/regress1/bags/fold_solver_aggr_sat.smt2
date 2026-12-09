@@ -1,0 +1,10 @@
+; REQUIRES: unrestricted-mode
+(set-logic HO_ALL)
+(set-info :status sat)
+(declare-const A (Bag (Tuple Int Int)))
+(define-fun sum ((x (Tuple Int Int)) (y (Tuple Int Int))) (Tuple Int Int)
+  (tuple ((_ tuple.select 0) x) (+ ((_ tuple.select 1) y) ((_ tuple.select 1) x))))
+(assert (bag.member (tuple 1 10) ((_ table.aggr 0) sum (tuple 0 0) A)))
+(assert (bag.member (tuple 2 7) ((_ table.aggr 0) sum (tuple 0 0) A)))
+(assert (= (bag.card A) 4))
+(check-sat)
