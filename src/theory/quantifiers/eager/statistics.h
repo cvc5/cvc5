@@ -164,7 +164,7 @@ inline Statistics::Statistics(StatisticsRegistry& sr)
       d_numMissedInstances(
           sr.registerInt("quantifiers::eager::missedInstances", false)),
       d_numMamNotifyRelevant(
-          sr.registerInt("quantifiers::eager::mamRelevantEh", false)),
+          sr.registerInt("quantifiers::eager::mamNotifyRelevant", false)),
       d_numMamRelevantApp(
           sr.registerInt("quantifiers::eager::mamRelevantApp", false)),
       d_numMamTrees(sr.registerInt("quantifiers::eager::mamTrees", false)),

@@ -19,6 +19,10 @@
 #ifndef CVC5__THEORY__QUANTIFIERS__EAGER__BOOL_VAR_DATA_H
 #define CVC5__THEORY__QUANTIFIERS__EAGER__BOOL_VAR_DATA_H
 
+#include <cstdint>
+
+#include "base/check.h"
+
 namespace cvc5::internal {
 namespace theory::quantifiers::eager {
 
@@ -66,6 +70,7 @@ struct BoolVarData
   /** Initialize the data of a variable internalized at scope iscopeLvl. */
   void init(uint32_t iscopeLvl)
   {
+    Assert(iscopeLvl < (1u << 23));
     d_iscopeLvl = iscopeLvl;
     d_eq = false;
     d_enode = false;

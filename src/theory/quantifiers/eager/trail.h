@@ -127,6 +127,17 @@ struct TrailCleanup
  * trail objects are a context-dependent list, which undoes them when it
  * shrinks, and they and the objects of allocate() live in the context's
  * memory manager, so that pushing one costs a pointer bump.
+ *
+ * Destroying the stack undoes every trail object still on it, as reset()
+ * does. Its owner must therefore declare it after every member that a trail
+ * object refers to (such as the variable of a ValueTrail or SetPtrTrail, or a
+ * trail object given to pushPtr), so that the stack is destroyed first, or
+ * call reset() in its own destructor.
+ *
+ * The undo() of a trail object must not read context-dependent data on
+ * getContext(): it is restored in the same pops as the trail objects, in an
+ * order that depends on the order the data were first modified in the scope,
+ * so its value there is unspecified.
  */
 class TrailStack
 {
@@ -203,7 +214,7 @@ class TrailStack
 
   /**
    * The context of the stack, for the context-dependent data that is popped
-   * with it.
+   * with it. A trail object's undo() must not read such data (see above).
    */
   context::Context* getContext() { return &d_context; }
 
@@ -242,6 +253,16 @@ inline void* operator new(
 {
   return t.allocate(s);
 }
+
+/**
+ * Trail stack placement new for over-aligned types, which C++17 would
+ * otherwise silently route to the overload above, that only aligns to
+ * TrailStack::s_align.
+ */
+void* operator new(size_t,
+                   std::align_val_t,
+                   cvc5::internal::theory::quantifiers::eager::TrailStack&) =
+    delete;
 
 /** Matching delete for trail stack placement new; memory is freed in bulk. */
 inline void operator delete(
