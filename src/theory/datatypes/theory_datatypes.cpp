@@ -2004,7 +2004,12 @@ void TheoryDatatypes::checkSplit()
           d_im.preferPhase(test, true);
         }
       }
-      else
+      // If we are not using binary splits, or if the binary split above was
+      // already sent, then split on all constructors. The latter case occurs
+      // when the constructor is nullary. In particular, its tester rewrites to
+      // an equality (= n C), whose negation is not recorded as a label for n,
+      // and thus C is still considered a possible constructor for n.
+      if (!sentLemma)
       {
         Trace("dt-split") << "*************Split for constructors on " << n
                           << endl;
