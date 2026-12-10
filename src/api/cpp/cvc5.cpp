@@ -329,7 +329,6 @@ const static std::unordered_map<Kind, std::pair<internal::Kind, std::string>>
         KIND_ENUM(Kind::SELECT, internal::Kind::SELECT),
         KIND_ENUM(Kind::STORE, internal::Kind::STORE),
         KIND_ENUM(Kind::CONST_ARRAY, internal::Kind::STORE_ALL),
-        KIND_ENUM(Kind::EQ_RANGE, internal::Kind::EQ_RANGE),
         /* Datatypes -------------------------------------------------------- */
         KIND_ENUM(Kind::APPLY_SELECTOR, internal::Kind::APPLY_SELECTOR),
         KIND_ENUM(Kind::APPLY_CONSTRUCTOR, internal::Kind::APPLY_CONSTRUCTOR),
@@ -6356,9 +6355,12 @@ Term TermManager::mkString(const std::u32string& s)
   CVC5_API_TRY_CATCH_BEGIN;
   for (size_t i = 0, n = s.size(); i < n; ++i)
   {
-    CVC5_API_CHECK(static_cast<unsigned>(s[i]) < internal::String::num_codes())
+    // we do not know the alphabet of the solver this constant is used in, hence
+    // we only permit the characters of the SMT-LIB alphabet
+    CVC5_API_CHECK(static_cast<unsigned>(s[i])
+                   < internal::String::smtlibNumCodes())
         << "Expected unicode string whose characters are less than code point "
-        << internal::String::num_codes();
+        << internal::String::smtlibNumCodes();
   }
   //////// all checks before this line
   return mkValHelper(d_nm, internal::String(s));

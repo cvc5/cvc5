@@ -1030,6 +1030,20 @@ TypeNode TableGroupTypeRule::computeType(NodeManager* nm,
   return nm->mkBagType(bagType);
 }
 
+TypeNode BagEmptyOfTypeTypeRule::preComputeType(CVC5_UNUSED NodeManager* nm,
+                                                CVC5_UNUSED TNode n)
+{
+  return TypeNode::null();
+}
+
+TypeNode BagEmptyOfTypeTypeRule::computeType(NodeManager* nm,
+                                             CVC5_UNUSED TNode n,
+                                             CVC5_UNUSED bool check,
+                                             CVC5_UNUSED std::ostream* errOut)
+{
+  return nm->mkAbstractType(Kind::BAG_TYPE);
+}
+
 Cardinality BagsProperties::computeCardinality(CVC5_UNUSED TypeNode type)
 {
   return Cardinality::INTEGERS;

@@ -23,9 +23,13 @@ const char* toString(BoundVarId id)
     case BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS:
       return "REAL_ALGEBRAIC_NUMBER_WITNESS";
     case BoundVarId::ARITH_TR_PURIFY: return "ARITH_TR_PURIFY";
-    case BoundVarId::ARRAYS_EQ_RANGE: return "ARRAYS_EQ_RANGE";
     case BoundVarId::BAGS_FIRST_INDEX: return "BAGS_FIRST_INDEX";
     case BoundVarId::BAGS_SECOND_INDEX: return "BAGS_SECOND_INDEX";
+    case BoundVarId::BAGS_TABLE_PROJECT_ELEMENT:
+      return "BAGS_TABLE_PROJECT_ELEMENT";
+    case BoundVarId::BAGS_INJECTIVE_FIRST: return "BAGS_INJECTIVE_FIRST";
+    case BoundVarId::BAGS_INJECTIVE_SECOND: return "BAGS_INJECTIVE_SECOND";
+    case BoundVarId::BAGS_LIASTAR_BAG_COUNT: return "BAGS_LIASTAR_BAG_COUNT";
     case BoundVarId::SETS_FIRST_INDEX: return "SETS_FIRST_INDEX";
     case BoundVarId::STRINGS_RE_ELIM_CONCAT_INDEX:
       return "STRINGS_RE_ELIM_CONCAT_INDEX";

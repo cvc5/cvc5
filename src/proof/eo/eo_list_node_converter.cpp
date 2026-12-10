@@ -12,6 +12,7 @@
 
 #include "proof/eo/eo_list_node_converter.h"
 
+#include "expr/emptybag.h"
 #include "expr/emptyset.h"
 #include "expr/nary_term_util.h"
 #include "expr/sequence.h"
@@ -36,7 +37,8 @@ EoListNodeConverter::EoListNodeConverter(NodeManager* nm,
 Node EoListNodeConverter::preConvert(Node n)
 {
   Kind k = n.getKind();
-  if (k == Kind::SET_EMPTY_OF_TYPE || k == Kind::SEQ_EMPTY_OF_TYPE)
+  if (k == Kind::SET_EMPTY_OF_TYPE || k == Kind::BAG_EMPTY_OF_TYPE
+      || k == Kind::SEQ_EMPTY_OF_TYPE)
   {
     if (n[0].getKind() == Kind::TYPE_OF)
     {
@@ -51,6 +53,11 @@ Node EoListNodeConverter::preConvert(Node n)
         {
           tn = d_nm->mkSetType(tn);
           return d_tproc.convert(d_nm->mkConst(EmptySet(tn)));
+        }
+        if (k == Kind::BAG_EMPTY_OF_TYPE)
+        {
+          tn = d_nm->mkBagType(tn);
+          return d_tproc.convert(d_nm->mkConst(EmptyBag(tn)));
         }
         else
         {

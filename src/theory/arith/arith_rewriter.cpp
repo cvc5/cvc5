@@ -845,9 +845,18 @@ RewriteResponse ArithRewriter::rewriteDiv(TNode t, bool pre)
   Assert(t.getKind() == Kind::DIVISION_TOTAL || t.getKind() == Kind::DIVISION);
   Assert(t.getNumChildren() == 2);
 
+  NodeManager* nm = nodeManager();
+  if (t[1].getKind() == Kind::TO_REAL && t[1][0].isConst())
+  {
+    // (/ t (to_real c)) ---> (/ t c') where c' is the real constant for c.
+    // This is done as a separate step so that the remaining rewrites below
+    // apply to divisions by real constants only, which have proof support.
+    Node ret = nm->mkNode(
+        t.getKind(), t[0], nm->mkConstReal(t[1][0].getConst<Rational>()));
+    return RewriteResponse(REWRITE_AGAIN, ret);
+  }
   Node left = rewriter::removeToReal(t[0]);
   Node right = rewriter::removeToReal(t[1]);
-  NodeManager* nm = nodeManager();
   if (right.isConst())
   {
     const Rational& den = right.getConst<Rational>();

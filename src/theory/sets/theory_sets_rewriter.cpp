@@ -362,16 +362,10 @@ RewriteResponse TheorySetsRewriter::postRewrite(TNode node)
     }  // Kind::SET_CHOOSE
     case Kind::SET_IS_EMPTY:
     {
-      if (node[0].isConst())
-      {
-        // (set.is_empty c) ---> true if c is emptyset
-        // (set.is_empty c) ---> false if c is a constant that is not the
-        // emptyset
-        return RewriteResponse(
-            REWRITE_DONE,
-            nodeManager()->mkConst(node[0].getKind() == Kind::SET_EMPTY));
-      }
       // (set.is_empty x) ----> (= x (as set.empty (Set T))).
+      // Note that if x is a constant, the equality will be further rewritten
+      // to true or false. We do not shortcut this here, since the two-step
+      // rewrite is the one that has proof support.
       Node eq = nodeManager()->mkNode(
           Kind::EQUAL,
           node[0],

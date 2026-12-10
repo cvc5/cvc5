@@ -62,7 +62,11 @@ TheoryDatatypes::TheoryDatatypes(Env& env,
       d_im(env, *this, d_state),
       d_notify(d_im, *this),
       d_checker(nodeManager()),
-      d_cpacb(*this)
+      d_cpacb(*this),
+      d_epg(env.isTheoryProofProducing()
+                ? new EagerProofGenerator(
+                      env, nullptr, "datatypes::TheoryDatatypes::epg")
+                : nullptr)
 {
   d_true = nodeManager()->mkConst(true);
   d_zero = nodeManager()->mkConstInt(Rational(0));
@@ -432,6 +436,11 @@ TrustNode TheoryDatatypes::ppRewrite(TNode in, std::vector<SkolemLemma>& lems)
   Node texp = d_rewriter.expandDefinition(in);
   if (!texp.isNull())
   {
+    if (d_epg != nullptr && in.getKind() == Kind::NULLABLE_LIFT)
+    {
+      return d_epg->mkTrustNodeRewrite(
+          in, texp, ProofRewriteRule::DT_NULLABLE_LIFT_ELIM);
+    }
     return TrustNode::mkTrustRewrite(in, texp);
   }
   // nothing to do
@@ -1391,7 +1400,7 @@ bool TheoryDatatypes::instantiate(EqcInfo* eqc, Node n)
   {
     Node lbl = getLabel(n);
     tt = lbl[0];
-    // Tuples do not use testers, see ProofRewriteRule::DT_INST.
+    // Tuples do not use testers, see ProofRule::DT_INST.
     exp = tt.getType().isTuple() ? d_true : lbl;
   }
   TypeNode ttn = tt.getType();

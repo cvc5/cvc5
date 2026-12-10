@@ -26,6 +26,7 @@ DatatypesProofRuleChecker::DatatypesProofRuleChecker(NodeManager* nm)
 void DatatypesProofRuleChecker::registerTo(ProofChecker* pc)
 {
   pc->registerChecker(ProofRule::DT_SPLIT, this);
+  pc->registerChecker(ProofRule::DT_INST, this);
 }
 
 Node DatatypesProofRuleChecker::checkInternal(
@@ -44,6 +45,21 @@ Node DatatypesProofRuleChecker::checkInternal(
     }
     const DType& dt = tn.getDType();
     return utils::mkSplit(args[0], dt);
+  }
+  else if (id == ProofRule::DT_INST)
+  {
+    Assert(children.empty());
+    Assert(args.size() == 1);
+    const Node& eq = args[0];
+    if (eq.getKind() != Kind::EQUAL || eq[1].getKind() != Kind::EQUAL)
+    {
+      return Node::null();
+    }
+    if (utils::mkDtInst(eq[0], eq[1][0]) != eq)
+    {
+      return Node::null();
+    }
+    return eq;
   }
   // no rule
   return Node::null();

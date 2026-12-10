@@ -118,20 +118,22 @@ void PropPfManager::registerAssertion(Node assertion)
   d_assertions.push_back(assertion);
 }
 
-void PropPfManager::checkProof(const context::CDList<Node>& assertions)
+void PropPfManager::checkProof(const std::vector<Node>& assertions)
 {
   Trace("sat-proof") << "PropPfManager::checkProof: Checking if resolution "
                         "proof of false is closed\n";
-  std::shared_ptr<ProofNode> conflictProof = getProof(false);
+  // Get the proof connected with the CNF proof. Note we must not connect the
+  // CNF proof to the proof returned by getProof(false), which is the SAT
+  // solver's proof itself, since that would update its proof nodes in place.
+  // Those nodes may be saved by the SAT solver to justify clauses that survive
+  // a pop, while the CNF proof may depend on assertions of the current user
+  // level.
+  std::shared_ptr<ProofNode> conflictProof = getProof(true);
   Assert(conflictProof);
-  // connect it with CNF proof
-  d_pfpp->process(conflictProof);
-  // add given assertions d_assertions
-  for (const Node& assertion : assertions)
-  {
-    d_assertions.push_back(assertion);
-  }
+  // check closedness w.r.t. d_assertions and the given assertions. We use a
+  // local vector, since the given assertions are only relevant for this check.
   std::vector<Node> avec{d_assertions.begin(), d_assertions.end()};
+  avec.insert(avec.end(), assertions.begin(), assertions.end());
   pfnEnsureClosedWrt(options(),
                      conflictProof.get(),
                      avec,
@@ -246,8 +248,6 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
   // retrieve the SAT solver's refutation proof
   Trace("sat-proof") << "PropPfManager::getProof: Getting proof of false\n";
 
-  // get the proof based on the proof mode
-  options::PropProofMode pmode = options().proof.propProofMode;
   std::shared_ptr<ProofNode> conflictProof;
   // take proof from SAT solver as is
   conflictProof = d_satSolver->getProof();
@@ -273,13 +273,9 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
     d_propProofs[connectCnf] = conflictProof;
     return conflictProof;
   }
-  // Must clone if we are using the original proof, since we don't want to
-  // modify the original SAT proof. Note that other propProofMode settings
-  // may also require cloning here.
-  if (pmode == options::PropProofMode::PROOF)
-  {
-    conflictProof = conflictProof->clone();
-  }
+  // Must clone, since we don't want to modify the original SAT proof, whose
+  // proof nodes may be saved by the SAT solver and survive a pop.
+  conflictProof = conflictProof->clone();
   // connect it with CNF proof
   d_pfpp->process(conflictProof);
   if (TraceIsOn("sat-proof"))
