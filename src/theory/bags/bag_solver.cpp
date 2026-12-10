@@ -308,27 +308,20 @@ void BagSolver::checkMap(Node n)
       Node y = d_state.getRepresentative(z);
       if (!d_mapCache.count(n))
       {
-        std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node>>> nMap =
-            std::make_shared<context::CDHashMap<Node, std::pair<Node, Node>>>(
-                userContext());
-        d_mapCache[n] = nMap;
+        d_mapCache[n] =
+            std::make_shared<context::CDHashSet<Node>>(userContext());
       }
-      if (!d_mapCache[n].get()->count(y))
+      std::shared_ptr<context::CDHashSet<Node>> elements = d_mapCache[n].get();
+      if (!elements->contains(y))
       {
-        auto [downInference, uf, preImageSize] = d_ig.mapDown(n, y);
+        InferInfo downInference = d_ig.mapDown(n, y);
         d_im.lemmaTheoryInference(&downInference);
-        std::pair<Node, Node> yPair = std::make_pair(uf, preImageSize);
-        d_mapCache[n].get()->insert(y, yPair);
+        elements->insert(y);
       }
-
-      context::CDHashMap<Node, std::pair<Node, Node>>::iterator it =
-          d_mapCache[n].get()->find(y);
-
-      auto [uf, preImageSize] = it->second;
 
       for (const Node& x : upwards)
       {
-        InferInfo upInference = d_ig.mapUp2(n, uf, preImageSize, y, x);
+        InferInfo upInference = d_ig.mapUp2(n, y, x);
         d_im.lemmaTheoryInference(&upInference);
       }
     }

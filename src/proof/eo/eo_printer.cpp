@@ -303,6 +303,16 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::BAGS_MAP_UP:
     case ProofRule::BAGS_MAP_UP_INJECTIVE:
     case ProofRule::BAGS_MAP_DOWN_INJECTIVE:
+    case ProofRule::BAGS_MAP_DOWN:
+    case ProofRule::BAGS_MAP_UP2:
+    case ProofRule::TABLES_PRODUCT_UP:
+    case ProofRule::TABLES_GROUP_EMPTY:
+    case ProofRule::TABLES_GROUP_UP1:
+    case ProofRule::TABLES_GROUP_UP2:
+    case ProofRule::TABLES_GROUP_DOWN:
+    case ProofRule::TABLES_GROUP_PART_COUNT:
+    case ProofRule::TABLES_GROUP_SAME_PROJECTION:
+    case ProofRule::TABLES_GROUP_SAME_PART:
     {
       // only supported in unrestricted builds
       // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)
@@ -389,6 +399,11 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     case ProofRewriteRule::LAMBDA_ELIM:
     // bags is an expert theory
     case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+    case ProofRewriteRule::BAGS_TABLE_AGGR_ELIM:
+    case ProofRewriteRule::BAGS_ALL_ELIM:
+    case ProofRewriteRule::BAGS_MAP_EMPTY:
+    case ProofRewriteRule::BAGS_MAP_BAG_MAKE:
+    case ProofRewriteRule::BAGS_FOLD_BAG_MAKE:
     // tuple.project is in the expert signature
     case ProofRewriteRule::DT_TUPLE_PROJECT_ELIM:
     // nullables are in the expert signature
