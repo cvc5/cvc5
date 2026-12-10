@@ -470,6 +470,13 @@ class TheoryInferenceManager : protected EnvObj
    */
   NodeSet d_keep;
   /**
+   * Whether we notify the valuation of the atoms of internal facts. This is
+   * true if the quantifiers term database tracks relevant terms, since
+   * internal facts are asserted directly to the equality engine and hence do
+   * not appear in the facts of the theory.
+   */
+  bool d_notifyInternalFacts;
+  /**
    * A cache of all lemmas sent, which is a user-context-dependent set of
    * nodes. Notice that this cache does not depedent on lemma property.
    */

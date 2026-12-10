@@ -511,17 +511,13 @@ Node EoNodeConverter::getOperatorOfTerm(Node n)
         indices.clear();
         size_t cindex = DType::indexOf(op);
         const DType& dt = DType::datatypeOf(op);
+        // Tuple testers are never printed. Tuples have a single constructor,
+        // so their testers are trivially true, and the CPC rules (e.g. dt_inst
+        // and dt-updater-elim) are designed so that (is tuple t) never
+        // appears in a proof.
+        Assert(!dt.isTuple());
         opName << "is";
-        if (dt.isTuple())
-        {
-          std::string tname = dt[0].getNumArgs() == 0 ? "tuple.unit" : "tuple";
-          Node tsym = mkInternalSymbol(tname, dt[0].getConstructor().getType());
-          indices.push_back(tsym);
-        }
-        else
-        {
-          indices.push_back(dt[cindex].getConstructor());
-        }
+        indices.push_back(dt[cindex].getConstructor());
       }
       else if (k == Kind::APPLY_UPDATER)
       {

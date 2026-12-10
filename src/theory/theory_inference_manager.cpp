@@ -13,6 +13,7 @@
 #include "theory/theory_inference_manager.h"
 
 #include "options/proof_options.h"
+#include "options/quantifiers_options.h"
 #include "proof/eager_proof_generator.h"
 #include "proof/trust_id.h"
 #include "theory/builtin/proof_checker.h"
@@ -42,6 +43,7 @@ TheoryInferenceManager::TheoryInferenceManager(Env& env,
       d_pfee(nullptr),
       d_cacheLemmas(cacheLemmas),
       d_keep(context()),
+      d_notifyInternalFacts(false),
       d_lemmasSent(userContext()),
       d_numConflicts(0),
       d_numCurrentLemmas(0),
@@ -62,6 +64,13 @@ TheoryInferenceManager::TheoryInferenceManager(Env& env,
     context::UserContext* u = userContext();
     d_defaultPg.reset(
         new EagerProofGenerator(env, u, statsName + "EagerProofGenerator"));
+  }
+  options::TermDbMode tdbmode = options().quantifiers.termDbMode;
+  if (logicInfo().isQuantified()
+      && (tdbmode == options::TermDbMode::RELEVANT
+          || tdbmode == options::TermDbMode::RELEVANT_ALL_DELAY))
+  {
+    d_notifyInternalFacts = true;
   }
 }
 
@@ -392,6 +401,10 @@ bool TheoryInferenceManager::processInternalFact(TNode atom,
       << "Must provide an inference id for fact";
   d_factIdStats << iid;
   resourceManager()->spendResource(iid);
+  if (d_notifyInternalFacts)
+  {
+    d_theoryState.getValuation().notifyInternalFact(atom);
+  }
   // make the node corresponding to the explanation
   Node expn = nodeManager()->mkAnd(exp);
   Trace("im") << "(fact " << iid << " " << (pol ? Node(atom) : atom.notNode())

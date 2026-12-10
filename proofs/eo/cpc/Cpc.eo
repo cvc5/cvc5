@@ -226,7 +226,8 @@
         (eo::concat (eo::extract ex 0 (eo::add r -1)) ($run_evaluate sz)
           (eo::extract ex (eo::add r (eo::len ey)) (eo::len ex))))))))
   (($run_evaluate (str.replace_all ssx ssy ssz))
-    ($str_eval_replace_all ssx ssy ssz))
+    ($str_eval_replace_all
+      ($run_evaluate ssx) ($run_evaluate ssy) ($run_evaluate ssz)))
   (($run_evaluate (str.prefixof sx sy))
     (eo::define ((ex ($run_evaluate sx)))
     (eo::define ((ey ($run_evaluate sy)))

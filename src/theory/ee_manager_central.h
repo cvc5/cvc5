@@ -92,10 +92,6 @@ class EqEngineManagerCentral : public EqEngineManager
     std::vector<eq::EqualityEngineNotify*> d_mergeNotify;
     /** List of notify classes that need disequality notification */
     std::vector<eq::EqualityEngineNotify*> d_disequalNotify;
-    /** The model notify class */
-    eq::EqualityEngineNotify* d_mNotify;
-    /** The quantifiers engine */
-    QuantifiersEngine* d_quantEngine;
   };
   /** Notification when predicate gets value in central equality engine */
   bool eqNotifyTriggerPredicate(TNode predicate, bool value);

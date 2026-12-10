@@ -57,11 +57,15 @@ class PrintBenchmark
    * @param outDef The output stream to print the definitions on.
    * @param def The definitions to print.
    * @param term The terms to print declarations and definitions from.
+   * @param skipDefs If non-null, the symbols whose (non-recursive) definitions
+   * are printed by the caller. These are neither defined nor declared here.
    */
-  void printDeclarationsFrom(std::ostream& outDecl,
-                             std::ostream& outDef,
-                             const std::vector<Node>& defs,
-                             const std::vector<Node>& terms);
+  void printDeclarationsFrom(
+      std::ostream& outDecl,
+      std::ostream& outDef,
+      const std::vector<Node>& defs,
+      const std::vector<Node>& terms,
+      const std::unordered_set<Node>* skipDefs = nullptr);
   /**
    * Print assertions. This prints a parsable set of commands on the output
    * stream out that defines (recursive) functions in defs, and asserts
