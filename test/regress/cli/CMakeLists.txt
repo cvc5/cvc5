@@ -102,6 +102,7 @@ set(regress_0_tests
   regress0/arith/miplib.cvc.smt2
   regress0/arith/miplib2.cvc.smt2
   regress0/arith/miplib4.cvc.smt2
+  regress0/arith/miplib-trick-frac.smt2
   regress0/arith/miplibtrick.smtv1.smt2
   regress0/arith/mod-neg-rewrite.smt2
   regress0/arith/mod-simp.smt2
@@ -4740,6 +4741,8 @@ set(regress_4_tests
   regress4/C880mul.miter.shuffled-as.sat03-348.smtv1.smt2
   regress4/fischer3-mutex-16.smtv1.smt2
   regress4/instance_1151.smtv1.smt2
+  regress4/miplib-pp08a-3000.smt2
+  regress4/miplib-pp08a-3000.smtv1.smt2
   regress4/NEQ016_size5.smtv1.smt2
   regress4/siegel-nl-bases.smt2
   regress4/swap_t1_pp_nf_ai_00010_004.cvc.smt2
@@ -4933,9 +4936,6 @@ set(regression_disabled_tests
   regress4/issue2429.smt2
   regress4/pp-regfile.smtv1.smt2
   regress4/sets-card-neg-mem-union-2.smt2
-  # leads to subtyping issues with miplib preprocessing pass
-  regress4/miplib-pp08a-3000.smt2
-  regress4/miplib-pp08a-3000.smtv1.smt2
 )
 
 #-----------------------------------------------------------------------------#
