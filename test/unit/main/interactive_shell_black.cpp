@@ -131,5 +131,20 @@ TEST_F(TestMainBlackInteractiveShell, repeated_empty_lines)
   /* Might return up to four empties, might return nothing */
   countCommands(shell, 0, 3);
 }
+
+TEST_F(TestMainBlackInteractiveShell, quit_on_illegal_term)
+{
+  // the non-linear term is illegal in this logic, see issue #13328
+  *d_sin << "(set-logic QF_LIA)\n"
+         << "(declare-const x Int)\n"
+         << "(check-sat-assuming ((= (* x x) 7)))\n"
+         << "(declare-const y Int)\n"
+         << "(check-sat)\n"
+         << std::flush;
+  InteractiveShell shell(d_cexec.get(), *d_sin, *d_sout);
+  // quits on the third command
+  countCommands(shell, 2, 2);
+  ASSERT_FALSE(shell.readAndExecCommands());
+}
 }  // namespace test
 }  // namespace cvc5::internal

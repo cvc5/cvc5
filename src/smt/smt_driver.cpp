@@ -50,12 +50,15 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
 {
   bool hasAssumptions = !assumptions.empty();
   d_satFromModelVerify = false;
+  Assertions& as = d_smt.getAssertions();
+  // Ensure that global definitions are in the assertion list, so that they are
+  // checked by the illegal checker below.
+  as.refresh();
   if (d_ctx)
   {
     d_ctx->notifyCheckSat(hasAssumptions);
   }
   d_hasAssumptions = hasAssumptions;
-  Assertions& as = d_smt.getAssertions();
   Result result;
   try
   {

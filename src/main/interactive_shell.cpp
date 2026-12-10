@@ -355,6 +355,15 @@ restart:
         d_quit = true;
         return false;
       }
+      // A check-sat that fails, e.g. due to an illegal term, is not recoverable.
+      // We quit, since the solver may give wrong answers if we continue.
+      if (cmd->fail()
+          && (dynamic_cast<CheckSatCommand*>(cmd) != nullptr
+              || dynamic_cast<CheckSatAssumingCommand*>(cmd) != nullptr))
+      {
+        d_quit = true;
+        return false;
+      }
       cmdSeq.emplace_back(std::move(cmdp));
       if (dynamic_cast<QuitCommand*>(cmd) != nullptr)
       {
