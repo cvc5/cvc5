@@ -10,12 +10,14 @@
 (define-cond-rule arith-int-div-total ((t Int) (s Int)) (not (= s 0)) (div t s) (div_total t s))
 (define-rule arith-int-div-total-one ((t Int)) (div_total t 1) t)
 (define-rule arith-int-div-total-zero ((t Int)) (div_total t 0) 0)
+(define-rule arith-int-div-total-zero-num ((t Int)) (div_total 0 t) 0)
 
 (define-cond-rule arith-int-div-total-neg ((t Int) (s Int)) (< s 0) (div_total t s) (- (div_total t (- s))))
 
 (define-cond-rule arith-int-mod-total ((t Int) (s Int)) (not (= s 0)) (mod t s) (mod_total t s))
 (define-rule arith-int-mod-total-one ((t Int)) (mod_total t 1) 0)
 (define-rule arith-int-mod-total-zero ((t Int)) (mod_total t 0) t)
+(define-rule arith-int-mod-total-zero-num ((t Int)) (mod_total 0 t) 0)
 
 (define-cond-rule arith-int-mod-total-neg ((t Int) (s Int)) (< s 0) (mod_total t s) (mod_total t (- s)))
 
