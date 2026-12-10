@@ -827,6 +827,7 @@ set(regress_0_tests
   regress0/datatypes/dt-param-simple-unsat.smt2
   regress0/datatypes/dt-regular-nested-param.smt2
   regress0/datatypes/dt-sel-2.6.smt2
+  regress0/datatypes/dt-tester-parametric-nullary.smt2
   regress0/datatypes/empty_tuprec.cvc.smt2
   regress0/datatypes/eq-clash-rec-find.smt2
   regress0/datatypes/eq-cond-deq-cons-proof.smt2
@@ -2636,6 +2637,7 @@ set(regress_0_tests
   regress0/strings/replace-const.smt2
   regress0/strings/replace-prefix-concat.smt2
   regress0/strings/replaceall-eval.smt2
+  regress0/strings/replaceall-eval-nonliteral.smt2
   regress0/strings/rewrites-re-concat.smt2
   regress0/strings/rewrites-v2.smt2
   regress0/strings/rw_508_suffixof.smt2
