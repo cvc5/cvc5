@@ -142,13 +142,16 @@ class TheorySetsRels : protected EnvObj
   std::map<Node, std::map<Kind, std::vector<Node> > > d_terms_cache;
 
   /**
-   * Mapping between a relation representative and the constraints
-   * (rel.is-functional R) that are asserted (positively) for a relation R in
-   * its equivalence class.
+   * Mapping between a relation representative and a constraint
+   * (rel.is-functional R) that is asserted (positively) for a relation R in
+   * its equivalence class. If there are several, the first one is kept.
    */
-  std::map<Node, std::vector<Node> > d_functional_cache;
-  /** (rel.is-functional R) atoms asserted false for which we sent a witness */
-  std::unordered_set<Node> d_notFunctionalSent;
+  std::map<Node, Node> d_functional_cache;
+  /**
+   * (rel.is-functional R) atoms asserted false for which we sent a witness.
+   * User-context dependent, since the witness lemma is popped with it.
+   */
+  NodeSet d_notFunctionalSent;
 
   /**
    * Transitive closure (TC) graphs.
@@ -251,7 +254,8 @@ class TheorySetsRels : protected EnvObj
   void applyFunctionalRules();
   /**
    * Apply the witness rule for (not (rel.is-functional R)), see
-   * InferenceId::SETS_RELS_NOT_FUNCTIONAL. Sent once per constraint.
+   * InferenceId::SETS_RELS_NOT_FUNCTIONAL. Sent once per constraint and
+   * user context.
    */
   void applyNotFunctionalRule(Node atom);
   /**

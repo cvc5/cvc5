@@ -2142,8 +2142,11 @@ set(regress_0_tests
   regress0/rels/iden_1.cvc.smt2
   regress0/rels/is_functional_arith.smt2
   regress0/rels/is_functional_basic.smt2
+  regress0/rels/is_functional_card_sat.smt2
+  regress0/rels/is_functional_card_unknown.smt2
   regress0/rels/is_functional_compose.smt2
   regress0/rels/is_functional_congruence.smt2
+  regress0/rels/is_functional_incremental.smt2
   regress0/rels/is_functional_injective.smt2
   regress0/rels/is_functional_neg_congr.smt2
   regress0/rels/is_functional_neg_model.smt2

@@ -455,7 +455,7 @@ More details can be found in :cite:`MengRTB17`.
 +----------------------+----------------------------------------------+------------------------------------------------------------------------------------+
 | Product              | ``(rel.product X Y)``                        | ``Term t = tm.mkTerm(Kind::RELATION_PRODUCT, X, Y);``                              |
 +----------------------+----------------------------------------------+------------------------------------------------------------------------------------+
-| Functional           | ``(rel.is-functional X)``                    | ``Term t = solver.mkTerm(Kind::RELATION_IS_FUNCTIONAL, {X});``                     |
+| Functional           | ``(rel.is-functional X)``                    | ``Term t = tm.mkTerm(Kind::RELATION_IS_FUNCTIONAL, {X});``                         |
 +----------------------+----------------------------------------------+------------------------------------------------------------------------------------+
 
 The predicate ``(rel.is-functional X)`` holds if the binary relation ``X`` is

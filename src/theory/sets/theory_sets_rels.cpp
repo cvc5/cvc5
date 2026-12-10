@@ -47,7 +47,8 @@ TheorySetsRels::TheorySetsRels(Env& env,
       d_im(im),
       d_skCache(skc),
       d_treg(treg),
-      d_shared_terms(userContext())
+      d_shared_terms(userContext()),
+      d_notFunctionalSent(userContext())
 {
   d_trueNode = nodeManager()->mkConst(true);
   d_falseNode = nodeManager()->mkConst(false);
@@ -325,8 +326,8 @@ void TheorySetsRels::collectRelsInfo()
         {
           if (eqc_rep.getConst<bool>())
           {
-            d_functional_cache[getRepresentative(eqc_node[0])].push_back(
-                eqc_node);
+            d_functional_cache.emplace(getRepresentative(eqc_node[0]),
+                                       eqc_node);
           }
           else
           {
@@ -670,9 +671,7 @@ void TheorySetsRels::applyFunctionalRules()
   for (const auto& fc : d_functional_cache)
   {
     Node relRep = fc.first;
-    // Any of the constraints in this equivalence class can be used; use the
-    // first one.
-    Node atom = fc.second[0];
+    Node atom = fc.second;
     Node rel = atom[0];
     TypeNode tupleType = rel.getType().getSetElementType();
     std::vector<TypeNode> types = tupleType.getTupleTypes();
@@ -752,7 +751,7 @@ void TheorySetsRels::applyFunctionalRules()
  */
 void TheorySetsRels::applyNotFunctionalRule(Node atom)
 {
-  if (!d_notFunctionalSent.insert(atom).second)
+  if (!d_notFunctionalSent.insert(atom))
   {
     return;
   }
@@ -767,11 +766,13 @@ void TheorySetsRels::applyNotFunctionalRule(Node atom)
       types[1], rel, SkolemCache::SK_NOT_FUNCTIONAL2, "rnf2");
   Node k3 = d_skCache.mkTypedSkolemCached(
       types[1], rel, SkolemCache::SK_NOT_FUNCTIONAL3, "rnf3");
-  Node conc = nm->mkNode(
-      Kind::AND,
-      nm->mkNode(Kind::SET_MEMBER, RelsUtils::constructPair(rel, k1, k2), rel),
-      nm->mkNode(Kind::SET_MEMBER, RelsUtils::constructPair(rel, k1, k3), rel),
-      k2.eqNode(k3).negate());
+  // build the conjuncts in order, for deterministic node ids
+  Node mem12 =
+      nm->mkNode(Kind::SET_MEMBER, RelsUtils::constructPair(rel, k1, k2), rel);
+  Node mem13 =
+      nm->mkNode(Kind::SET_MEMBER, RelsUtils::constructPair(rel, k1, k3), rel);
+  Node diseq = k2.eqNode(k3).negate();
+  Node conc = nm->mkNode(Kind::AND, mem12, mem13, diseq);
   sendInfer(conc, InferenceId::SETS_RELS_NOT_FUNCTIONAL, atom.negate());
 }
 

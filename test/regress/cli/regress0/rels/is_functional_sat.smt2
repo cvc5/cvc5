@@ -3,7 +3,6 @@
 ; COMMAND-LINE: --rels-functional-mode=pairs
 ; EXPECT: sat
 (set-logic ALL)
-(declare-sort U 0)
 (declare-fun R () (Set (Tuple Int Int)))
 (declare-fun x () Int)
 (declare-fun y () Int)
