@@ -752,6 +752,8 @@ set(regress_0_tests
   regress0/bv/reset-assertions-assert-input.smt2
   regress0/bv/sizecheck.cvc.smt2
   regress0/bv/smtcompbug.smtv1.smt2
+  regress0/bv/static-learn-pow2-opt.smt2
+  regress0/bv/static-learn-pow2-proof.smt2
   regress0/bv/test-bv_intro_pow2.smt2
   regress0/bv/ubv-to-int-range.smt2
   regress0/bv/unsound1-reduced.smt2
