@@ -1588,8 +1588,11 @@ bool FoldSolver::expandProduct(size_t i, const Node& u, const Node& premise)
         case Kind::BAG_EMPTY:
         case Kind::BAG_MAKE:
         case Kind::BAG_UNION_DISJOINT:
-        case Kind::BAG_FILTER:
-        case Kind::BAG_MAP: return true;
+        case Kind::BAG_FILTER: return true;
+        // The rule for a map replaces it by its argument in the product, so
+        // that argument must be a table too. It is not in
+        // (bag.map (lambda ((x Int)) (tuple x)) A) with A of type (Bag Int).
+        case Kind::BAG_MAP: return n[1].getType().getBagElementType().isTuple();
         default: return false;
       }
     };
