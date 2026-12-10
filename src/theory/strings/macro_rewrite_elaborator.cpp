@@ -77,6 +77,8 @@ bool MacroRewriteElaborator::ensureProofFor(CDProof* cdp,
       return ensureProofForOverlap(id, cdp, eq);
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
       return ensureProofForStrComponentCtn(cdp, eq);
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
+      return ensureProofForStrComponentNctn(cdp, eq);
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
       return ensureProofForStrConstNCtnConcat(cdp, eq);
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:
@@ -1374,6 +1376,60 @@ bool MacroRewriteElaborator::addDslRewriteStep(CDProof* cdp,
   return true;
 }
 
+void MacroRewriteElaborator::addReplaceStripStepUnderPrefix(
+    CDProof* cdp,
+    Node& curr,
+    const Node& pre,
+    const Node& c,
+    const std::vector<Node>& hay,
+    std::vector<Node>& transEq)
+{
+  // curr is (str.++ pre (str.replace h s r)), where h is (str.++ c hay).
+  NodeManager* nm = nodeManager();
+  Assert(curr.getKind() == Kind::STRING_CONCAT && curr.getNumChildren() == 2
+         && curr[0] == pre);
+  Node rcurr = curr[1];
+  Assert(rcurr.getKind() == Kind::STRING_REPLACE);
+  TypeNode stype = rcurr.getType();
+  Node rnext = nm->mkNode(
+      Kind::STRING_REPLACE, utils::mkConcat(hay, stype), rcurr[1], rcurr[2]);
+  // (str.replace h s r) = (str.++ c (str.replace hay s r)), which is justified
+  // by str-replace-strip-char-pre.
+  Node inner = nm->mkNode(Kind::STRING_CONCAT, c, rnext);
+  Node eqi = rcurr.eqNode(inner);
+  Trace("brc-macro") << "- rely on rewrite " << eqi << std::endl;
+  cdp->addTrustedStep(eqi, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+  // (str.++ pre (str.replace h s r)) = (str.++ pre (str.++ c rnext))
+  Node lifted = nm->mkNode(Kind::STRING_CONCAT, pre, inner);
+  Node eqPreRefl = pre.eqNode(pre);
+  cdp->addStep(eqPreRefl, ProofRule::REFL, {}, {pre});
+  Node eqc = curr.eqNode(lifted);
+  std::vector<Node> cargs;
+  ProofRule cr = expr::getCongRule(curr, cargs);
+  cdp->addStep(eqc, cr, {eqPreRefl, eqi}, cargs);
+  transEq.push_back(eqc);
+  // (str.++ pre (str.++ c rnext)) = (str.++ (str.++ pre c) rnext)
+  Node pc = nm->mkNode(Kind::STRING_CONCAT, pre, c);
+  Node grouped = nm->mkNode(Kind::STRING_CONCAT, pc, rnext);
+  Node eqa = lifted.eqNode(grouped);
+  cdp->addStep(eqa, ProofRule::ACI_NORM, {}, {eqa});
+  transEq.push_back(eqa);
+  // (str.++ (str.++ pre c) rnext) = (str.++ pre' rnext), where pre' is the
+  // constant obtained by evaluating (str.++ pre c).
+  Node prep = Word::mkWordFlatten({pre, c});
+  Node eqe = pc.eqNode(prep);
+  cdp->addStep(eqe, ProofRule::EVALUATE, {}, {pc});
+  Node eqRnextRefl = rnext.eqNode(rnext);
+  cdp->addStep(eqRnextRefl, ProofRule::REFL, {}, {rnext});
+  Node next = nm->mkNode(Kind::STRING_CONCAT, prep, rnext);
+  Node eqm = grouped.eqNode(next);
+  cargs.clear();
+  cr = expr::getCongRule(grouped, cargs);
+  cdp->addStep(eqm, cr, {eqe, eqRnextRefl}, cargs);
+  transEq.push_back(eqm);
+  curr = next;
+}
+
 bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
     CDProof* cdp,
     const Node& eq,
@@ -1386,6 +1442,12 @@ bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
   Node n = eq[0];
   Kind k = n.getKind();
   TypeNode stype = n[0].getType();
+  // The RARE rules used below cannot be matched against the components of
+  // constant sequences, hence we only handle strings.
+  if (!stype.isString())
+  {
+    return false;
+  }
   Node emp = Word::mkEmptyWord(stype);
   std::vector<Node> hay;
   utils::getConcat(n[0], hay);
@@ -1449,7 +1511,7 @@ bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
           size_t hlen = Word::getLength(h);
           if (isPre)
           {
-            pre = Word::mkWordFlatten({pre, Word::prefix(h, 1)});
+            Node firstChar = Word::prefix(h, 1);
             h = Word::suffix(h, hlen - 1);
             if (Word::isEmpty(h))
             {
@@ -1459,6 +1521,14 @@ bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
             {
               hay[0] = h;
             }
+            if (k == Kind::STRING_REPLACE && !Word::isEmpty(pre))
+            {
+              addReplaceStripStepUnderPrefix(
+                  &cdps, curr, pre, firstChar, hay, transEq);
+              pre = curr[0];
+              continue;
+            }
+            pre = Word::mkWordFlatten({pre, firstChar});
             addStripStep();
             continue;
           }
@@ -1588,6 +1658,48 @@ bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
   cdp->addTrustedStep(eq2, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
   cdp->addStep(eq, ProofRule::TRANS, {eq1, eq2}, {});
   return true;
+}
+
+bool MacroRewriteElaborator::ensureProofForStrComponentNctn(CDProof* cdp,
+                                                            const Node& eq)
+{
+  Trace("brc-macro") << "Expand macro str component nctn " << eq << std::endl;
+  Node ctn = eq[0];
+  if (ctn.getKind() != Kind::STRING_CONTAINS || !eq[1].isConst()
+      || eq[1].getConst<bool>())
+  {
+    return false;
+  }
+  NodeManager* nm = nodeManager();
+  std::vector<Node> nc2;
+  utils::getConcat(ctn[1], nc2);
+  for (size_t i = 0, nchild = nc2.size(); i < nchild; i++)
+  {
+    if (!nc2[i].isConst() || Word::getLength(nc2[i]) <= 1)
+    {
+      continue;
+    }
+    Node ctnc = nm->mkNode(Kind::STRING_CONTAINS, ctn[0], nc2[i]);
+    Node r = d_env.getRewriter()->rewrite(ctnc);
+    if (!r.isConst() || r.getConst<bool>())
+    {
+      continue;
+    }
+    // str-contains-concat-find-contra has variables (xs z y zs)
+    std::vector<Node> xs(nc2.begin(), nc2.begin() + i);
+    std::vector<Node> zs(nc2.begin() + i + 1, nc2.end());
+    std::vector<Node> subs{nm->mkNode(Kind::SEXPR, xs),
+                           nc2[i],
+                           ctn[0],
+                           nm->mkNode(Kind::SEXPR, zs)};
+    if (addDslRewriteStep(
+            cdp, eq, ProofRewriteRule::STR_CONTAINS_CONCAT_FIND_CONTRA, subs))
+    {
+      return true;
+    }
+  }
+  Trace("brc-macro") << "...failed" << std::endl;
+  return false;
 }
 
 bool MacroRewriteElaborator::ensureProofForStrConstNCtnConcat(CDProof* cdp,

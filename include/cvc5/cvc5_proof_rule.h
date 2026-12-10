@@ -4169,6 +4169,21 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_STR_COMPONENT_CTN),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- Macro string component non-contains**
+   *
+   * .. math::
+   *
+   *   \mathit{str.contains}(t, \mathit{str.++}(s_1, \ldots, s_n)) = \bot
+   *
+   * where :math:`s_i` is a constant of length greater than one and
+   * :math:`\mathit{str.contains}(t, s_i)` can be inferred to be :math:`\bot`
+   * for some :math:`1 \leq i \leq n`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_COMPONENT_NCTN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Macro string constant no contains concatenation**
    *
    * .. math::
