@@ -3204,6 +3204,7 @@ set(regress_1_tests
   regress1/bags/table_group6.smt2
   regress1/bags/table_group_empty.smt2
   regress1/bags/table_group_empty_solver.smt2
+  regress1/bags/table_group_late_term.smt2
   regress1/bags/table_join1.smt2
   regress1/bags/table_join2.smt2
   regress1/bags/table_join3.smt2

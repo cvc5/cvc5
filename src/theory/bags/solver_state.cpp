@@ -151,7 +151,15 @@ std::shared_ptr<context::CDHashSet<Node>> SolverState::getPartElementSkolems(
     Node n)
 {
   Assert(n.getKind() == Kind::TABLE_GROUP);
-  return d_partElementSkolems[n];
+  auto it = d_partElementSkolems.find(n);
+  if (it == d_partElementSkolems.end() || it->second == nullptr)
+  {
+    // a group term that was not in the equality engine when the terms were
+    // collected
+    registerGroupTerm(n);
+    it = d_partElementSkolems.find(n);
+  }
+  return it->second;
 }
 
 void SolverState::reset()
