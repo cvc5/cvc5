@@ -2218,6 +2218,7 @@ set(regress_0_tests
   regress0/sep/trees-1.smt2
   regress0/sep/wand-crash.smt2
   regress0/seq/err1.smt2
+  regress0/seq/i-cycle-proof.smt2
   regress0/seq/intseq.smt2
   regress0/seq/intseq_dt.smt2
   regress0/seq/issue11924-semi-eval-unk.smt2
@@ -2487,6 +2488,7 @@ set(regress_0_tests
   regress0/strings/escchar.smt2
   regress0/strings/eval-leading-zeroes.smt2
   regress0/strings/ext-op-re-eval-simple-test.smt2
+  regress0/strings/f-const-dup-lhs-proof.smt2
   regress0/strings/foreign-theory-rew-simple.smt2
   regress0/strings/from_code.smt2
   regress0/strings/indexof-len-oob.smt2
@@ -2573,6 +2575,8 @@ set(regress_0_tests
   regress0/strings/model-friendly.smt2
   regress0/strings/model001.smt2
   regress0/strings/more-eval-tests.smt2
+  regress0/strings/n-endpoint-eq-proof.smt2
+  regress0/strings/n-endpoint-eq-proof-central.smt2
   regress0/strings/ncontrib-rewrites.smt2
   regress0/strings/nctn-concat.smt2
   regress0/strings/nctn-concat-eq.smt2
