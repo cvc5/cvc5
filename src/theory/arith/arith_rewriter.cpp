@@ -1044,11 +1044,6 @@ RewriteResponse ArithRewriter::rewriteIntsDivModTotal(TNode t, bool pre)
     Node ret = k == Kind::INTS_MODULUS_TOTAL ? Node(t[0]) : nm->mkConstInt(0);
     return returnRewrite(t, ret, Rewrite::DIV_MOD_BY_ZERO);
   }
-  else if (n.isConst() && n.getConst<Rational>().isZero())
-  {
-    // (div_total 0 x) ---> 0 or (mod_total 0 x) ---> 0, also if x is 0
-    return returnRewrite(t, nm->mkConstInt(0), Rewrite::DIV_MOD_ZERO_NUM);
-  }
   else if (dIsConstant && d.getConst<Rational>().isOne())
   {
     if (k == Kind::INTS_MODULUS_TOTAL)

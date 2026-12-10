@@ -29,7 +29,6 @@ const char* toString(Rewrite r)
     case Rewrite::MOD_TOTAL_BY_CONST: return "MOD_TOTAL_BY_CONST";
     case Rewrite::DIV_TOTAL_BY_CONST: return "DIV_TOTAL_BY_CONST";
     case Rewrite::DIV_MOD_BY_ZERO: return "DIV_MOD_BY_ZERO";
-    case Rewrite::DIV_MOD_ZERO_NUM: return "DIV_MOD_ZERO_NUM";
     case Rewrite::MOD_BY_ONE: return "MOD_BY_ONE";
     case Rewrite::DIV_BY_ONE: return "DIV_BY_ONE";
     case Rewrite::DIV_MOD_PULL_NEG_DEN: return "DIV_MOD_PULL_NEG_DEN";

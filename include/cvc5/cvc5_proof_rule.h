@@ -4522,8 +4522,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_INT_DIV_TOTAL_ONE),
   /** Auto-generated from RARE rule arith-int-div-total-zero */
   EVALUE(ARITH_INT_DIV_TOTAL_ZERO),
-  /** Auto-generated from RARE rule arith-int-div-total-zero-num */
-  EVALUE(ARITH_INT_DIV_TOTAL_ZERO_NUM),
   /** Auto-generated from RARE rule arith-int-div-total-neg */
   EVALUE(ARITH_INT_DIV_TOTAL_NEG),
   /** Auto-generated from RARE rule arith-int-mod-total */
@@ -4532,8 +4530,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_INT_MOD_TOTAL_ONE),
   /** Auto-generated from RARE rule arith-int-mod-total-zero */
   EVALUE(ARITH_INT_MOD_TOTAL_ZERO),
-  /** Auto-generated from RARE rule arith-int-mod-total-zero-num */
-  EVALUE(ARITH_INT_MOD_TOTAL_ZERO_NUM),
   /** Auto-generated from RARE rule arith-int-mod-total-neg */
   EVALUE(ARITH_INT_MOD_TOTAL_NEG),
   /** Auto-generated from RARE rule arith-int-div-total-over-mod */

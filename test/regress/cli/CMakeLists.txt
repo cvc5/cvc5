@@ -1696,7 +1696,6 @@ set(regress_0_tests
   regress0/proofs/arith-dio-lemma-diseq-tighten.smt2
   regress0/proofs/arith-div-const-to-real.smt2
   regress0/proofs/arith-div-int-to-real.smt2
-  regress0/proofs/arith-div-mod-total-zero-num.smt2
   regress0/proofs/arith-div-total-int-to-real.smt2
   regress0/proofs/arith-div-total-over-mod.smt2
   regress0/proofs/arith-int-eq-coeff-false.smt2
@@ -2512,7 +2511,6 @@ set(regress_0_tests
   regress0/strings/issue11164-double-purify.smt2
   regress0/strings/issue11168.smt2
   regress0/strings/issue11197-str-ipc.smt2
-  regress0/strings/issue11201-div-mod-zero-num.smt2
   regress0/strings/issue11703-re-uf.smt2
   regress0/strings/issue11710-numeric-max.smt2
   regress0/strings/issue11890-eec-model.smt2

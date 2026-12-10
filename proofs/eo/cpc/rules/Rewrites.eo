@@ -33,11 +33,6 @@
   :conclusion (= (div_total t1 0) 0)
 )
 
-(declare-rule arith-int-div-total-zero-num ((t1 Int))
-  :args (t1)
-  :conclusion (= (div_total 0 t1) 0)
-)
-
 (declare-rule arith-int-div-total-neg ((t1 Int) (s1 Int))
   :premises ((= (< s1 0) true))
   :args (t1 s1)
@@ -58,11 +53,6 @@
 (declare-rule arith-int-mod-total-zero ((t1 Int))
   :args (t1)
   :conclusion (= (mod_total t1 0) t1)
-)
-
-(declare-rule arith-int-mod-total-zero-num ((t1 Int))
-  :args (t1)
-  :conclusion (= (mod_total 0 t1) 0)
 )
 
 (declare-rule arith-int-mod-total-neg ((t1 Int) (s1 Int))

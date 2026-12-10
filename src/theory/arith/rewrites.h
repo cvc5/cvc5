@@ -39,9 +39,6 @@ enum class Rewrite : uint32_t
   // (div x 0) ---> 0
   // (mod x 0) ---> 0
   DIV_MOD_BY_ZERO,
-  // (div_total 0 x) ---> 0
-  // (mod_total 0 x) ---> 0
-  DIV_MOD_ZERO_NUM,
   // (mod x 1) --> 0
   MOD_BY_ONE,
   // (div x 1) --> x
