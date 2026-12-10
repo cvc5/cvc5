@@ -29,6 +29,7 @@ const char* toString(BoundVarId id)
       return "BAGS_TABLE_PROJECT_ELEMENT";
     case BoundVarId::BAGS_INJECTIVE_FIRST: return "BAGS_INJECTIVE_FIRST";
     case BoundVarId::BAGS_INJECTIVE_SECOND: return "BAGS_INJECTIVE_SECOND";
+    case BoundVarId::BAGS_LIASTAR_BAG_COUNT: return "BAGS_LIASTAR_BAG_COUNT";
     case BoundVarId::SETS_FIRST_INDEX: return "SETS_FIRST_INDEX";
     case BoundVarId::STRINGS_RE_ELIM_CONCAT_INDEX:
       return "STRINGS_RE_ELIM_CONCAT_INDEX";
