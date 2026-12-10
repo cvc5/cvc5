@@ -388,6 +388,17 @@ PreprocessingPassResult Ackermann::applyInternal(
         TrustId::PREPROCESS_ACKERMANN);
   }
 
+  // the replacement of uninterpreted sorts by bit-vectors below does not have
+  // proof support
+  if (options().base.safeMode == options::SafeMode::SAFE
+      && d_logic.isTheoryEnabled(theory::THEORY_BV)
+      && !getVarsWithUSorts(assertionsToPreprocess).empty())
+  {
+    throw SafeLogicException(
+        "Ackermannization of uninterpreted sorts to bit-vectors (e.g. as "
+        "enabled by eager bit-blasting) is not supported in safe mode.");
+  }
+
   /* replace uninterpreted sorts with bit-vectors */
   usortsToBitVectors(nodeManager(),
                      d_logic,

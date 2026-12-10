@@ -26,7 +26,7 @@
 
 // Catches an unpatched SymFPU that shadows the one selected by
 // cmake/FindSymFPU.cmake in the include path.
-#if !defined(SYMFPU_CVC5_PATCH_LEVEL) || SYMFPU_CVC5_PATCH_LEVEL < 3
+#if !defined(SYMFPU_CVC5_PATCH_LEVEL) || SYMFPU_CVC5_PATCH_LEVEL < 4
 #error "SymFPU is missing the patches in cmake/deps-utils/symfpu-*.patch"
 #endif
 

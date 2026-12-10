@@ -153,13 +153,7 @@ runs:
       shell: ${{ inputs.shell }}
       run: |
         echo "::group::Install macOS software"
-        if [[ $RUNNER_ARCH == "ARM64" ]]; then
-          AUTOTOOLS="autoconf libtool"
-        fi
-        brew install $AUTOTOOLS \
-          automake \
-          ccache \
-          gnu-sed
+        brew install autoconf libtool automake ccache gnu-sed
         echo "SED=gsed" >> $GITHUB_ENV
         echo "num_proc=$(( $(sysctl -n hw.logicalcpu) + 1 ))" >> $GITHUB_ENV
         echo "::endgroup::"

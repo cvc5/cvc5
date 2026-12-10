@@ -209,19 +209,9 @@ jobs:
             exclude_regress: 3-4
             run_regression_args: --tester base --tester model --tester synth --tester abduct --tester dump
 
-          - name: macos:unrestricted
-            os: macos-15-intel
-            config: unrestricted --auto-download --ipo --mimalloc --all-bindings --editline -DBUILD_GMP=1
-            cache-key: unrestricted
-            strip-bin: strip
-            python-bindings: true
-            java-bindings: true
-            check-examples: true
-            package-name: cvc5-macOS-x86_64
-            macos-target: 10.13
-            exclude_regress: 3-4
-            run_regression_args: --tester base --tester model --tester synth --tester abduct --tester dump
-
+          # macOS on Intel (x86_64) is not supported: Apple dropped Intel
+          # support starting with macOS 27 (Golden Gate) and, as a consequence,
+          # Homebrew no longer builds bottles for Intel.
           - name: macos:unrestricted-arm64
             os: macos-15
             config: unrestricted --auto-download --ipo --mimalloc --all-bindings --editline -DBUILD_GMP=1
@@ -316,15 +306,6 @@ jobs:
             package-name: cvc5-Linux-arm64
             gpl-tag: -gpl
 
-          - name: macos:unrestricted-gpl
-            os: macos-15-intel
-            config: unrestricted --auto-download --ipo --mimalloc --editline --gpl --cln --glpk --cocoa --normaliz -DBUILD_GMP=1 -DBUILD_CLN=1
-            cache-key: unrestricted-gpl
-            strip-bin: strip
-            package-name: cvc5-macOS-x86_64
-            macos-target: 10.13
-            gpl-tag: -gpl
-
           - name: macos:unrestricted-arm64-gpl
             os: macos-15
             config: unrestricted --auto-download --ipo --mimalloc --editline --gpl --cln --glpk --cocoa --normaliz -DBUILD_GMP=1 -DBUILD_CLN=1
@@ -373,9 +354,6 @@ jobs:
           - gpl-build: false
             build:
               name: ubuntu:unrestricted-arm64-gpl
-          - gpl-build: false
-            build:
-              name: macos:unrestricted-gpl
           - gpl-build: false
             build:
               name: macos:unrestricted-arm64-gpl

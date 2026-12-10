@@ -1,0 +1,55 @@
+Fix the precondition failure in convertFloatToSBV() when negating 2^{n-1}.
+
+convertFloatToSBV() negates the rounded significand via conditionalNegate(),
+which requires that the minimum signed value is not negated. This precondition
+fails in two cases:
+
+* The result is -2^{n-1}, the minimum signed value, e.g., for -8.0 to a
+  signed 4-bit bit-vector (cvc5 issue #12734). The rounded significand is
+  2^{n-1}, and negating it yields the correct result.
+* The result is undefined, but the rounded significand is 2^{n-1}, e.g., for
+  -2^n. Both branches of the ITE that selects between the undefined value and
+  the negated significand are computed, in both back-ends.
+
+The precondition only fails if it is a concrete Boolean, i.e., in the literal
+back-end, and cvc5 only checks it in assertion builds. cvc5 uses the literal
+back-end for constant folding if configured without MPFR, including when
+evaluating terms in a model. cvc5 ignores preconditions over symbolic
+propositions. Both back-ends compute the same value for the ITE before and
+after this change, ITE(sign, -s, s), hence the result and the symbolic
+encoding are not affected.
+
+This also increments SYMFPU_CVC5_PATCH_LEVEL to 4.
+
+Requires symfpu-0003-define-cvc5-patch-level.patch.
+
+--- a/core/convert.h
++++ b/core/convert.h
+@@ -537,9 +537,15 @@
+ 			valueOverflows);
+ 
+    
++   // Not conditionalNegate(), which requires that the minimum signed value is
++   // not negated. Negating it is required for -2^{n-1} (see above) and yields
++   // the correct result. Further, both branches of the ITE are computed, and
++   // the rounded significand is meaningless if the result is undefined, e.g.,
++   // it may be 2^{n-1} for -2^n.
++   sbv roundedSigned(rounded.significand.toSigned());
+    sbv result(ITE(undefinedResult,
+ 		  undefValue,
+-		  conditionalNegate<t,sbv,prop>(input.getSign(), rounded.significand.toSigned())));
++		  sbv(ITE(input.getSign(), -roundedSigned, roundedSigned))));
+ 
+    POSTCONDITION(result.getWidth() == targetWidth);
+    return result;
+--- a/core/unpackedFloat.h
++++ b/core/unpackedFloat.h
+@@ -33,7 +33,7 @@
+ 
+ // Defined by the cvc5 patches in cmake/deps-utils/symfpu-*.patch, which
+ // cvc5 requires. Increment when adding a patch.
+-#define SYMFPU_CVC5_PATCH_LEVEL 3
++#define SYMFPU_CVC5_PATCH_LEVEL 4
+ 
+ namespace symfpu {
+ 

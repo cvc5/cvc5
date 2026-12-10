@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 (set-logic ALL)
 (set-info :status sat)
 (declare-fun t () (Tuple String String String String))

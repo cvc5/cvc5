@@ -1,7 +1,17 @@
 This file contains a summary of important user-visible changes.
 
-cvc5 1.5.0 prerelease
+cvc5 1.5.1 prerelease
 =====================
+
+- **Platforms**: Dropped official support for macOS on Intel (x86_64).
+  Binaries, Python wheels and Java JARs are no longer built for this
+  platform, and it is no longer tested in CI. Only macOS on Apple silicon
+  (arm64) is officially supported. Support for cross-compiling an ARM64
+  binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
+  `--arm64` now only supports Linux hosts.
+
+cvc5 1.5.0
+==========
 
 - Added a **terminator** to the C++, C, Python and Java APIs (class
   `Terminator` and `Solver::setTerminator()`, `cvc5_set_terminator()` in C,
@@ -54,6 +64,10 @@ cvc5 1.5.0 prerelease
       a `Solver`, use `SymbolManager(TermManager)`. A `Solver` must now be
       constructed from a `TermManager` (`Solver(tm)`); `Solver()` no longer
       implicitly creates a new term manager.
+  * Removed the experimental kind `Kind::EQ_RANGE` (SMT-LIB: `eqrange`) for
+    equality of two arrays over an index range, and the corresponding proof
+    rewrite rule `ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND`.
+    **Note**: this is a breaking change.
   * New function `TermManager::mkGrammar()` (C++), `TermManager.mkGrammar()`
     (Java, Python) for creating SyGuS grammars. A grammar is associated with
     a term manager, not with a solver, and can be used with any solver
@@ -64,6 +78,10 @@ cvc5 1.5.0 prerelease
     released when the solver is deleted, but via `cvc5_grammar_release()` or
     `cvc5_term_manager_release()`.
     **Note**: this is a breaking change.
+  * `Solver::getQuantifierElimination()`,
+    `Solver::getQuantifierEliminationDisjunct()`, `Solver::getAbduct()` and
+    `Solver::getInterpolant()` now raise an exception if the given formula
+    contains free variables. (#13066)
   
 - **C++ API**
   * `Statistics::begin()` now skips internal and defaulted statistics by
@@ -119,13 +137,96 @@ cvc5 1.5.0 prerelease
     a power of two, e.g., `(_ FloatingPoint 2 4)`.
 
   The SymFPU version built by cvc5 is now patched to fix these issues
-  (`cmake/deps-utils/symfpu-*.patch`). A system-wide SymFPU is only used if
-  it includes these patches.
+  (`cmake/deps-utils/symfpu-0001-*.patch` and `symfpu-0002-*.patch`).
+  Note that a patched version of SymFPU is now required. In practice, since
+  upstream SymFPU does not include these patches, cvc5 now always builds its
+  own patched version instead of using a system-wide SymFPU.
+
+- Fixed an assertion failure in SymFPU when constant folding `fp.to_sbv` if the
+  result is the minimum signed value of the target bit-width, e.g., for `-8.0`
+  to a signed 4-bit bit-vector, or undefined, e.g., for `-2^n` to a signed
+  `n`-bit bit-vector. This only affected builds with assertions enabled that
+  are configured without MPFR (`--no-mpfr`), including when evaluating terms in
+  a model (e.g., with `--check-models`). Results and the bit-blasted encoding
+  are unchanged. The SymFPU version built by cvc5 is now patched to fix this
+  (`cmake/deps-utils/symfpu-0004-*.patch`). (#12734)
 
 - **Coverings**: fix a bug on `makeFinestSquareFreeBasis`. In certain cases
   this function was returning a set of polynomials that are not pairwise
   coprime, which led to wrong answers by the coverings solver. We fix this
   on PR #13184.
+
+- Fixes **model soundness** issues in:
+  * the theory of arrays, where reads over writes were simplified in lemmas
+    based on disequalities between indices (#13215);
+  * the CaDiCaL propagator, where theory decision requests were not
+    prioritized, e.g., for regular expression memberships (a regression in
+    cvc5 1.4.0, #13216);
+  * `--finite-model-find` together with `--sort-inference`;
+  * `table.join` and `rel.table_join` with more than one pair of columns;
+  * finite datatypes built from instantiated parametric datatypes, which were
+    considered infinite (#13118);
+  * `--strings-alpha-card=1`.
+
+- Fixes **refutation soundness** issues in:
+  * the symmetry breaker for uninterpreted functions (enabled by default);
+  * the reductions of inverse trigonometric functions (#13174);
+  * the finite field solver with `--ff-solver=split` (#13108).
+
+- **Arithmetic**: Updated defaults for quantifier-free non-linear arithmetic.
+  The linear Diophantine equation solver (`--dio-solver`), whose performance
+  was significantly improved, is no longer disabled in quantifier-free
+  non-linear logics. Zero-sign lemmas for monomials are now sent eagerly
+  (`--nl-ext-initial-sign-lemmas`) by default, apart from in logics with
+  quantifiers.
+
+- **Datatypes**: Parametric datatypes that are not regular, i.e., whose
+  recursive occurrences are applied to type arguments other than their
+  parameters or ground types, e.g., a datatype `D` with parameter `X` and a
+  constructor taking an argument of sort `(D (Array X X))`, are now rejected
+  when they are declared. Previously, cvc5 could fail to terminate on inputs
+  with such datatypes.
+
+- **Strings**: The option `--strings-alpha-card=N`, which sets the cardinality
+  of the alphabet of characters for strings, is now a common option and can
+  be set up to 1114112, i.e., the full Unicode range. If `N` is larger than
+  the default (196608, as in SMT-LIB), escape sequences in string literals may
+  denote code points up to `N-1`. CPC proofs generated with this option, for
+  `N` at least 128, can be checked by Ethos with `--max-code-point=N-1`.
+
+- Option `produce-unsat-assumptions` no longer enables unsat cores: only the
+  assumptions of `check-sat-assuming` are now passed to the SAT solver as
+  assumptions, which improves performance on incremental problems with many
+  assertions and calls to `check-sat-assuming`. Note that `get-unsat-core` now
+  requires `produce-unsat-cores` to be enabled, as required by SMT-LIB.
+
+- Options `--bv-to-bool`, `--bool-to-bv` and `--pre-skolem-quant` are now
+  marked as not supporting proofs, and can thus no longer be set in safe mode.
+
+- **Parser**: Ambiguous occurrences of overloaded symbols, e.g., of a
+  user-declared constant `true` of sort `Int`, now raise an error and require a
+  type cast via `as`. (#13073) Testers of tuples, e.g., `((_ is tuple) x)`, are
+  no longer supported. Further fixes include corner cases in the lexer (e.g.,
+  `(_ bv-1 4)` is no longer accepted as a bit-vector constant), `set-info` with
+  attributes without a value, `get-assignment` (#13120), and `reset` and
+  `reset-assertions` (#13119, #13121).
+
+- **Build**
+  * Added the configure option `--mimalloc`, which downloads and links the
+    [mimalloc](https://github.com/microsoft/mimalloc) memory allocator into
+    the `cvc5` binary (requires `--auto-download`). This significantly
+    improves performance on Linux and macOS. The cvc5 library is not affected.
+    The Linux and macOS release binaries are now built with this option.
+  * The Linux and macOS release binaries are now built with interprocedural
+    optimization (`--ipo`). Further, GMP, MPFR and GLPK are now compiled with
+    optimization when built by cvc5. Previously, they were compiled without
+    optimization, which affected the release binaries and the Python wheels.
+  * Added CMake build types `Unrestricted`, `Stable` and `Safe`, which match
+    the build types of `configure.sh`. CMake build type `Production` is
+    deprecated and now an alias for `Unrestricted`.
+  * PyPy wheels are no longer built.
+  * Linux Python wheels no longer report a modified version, e.g.,
+    `1.4.2-modified`.
 
 - **Proofs**
   * CPC proofs in logics that are not higher-order now treat a `define-fun`
@@ -136,6 +237,16 @@ cvc5 1.5.0 prerelease
   * The **Logos** proof checker now supports CPC proofs for inputs with
     `define-fun`. With this, Logos covers all proofs generated by safe
     builds of cvc5.
+  * New proof rules have been added to CPC, including a range lemma for
+    `ubv_to_int` and new RARE rewrite rules for arithmetic, bit-vectors, sets,
+    strings and regular expressions.
+  * The theory of bags is now proof-producing, including the reduction of
+    `table.project`. Lemmas of the Ackermannization preprocessing pass
+    (`--ackermann`) are now proven instead of trusted.
+  * Fixes open proofs and unsat cores in incremental mode (#12761, #13091,
+    #13116).
+  * The current CPC proofs are checkable by Ethos 0.3.0
+    (see `./contrib/get-ethos-checker`).
 
 cvc5 1.4.2
 ==========
