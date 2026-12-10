@@ -235,6 +235,7 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
     case ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS:
     case ProofRewriteRule::MACRO_STR_SPLIT_CTN:
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:
       handledMacro = d_strRewElab.ensureProofFor(cdp, id, eq);
