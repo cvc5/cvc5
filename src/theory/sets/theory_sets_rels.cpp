@@ -1637,10 +1637,25 @@ bool TheorySetsRels::isRelationKind(Kind k)
 
 Node TheorySetsRels::getRepresentative(Node t)
 {
-  return d_state.getRepresentative(t);
+  return d_state.getRepresentative(getTermInEe(t));
 }
 
 bool TheorySetsRels::hasTerm(Node a) { return d_state.hasTerm(a); }
+
+Node TheorySetsRels::getTermInEe(Node t)
+{
+  if (!t.getType().isBoolean() || hasTerm(t))
+  {
+    return t;
+  }
+  // A Boolean term in a term position, such as an element of a tuple, is
+  // replaced by its purification skolem before it reaches the theories (see
+  // RemoveTermFormulas). Terms such as ((_ tuple.select 0) t) that we build
+  // here are not.
+  Node k = nodeManager()->getSkolemManager()->mkPurifySkolem(t);
+  return hasTerm(k) ? k : t;
+}
+
 bool TheorySetsRels::areEqual(Node a, Node b)
 {
   AssertEqual(a.getType(), b.getType());
@@ -1650,9 +1665,11 @@ bool TheorySetsRels::areEqual(Node a, Node b)
   {
     return true;
   }
-  else if (hasTerm(a) && hasTerm(b))
+  Node ea = getTermInEe(a);
+  Node eb = getTermInEe(b);
+  if (hasTerm(ea) && hasTerm(eb))
   {
-    return d_state.areEqual(a, b);
+    return d_state.areEqual(ea, eb);
   }
   TypeNode atn = a.getType();
   if (atn.isTuple())

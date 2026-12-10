@@ -351,6 +351,12 @@ class TheorySetsRels : protected EnvObj
 
   /** Helper functions */
   bool hasTerm(Node a);
+  /**
+   * Returns the term that stands for t in the equality engine: t itself, or,
+   * for a Boolean term that is not in the equality engine, its purification
+   * skolem if that is.
+   */
+  Node getTermInEe(Node t);
   void makeSharedTerm(Node a);
   void reduceTupleVar(Node);
   bool hasMember(Node, Node);
