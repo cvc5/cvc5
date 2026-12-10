@@ -4574,6 +4574,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_MOD_OVER_MOD),
   /** Auto-generated from RARE rule arith-mod-over-mod-mult */
   EVALUE(ARITH_MOD_OVER_MOD_MULT),
+  /** Auto-generated from RARE rule arith-mod-two-square-1 */
+  EVALUE(ARITH_MOD_TWO_SQUARE_1),
+  /** Auto-generated from RARE rule arith-mod-two-square */
+  EVALUE(ARITH_MOD_TWO_SQUARE),
   /** Auto-generated from RARE rule arith-int-eq-conflict */
   EVALUE(ARITH_INT_EQ_CONFLICT),
   /** Auto-generated from RARE rule arith-int-geq-tighten */
@@ -5252,6 +5256,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_LEQ_CONCAT_BASE_1),
   /** Auto-generated from RARE rule str-leq-concat-base-2 */
   EVALUE(STR_LEQ_CONCAT_BASE_2),
+  /** Auto-generated from RARE rule str-leq-concat-unify */
+  EVALUE(STR_LEQ_CONCAT_UNIFY),
+  /** Auto-generated from RARE rule str-leq-concat-unify-base-1 */
+  EVALUE(STR_LEQ_CONCAT_UNIFY_BASE_1),
+  /** Auto-generated from RARE rule str-leq-concat-unify-base-2 */
+  EVALUE(STR_LEQ_CONCAT_UNIFY_BASE_2),
+  /** Auto-generated from RARE rule str-leq-total */
+  EVALUE(STR_LEQ_TOTAL),
   /** Auto-generated from RARE rule str-lt-elim */
   EVALUE(STR_LT_ELIM),
   /** Auto-generated from RARE rule str-from-int-no-ctn-nondigit */
@@ -5280,6 +5292,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_REPL_SELF),
   /** Auto-generated from RARE rule str-contains-repl-tgt */
   EVALUE(STR_CONTAINS_REPL_TGT),
+  /** Auto-generated from RARE rule str-contains-repl-all-char */
+  EVALUE(STR_CONTAINS_REPL_ALL_CHAR),
+  /** Auto-generated from RARE rule str-contains-repl-all-char-false */
+  EVALUE(STR_CONTAINS_REPL_ALL_CHAR_FALSE),
   /** Auto-generated from RARE rule str-repl-repl-len-id */
   EVALUE(STR_REPL_REPL_LEN_ID),
   /** Auto-generated from RARE rule str-repl-repl-src-tgt-no-ctn */

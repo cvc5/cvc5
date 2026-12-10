@@ -54,6 +54,8 @@ enum class Rewrite : uint32_t
   // (mod (op ... (mod x c) ...) c) ---> (mod (op ... x ...) c) where
   // op is one of { NONLINEAR_MULT, MULT, ADD }.
   MOD_CHILD_MOD,
+  // (mod (+ ... (* ... x x ...) ...) 2) --> (mod (+ ... (* ... x ...) ...) 2)
+  MOD_TWO_SQUARE,
   // (div (mod x c) c) --> 0
   DIV_OVER_MOD,
   // (to_int c) --> floor(c), (is_int c) --> true iff c is int

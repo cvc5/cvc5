@@ -35,6 +35,7 @@ const char* toString(Rewrite r)
     case Rewrite::DIV_MOD_PULL_NEG_DEN: return "DIV_MOD_PULL_NEG_DEN";
     case Rewrite::MOD_OVER_MOD: return "MOD_OVER_MOD";
     case Rewrite::MOD_CHILD_MOD: return "MOD_CHILD_MOD";
+    case Rewrite::MOD_TWO_SQUARE: return "MOD_TWO_SQUARE";
     case Rewrite::DIV_OVER_MOD: return "DIV_OVER_MOD";
     case Rewrite::INT_EXT_CONST: return "INT_EXT_CONST";
     case Rewrite::INT_EXT_INT: return "INT_EXT_INT";

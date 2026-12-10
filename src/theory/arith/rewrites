@@ -59,6 +59,15 @@
   (not (= c 0))
   (mod_total (* ts (mod_total r c) ss) c)
   (mod_total (* ts r ss) c))
+
+; x and (* x x) have the same parity
+(define-rule arith-mod-two-square-1 ((xs Int :list) (x Int) (ys Int :list))
+  (mod_total (* xs x x ys) 2)
+  (mod_total (* xs x ys) 2))
+
+(define-rule arith-mod-two-square ((ts Int :list) (xs Int :list) (x Int) (ys Int :list) (ss Int :list))
+  (mod_total (+ ts (* xs x x ys) ss) 2)
+  (mod_total (+ ts (* xs x ys) ss) 2))
   
 (define-cond-rule arith-int-eq-conflict ((t Int) (c Real))
   (not (= (to_real (to_int c)) c))

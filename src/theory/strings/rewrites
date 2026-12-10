@@ -577,6 +577,22 @@
   (str.<= t (str.++ s1 s2))
   (str.<= t s1))
 
+(define-rule str-leq-concat-unify ((s String) (t1 String) (t2 String :list) (r1 String) (r2 String :list))
+  (str.<= (str.++ s t1 t2) (str.++ s r1 r2))
+  (str.<= (str.++ t1 t2) (str.++ r1 r2)))
+
+(define-rule str-leq-concat-unify-base-1 ((s String) (t1 String) (t2 String :list))
+  (str.<= (str.++ s t1 t2) s)
+  (= (str.++ t1 t2) ""))
+
+(define-rule str-leq-concat-unify-base-2 ((s String) (t1 String) (t2 String :list))
+  (str.<= s (str.++ s t1 t2))
+  true)
+
+(define-rule str-leq-total ((s String) (t String))
+  (str.<= s t)
+  (or (= s t) (not (str.<= t s))))
+
 (define-rule str-lt-elim ((s String) (t String))
   (str.< s t)
   (and (not (= s t)) (str.<= s t)))
@@ -642,6 +658,16 @@
 (define-rule str-contains-repl-tgt ((x ?Seq) (y ?Seq) (z ?Seq))
   (str.contains (str.replace x y z) z)
   (or (str.contains x y) (str.contains x z)))
+
+(define-cond-rule str-contains-repl-all-char ((x ?Seq) (y ?Seq) (z ?Seq))
+  (= (str.len y) 1)
+  (str.contains (str.replace_all x y z) y)
+  (and (str.contains x y) (str.contains z y)))
+
+(define-cond-rule str-contains-repl-all-char-false ((x ?Seq) (y ?Seq) (z ?Seq))
+  (and (= (str.len y) 1) (not (str.contains z y)))
+  (str.contains (str.replace_all x y z) y)
+  false)
 
 (define-cond-rule str-repl-repl-len-id ((x ?Seq) (y ?Seq))
   (>= (str.len y) (str.len x))

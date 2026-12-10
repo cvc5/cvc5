@@ -4198,6 +4198,16 @@ Node SequencesRewriter::rewritePrefixSuffix(Node n)
     return returnRewrite(n, retNode, Rewrite::SUF_PREFIX_TO_EQS);
   }
 
+  // (str.prefixof "A" (str.replace_all x "A" "c")) ---> false, and similarly for
+  // str.suffixof, if "A" has length one and "c" does not contain "A"
+  if (n[1].getKind() == Kind::STRING_REPLACE_ALL && n[1][1] == n[0]
+      && n[0].isConst() && Word::getLength(n[0]) == 1 && n[1][2].isConst()
+      && Word::find(n[1][2], n[0]) == std::string::npos)
+  {
+    Node ret = nodeManager()->mkConst(false);
+    return returnRewrite(n, ret, Rewrite::SUF_PREFIX_REPL_ALL);
+  }
+
   Node val;
   if (isPrefix)
   {
