@@ -49,14 +49,6 @@ comment   = "array store; first parameter is an array term, second is the store 
 typerule  = "::cvc5::internal::theory::arrays::ArrayStoreTypeRule"
 construle = "::cvc5::internal::theory::arrays::ArrayStoreTypeRule"
 
-# eqrange a b i j  \forall k. i <= k <= j -> a[k] = b[k]
-[[kinds]]
-type = "operator"
-name     = "EQ_RANGE"
-children = 4
-comment  = "equality of two arrays over an index range lower/upper"
-typerule = "::cvc5::internal::theory::arrays::ArrayEqRangeTypeRule"
-
 # storeall t e  is  \all i in indexType(t) <= e
 [[kinds]]
 type      = "constant"

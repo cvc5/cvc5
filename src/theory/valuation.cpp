@@ -16,6 +16,7 @@
 #include "options/theory_options.h"
 #include "prop/prop_engine.h"
 #include "theory/assertion.h"
+#include "theory/quantifiers_engine.h"
 #include "theory/rewriter.h"
 #include "theory/theory_engine.h"
 #include "theory/theory_model.h"
@@ -249,6 +250,16 @@ context::CDList<Assertion>::const_iterator Valuation::factsEnd(TheoryId tid)
   Theory* theory = d_engine->theoryOf(tid);
   Assert(theory != nullptr);
   return theory->facts_end();
+}
+
+void Valuation::notifyInternalFact(TNode atom)
+{
+  Assert(d_engine != nullptr);
+  QuantifiersEngine* qe = d_engine->getQuantifiersEngine();
+  if (qe != nullptr)
+  {
+    qe->notifyInternalFact(atom);
+  }
 }
 
 }  // namespace theory

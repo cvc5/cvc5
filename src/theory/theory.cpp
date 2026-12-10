@@ -21,6 +21,7 @@
 #include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "options/arith_options.h"
+#include "options/base_options.h"
 #include "options/smt_options.h"
 #include "options/theory_options.h"
 #include "theory/ee_setup_info.h"
@@ -72,6 +73,7 @@ Theory::Theory(TheoryId id,
       d_pnm(d_env.isTheoryProofProducing() ? d_env.getProofNodeManager()
                                            : nullptr),
       d_checkEarlyExit(true),
+      d_outputTheoryEvents(isOutputOn(OutputTag::THEORY_EVENTS)),
       d_id(id),
       d_facts(d_env.getContext()),
       d_factsHead(d_env.getContext(), 0),
@@ -540,8 +542,21 @@ EqualityStatus Theory::getEqualityStatus(TNode a, TNode b)
   return EQUALITY_UNKNOWN;
 }
 
+void Theory::printAssertEvent(TNode assertion)
+{
+  output(OutputTag::THEORY_EVENTS)
+      << "(assert " << context()->getLevel() << " " << d_id << " " << assertion
+      << ")" << std::endl;
+}
+
 void Theory::check(Effort level)
 {
+  if (d_outputTheoryEvents)
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(check " << context()->getLevel() << " " << d_id << " " << level
+        << ")" << std::endl;
+  }
   // see if we are already done (as an optimization)
   if (d_checkEarlyExit && done() && level < EFFORT_FULL)
   {
