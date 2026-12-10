@@ -1197,7 +1197,9 @@ TEST_F(TestApiBlackTerm, getRealAlgebraicNumber)
   Term eq = d_tm.mkTerm(Kind::EQUAL, {x2, two});
   d_solver->assertFormula(eq);
   // Note that check-sat should only return "sat" if libpoly is enabled.
-  // Otherwise, we do not test the following functionality.
+  // Without libpoly, check-sat does not terminate on this input, so we do
+  // not test the following functionality.
+#ifdef CVC5_USE_POLY
   if (d_solver->checkSat().isSat())
   {
     // We find a model for (x*x = 2), where x should be a real algebraic number.
@@ -1217,6 +1219,7 @@ TEST_F(TestApiBlackTerm, getRealAlgebraicNumber)
     ASSERT_THROW(vx.getRealAlgebraicNumberDefiningPolynomial(yc),
                  CVC5ApiException);
   }
+#endif
 }
 
 TEST_F(TestApiBlackTerm, getSkolem)
