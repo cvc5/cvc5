@@ -223,7 +223,8 @@ void BagSolver::checkLiastarConstraints()
 
 Node BagSolver::getRowCount(const Node& e, const Node& bag)
 {
-  if (bag.getType().getBagElementType() != e.getType())
+  TypeNode elementType = bag.getType().getBagElementType();
+  if (elementType != e.getType())
   {
     return d_zero;
   }
