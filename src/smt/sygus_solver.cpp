@@ -330,7 +330,7 @@ SynthResult SygusSolver::checkSynth(bool isNext)
     {
       // we generate a new solver engine to do the SyGuS query
       Assertions& as = d_smtSolver.getAssertions();
-      initializeSygusSubsolver(d_subsolver, as);
+      initializeSygusSubsolver(d_subsolver, as, options());
 
       // store the pointer (context-dependent)
       d_subsolverCd = d_subsolver.get();
@@ -516,11 +516,21 @@ void SygusSolver::checkSynthSolution(Assertions& as,
   // Build conjecture from original assertions
   // check all conjectures
   NodeManager* nm = nodeManager();
+  // sygus disables cegqi-bv since it may introduce witness terms into
+  // solutions; this does not apply when checking solutions. We mark it as set
+  // by the user, since the subsolver otherwise disables it as well.
+  Options checkOpts;
+  checkOpts.copyValues(options());
+  if (!checkOpts.quantifiers.cegqiBvWasSetByUser)
+  {
+    checkOpts.write_quantifiers().cegqiBv = true;
+    checkOpts.write_quantifiers().cegqiBvWasSetByUser = true;
+  }
   for (const Node& conj : conjs)
   {
     // Start new SMT engine to check solutions
     std::unique_ptr<SolverEngine> solChecker;
-    initializeSygusSubsolver(solChecker, as);
+    initializeSygusSubsolver(solChecker, as, checkOpts);
     solChecker->getOptions().write_smt().checkSynthSol = false;
     solChecker->getOptions().write_quantifiers().sygusRecFun = false;
     Node conjBody = conj;
@@ -585,9 +595,11 @@ void SygusSolver::checkSynthSolution(Assertions& as,
 }
 
 void SygusSolver::initializeSygusSubsolver(std::unique_ptr<SolverEngine>& se,
-                                           Assertions& as)
+                                           Assertions& as,
+                                           const Options& opts)
 {
-  initializeSubsolver(se, d_env);
+  SubsolverSetupInfo ssi(d_env, opts);
+  initializeSubsolver(nodeManager(), se, ssi);
   std::unordered_set<Node> processed;
   // if we did not spawn a subsolver for the main check, the overall SyGuS
   // conjecture has been added as an assertion. Do not add it here, which
