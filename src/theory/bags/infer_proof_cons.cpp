@@ -26,6 +26,32 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
+bool InferProofCons::hasBinderInBody(const Node& f)
+{
+  if (f.getKind() != Kind::LAMBDA)
+  {
+    return false;
+  }
+  std::unordered_set<TNode> visited;
+  std::vector<TNode> visit;
+  visit.push_back(f[1]);
+  while (!visit.empty())
+  {
+    TNode cur = visit.back();
+    visit.pop_back();
+    if (!visited.insert(cur).second)
+    {
+      continue;
+    }
+    if (cur.isClosure())
+    {
+      return true;
+    }
+    visit.insert(visit.end(), cur.begin(), cur.end());
+  }
+  return false;
+}
+
 InferProofCons::InferProofCons(Env& env)
     : EnvObj(env), d_lemmaId(userContext()), d_lemmaExp(userContext())
 {
@@ -219,7 +245,7 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
         break;
       }
       Node t = SkolemManager::getUnpurifiedForm(conc[1][1]);
-      if (t.getKind() != Kind::BAG_MAP)
+      if (t.getKind() != Kind::BAG_MAP || hasBinderInBody(t[0]))
       {
         break;
       }
@@ -247,7 +273,7 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
         break;
       }
       Node t = SkolemManager::getUnpurifiedForm(conc[0][1]);
-      if (t.getKind() != Kind::BAG_MAP)
+      if (t.getKind() != Kind::BAG_MAP || hasBinderInBody(t[0]))
       {
         break;
       }

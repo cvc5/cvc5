@@ -22,8 +22,12 @@
 
 namespace cvc5::internal {
 namespace theory {
+
+class TheoryModel;
+
 namespace bags {
 
+class FoldSolver;
 class InferenceManager;
 class SolverState;
 class TermRegistry;
@@ -34,7 +38,7 @@ class TermRegistry;
 class BagSolver : protected EnvObj
 {
  public:
-  BagSolver(Env& env, SolverState& s, InferenceManager& im);
+  BagSolver(Env& env, SolverState& s, InferenceManager& im, FoldSolver& fold);
   ~BagSolver();
 
   /**
@@ -49,6 +53,33 @@ class BagSolver : protected EnvObj
    * BAG_MAP
    */
   void checkQuantifiedOperations();
+
+  /**
+   * apply the inference rules of the fold solver for BAG_FOLD, and for the
+   * sums BAG_CARD and BAG_MAP reduce to
+   */
+  void checkFold();
+
+  /** Forget the terms the rules of bag.map skipped in the last check. */
+  void reset();
+  /** Did the rules of bag.map skip a term in the last check? */
+  bool needsCheckLastEffort() const;
+  /**
+   * The rules of bag.map skip a term y of (bag.map f A) that does not occur
+   * in it. If an element of A maps to y in the candidate model m, the rules
+   * are applied to y.
+   *
+   * Then every map n is compared with the model: if the value of n is not the
+   * map of the value of its bag, all rules of n are applied, now and in later
+   * checks (see mapAgreesWithModel). If two disequal bags have one value in
+   * the model, all rules of every map are applied.
+   */
+  void checkLastCall(TheoryModel* m);
+  /**
+   * Did the last checkLastCall find a map whose value in the model is wrong?
+   * If it also sent nothing new, the model cannot be reported.
+   */
+  bool hasMapMismatch() const;
 
   /**
    * apply inference rules for BAG_MAKE terms.
@@ -99,10 +130,38 @@ class BagSolver : protected EnvObj
   void checkDisequalBagTerms();
   /** apply inference rules for map operator */
   void checkMap(Node n);
+  /**
+   * Is it decided that e occurs in bag? If it is not decided, this splits on
+   * (>= (bag.count e bag) 1), preferring that e does not occur, and returns
+   * false. The rules of bag.map use this, so that they make new terms only
+   * for the terms that occur in a bag, not for every term that has a
+   * multiplicity in it.
+   */
+  bool isMember(const Node& e, const Node& bag);
+  /**
+   * Should the rule that maps an element x of A to n = (bag.map f A) be
+   * applied to x now? It is not if x is itself the image (f x0) of an
+   * element under n, which happens when the elements of n occur in A again,
+   * as under (= B (bag.map f (bag.filter p B))). Applying the rule to such
+   * terms at once gives x, (f x), (f (f x)), ... without end, even when they
+   * are all equal. They are checked against the model in the last call.
+   */
+  bool usesMapUpElement(const Node& n, const Node& x);
+  /**
+   * Should the rules of n = (bag.map f A) be applied to y, an element of the
+   * class of n? They are if y occurs in n, or if a last call found an element
+   * of A that maps to y.
+   */
+  bool usesMapElement(const Node& n, const Node& mapSkolem, const Node& y);
   /** apply inference rules for filter operator */
   void checkFilter(Node n);
   /** apply inference rules for product operator */
   void checkProduct(Node n);
+  /**
+   * Split on (<= (bag.count e bag) 1), preferring that it holds, for an
+   * element e of an argument of table.product.
+   */
+  void preferSingleOccurrence(const Node& bag, const Node& e);
   /** apply inference rules for join operator */
   void checkJoin(Node n);
   /** apply inference rules for group operator */
@@ -114,6 +173,8 @@ class BagSolver : protected EnvObj
   InferenceGenerator d_ig;
   /** Reference to the inference manager for the theory of bags */
   InferenceManager& d_im;
+  /** The solver for folds, which also gives the multiplicities of bag.map */
+  FoldSolver& d_fold;
 
   /**
    * a map where the keys are nodes of the form (bag.map f A)
@@ -127,8 +188,45 @@ class BagSolver : protected EnvObj
    */
   using BagElementsMap = context::CDHashMap<
       Node,
-      std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node> > > >;
+      std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node>>>>;
   BagElementsMap d_mapCache;
+  /** The atoms (<= (bag.count e A) 1) that preferSingleOccurrence split on */
+  context::CDHashSet<Node> d_singleOccurrence;
+  /**
+   * The pairs (SEXPR n y) of a term n = (bag.map f A) and a term y that the
+   * rules of n are applied to although y does not occur in n.
+   */
+  context::CDHashSet<Node> d_forcedMapElements;
+  /**
+   * The pairs (SEXPR n t) of a term n = (bag.map f A) and the term t = (f x)
+   * that the rules of n built for an element x of A.
+   */
+  context::CDHashSet<Node> d_mapUpImages;
+  /**
+   * The pairs (SEXPR n x) for which a last call found that the image of x is
+   * missing in n: the rule is applied to x although x is an image under n.
+   */
+  context::CDHashSet<Node> d_forcedMapUp;
+  /**
+   * Is the value of n = (bag.map f A) in the model m the map of the value of A?
+   * For A = (bag.union_disjoint (bag a 2) (bag b 1)) in m, the value of n must
+   * have the value of (f a) twice and the value of (f b) once. True if one of
+   * the values is not a constant, or if f computes with bags.
+   */
+  bool mapAgreesWithModel(TheoryModel* m, const Node& n);
+  /**
+   * The maps whose rules apply to every term, as without --bags-map-members,
+   * since a last call found their value wrong in the model.
+   */
+  context::CDHashSet<Node> d_fullMaps;
+  /** Were the rules of a map restricted to members in this check? */
+  bool d_restrictedMaps;
+  /** Did the last call find a map whose value is wrong in the model? */
+  bool d_mapMismatch;
+  /** The pairs of n and x that usesMapUpElement skipped in this check */
+  std::vector<std::pair<Node, Node>> d_skippedMapUp;
+  /** The pairs of n and y that the rules of bag.map skipped in this check */
+  std::vector<std::pair<Node, Node>> d_skippedMapElements;
 
   /** Commonly used constants */
   Node d_true;
