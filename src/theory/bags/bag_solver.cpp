@@ -13,6 +13,7 @@
 #include "theory/bags/bag_solver.h"
 
 #include "expr/emptybag.h"
+#include "expr/node_algorithm.h"
 #include "options/bags_options.h"
 #include "theory/bags/bags_utils.h"
 #include "theory/bags/fold_solver.h"
@@ -45,7 +46,10 @@ BagSolver::BagSolver(Env& env,
       d_singleOccurrence(userContext()),
       d_forcedMapElements(userContext()),
       d_mapUpImages(userContext()),
-      d_forcedMapUp(userContext())
+      d_forcedMapUp(userContext()),
+      d_fullMaps(userContext()),
+      d_restrictedMaps(false),
+      d_mapMismatch(false)
 {
   d_zero = nodeManager()->mkConstInt(Rational(0));
   d_one = nodeManager()->mkConstInt(Rational(1));
@@ -140,11 +144,49 @@ void BagSolver::reset()
 {
   d_skippedMapElements.clear();
   d_skippedMapUp.clear();
+  d_restrictedMaps = false;
 }
 
 bool BagSolver::needsCheckLastEffort() const
 {
-  return !d_skippedMapElements.empty() || !d_skippedMapUp.empty();
+  return !d_skippedMapElements.empty() || !d_skippedMapUp.empty()
+         || d_restrictedMaps;
+}
+
+bool BagSolver::hasMapMismatch() const { return d_mapMismatch; }
+
+bool BagSolver::mapAgreesWithModel(TheoryModel* m, const Node& n)
+{
+  if (expr::hasSubtermKinds({Kind::BAG_FOLD,
+                             Kind::BAG_CARD,
+                             Kind::BAG_COUNT,
+                             Kind::BAG_MAP,
+                             Kind::BAG_FILTER,
+                             Kind::TABLE_AGGREGATE,
+                             Kind::TABLE_GROUP},
+                            n[0]))
+  {
+    // The function computes with bags, as the function that table.aggr is
+    // reduced to does: the fold solver gives its folds their values.
+    return true;
+  }
+  Node a = m->getValue(n[1]);
+  Node value = m->getValue(n);
+  if (!a.isConst() || !value.isConst())
+  {
+    return true;
+  }
+  std::map<Node, Rational> expected;
+  for (const std::pair<const Node, Rational>& p : BagsUtils::getBagElements(a))
+  {
+    Node image = m->getValue(d_ig.mkApplyFunction(n[0], p.first));
+    if (!image.isConst())
+    {
+      return true;
+    }
+    expected[image] += p.second;
+  }
+  return expected == BagsUtils::getBagElements(value);
 }
 
 void BagSolver::checkLastCall(TheoryModel* m)
@@ -213,6 +255,57 @@ void BagSolver::checkLastCall(TheoryModel* m)
       InferInfo count = d_ig.mapCount(n, y, d_fold.mkMapCount(n, y));
       d_im.lemmaTheoryInference(&count);
     }
+  }
+  d_mapMismatch = false;
+  if (d_im.hasPendingLemma() || !options().bags.bagsFoldSolver
+      || !options().bags.bagsMapMembers)
+  {
+    return;
+  }
+  // The rules above look only at the terms that were skipped. A map can still
+  // have a wrong value in the model, for an element whose image has no term.
+  // Two bags that are disequal can also get one value in the model, when two
+  // of their elements get one value. Then the rules of every map apply in
+  // full.
+  bool disequal = true;
+  for (const auto& p : d_state.getDisequalBagTerms())
+  {
+    Node v0 = m->getValue(p.first[0]);
+    Node v1 = m->getValue(p.first[1]);
+    if (v0 == v1)
+    {
+      Trace("bags-map-members") << "BagSolver: " << p.first[0] << " and "
+                                << p.first[1] << " have one value" << std::endl;
+      disequal = false;
+      break;
+    }
+  }
+  std::vector<Node> wrong;
+  for (const Node& bag : d_state.getBags())
+  {
+    eq::EqClassIterator it =
+        eq::EqClassIterator(bag, d_state.getEqualityEngine());
+    for (; !it.isFinished(); ++it)
+    {
+      Node n = *it;
+      if (n.getKind() == Kind::BAG_MAP && !d_fullMaps.contains(n)
+          && (!disequal || !mapAgreesWithModel(m, n)))
+      {
+        wrong.push_back(n);
+      }
+    }
+  }
+  if (!disequal)
+  {
+    d_mapMismatch = true;
+  }
+  for (const Node& n : wrong)
+  {
+    Trace("bags-map-members") << "BagSolver: the value of " << n
+                              << " is wrong in the model" << std::endl;
+    d_fullMaps.insert(n);
+    d_mapMismatch = true;
+    checkMap(n);
   }
 }
 
@@ -457,7 +550,9 @@ void BagSolver::checkMap(Node n)
   const set<Node>& downwards = d_state.getElements(n);
   const set<Node>& upwards = d_state.getElements(n[1]);
   // with the fold solver, only the terms that occur in the bags are used
-  bool members = options().bags.bagsFoldSolver && options().bags.bagsMapMembers;
+  bool members = options().bags.bagsFoldSolver && options().bags.bagsMapMembers
+                 && !d_fullMaps.contains(n);
+  d_restrictedMaps = d_restrictedMaps || members;
   Node mapSkolem;
   if (members)
   {

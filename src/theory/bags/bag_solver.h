@@ -68,8 +68,18 @@ class BagSolver : protected EnvObj
    * The rules of bag.map skip a term y of (bag.map f A) that does not occur
    * in it. If an element of A maps to y in the candidate model m, the rules
    * are applied to y.
+   *
+   * Then every map n is compared with the model: if the value of n is not the
+   * map of the value of its bag, all rules of n are applied, now and in later
+   * checks (see mapAgreesWithModel). If two disequal bags have one value in
+   * the model, all rules of every map are applied.
    */
   void checkLastCall(TheoryModel* m);
+  /**
+   * Did the last checkLastCall find a map whose value in the model is wrong?
+   * If it also sent nothing new, the model cannot be reported.
+   */
+  bool hasMapMismatch() const;
 
   /**
    * apply inference rules for BAG_MAKE terms.
@@ -197,6 +207,22 @@ class BagSolver : protected EnvObj
    * missing in n: the rule is applied to x although x is an image under n.
    */
   context::CDHashSet<Node> d_forcedMapUp;
+  /**
+   * Is the value of n = (bag.map f A) in the model m the map of the value of A?
+   * For A = (bag.union_disjoint (bag a 2) (bag b 1)) in m, the value of n must
+   * have the value of (f a) twice and the value of (f b) once. True if one of
+   * the values is not a constant, or if f computes with bags.
+   */
+  bool mapAgreesWithModel(TheoryModel* m, const Node& n);
+  /**
+   * The maps whose rules apply to every term, as without --bags-map-members,
+   * since a last call found their value wrong in the model.
+   */
+  context::CDHashSet<Node> d_fullMaps;
+  /** Were the rules of a map restricted to members in this check? */
+  bool d_restrictedMaps;
+  /** Did the last call find a map whose value is wrong in the model? */
+  bool d_mapMismatch;
   /** The pairs of n and x that usesMapUpElement skipped in this check */
   std::vector<std::pair<Node, Node>> d_skippedMapUp;
   /** The pairs of n and y that the rules of bag.map skipped in this check */

@@ -64,6 +64,9 @@ enum class IncompleteId
   // the fold solver of the theory of bags could not make the value of a
   // bag.fold term agree with the bag of the candidate model
   BAGS_FOLD,
+  // the value of a bag.map term in the candidate model differs from the map
+  // of the value of its bag, and the rules of the map give nothing new
+  BAGS_MAP,
   // Higher order operators like sets.map were used in combination with set
   // cardinality constraints
   SETS_HO_CARD,

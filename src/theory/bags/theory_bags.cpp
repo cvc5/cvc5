@@ -278,6 +278,11 @@ void TheoryBags::postCheck(Effort effort)
       // the terms the rules of bag.map skipped
       d_solver.checkLastCall(d_valuation.getModel());
       d_im.doPending();
+      if (d_solver.hasMapMismatch() && !d_im.hasSent())
+      {
+        // a map has a wrong value, and its rules gave nothing new
+        d_im.setModelUnsound(IncompleteId::BAGS_MAP);
+      }
     }
     return;
   }
