@@ -24,7 +24,8 @@ Supported Operating Systems
 
 cvc5 can be built natively on Linux and macOS. Native compilation on Windows is also
 possible using MSYS2. Additionally, cvc5 supports cross-compilation for x86_64 Windows
-using Mingw-w64 and for ARM64 on both Linux and macOS.
+using Mingw-w64 and for ARM64 on Linux.
+On macOS, only Apple silicon (arm64) is officially supported.
 We generally recommend a 64-bit operating system.
 
 

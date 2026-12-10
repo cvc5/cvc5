@@ -125,8 +125,6 @@ class TermDb : public QuantifiersUtil
    * matched with via E-matching, and can be used in entailment tests below.
    */
   void addTerm(Node n);
-  /** notification when master equality engine merges two classes*/
-  void eqNotifyMerge(TNode t1, TNode t2);
   /** Get the currently added ground terms of the given type */
   DbList* getOrMkDbListForType(TypeNode tn);
   /** Get the currently added ground terms for the given operator */

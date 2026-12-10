@@ -35,13 +35,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
   set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+else()
 
-  set(CMAKE_SYSTEM_PROCESSOR arm64)
-
-  set(TOOLCHAIN_PREFIX aarch64-apple-darwin)
-
-  set(CMAKE_CROSSCOMPILING_MACOS TRUE)
-  set(CMAKE_OSX_ARCHITECTURES arm64 CACHE INTERNAL "")
+  message(FATAL_ERROR
+    "Cross-compiling for ARM64 is only supported on Linux hosts")
 
 endif()

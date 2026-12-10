@@ -282,23 +282,6 @@ Node TermDb::getMatchOperator(TNode n)
 
 bool TermDb::isMatchable(TNode n) { return !getMatchOperator(n).isNull(); }
 
-void TermDb::eqNotifyMerge(TNode t1, TNode t2)
-{
-  if (d_trackRlv)
-  {
-    // Since the equivalence class of t1 and t2 merged, we now consider these
-    // two terms to be relevant in the current context. Note technically this
-    // does not mean that these terms are in assertions, e.g. t1 and t2 may be
-    // merged via congruence if a=b is an assertion and f(a) and f(b) are
-    // preregistered terms. Nevertheless this is a close approximation of the
-    // terms we care about. Since we are listening to the master equality
-    // engine notifications, this also includes internally introduced terms
-    // (if any) introduced by theory solvers.
-    setHasTerm(t1);
-    setHasTerm(t2);
-  }
-}
-
 void TermDb::addTerm(Node n)
 {
   if (d_processed.find(n) != d_processed.end())
@@ -722,11 +705,9 @@ bool TermDb::reset(Theory::Effort effort)
       {
         continue;
       }
-      // Note that we have already marked all terms that have participated in
-      // equality engine merges as relevant. We go back and ensure all
-      // remaining terms that appear in assertions are marked relevant here
-      // in case there are terms appearing in assertions but not in the master
-      // equality engine.
+      // Mark all terms that appear in assertions as relevant. Note that terms
+      // in internal facts are marked relevant when they are asserted, see
+      // Valuation::notifyInternalFact.
       for (context::CDList<Assertion>::const_iterator
                it = d_qstate.factsBegin(theoryId),
                it_end = d_qstate.factsEnd(theoryId);

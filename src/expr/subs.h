@@ -42,6 +42,9 @@ class Subs
   bool contains(Node v) const;
   /** Get the substitution for v if it exists, or null otherwise */
   Node getSubs(Node v) const;
+  /** If there are one or more mappings with key v then erase the first such
+   * mapping, do nothing otherwise. */
+  void erase(Node v);
   /** Find the substitution for v, or return std::nullopt */
   std::optional<Node> find(TNode v) const;
   /** Add v -> k for fresh skolem of the same type as v */

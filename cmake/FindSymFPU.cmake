@@ -19,12 +19,13 @@ find_path(SymFPU_INCLUDE_DIR NAMES symfpu/core/unpackedFloat.h)
 # for an API change instead, see below.
 set(SymFPU_FIND_VERSION "1.2.0")
 
-# Patches applied to SymFPU, which fix incorrect encodings for some
+# Patches applied to SymFPU. The first two fix incorrect encodings for some
 # experimental floating-point formats (--fp-exp). They do not affect Float16,
-# Float32, Float64 and Float128. The last patch defines
-# SYMFPU_CVC5_PATCH_LEVEL, which must be at least SymFPU_PATCH_LEVEL. Keep
-# SymFPU_PATCH_LEVEL in sync with the checks in
-# src/util/floatingpoint_literal_symfpu_traits.h and
+# Float32, Float64 and Float128. The fourth fixes a precondition failure in
+# the literal back end when converting to signed bit-vectors. The third patch
+# defines SYMFPU_CVC5_PATCH_LEVEL, every later patch increments it. It must be
+# at least SymFPU_PATCH_LEVEL. Keep SymFPU_PATCH_LEVEL in sync with the checks
+# in src/util/floatingpoint_literal_symfpu_traits.h and
 # src/theory/fp/fp_word_blaster.h.
 set(SymFPU_PATCH_1
   "${CMAKE_CURRENT_LIST_DIR}/deps-utils/symfpu-0001-fix-conversions-for-experimental-formats.patch")
@@ -32,7 +33,9 @@ set(SymFPU_PATCH_2
   "${CMAKE_CURRENT_LIST_DIR}/deps-utils/symfpu-0002-fix-unpacked-exponent-width-for-small-formats.patch")
 set(SymFPU_PATCH_3
   "${CMAKE_CURRENT_LIST_DIR}/deps-utils/symfpu-0003-define-cvc5-patch-level.patch")
-set(SymFPU_PATCH_LEVEL 3)
+set(SymFPU_PATCH_4
+  "${CMAKE_CURRENT_LIST_DIR}/deps-utils/symfpu-0004-fix-convert-float-to-sbv-precondition.patch")
+set(SymFPU_PATCH_LEVEL 4)
 
 set(SymFPU_FOUND_SYSTEM FALSE)
 if(SymFPU_INCLUDE_DIR)
@@ -124,6 +127,7 @@ if(NOT SymFPU_FOUND_SYSTEM)
     PATCH_COMMAND ${Patch_EXECUTABLE} -p1 -d <SOURCE_DIR> -i ${SymFPU_PATCH_1}
     COMMAND ${Patch_EXECUTABLE} -p1 -d <SOURCE_DIR> -i ${SymFPU_PATCH_2}
     COMMAND ${Patch_EXECUTABLE} -p1 -d <SOURCE_DIR> -i ${SymFPU_PATCH_3}
+    COMMAND ${Patch_EXECUTABLE} -p1 -d <SOURCE_DIR> -i ${SymFPU_PATCH_4}
     CONFIGURE_COMMAND ""
     BUILD_COMMAND ""
     INSTALL_COMMAND ${CMAKE_COMMAND} -E copy_directory <SOURCE_DIR>/core
@@ -134,7 +138,8 @@ if(NOT SymFPU_FOUND_SYSTEM)
   # Re-extract the sources if a patch changes, since the patch step fails on
   # already patched sources.
   ExternalProject_Add_StepDependencies(
-    SymFPU-EP download ${SymFPU_PATCH_1} ${SymFPU_PATCH_2} ${SymFPU_PATCH_3})
+    SymFPU-EP download ${SymFPU_PATCH_1} ${SymFPU_PATCH_2} ${SymFPU_PATCH_3}
+    ${SymFPU_PATCH_4})
 
   set(SymFPU_INCLUDE_DIR "${DEPS_BASE}/include/")
 endif()
