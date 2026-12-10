@@ -281,7 +281,7 @@ InferInfo InferenceGenerator::countDefinition(Node n, Node e, InferenceId id)
   return inferInfo;
 }
 
-std::tuple<InferInfo, Node, Node> InferenceGenerator::mapDown(Node n, Node e)
+InferInfo InferenceGenerator::mapDown(Node n, Node e)
 {
   Assert(n.getKind() == Kind::BAG_MAP && n[1].getType().isBag());
   Assert(n[0].getType().isFunction()
@@ -290,19 +290,13 @@ std::tuple<InferInfo, Node, Node> InferenceGenerator::mapDown(Node n, Node e)
 
   InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_DOWN);
 
-  Node A = n[1];
-  // the skolems for the distinct elements of A and their number, see
-  // BagsUtils::mkMapDown
-  Node uf = d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {A});
-  Node size =
-      d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {A});
   Node mapSkolem = registerAndAssertSkolemLemma(n);
   Node countE = getMultiplicityTerm(e, mapSkolem);
   inferInfo.d_conclusion = BagsUtils::mkMapDown(d_nm, n, e, countE);
 
   Trace("bags::InferenceGenerator::mapDown")
       << "conclusion: " << inferInfo.d_conclusion << std::endl;
-  return std::tuple(inferInfo, uf, size);
+  return inferInfo;
 }
 
 Node InferenceGenerator::mkApplyFunction(const Node& f, const Node& x)
@@ -415,21 +409,13 @@ InferInfo InferenceGenerator::mapUp1(Node n, Node x)
   return inferInfo;
 }
 
-InferInfo InferenceGenerator::mapUp2(
-    Node n, CVC5_UNUSED Node uf, CVC5_UNUSED Node size, Node y, Node x)
+InferInfo InferenceGenerator::mapUp2(Node n, Node y, Node x)
 {
   Assert(n.getKind() == Kind::BAG_MAP && n[1].getType().isBag());
   Assert(n[0].getType().isFunction()
          && n[0].getType().getArgTypes().size() == 1);
 
   InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_UP2);
-  // uf and size are the skolems that BagsUtils::mkMapUp2 uses. Only the
-  // assertions read them, so a build without assertions does not.
-  AssertEqual(uf,
-              d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {n[1]}));
-  AssertEqual(
-      size,
-      d_sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {n[1]}));
   inferInfo.d_conclusion = BagsUtils::mkMapUp2(d_nm, n, y, x);
   return inferInfo;
 }

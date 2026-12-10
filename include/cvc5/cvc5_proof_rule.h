@@ -1742,7 +1742,8 @@ enum ENUM(ProofRule)
    *
    * where :math:`P(e)` is the body of :math:`P` with :math:`e` substituted for
    * its variable if :math:`P` is a lambda, so that the conclusion is
-   * first-order.
+   * first-order. The rule does not apply if this substitution would capture a
+   * variable, or if :math:`P` binds its variable again.
    * \endverbatim
    */
   EVALUE(BAGS_FILTER_UP),
@@ -1772,7 +1773,9 @@ enum ENUM(ProofRule)
    *
    * where :math:`f(x)` is the body of :math:`f` with :math:`x` substituted for
    * its variable if :math:`f` is a lambda, so that the conclusion is
-   * first-order.
+   * first-order. As in BAGS_FILTER_UP, the rule does not apply if this
+   * substitution would capture a variable, or if :math:`f` binds its variable
+   * again.
    * \endverbatim
    */
   EVALUE(BAGS_MAP_UP),
@@ -1819,7 +1822,7 @@ enum ENUM(ProofRule)
    *   \inferrule{- \mid \mathit{bag.map}(f, A), e}
    *   {\mathit{sum}(0) = 0 \wedge
    *    \mathit{sum}(n) = \mathit{bag.count}(e, \mathit{bag.map}(f, A)) \wedge
-   *    \forall i.\, 1 \leq i \leq n \Rightarrow D(i) \wedge n \geq 0}
+   *    (\forall i.\, 1 \leq i \leq n \Rightarrow D(i)) \wedge n \geq 0}
    *
    * where :math:`D(i)` is
    *
@@ -1875,7 +1878,9 @@ enum ENUM(ProofRule)
    * where :math:`t` is the tuple of the components of :math:`x`, then those of
    * :math:`y`. A component of a tuple term such as
    * :math:`\mathit{tuple}(1, 2)` is its argument, and that of another term
-   * :math:`x` is :math:`\mathit{tuple.select}_i(x)`.
+   * :math:`x` is :math:`\mathit{tuple.select}_i(x)`. The rule has no
+   * premises: the equality holds for all :math:`x` and :math:`y`, also when
+   * they are not in :math:`A` and :math:`B`, where both sides are 0.
    * \endverbatim
    */
   EVALUE(TABLES_PRODUCT_UP),
@@ -4750,7 +4755,9 @@ enum ENUM(ProofRewriteRule)
    *   \mathit{bag.map}(f, \mathit{bag}(x, c)) = \mathit{bag}(f(x), c)
    *
    * where :math:`f(x)` substitutes :math:`x` into :math:`f` if :math:`f` is
-   * a lambda, e.g. :math:`(\lambda y.\, y + 1)(x)` is :math:`x + 1`.
+   * a lambda, e.g. :math:`(\lambda y.\, y + 1)(x)` is :math:`x + 1`. As in
+   * BAGS_MAP_UP, the rule does not apply if this substitution would capture a
+   * variable, or if :math:`f` binds its variable again.
    * \endverbatim
    */
   EVALUE(BAGS_MAP_BAG_MAKE),
@@ -4765,7 +4772,10 @@ enum ENUM(ProofRewriteRule)
    *
    * where :math:`c > 0` is a constant, :math:`f` is applied :math:`c` times,
    * and :math:`f(x, y)` substitutes :math:`x` and :math:`y` into :math:`f` if
-   * :math:`f` is a lambda.
+   * :math:`f` is a lambda. As in BAGS_MAP_UP, the rule does not apply if one
+   * of these substitutions would capture a variable, or if :math:`f` binds
+   * one of its variables again. The right-hand side is :math:`c` applications
+   * deep, so a large :math:`c` gives a large term.
    * \endverbatim
    */
   EVALUE(BAGS_FOLD_BAG_MAKE),

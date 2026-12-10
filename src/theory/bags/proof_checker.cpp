@@ -12,6 +12,7 @@
 
 #include "theory/bags/proof_checker.h"
 
+#include "expr/bound_var_manager.h"
 #include "expr/emptybag.h"
 #include "expr/skolem_manager.h"
 #include "theory/bags/bags_utils.h"
@@ -106,11 +107,21 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     Node cb = nm->mkNode(Kind::BAG_COUNT, k, b);
     return ca.eqNode(cb).notNode();
   }
+  // The rules below apply a function f, and do not apply if f is not applied
+  // by substitution, see BagsUtils::isSubstitutionBlocked.
   else if (id == ProofRule::BAGS_FILTER_UP)
   {
     Assert(children.empty());
     Assert(args.size() == 1);
-    return BagsUtils::mkFilterUp(nm, args[0]);
+    // (bag.count e (bag.filter P A))
+    Node count = args[0];
+    if (count.getKind() != Kind::BAG_COUNT
+        || count[1].getKind() != Kind::BAG_FILTER
+        || BagsUtils::isSubstitutionBlocked(nm, count[1][0], {count[0]}))
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkFilterUp(nm, count);
   }
   else if (id == ProofRule::BAGS_FILTER_DOWN)
   {
@@ -123,7 +134,14 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     {
       return Node::null();
     }
-    return BagsUtils::mkFilterDown(nm, mem[0]);
+    Node count = mem[0];
+    if (count.getKind() != Kind::BAG_COUNT
+        || count[1].getKind() != Kind::BAG_FILTER
+        || BagsUtils::isSubstitutionBlocked(nm, count[1][0], {count[0]}))
+    {
+      return Node::null();
+    }
+    return BagsUtils::mkFilterDown(nm, count);
   }
   else if (id == ProofRule::BAGS_MAP_UP)
   {
@@ -134,7 +152,8 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
       return Node::null();
     }
     TypeNode elementType = args[0][1].getType().getBagElementType();
-    if (args[1].getType() != elementType)
+    if (args[1].getType() != elementType
+        || BagsUtils::isSubstitutionBlocked(nm, args[0][0], {args[1]}))
     {
       return Node::null();
     }
@@ -151,7 +170,10 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
       return Node::null();
     }
     TypeNode elementType = args[0][1].getType().getBagElementType();
-    if (args[1].getType() != elementType)
+    // The premise applies f to two variables that f does not contain, which
+    // is blocked if the application to x is.
+    if (args[1].getType() != elementType
+        || BagsUtils::isSubstitutionBlocked(nm, args[0][0], {args[1]}))
     {
       return Node::null();
     }
@@ -177,6 +199,15 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     {
       return Node::null();
     }
+    // the conclusion applies f to the skolem k, see
+    // BagsUtils::mkMapDownInjective
+    Node k = nm->getSkolemManager()->mkSkolemFunction(
+        SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE,
+        {args[0][0], args[0][1], args[1]});
+    if (BagsUtils::isSubstitutionBlocked(nm, args[0][0], {k}))
+    {
+      return Node::null();
+    }
     Node inj = BagsUtils::mkInjectivity(nm, args[0][0]);
     if (children[0] != inj)
     {
@@ -199,6 +230,16 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     {
       return Node::null();
     }
+    // the conclusion applies f to (u i), see BagsUtils::mkMapDown
+    Node u = nm->getSkolemManager()->mkSkolemFunction(
+        SkolemId::BAGS_DISTINCT_ELEMENTS, {args[0][1]});
+    Node i = nm->getBoundVarManager()->mkBoundVar(
+        BoundVarId::BAGS_FIRST_INDEX, args[0], "i", nm->integerType());
+    Node ui = nm->mkNode(Kind::APPLY_UF, u, i);
+    if (BagsUtils::isSubstitutionBlocked(nm, args[0][0], {ui}))
+    {
+      return Node::null();
+    }
     Node count = nm->mkNode(Kind::BAG_COUNT, args[1], args[0]);
     return BagsUtils::mkMapDown(nm, args[0], args[1], count);
   }
@@ -215,7 +256,8 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     TypeNode rangeType = args[0].getType().getBagElementType();
     TypeNode xType = args[2].getType();
     TypeNode domainType = args[0][1].getType().getBagElementType();
-    if (yType != rangeType || xType != domainType)
+    if (yType != rangeType || xType != domainType
+        || BagsUtils::isSubstitutionBlocked(nm, args[0][0], {args[2]}))
     {
       return Node::null();
     }

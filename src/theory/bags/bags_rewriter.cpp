@@ -86,8 +86,11 @@ Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
         return d_nm->mkConst(EmptyBag(n.getType()));
       }
       break;
+    // The two rules below do not apply if the rewriter does not substitute
+    // into the lambda, see BagsUtils::isSubstitutionBlocked.
     case ProofRewriteRule::BAGS_MAP_BAG_MAKE:
-      if (n.getKind() == Kind::BAG_MAP && n[1].getKind() == Kind::BAG_MAKE)
+      if (n.getKind() == Kind::BAG_MAP && n[1].getKind() == Kind::BAG_MAKE
+          && !BagsUtils::isSubstitutionBlocked(d_nm, n[0], {n[1][0]}))
       {
         return mkMapBagMake(n);
       }
@@ -96,7 +99,12 @@ Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       if (n.getKind() == Kind::BAG_FOLD && n[2].getKind() == Kind::BAG_MAKE
           && n[2][1].isConst() && n[2][1].getConst<Rational>().sgn() > 0)
       {
-        return BagsUtils::mkFoldBagMake(d_nm, n);
+        bool blocked;
+        Node ret = BagsUtils::mkFoldBagMake(d_nm, n, blocked);
+        if (!blocked)
+        {
+          return ret;
+        }
       }
       break;
     default: break;
@@ -743,8 +751,11 @@ BagsRewriteResponse BagsRewriter::postRewriteFold(const TNode& n) const
     {
       if (bag[1].isConst() && bag[1].getConst<Rational>() > Rational(0))
       {
-        // (bag.fold f t (bag x n)) = (f x ... (f x (f x t))) n times, n > 0
-        Node value = BagsUtils::mkFoldBagMake(d_nm, n);
+        // (bag.fold f t (bag x n)) = (f x ... (f x (f x t))) n times, n > 0.
+        // An application that is not substituted is beta-reduced by the UF
+        // rewriter.
+        bool blocked;
+        Node value = BagsUtils::mkFoldBagMake(d_nm, n, blocked);
         return BagsRewriteResponse(value, Rewrite::FOLD_BAG);
       }
       break;

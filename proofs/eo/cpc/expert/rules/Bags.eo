@@ -100,6 +100,11 @@
 ;   variable, so that the rules below are first-order when f is a lambda:
 ;     ($bags_apply (lambda ((y Int)) (> y 0)) 5)   is (> 5 0)
 ;     ($bags_apply p 5)                            is (p 5)
+; note: >
+;   This does not evaluate if the substitution would capture a variable. If
+;   the lambda binds its variable again, this substitutes, while cvc5 keeps
+;   the application. cvc5 does not use the rules below in either case, see
+;   BagsUtils::isSubstitutionBlocked.
 (program $bags_apply ((T Type) (U Type) (f (-> T U)) (x T) (xs @List) (t U))
   :signature ((-> T U) T) U
   (
@@ -306,7 +311,8 @@
 ; conclusion: >
 ;   The multiplicity of the tuple of the components of x and then y in
 ;   (table.product A B) is the product of the multiplicities of x in A and y
-;   in B, e.g. for x = (tuple 1 2):
+;   in B. There are no premises: if x is not in A or y is not in B, both
+;   sides are 0. For example, for x = (tuple 1 2):
 ;     (= (bag.count (tuple 1 2 (tuple.select 0 y)) (table.product A B))
 ;        (* (bag.count (tuple 1 2) A) (bag.count y B)))
 (declare-rule tables_product_up ((T Type) (U Type) (A (Bag T)) (B (Bag U)) (x T) (y U))
@@ -579,6 +585,7 @@
 ; - x T: The element.
 ; - c Int: The number of times f is applied.
 ; return: f applied c times, e.g. for c = 2, (f x (f x t)), by $bags_apply2.
+; note: This recurses c times, so a large c gives a large term.
 (program $bags_fold_bag_make
   ((T Type) (U Type) (f (-> T U U)) (t U) (x T) (c Int))
   :signature ((-> T U U) U T Int) U

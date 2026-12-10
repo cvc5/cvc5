@@ -179,14 +179,34 @@ class BagsUtils
   static Node mkBagMakeSplit(NodeManager* nm, const Node& n);
 
   /**
+   * Whether f is a lambda that mkApply and mkApply2 do not substitute args
+   * into. They substitute only if f has one variable per argument, f binds
+   * none of its variables again, unlike
+   *   (lambda ((x Int)) (exists ((x Int)) (> x 0)))
+   * and the body of f binds no free variable of args, unlike
+   *   f = (lambda ((x Int)) (exists ((y Int)) (> x y))), args = (y)
+   * for y bound by a quantifier above. Otherwise, they return the application
+   * (APPLY_UF), which the proof signature does not: its $bags_apply
+   * substitutes in the first example, and fails in the second. Hence the
+   * proof rules that apply f to args do not apply then.
+   *
+   * @param nm The node manager
+   * @param f A function
+   * @param args The arguments of f
+   * @return true if f is a lambda that is not applied to args by substitution
+   */
+  static bool isSubstitutionBlocked(NodeManager* nm,
+                                    const Node& f,
+                                    const std::vector<Node>& args);
+
+  /**
    * The application of the function f to x, written (f x) below. A lambda is
    * applied by substituting x for its variable, so that the rules below are
    * first-order when f is a lambda:
    *   f = (lambda ((y Int)) (> y 0)), x = 5   returns   (> 5 0)
    *   f = p, a declared function               returns   (p 5)
-   * The application (APPLY_UF) is returned instead if substitution could
-   * capture a variable, i.e. if f shadows its variable or binds a free
-   * variable of x.
+   * The application (APPLY_UF) is returned instead if substitution is
+   * blocked, see isSubstitutionBlocked.
    *
    * @param nm The node manager
    * @param f A function of one argument
@@ -210,12 +230,15 @@ class BagsUtils
    * The value of (bag.fold f t (bag x c)) for a constant c > 0, which applies
    * f to x c times, by mkApply2:
    *   (bag.fold f t (bag x 2))   returns   (f x (f x t))
+   * The value is c levels deep, e.g. a million for (bag x 1000000).
    *
    * @param nm The node manager
    * @param n A term of the form (bag.fold f t (bag x c)), with c > 0 constant
+   * @param blocked Set to true if substitution is blocked for one of the
+   * applications of f, see isSubstitutionBlocked
    * @return the value above
    */
-  static Node mkFoldBagMake(NodeManager* nm, const Node& n);
+  static Node mkFoldBagMake(NodeManager* nm, const Node& n, bool& blocked);
 
   /**
    * The conclusion of ProofRule::BAGS_FILTER_UP, which is
@@ -406,6 +429,21 @@ class BagsUtils
                               const Node& y);
 
  private:
+  /**
+   * The application of f to args of mkApply and mkApply2.
+   *
+   * @param nm The node manager
+   * @param f A function
+   * @param args The arguments of f
+   * @param blocked Set to whether substitution is blocked, see
+   * isSubstitutionBlocked
+   * @return the application of f to args, see mkApply
+   */
+  static Node mkApplyArgs(NodeManager* nm,
+                          const Node& f,
+                          const std::vector<Node>& args,
+                          bool& blocked);
+
   /**
    * a high order helper function that return a constant bag that is the result
    * of (op A B) where op is a binary operator and A, B are constant bags.

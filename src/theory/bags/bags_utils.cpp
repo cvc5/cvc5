@@ -1125,36 +1125,55 @@ Node BagsUtils::mkBagMakeSplit(NodeManager* nm, const Node& n)
   return isEmpty.orNode(isNotEmpty);
 }
 
-namespace {
-/**
- * The application of f to args, which substitutes args for the variables of f
- * if f is a lambda. The application (APPLY_UF) is returned instead if
- * substitution could capture a variable, i.e. if f shadows its variables or
- * binds a free variable of an argument, e.g. for y bound by a quantifier above
- *   f = (lambda ((x Int)) (exists ((y Int)) (> x y))), args = (y)
- */
-Node mkApplyArgs(NodeManager* nm, const Node& f, const std::vector<Node>& args)
+bool BagsUtils::isSubstitutionBlocked(NodeManager* nm,
+                                      const Node& f,
+                                      const std::vector<Node>& args)
 {
   // A constant function, e.g. (lambda ((y Int)) false), is not a LAMBDA node
   // but is printed as one, so it is converted the same way here.
   Node lambda = uf::FunctionConst::toLambda(f);
-  bool subs = !lambda.isNull() && lambda[0].getNumChildren() == args.size()
-              && ElimShadowNodeConverter::eliminateShadow(lambda) == lambda;
-  if (subs)
+  if (lambda.isNull())
   {
-    // a free variable of an argument must not be bound in the body of f
-    std::unordered_set<Node> fvs;
-    for (const Node& a : args)
-    {
-      expr::getFreeVariables(a, fvs);
-    }
-    if (!fvs.empty())
-    {
-      ElimShadowNodeConverter esnc(nm, lambda, fvs);
-      subs = esnc.convert(lambda[1]) == lambda[1];
-    }
+    return false;
   }
-  if (subs)
+  if (lambda[0].getNumChildren() != args.size())
+  {
+    return true;
+  }
+  if (!expr::hasClosure(lambda[1]))
+  {
+    // A body without binders binds no variable, so only a repeated variable of
+    // f blocks substitution. This avoids the conversions below in the common
+    // case.
+    std::unordered_set<Node> vars(lambda[0].begin(), lambda[0].end());
+    return vars.size() != args.size();
+  }
+  if (ElimShadowNodeConverter::eliminateShadow(lambda) != lambda)
+  {
+    return true;
+  }
+  // a free variable of an argument must not be bound in the body of f
+  std::unordered_set<Node> fvs;
+  for (const Node& a : args)
+  {
+    expr::getFreeVariables(a, fvs);
+  }
+  if (fvs.empty())
+  {
+    return false;
+  }
+  ElimShadowNodeConverter esnc(nm, lambda, fvs);
+  return esnc.convert(lambda[1]) != lambda[1];
+}
+
+Node BagsUtils::mkApplyArgs(NodeManager* nm,
+                            const Node& f,
+                            const std::vector<Node>& args,
+                            bool& blocked)
+{
+  blocked = isSubstitutionBlocked(nm, f, args);
+  Node lambda = uf::FunctionConst::toLambda(f);
+  if (!lambda.isNull() && !blocked)
   {
     std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
     return lambda[1].substitute(
@@ -1164,11 +1183,11 @@ Node mkApplyArgs(NodeManager* nm, const Node& f, const std::vector<Node>& args)
   children.insert(children.end(), args.begin(), args.end());
   return nm->mkNode(Kind::APPLY_UF, children);
 }
-}  // namespace
 
 Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
 {
-  return mkApplyArgs(nm, f, {x});
+  bool blocked;
+  return mkApplyArgs(nm, f, {x}, blocked);
 }
 
 Node BagsUtils::mkApply2(NodeManager* nm,
@@ -1176,10 +1195,11 @@ Node BagsUtils::mkApply2(NodeManager* nm,
                          const Node& x,
                          const Node& y)
 {
-  return mkApplyArgs(nm, f, {x, y});
+  bool blocked;
+  return mkApplyArgs(nm, f, {x, y}, blocked);
 }
 
-Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n)
+Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n, bool& blocked)
 {
   Assert(n.getKind() == Kind::BAG_FOLD && n[2].getKind() == Kind::BAG_MAKE
          && n[2][1].isConst() && n[2][1].getConst<Rational>().sgn() > 0);
@@ -1187,9 +1207,16 @@ Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n)
   Node ret = n[1];
   Node x = n[2][0];
   Rational count = n[2][1].getConst<Rational>();
+  blocked = false;
   while (!count.isZero())
   {
-    ret = mkApply2(nm, f, x, ret);
+    // Each application is checked, since an earlier one may add a free
+    // variable of f to ret. For example, the second application of
+    //   f = (lambda ((a Int) (b Bool)) (and b (> z a) (exists ((z Int)) ...)))
+    // for z bound by a quantifier above, would capture z.
+    bool stepBlocked;
+    ret = mkApplyArgs(nm, f, {x, ret}, stepBlocked);
+    blocked = blocked || stepBlocked;
     count = count - 1;
   }
   return ret;

@@ -116,18 +116,11 @@ class BagSolver : protected EnvObj
   InferenceManager& d_im;
 
   /**
-   * a map where the keys are nodes of the form (bag.map f A)
-   * where f is a function (-> E T), A a bag of type (Bag E),
-   * and values are maps where keys are elements y's of (bag.map f A)
-   * and values are pairs <uf, preImageSize> such that
-   * uf is an uninterpreted function Int -> E represents the and
-   * preImageSize is the cardinality of the distinct elements in A that are
-   * mapped to each y
-   *
+   * A map from each term (bag.map f A) to the elements y of it for which the
+   * inference BAGS_MAP_DOWN has been sent.
    */
-  using BagElementsMap = context::CDHashMap<
-      Node,
-      std::shared_ptr<context::CDHashMap<Node, std::pair<Node, Node> > > >;
+  using BagElementsMap =
+      context::CDHashMap<Node, std::shared_ptr<context::CDHashSet<Node> > >;
   BagElementsMap d_mapCache;
 
   /** Commonly used constants */

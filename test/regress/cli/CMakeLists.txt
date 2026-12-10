@@ -3103,6 +3103,7 @@ set(regress_1_tests
   regress1/bags/filter4.smt2
   regress1/bags/filter5.smt2
   regress1/bags/bag_filter_congruence.smt2
+  regress1/bags/fold-bag-make-capture-unsat.smt2
   regress1/bags/fold1.smt2
   regress1/bags/fold2.smt2
   regress1/bags/fold3.smt2
@@ -3125,6 +3126,7 @@ set(regress_1_tests
   regress1/bags/map3.smt2
   regress1/bags/map4.smt2
   regress1/bags/map-bag-make-capture.smt2
+  regress1/bags/map-bag-make-capture-unsat.smt2
   regress1/bags/map_ground_ite_incremental.smt2
   regress1/bags/bag_map_congruence.smt2
   regress1/bags/map-lazy-lam.smt2
