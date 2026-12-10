@@ -44,14 +44,17 @@ Node QuantifierNormalizer::normalize(TNode n)
     return it->second;
   }
   std::unordered_map<Node, Node> subs;
-  Node ret = normalizeRec(n, 0, subs);
+  std::unordered_map<TNode, Node> visited;
+  Node ret = normalizeRec(n, 0, subs, visited);
   d_cache[n] = ret;
   return ret;
 }
 
-Node QuantifierNormalizer::normalizeRec(TNode n,
-                                        uint32_t depth,
-                                        std::unordered_map<Node, Node>& subs)
+Node QuantifierNormalizer::normalizeRec(
+    TNode n,
+    uint32_t depth,
+    std::unordered_map<Node, Node>& subs,
+    std::unordered_map<TNode, Node>& visited)
 {
   if (n.getKind() == Kind::BOUND_VARIABLE)
   {
@@ -63,6 +66,11 @@ Node QuantifierNormalizer::normalizeRec(TNode n,
   if (!expr::hasBoundVar(n))
   {
     return n;
+  }
+  auto itv = visited.find(n);
+  if (itv != visited.end())
+  {
+    return itv->second;
   }
   if (isQuantifier(n))
   {
@@ -87,12 +95,14 @@ Node QuantifierNormalizer::normalizeRec(TNode n,
     uint32_t newDepth = depth + static_cast<uint32_t>(numDecls);
     std::vector<Node> children;
     children.push_back(d_nm->mkNode(Kind::BOUND_VAR_LIST, newVars));
-    children.push_back(normalizeRec(n[1], newDepth, subs));
+    // the scope of n has its own depth and substitution
+    std::unordered_map<TNode, Node> visitedBody;
+    children.push_back(normalizeRec(n[1], newDepth, subs, visitedBody));
     if (n.getNumChildren() == 3)
     {
       // the patterns, whose terms are normalized as any other; the other
       // annotations, such as :qid, do not mention the bound variables
-      children.push_back(normalizeRec(n[2], newDepth, subs));
+      children.push_back(normalizeRec(n[2], newDepth, subs, visitedBody));
     }
     // Restore the substitution.
     for (size_t i = 0; i < numDecls; i++)
@@ -103,7 +113,9 @@ Node QuantifierNormalizer::normalizeRec(TNode n,
     {
       subs[p.first] = p.second;
     }
-    return d_nm->mkNode(n.getKind(), children);
+    Node ret = d_nm->mkNode(n.getKind(), children);
+    visited[n] = ret;
+    return ret;
   }
   std::vector<Node> children;
   if (n.getMetaKind() == kind::metakind::PARAMETERIZED)
@@ -112,9 +124,11 @@ Node QuantifierNormalizer::normalizeRec(TNode n,
   }
   for (const Node& nc : n)
   {
-    children.push_back(normalizeRec(nc, depth, subs));
+    children.push_back(normalizeRec(nc, depth, subs, visited));
   }
-  return d_nm->mkNode(n.getKind(), children);
+  Node ret = d_nm->mkNode(n.getKind(), children);
+  visited[n] = ret;
+  return ret;
 }
 
 }  // namespace theory::quantifiers::eager

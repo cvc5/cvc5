@@ -111,11 +111,14 @@ class QuantifierNormalizer
   /**
    * Normalize n, which sits under depth enclosing canonical binders, under the
    * substitution subs mapping the bound variables of those binders to their
-   * canonical replacements.
+   * canonical replacements. The map visited memoizes the result for the
+   * subterms in the scope of the innermost of those binders, where depth and
+   * subs do not change, so that shared subterms are normalized once.
    */
   Node normalizeRec(TNode n,
                     uint32_t depth,
-                    std::unordered_map<Node, Node>& subs);
+                    std::unordered_map<Node, Node>& subs,
+                    std::unordered_map<TNode, Node>& visited);
 
   /** The node manager. */
   NodeManager* d_nm;
