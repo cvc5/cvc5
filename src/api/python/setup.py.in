@@ -52,9 +52,7 @@ else:
           major_minor = version_str.split(".")[:2]
           mac_ver = ".".join(major_minor)
           os.environ.setdefault("MACOSX_DEPLOYMENT_TARGET", mac_ver)
-        arch = "${MACOS_ARCH}" # Optionally set by CMake
-        if not arch:
-            arch = platform.machine()
+        arch = platform.machine()
         host_platform = "macosx-" + mac_ver + "-" + arch
         os.environ.setdefault("_PYTHON_HOST_PLATFORM", host_platform)
         arch_flags = "-arch " + arch

@@ -148,34 +148,12 @@ runs:
         echo "::endgroup::"
 
     # Note: macOS comes with a libedit; it does not need to brew-installed
-    #
-    # Homebrew no longer builds bottles for macOS on Intel (x86_64), so
-    # `brew install ccache` there builds ccache and its build dependencies
-    # (cmake, openssl, ...) from source, which adds a lot of time to every job.
-    # On Intel we thus use the official (universal) ccache binary instead and
-    # keep Homebrew from upgrading packages that are already installed.
     - name: Install macOS software
       if: runner.os == 'macOS'
       shell: ${{ inputs.shell }}
-      env:
-        CCACHE_VERSION: 4.14.4
-        CCACHE_SHA256: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
       run: |
         echo "::group::Install macOS software"
-        if [[ $RUNNER_ARCH == "ARM64" ]]; then
-          brew install autoconf libtool automake ccache gnu-sed
-        else
-          export HOMEBREW_NO_INSTALL_UPGRADE=1
-          export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
-          brew install automake gnu-sed
-          CCACHE_DIR_NAME="ccache-${CCACHE_VERSION}-darwin"
-          curl -fsSL -o "$RUNNER_TEMP/$CCACHE_DIR_NAME.tar.gz" \
-            "https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/$CCACHE_DIR_NAME.tar.gz"
-          echo "$CCACHE_SHA256  $RUNNER_TEMP/$CCACHE_DIR_NAME.tar.gz" | shasum -a 256 -c -
-          tar xzf "$RUNNER_TEMP/$CCACHE_DIR_NAME.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/$CCACHE_DIR_NAME" >> $GITHUB_PATH
-          "$RUNNER_TEMP/$CCACHE_DIR_NAME/ccache" --version | head -n 1
-        fi
+        brew install autoconf libtool automake ccache gnu-sed
         echo "SED=gsed" >> $GITHUB_ENV
         echo "num_proc=$(( $(sysctl -n hw.logicalcpu) + 1 ))" >> $GITHUB_ENV
         echo "::endgroup::"

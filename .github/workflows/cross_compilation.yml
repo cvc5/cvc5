@@ -18,13 +18,6 @@ jobs:
             config: unrestricted --auto-download --arm64
             strip-bin: aarch64-linux-gnu-strip
 
-          - name: macos:unrestricted-arm64-cross
-            os: macos-15-intel
-            config: unrestricted --auto-download --all-bindings --editline --arm64
-            strip-bin: strip
-            python-bindings: true
-            macos-target: 11.0
-
           - name: win64:unrestricted-cross
             os: ubuntu-latest
             config: unrestricted --auto-download --win64
@@ -45,6 +38,5 @@ jobs:
       uses: ./.github/actions/configure-and-build
       with:
         configure-config: ${{ matrix.config }}
-        macos-target: ${{ matrix.macos-target }}
         strip-bin: ${{ matrix.strip-bin }}
 
