@@ -127,6 +127,16 @@ class InferProofCons : protected EnvObj, public ProofGenerator
    * otherwise.
    */
   Node getUnpurifiedCount(const Node& count);
+  /**
+   * Does the body of the lambda f bind variables, as the function that
+   * table.aggr reduces to does, whose body folds a filter? The proof rules for
+   * injective functions state the injectivity of f as
+   *   (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y)))
+   * and beta-reduce (f x) and (f y). A proof checker that identifies variables
+   * by name and type rejects that when a binder in the body has the name of x
+   * or y, so the rules are not used for such f.
+   */
+  static bool hasBinderInBody(const Node& f);
   /** Maps lemmas to the inference identifier they were sent with */
   NodeInferenceMap d_lemmaId;
   /** Maps lemmas to the premise they were sent with */

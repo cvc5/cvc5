@@ -26,17 +26,7 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
-namespace {
-/**
- * Does the body of the lambda f bind variables, as the function that
- * table.aggr reduces to does, whose body folds a filter? The proof rules for
- * injective functions state the injectivity of f as
- *   (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y)))
- * and beta-reduce (f x) and (f y). A proof checker that identifies variables
- * by name and type rejects that when a binder in the body has the name of x
- * or y, so the rules are not used for such f.
- */
-bool hasBinderInBody(const Node& f)
+bool InferProofCons::hasBinderInBody(const Node& f)
 {
   if (f.getKind() != Kind::LAMBDA)
   {
@@ -61,7 +51,6 @@ bool hasBinderInBody(const Node& f)
   }
   return false;
 }
-}  // namespace
 
 InferProofCons::InferProofCons(Env& env)
     : EnvObj(env), d_lemmaId(userContext()), d_lemmaExp(userContext())

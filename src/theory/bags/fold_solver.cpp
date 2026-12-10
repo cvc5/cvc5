@@ -35,33 +35,6 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
-namespace {
-/** Lemmas of kind (1) are not chained deeper than this. */
-const uint32_t s_maxDepth = 24;
-/** A fold over (bag x c) is written out for constants c up to this. */
-const uint32_t s_maxUnfold = 32;
-/** The number of steps to evaluate a fold on a bag of the model. */
-const uint32_t s_maxEvalSteps = 4096;
-/** The number of known elements that suggest coefficients of a combination. */
-const size_t s_maxDirections = 8;
-/**
- * The number of multiplicities of an element for which a sum is stated
- * linearly, before the product of weight and multiplicity is used.
- */
-const size_t s_maxFixedCounts = 3;
-/** The number of step lemmas of one last call, per fold. */
-const size_t s_maxStepLemmas = 4;
-/** The number of known elements tried for one sum in one last call. */
-const size_t s_maxReuse = 4;
-/**
- * Two sums are related if their weights have parameters in common. The
- * subterms of the terms equal to a parameter count too, up to this depth.
- */
-const size_t s_maxSignatureDepth = 3;
-/** The time limit, in milliseconds, of a subsolver that classifies a step. */
-const unsigned long s_subsolverTimeout = 2000;
-}  // namespace
-
 FoldSolver::FoldSolver(Env& env, SolverState& s, InferenceManager& im)
     : EnvObj(env),
       d_state(s),
