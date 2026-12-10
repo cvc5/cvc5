@@ -18,7 +18,7 @@ runs:
       shell: ${{ inputs.shell }}
       run: |
         echo "::group::Create JAR"
-        unzip ${{ inputs.build-dir }}/src/api/java/cvc5.jar
+        jar xf ${{ inputs.build-dir }}/src/api/java/cvc5.jar
         jar cf ${{ inputs.jar-name }}.jar AUTHORS COPYING licenses io \
             -C ${{ inputs.build-dir }}/src/api/java/ cvc5-libs
         echo "::endgroup::"

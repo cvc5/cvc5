@@ -182,9 +182,14 @@
 ;   function head of the term we are testing must be the constructor that is
 ;   not the constructor we are testing.
 ; conclusion: The given equality.
+; note: >
+;   The tester refers to the unannotated constructor c. If c is an ambiguous
+;   constructor of a parametric datatype, then t may have the annotated
+;   constructor (_ c D) at its head, where D is the type of t, hence we
+;   compare with the instance of c for D.
 (declare-rule dt-collapse-tester ((D Type) (T Type) (c T) (t D) (b Bool))
   :args ((= (is c t) b))
-  :requires ((($dt_eq_cons c t) b))
+  :requires ((($dt_eq_cons ($dt_inst_cons_of (eo::typeof t) c) t) b))
   :conclusion (= (is c t) b)
 )
 

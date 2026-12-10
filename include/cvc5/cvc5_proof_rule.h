@@ -3366,6 +3366,8 @@ enum ENUM(ProofRewriteRule)
    *   Q X_1.\> \ldots Q X_n.\> F = Q X_1 \ldots X_n.\> F
    *
    * where :math:`Q` is either :math:`\forall` or :math:`\exists` and :math:`X_1 \ldots X_n` are lists of variables.
+   * Instantiation attributes of the outermost quantified formula, if any, are
+   * dropped.
    *
    * \endverbatim
    */
