@@ -1,5 +1,15 @@
 This file contains a summary of important user-visible changes.
 
+cvc5 1.5.1 prerelease
+=====================
+
+- **Platforms**: Dropped official support for macOS on Intel (x86_64).
+  Binaries, Python wheels and Java JARs are no longer built for this
+  platform, and it is no longer tested in CI. Only macOS on Apple silicon
+  (arm64) is officially supported. Support for cross-compiling an ARM64
+  binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
+  `--arm64` now only supports Linux hosts.
+
 cvc5 1.5.0
 ==========
 

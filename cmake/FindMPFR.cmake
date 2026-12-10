@@ -86,19 +86,13 @@ if(NOT MPFR_FOUND_SYSTEM)
   # (see FindGMP.cmake for details).
   set(CONFIGURE_ENV env "MAKEINFO=true")
 
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV
-        ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(MPFR_CFLAGS "${MPFR_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
