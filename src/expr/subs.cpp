@@ -176,6 +176,17 @@ void Subs::clear()
   d_subs.clear();
 }
 
+void Subs::erase(Node v)
+{
+  auto it = std::find(d_vars.begin(), d_vars.end(), v);
+  if (it != d_vars.end())
+  {
+    std::size_t index = std::distance(d_vars.begin(), it);
+    d_vars.erase(d_vars.begin() + index);
+    d_subs.erase(d_subs.begin() + index);
+  }
+}
+
 std::ostream& operator<<(std::ostream& out, const Subs& s)
 {
   out << s.toString();
