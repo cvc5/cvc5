@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; COMMAND-LINE: --dt-binary-split
 ; EXPECT: unsat
 (set-logic QF_DT)
