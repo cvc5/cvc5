@@ -21,8 +21,10 @@
 #include "proof/trust_node.h"
 #include "smt/env.h"
 #include "test_smt.h"
+#include "theory/quantifiers/eager/enode.h"
 #include "theory/quantifiers/eager/lemma_proof_generator.h"
 #include "theory/quantifiers/eager/quantifier_normalizer.h"
+#include "theory/quantifiers/eager/trail.h"
 #include "util/rational.h"
 
 namespace cvc5::internal {
@@ -30,6 +32,54 @@ namespace cvc5::internal {
 using namespace theory::quantifiers::eager;
 
 namespace test {
+
+/** Makes enodes, and destroys them in the reverse order. */
+class ENodeMaker
+{
+ public:
+  ~ENodeMaker()
+  {
+    while (!d_enodes.empty())
+    {
+      pop();
+    }
+  }
+
+  /** Make the enode of n, whose arguments must have one unless suppressed. */
+  ENode* mk(const Node& n, bool suppressArgs = false)
+  {
+    ENode* e = ENode::mk(
+        d_trail, d_app2enode, n, 0, suppressArgs, false, 0, !suppressArgs);
+    if (d_app2enode.size() <= n.getId())
+    {
+      d_app2enode.resize(n.getId() + 1, nullptr);
+    }
+    d_app2enode[n.getId()] = e;
+    d_terms.push_back(n);
+    d_enodes.push_back(e);
+    return e;
+  }
+
+  /** Destroy the newest enode. */
+  void pop()
+  {
+    d_app2enode[d_enodes.back()->getOwnerId()] = nullptr;
+    d_enodes.back()->destroy();
+    d_enodes.pop_back();
+    d_terms.pop_back();
+  }
+
+  /** The stack that owns the memory of the enodes. */
+  TrailStack d_trail;
+
+ private:
+  /** The enode of each term, by the id of the term. */
+  App2ENode d_app2enode;
+  /** The terms of d_enodes, which do not keep them alive. */
+  std::vector<Node> d_terms;
+  /** The enodes, oldest first. */
+  ENodeVector d_enodes;
+};
 
 class TestTheoryWhiteQuantifiersEager : public TestSmtNoFinishInit
 {
@@ -232,6 +282,131 @@ TEST_F(TestTheoryWhiteQuantifiersEager, normalize_other_binder)
   Node expected = mkClosure(
       Kind::FORALL, ev, d_nodeManager->mkNode(Kind::APPLY_UF, p, lamEv));
   ASSERT_EQ(expected, qn.normalize(q));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, approx_set)
+{
+  ApproxSet s(3);
+  s.insert(63);
+  // 67 is mapped to the same bit as 3
+  s.insert(67);
+  ASSERT_EQ(s.size(), 2);
+  ASSERT_TRUE(s.mayContain(3));
+  ASSERT_FALSE(s.mayContain(4));
+  std::vector<uint32_t> elems;
+  for (uint32_t e : s)
+  {
+    elems.push_back(e);
+  }
+  ASSERT_EQ(elems, std::vector<uint32_t>({3, 63}));
+  ASSERT_TRUE(s.emptyIntersection(ApproxSet(4)));
+  ASSERT_TRUE(s.emptyIntersection(ApproxSet()));
+  ASSERT_FALSE(s.emptyIntersection(ApproxSet(63)));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, enode_mk)
+{
+  Node x = d_nodeManager->mkVar("x", d_int);
+  Node y = d_nodeManager->mkVar("y", d_int);
+  Node fxy = d_nodeManager->mkNode(Kind::APPLY_UF, d_f, x, y);
+  Node eq = d_nodeManager->mkNode(Kind::EQUAL, x, y);
+  ENodeMaker em;
+  ENode* ex = em.mk(x);
+  ENode* ey = em.mk(y);
+  // a leaf is its own declaration
+  ASSERT_EQ(ex->getDecl(), x);
+  ASSERT_EQ(ex->getNumArgs(), 0);
+  ENode* ef = em.mk(fxy);
+  ASSERT_EQ(ef->getDecl(), d_f);
+  ASSERT_EQ(ef->getNumArgs(), 2);
+  ASSERT_EQ(ef->getArg(0), ex);
+  ASSERT_EQ(ef->getArg(1), ey);
+  ASSERT_FALSE(ef->isCommutative());
+  ASSERT_TRUE(ef->usesCgTable());
+  ENode* ee = em.mk(eq);
+  ASSERT_TRUE(ee->isEq() && ee->isBool() && ee->isCommutative());
+  ASSERT_FALSE(ee->isTrueEq());
+  ASSERT_EQ(ex->getParents(), ENodeVector({ef, ee}));
+  // an enode is removed from the parents of its arguments with it
+  em.pop();
+  ASSERT_EQ(ex->getParents(), ENodeVector({ef}));
+  em.pop();
+  ASSERT_EQ(ey->getNumParents(), 0);
+  // suppressed arguments are not recorded
+  ef = em.mk(fxy, true);
+  ASSERT_EQ(ef->getNumArgs(), 0);
+  ASSERT_FALSE(ef->usesCgTable());
+  ASSERT_EQ(ex->getNumParents(), 0);
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, enode_congruent)
+{
+  Node x = d_nodeManager->mkVar("x", d_int);
+  Node y = d_nodeManager->mkVar("y", d_int);
+  ENodeMaker em;
+  ENode* ex = em.mk(x);
+  ENode* ey = em.mk(y);
+  ENode* fxy = em.mk(d_nodeManager->mkNode(Kind::APPLY_UF, d_f, x, y));
+  ENode* fyx = em.mk(d_nodeManager->mkNode(Kind::APPLY_UF, d_f, y, x));
+  ENode* xy = em.mk(d_nodeManager->mkNode(Kind::ADD, x, y));
+  ENode* yx = em.mk(d_nodeManager->mkNode(Kind::ADD, y, x));
+  ENode* eq = em.mk(d_nodeManager->mkNode(Kind::EQUAL, x, y));
+  ASSERT_FALSE(congruent(ex, ey));
+  ASSERT_FALSE(congruent(fxy, fyx));
+  ASSERT_FALSE(congruent(fxy, xy));
+  ASSERT_TRUE(congruent(xy, yx));
+  // congruence is modulo the classes of the arguments
+  ey->d_root = ex;
+  ASSERT_TRUE(congruent(fxy, fyx));
+  ASSERT_TRUE(eq->isTrueEq());
+  ASSERT_FALSE(eq->usesCgTable());
+  ey->d_root = ey;
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, tmp_enode)
+{
+  Node x = d_nodeManager->mkVar("x", d_int);
+  Node y = d_nodeManager->mkVar("y", d_int);
+  Node sum = d_nodeManager->mkNode(Kind::ADD, {x, y, x, y, x, y, x, y});
+  ENodeMaker em;
+  ENode* ex = em.mk(x);
+  ENode* ey = em.mk(y);
+  ENode* fxy = em.mk(d_nodeManager->mkNode(Kind::APPLY_UF, d_f, x, y));
+  ENode* xy = em.mk(d_nodeManager->mkNode(Kind::ADD, x, y));
+  ENode* esum = em.mk(sum);
+  ENodeVector args{ex, ey, ex, ey, ex, ey, ex, ey};
+  ENodeVector swapped{ey, ex};
+  TmpENode tmp;
+  ASSERT_TRUE(congruentApps(tmp.set(d_f, false, 2, args.data()), fxy));
+  ASSERT_FALSE(congruentApps(tmp.set(d_f, false, 2, swapped.data()), fxy));
+  TNode add = getDecl(sum);
+  ASSERT_TRUE(congruentApps(tmp.set(add, true, 2, swapped.data()), xy));
+  // more arguments than there is initially room for
+  ASSERT_TRUE(congruentApps(tmp.set(add, true, 8, args.data()), esum));
+  ASSERT_FALSE(congruentApps(tmp.set(add, true, 7, args.data()), esum));
+  // the temporary enode is not a parent of its arguments
+  ASSERT_EQ(ex->getParents(), ENodeVector({fxy, xy, esum, esum, esum, esum}));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, enode_lbl_hash)
+{
+  Node x = d_nodeManager->mkVar("x", d_int);
+  Node y = d_nodeManager->mkVar("y", d_int);
+  ENodeMaker em;
+  ENode* ex = em.mk(x);
+  ENode* ey = em.mk(y);
+  ey->d_root = ex;
+  em.d_trail.pushScope();
+  ey->setLblHash(em.d_trail);
+  ASSERT_TRUE(ey->hasLblHash());
+  ASSERT_FALSE(ex->hasLblHash());
+  // the label is added to the root of the class only
+  ASSERT_TRUE(ex->getLbls().mayContain(ey->getLblHash()));
+  ASSERT_TRUE(ey->getLbls().empty());
+  em.d_trail.popScope(1);
+  ASSERT_FALSE(ey->hasLblHash());
+  ASSERT_TRUE(ex->getLbls().empty());
+  ey->d_root = ey;
 }
 
 }  // namespace test
