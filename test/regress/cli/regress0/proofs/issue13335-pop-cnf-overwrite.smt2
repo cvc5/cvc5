@@ -1,0 +1,86 @@
+; COMMAND-LINE: --incremental --simplification=none
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+; EXPECT: unsat
+(set-logic ALL)
+(declare-const a Bool)
+(declare-const b Bool)
+(declare-const c Bool)
+(declare-const d Bool)
+(declare-const s Real)
+(declare-const k Real)
+; From the issue: the conjunct of the popped assertion was asserted at an
+; outer user level, and must keep its proof from there after the pop.
+(push)
+(assert (and (> 0 s) (not (or (<= s 0) (> k s)))))
+(push)
+(assert (or false (and (< s 0) (not (or (<= s 0) (> k s))))))
+(check-sat)
+(pop)
+(check-sat)
+(pop)
+; The same for the other steps of the clausification.
+(push)
+(assert (not (and a b)))
+(assert a)
+(assert (or b c))
+(assert (not c))
+(push)
+(assert (or false (and (not (and a b)) d)))
+(check-sat)
+(pop)
+(check-sat)
+(pop)
+(push)
+(assert (not (and a b)))
+(assert a)
+(assert (or b c))
+(assert (not c))
+(push)
+(assert (not (or (and a b) d)))
+(check-sat)
+(pop)
+(check-sat)
+(pop)
+(push)
+(assert (or (not a) b))
+(assert a)
+(assert (or (not b) c))
+(assert (not c))
+(push)
+(assert (=> a b))
+(check-sat)
+(pop)
+(check-sat)
+(pop)
+(push)
+(assert (or (not a) b))
+(assert a)
+(assert (or (not b) c))
+(assert (not c))
+(push)
+(assert (ite a b c))
+(check-sat)
+(pop)
+(check-sat)
+(pop)
+(push)
+(assert (or (not a) b))
+(assert a)
+(assert (or (not b) c))
+(assert (not c))
+(push)
+(assert (= a b))
+(check-sat)
+(pop)
+(check-sat)
+(pop)

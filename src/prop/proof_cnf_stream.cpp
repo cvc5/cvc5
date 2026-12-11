@@ -76,8 +76,7 @@ void ProofCnfStream::convertAndAssert(TNode node, bool negated)
       // track double negation elimination
       if (negated)
       {
-        d_proof->addStep(
-            node[0], ProofRule::NOT_NOT_ELIM, {node.notNode()}, {});
+        addStep(node[0], ProofRule::NOT_NOT_ELIM, {node.notNode()}, {});
         Trace("cnf")
             << "ProofCnfStream::convertAndAssert: NOT_NOT_ELIM added norm "
             << node[0] << "\n";
@@ -104,7 +103,7 @@ void ProofCnfStream::convertAndAssert(TNode node, bool negated)
         //    (not (not n))
         //   -------------- NOT_NOT_ELIM
         //        n
-        d_proof->addStep(nnode, ProofRule::NOT_NOT_ELIM, {node.notNode()}, {});
+        addStep(nnode, ProofRule::NOT_NOT_ELIM, {node.notNode()}, {});
         Trace("cnf")
             << "ProofCnfStream::convertAndAssert: NOT_NOT_ELIM added norm "
             << nnode << "\n";
@@ -133,7 +132,7 @@ void ProofCnfStream::convertAndAssertAnd(TNode node, bool negated)
     {
       // Create a proof step for each n_i
       Node iNode = nm->mkConstInt(i);
-      d_proof->addStep(node[i], ProofRule::AND_ELIM, {node}, {iNode});
+      addStep(node[i], ProofRule::AND_ELIM, {node}, {iNode});
       Trace("cnf") << "ProofCnfStream::convertAndAssertAnd: AND_ELIM " << i
                    << " added norm " << node[i] << "\n";
       convertAndAssert(node[i], false);
@@ -155,7 +154,7 @@ void ProofCnfStream::convertAndAssertAnd(TNode node, bool negated)
       disjuncts.push_back(node[i].notNode());
     }
     Node clauseNode = nodeManager()->mkNode(Kind::OR, disjuncts);
-    d_proof->addStep(clauseNode, ProofRule::NOT_AND, {node.notNode()}, {});
+    addStep(clauseNode, ProofRule::NOT_AND, {node.notNode()}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertAnd: NOT_AND added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -193,8 +192,7 @@ void ProofCnfStream::convertAndAssertOr(TNode node, bool negated)
       Node iNode = nm->mkConstInt(i);
       // Use notNode to ensure deterministic node ID assignments
       Node notNode = node.notNode();
-      d_proof->addStep(
-          node[i].notNode(), ProofRule::NOT_OR_ELIM, {notNode}, {iNode});
+      addStep(node[i].notNode(), ProofRule::NOT_OR_ELIM, {notNode}, {iNode});
       Trace("cnf") << "ProofCnfStream::convertAndAssertOr: NOT_OR_ELIM " << i
                    << " added norm  " << node[i].notNode() << "\n";
       convertAndAssert(node[i], true);
@@ -220,7 +218,7 @@ void ProofCnfStream::convertAndAssertXor(TNode node, bool negated)
     clause1[1] = ~q;
     Node clauseNode0 =
         nm->mkNode(Kind::OR, {node[0].notNode(), node[1].notNode()});
-    d_proof->addStep(clauseNode0, ProofRule::XOR_ELIM2, {node}, {});
+    addStep(clauseNode0, ProofRule::XOR_ELIM2, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertXor: XOR_ELIM2 added "
                  << clauseNode0 << "\n";
     d_ppm->normalizeAndRegister(clauseNode0, d_input);
@@ -230,7 +228,7 @@ void ProofCnfStream::convertAndAssertXor(TNode node, bool negated)
     clause2[0] = p;
     clause2[1] = q;
     Node clauseNode1 = nm->mkNode(Kind::OR, node[0], node[1]);
-    d_proof->addStep(clauseNode1, ProofRule::XOR_ELIM1, {node}, {});
+    addStep(clauseNode1, ProofRule::XOR_ELIM1, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertXor: XOR_ELIM1 added "
                  << clauseNode1 << "\n";
     d_ppm->normalizeAndRegister(clauseNode1, d_input);
@@ -247,8 +245,7 @@ void ProofCnfStream::convertAndAssertXor(TNode node, bool negated)
     clause1[0] = ~p;
     clause1[1] = q;
     Node clauseNode0 = nm->mkNode(Kind::OR, node[0].notNode(), node[1]);
-    d_proof->addStep(
-        clauseNode0, ProofRule::NOT_XOR_ELIM2, {node.notNode()}, {});
+    addStep(clauseNode0, ProofRule::NOT_XOR_ELIM2, {node.notNode()}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertXor: NOT_XOR_ELIM2 added "
                  << clauseNode0 << "\n";
     d_ppm->normalizeAndRegister(clauseNode0, d_input);
@@ -258,8 +255,7 @@ void ProofCnfStream::convertAndAssertXor(TNode node, bool negated)
     clause2[0] = p;
     clause2[1] = ~q;
     Node clauseNode1 = nm->mkNode(Kind::OR, node[0], node[1].notNode());
-    d_proof->addStep(
-        clauseNode1, ProofRule::NOT_XOR_ELIM1, {node.notNode()}, {});
+    addStep(clauseNode1, ProofRule::NOT_XOR_ELIM1, {node.notNode()}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertXor: NOT_XOR_ELIM1 added "
                  << clauseNode1 << "\n";
     d_ppm->normalizeAndRegister(clauseNode1, d_input);
@@ -286,7 +282,7 @@ void ProofCnfStream::convertAndAssertIff(TNode node, bool negated)
     clause1[0] = ~p;
     clause1[1] = q;
     Node clauseNode0 = nm->mkNode(Kind::OR, node[0].notNode(), node[1]);
-    d_proof->addStep(clauseNode0, ProofRule::EQUIV_ELIM1, {node}, {});
+    addStep(clauseNode0, ProofRule::EQUIV_ELIM1, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIff: EQUIV_ELIM1 added "
                  << clauseNode0 << "\n";
     d_ppm->normalizeAndRegister(clauseNode0, d_input);
@@ -296,7 +292,7 @@ void ProofCnfStream::convertAndAssertIff(TNode node, bool negated)
     clause2[0] = p;
     clause2[1] = ~q;
     Node clauseNode1 = nm->mkNode(Kind::OR, node[0], node[1].notNode());
-    d_proof->addStep(clauseNode1, ProofRule::EQUIV_ELIM2, {node}, {});
+    addStep(clauseNode1, ProofRule::EQUIV_ELIM2, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIff: EQUIV_ELIM2 added "
                  << clauseNode1 << "\n";
     d_ppm->normalizeAndRegister(clauseNode1, d_input);
@@ -316,8 +312,7 @@ void ProofCnfStream::convertAndAssertIff(TNode node, bool negated)
     clause1[1] = ~q;
     Node clauseNode0 =
         nm->mkNode(Kind::OR, {node[0].notNode(), node[1].notNode()});
-    d_proof->addStep(
-        clauseNode0, ProofRule::NOT_EQUIV_ELIM2, {node.notNode()}, {});
+    addStep(clauseNode0, ProofRule::NOT_EQUIV_ELIM2, {node.notNode()}, {});
     Trace("cnf")
         << "ProofCnfStream::convertAndAssertIff: NOT_EQUIV_ELIM2 added "
         << clauseNode0 << "\n";
@@ -328,8 +323,7 @@ void ProofCnfStream::convertAndAssertIff(TNode node, bool negated)
     clause2[0] = p;
     clause2[1] = q;
     Node clauseNode1 = nm->mkNode(Kind::OR, node[0], node[1]);
-    d_proof->addStep(
-        clauseNode1, ProofRule::NOT_EQUIV_ELIM1, {node.notNode()}, {});
+    addStep(clauseNode1, ProofRule::NOT_EQUIV_ELIM1, {node.notNode()}, {});
     Trace("cnf")
         << "ProofCnfStream::convertAndAssertIff: NOT_EQUIV_ELIM1 added "
         << clauseNode1 << "\n";
@@ -355,7 +349,7 @@ void ProofCnfStream::convertAndAssertImplies(TNode node, bool negated)
     clause[1] = q;
     Node clauseNode =
         nodeManager()->mkNode(Kind::OR, node[0].notNode(), node[1]);
-    d_proof->addStep(clauseNode, ProofRule::IMPLIES_ELIM, {node}, {});
+    addStep(clauseNode, ProofRule::IMPLIES_ELIM, {node}, {});
     Trace("cnf")
         << "ProofCnfStream::convertAndAssertImplies: IMPLIES_ELIM added "
         << clauseNode << "\n";
@@ -367,8 +361,7 @@ void ProofCnfStream::convertAndAssertImplies(TNode node, bool negated)
     // ~(p => q) is the same as p ^ ~q
     // process p
     convertAndAssert(node[0], false);
-    d_proof->addStep(
-        node[0], ProofRule::NOT_IMPLIES_ELIM1, {node.notNode()}, {});
+    addStep(node[0], ProofRule::NOT_IMPLIES_ELIM1, {node.notNode()}, {});
     Trace("cnf")
         << "ProofCnfStream::convertAndAssertImplies: NOT_IMPLIES_ELIM1 added "
         << node[0] << "\n";
@@ -376,8 +369,7 @@ void ProofCnfStream::convertAndAssertImplies(TNode node, bool negated)
     convertAndAssert(node[1], true);
     // Use notNode to ensure deterministic node ID assignments
     Node notNode = node.notNode();
-    d_proof->addStep(
-        node[1].notNode(), ProofRule::NOT_IMPLIES_ELIM2, {notNode}, {});
+    addStep(node[1].notNode(), ProofRule::NOT_IMPLIES_ELIM2, {notNode}, {});
     Trace("cnf")
         << "ProofCnfStream::convertAndAssertImplies: NOT_IMPLIES_ELIM2 added "
         << node[1].notNode() << "\n";
@@ -409,7 +401,7 @@ void ProofCnfStream::convertAndAssertIte(TNode node, bool negated)
   if (!negated)
   {
     Node clauseNode = nm->mkNode(Kind::OR, node[0].notNode(), node[1]);
-    d_proof->addStep(clauseNode, ProofRule::ITE_ELIM1, {node}, {});
+    addStep(clauseNode, ProofRule::ITE_ELIM1, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIte: ITE_ELIM1 added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -418,8 +410,7 @@ void ProofCnfStream::convertAndAssertIte(TNode node, bool negated)
   {
     Node clauseNode =
         nm->mkNode(Kind::OR, {node[0].notNode(), node[1].notNode()});
-    d_proof->addStep(
-        clauseNode, ProofRule::NOT_ITE_ELIM1, {node.notNode()}, {});
+    addStep(clauseNode, ProofRule::NOT_ITE_ELIM1, {node.notNode()}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIte: NOT_ITE_ELIM1 added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -433,7 +424,7 @@ void ProofCnfStream::convertAndAssertIte(TNode node, bool negated)
   if (!negated)
   {
     Node clauseNode = nm->mkNode(Kind::OR, node[0], node[2]);
-    d_proof->addStep(clauseNode, ProofRule::ITE_ELIM2, {node}, {});
+    addStep(clauseNode, ProofRule::ITE_ELIM2, {node}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIte: ITE_ELIM2 added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -441,8 +432,7 @@ void ProofCnfStream::convertAndAssertIte(TNode node, bool negated)
   else
   {
     Node clauseNode = nm->mkNode(Kind::OR, node[0], node[2].notNode());
-    d_proof->addStep(
-        clauseNode, ProofRule::NOT_ITE_ELIM2, {node.notNode()}, {});
+    addStep(clauseNode, ProofRule::NOT_ITE_ELIM2, {node.notNode()}, {});
     Trace("cnf") << "ProofCnfStream::convertAndAssertIte: NOT_ITE_ELIM2 added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -566,7 +556,7 @@ SatLiteral ProofCnfStream::handleAnd(TNode node)
     Trace("cnf") << push;
     Node clauseNode = nm->mkNode(Kind::OR, node.notNode(), node[i]);
     Node iNode = nm->mkConstInt(i);
-    d_proof->addStep(clauseNode, ProofRule::CNF_AND_POS, {}, {node, iNode});
+    addStep(clauseNode, ProofRule::CNF_AND_POS, {}, {node, iNode});
     Trace("cnf") << "ProofCnfStream::handleAnd: CNF_AND_POS " << i << " added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -585,7 +575,7 @@ SatLiteral ProofCnfStream::handleAnd(TNode node)
     disjuncts.push_back(node[i].notNode());
   }
   Node clauseNode = nm->mkNode(Kind::OR, disjuncts);
-  d_proof->addStep(clauseNode, ProofRule::CNF_AND_NEG, {}, {node});
+  addStep(clauseNode, ProofRule::CNF_AND_NEG, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleAnd: CNF_AND_NEG added " << clauseNode
                << "\n";
   d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -620,7 +610,7 @@ SatLiteral ProofCnfStream::handleOr(TNode node)
   {
     Node clauseNode = nm->mkNode(Kind::OR, node, node[i].notNode());
     Node iNode = nm->mkConstInt(i);
-    d_proof->addStep(clauseNode, ProofRule::CNF_OR_NEG, {}, {node, iNode});
+    addStep(clauseNode, ProofRule::CNF_OR_NEG, {}, {node, iNode});
     Trace("cnf") << "ProofCnfStream::handleOr: CNF_OR_NEG " << i << " added "
                  << clauseNode << "\n";
     d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -636,7 +626,7 @@ SatLiteral ProofCnfStream::handleOr(TNode node)
     disjuncts.push_back(node[i]);
   }
   Node clauseNode = nm->mkNode(Kind::OR, disjuncts);
-  d_proof->addStep(clauseNode, ProofRule::CNF_OR_POS, {}, {node});
+  addStep(clauseNode, ProofRule::CNF_OR_POS, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleOr: CNF_OR_POS added " << clauseNode
                << "\n";
   d_ppm->normalizeAndRegister(clauseNode, d_input);
@@ -657,28 +647,28 @@ SatLiteral ProofCnfStream::handleXor(TNode node)
   SatLiteral lit = d_cnfStream.newLiteral(node);
   Node clauseNode0 =
       nodeManager()->mkNode(Kind::OR, node.notNode(), node[0], node[1]);
-  d_proof->addStep(clauseNode0, ProofRule::CNF_XOR_POS1, {}, {node});
+  addStep(clauseNode0, ProofRule::CNF_XOR_POS1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleXor: CNF_XOR_POS1 added "
                << clauseNode0 << "\n";
   d_ppm->normalizeAndRegister(clauseNode0, d_input);
   d_cnfStream.assertClause(node.negate(), a, b, ~lit);
   Node clauseNode1 = nodeManager()->mkNode(
       Kind::OR, {node.notNode(), node[0].notNode(), node[1].notNode()});
-  d_proof->addStep(clauseNode1, ProofRule::CNF_XOR_POS2, {}, {node});
+  addStep(clauseNode1, ProofRule::CNF_XOR_POS2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleXor: CNF_XOR_POS2 added "
                << clauseNode1 << "\n";
   d_ppm->normalizeAndRegister(clauseNode1, d_input);
   d_cnfStream.assertClause(node.negate(), ~a, ~b, ~lit);
   Node clauseNode2 =
       nodeManager()->mkNode(Kind::OR, node, node[0], node[1].notNode());
-  d_proof->addStep(clauseNode2, ProofRule::CNF_XOR_NEG2, {}, {node});
+  addStep(clauseNode2, ProofRule::CNF_XOR_NEG2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleXor: CNF_XOR_NEG2 added "
                << clauseNode2 << "\n";
   d_ppm->normalizeAndRegister(clauseNode2, d_input);
   d_cnfStream.assertClause(node, a, ~b, lit);
   Node clauseNode3 =
       nodeManager()->mkNode(Kind::OR, node, node[0].notNode(), node[1]);
-  d_proof->addStep(clauseNode3, ProofRule::CNF_XOR_NEG1, {}, {node});
+  addStep(clauseNode3, ProofRule::CNF_XOR_NEG1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleXor: CNF_XOR_NEG1 added "
                << clauseNode3 << "\n";
   d_ppm->normalizeAndRegister(clauseNode3, d_input);
@@ -703,14 +693,14 @@ SatLiteral ProofCnfStream::handleIff(TNode node)
   // (~a | b | ~lit) & (~b | a | ~lit)
   Node clauseNode0 =
       nm->mkNode(Kind::OR, {node.notNode(), node[0].notNode(), node[1]});
-  d_proof->addStep(clauseNode0, ProofRule::CNF_EQUIV_POS1, {}, {node});
+  addStep(clauseNode0, ProofRule::CNF_EQUIV_POS1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIff: CNF_EQUIV_POS1 added "
                << clauseNode0 << "\n";
   d_ppm->normalizeAndRegister(clauseNode0, d_input);
   d_cnfStream.assertClause(node.negate(), ~a, b, ~lit);
   Node clauseNode1 =
       nm->mkNode(Kind::OR, {node.notNode(), node[0], node[1].notNode()});
-  d_proof->addStep(clauseNode1, ProofRule::CNF_EQUIV_POS2, {}, {node});
+  addStep(clauseNode1, ProofRule::CNF_EQUIV_POS2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIff: CNF_EQUIV_POS2 added "
                << clauseNode1 << "\n";
   d_ppm->normalizeAndRegister(clauseNode1, d_input);
@@ -722,13 +712,13 @@ SatLiteral ProofCnfStream::handleIff(TNode node)
   // (~a | ~b | lit) & (a | b | lit)
   Node clauseNode2 =
       nm->mkNode(Kind::OR, {node, node[0].notNode(), node[1].notNode()});
-  d_proof->addStep(clauseNode2, ProofRule::CNF_EQUIV_NEG2, {}, {node});
+  addStep(clauseNode2, ProofRule::CNF_EQUIV_NEG2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIff: CNF_EQUIV_NEG2 added "
                << clauseNode2 << "\n";
   d_ppm->normalizeAndRegister(clauseNode2, d_input);
   d_cnfStream.assertClause(node, ~a, ~b, lit);
   Node clauseNode3 = nm->mkNode(Kind::OR, node, node[0], node[1]);
-  d_proof->addStep(clauseNode3, ProofRule::CNF_EQUIV_NEG1, {}, {node});
+  addStep(clauseNode3, ProofRule::CNF_EQUIV_NEG1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIff: CNF_EQUIV_NEG1 added "
                << clauseNode3 << "\n";
   d_ppm->normalizeAndRegister(clauseNode3, d_input);
@@ -753,7 +743,7 @@ SatLiteral ProofCnfStream::handleImplies(TNode node)
   // ~lit | ~ a | b
   Node clauseNode0 =
       nm->mkNode(Kind::OR, {node.notNode(), node[0].notNode(), node[1]});
-  d_proof->addStep(clauseNode0, ProofRule::CNF_IMPLIES_POS, {}, {node});
+  addStep(clauseNode0, ProofRule::CNF_IMPLIES_POS, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleImplies: CNF_IMPLIES_POS added "
                << clauseNode0 << "\n";
   d_ppm->normalizeAndRegister(clauseNode0, d_input);
@@ -762,13 +752,13 @@ SatLiteral ProofCnfStream::handleImplies(TNode node)
   // ~(~a | b) | lit
   // (a | l) & (~b | l)
   Node clauseNode1 = nm->mkNode(Kind::OR, node, node[0]);
-  d_proof->addStep(clauseNode1, ProofRule::CNF_IMPLIES_NEG1, {}, {node});
+  addStep(clauseNode1, ProofRule::CNF_IMPLIES_NEG1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleImplies: CNF_IMPLIES_NEG1 added "
                << clauseNode1 << "\n";
   d_ppm->normalizeAndRegister(clauseNode1, d_input);
   d_cnfStream.assertClause(node, a, lit);
   Node clauseNode2 = nm->mkNode(Kind::OR, node, node[1].notNode());
-  d_proof->addStep(clauseNode2, ProofRule::CNF_IMPLIES_NEG2, {}, {node});
+  addStep(clauseNode2, ProofRule::CNF_IMPLIES_NEG2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleImplies: CNF_IMPLIES_NEG2 added "
                << clauseNode2 << "\n";
   d_ppm->normalizeAndRegister(clauseNode2, d_input);
@@ -798,20 +788,20 @@ SatLiteral ProofCnfStream::handleIte(TNode node)
   // lit -> (t | e) & (!b | t) & (b | e)
   // (!lit | t | e) & (!lit | !b | t) & (!lit | b | e)
   Node clauseNode0 = nm->mkNode(Kind::OR, node.notNode(), node[1], node[2]);
-  d_proof->addStep(clauseNode0, ProofRule::CNF_ITE_POS3, {}, {node});
+  addStep(clauseNode0, ProofRule::CNF_ITE_POS3, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_POS3 added "
                << clauseNode0 << "\n";
   d_ppm->normalizeAndRegister(clauseNode0, d_input);
   d_cnfStream.assertClause(node.negate(), ~lit, thenLit, elseLit);
   Node clauseNode1 =
       nm->mkNode(Kind::OR, {node.notNode(), node[0].notNode(), node[1]});
-  d_proof->addStep(clauseNode1, ProofRule::CNF_ITE_POS1, {}, {node});
+  addStep(clauseNode1, ProofRule::CNF_ITE_POS1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_POS1 added "
                << clauseNode1 << "\n";
   d_ppm->normalizeAndRegister(clauseNode1, d_input);
   d_cnfStream.assertClause(node.negate(), ~lit, ~condLit, thenLit);
   Node clauseNode2 = nm->mkNode(Kind::OR, node.notNode(), node[0], node[2]);
-  d_proof->addStep(clauseNode2, ProofRule::CNF_ITE_POS2, {}, {node});
+  addStep(clauseNode2, ProofRule::CNF_ITE_POS2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_POS2 added "
                << clauseNode2 << "\n";
   d_ppm->normalizeAndRegister(clauseNode2, d_input);
@@ -824,25 +814,37 @@ SatLiteral ProofCnfStream::handleIte(TNode node)
   // (lit | !t | !e) & (lit | !b | !t) & (lit | b | !e)
   Node clauseNode3 =
       nm->mkNode(Kind::OR, {node, node[1].notNode(), node[2].notNode()});
-  d_proof->addStep(clauseNode3, ProofRule::CNF_ITE_NEG3, {}, {node});
+  addStep(clauseNode3, ProofRule::CNF_ITE_NEG3, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_NEG3 added "
                << clauseNode3 << "\n";
   d_ppm->normalizeAndRegister(clauseNode3, d_input);
   d_cnfStream.assertClause(node, lit, ~thenLit, ~elseLit);
   Node clauseNode4 =
       nm->mkNode(Kind::OR, {node, node[0].notNode(), node[1].notNode()});
-  d_proof->addStep(clauseNode4, ProofRule::CNF_ITE_NEG1, {}, {node});
+  addStep(clauseNode4, ProofRule::CNF_ITE_NEG1, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_NEG1 added "
                << clauseNode4 << "\n";
   d_ppm->normalizeAndRegister(clauseNode4, d_input);
   d_cnfStream.assertClause(node, lit, ~condLit, ~thenLit);
   Node clauseNode5 = nm->mkNode(Kind::OR, node, node[0], node[2].notNode());
-  d_proof->addStep(clauseNode5, ProofRule::CNF_ITE_NEG2, {}, {node});
+  addStep(clauseNode5, ProofRule::CNF_ITE_NEG2, {}, {node});
   Trace("cnf") << "ProofCnfStream::handleIte: CNF_ITE_NEG2 added "
                << clauseNode5 << "\n";
   d_ppm->normalizeAndRegister(clauseNode5, d_input);
   d_cnfStream.assertClause(node, lit, condLit, ~elseLit);
   return lit;
+}
+
+void ProofCnfStream::addStep(Node conc,
+                             ProofRule rule,
+                             const std::vector<Node>& children,
+                             const std::vector<Node>& args)
+{
+  if (d_ppm->isAssertion(conc) || d_proof->hasGenerator(conc))
+  {
+    return;
+  }
+  d_proof->addStep(conc, rule, children, args);
 }
 
 void ProofCnfStream::dumpDimacs(std::ostream& out,

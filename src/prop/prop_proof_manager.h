@@ -17,6 +17,7 @@
 
 #include <cvc5/cvc5_types.h>
 
+#include "context/cdhashset.h"
 #include "context/cdlist.h"
 #include "context/cdo.h"
 #include "proof/lazy_proof.h"
@@ -103,6 +104,8 @@ class PropPfManager : protected EnvObj
    * from SMT engine as they are asserted to the prop engine.
    */
   void registerAssertion(Node assertion);
+  /** Return true if n is an assertion registered to this class. */
+  bool isAssertion(const Node& n) const;
   /**
    * Generates the prop engine proof: a proof of false resulting from the
    * connection of the refutation proof in d_satPM with the justification for
@@ -248,7 +251,7 @@ class PropPfManager : protected EnvObj
    * These are kept in a context-dependent manner since the prop engine's proof
    * is also kept in a context-dependent manner.
    */
-  context::CDList<Node> d_assertions;
+  context::CDHashSet<Node> d_assertions;
   /** The cnf stream proof generator */
   CnfStream& d_cnfStream;
   /** Reference to the assumptions of the parent prop engine */

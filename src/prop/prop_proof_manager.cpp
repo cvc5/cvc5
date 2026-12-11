@@ -82,7 +82,7 @@ PropPfManager::PropPfManager(Env& env,
   // a propagated literal has an empty explanation (i.e., it is a valid
   // literal), which leads to adding True as its explanation, since for creating
   // a learned clause we need at least two literals.
-  d_assertions.push_back(nodeManager()->mkConst(true));
+  d_assertions.insert(nodeManager()->mkConst(true));
   d_trackLemmaClauseIds = isOutputOn(OutputTag::UNSAT_CORE_LEMMAS);
   // Lemma clauses whose proof we preserve across pops must be preserved as
   // lemma clauses as well, otherwise they would go missing from e.g. the
@@ -109,13 +109,18 @@ void PropPfManager::convertAndAssert(theory::InferenceId id,
   // if input, register the assertion in the proof manager
   if (input)
   {
-    d_assertions.push_back(node);
+    d_assertions.insert(node);
   }
 }
 
 void PropPfManager::registerAssertion(Node assertion)
 {
-  d_assertions.push_back(assertion);
+  d_assertions.insert(assertion);
+}
+
+bool PropPfManager::isAssertion(const Node& n) const
+{
+  return d_assertions.contains(n);
 }
 
 void PropPfManager::checkProof(const std::vector<Node>& assertions)
@@ -132,7 +137,11 @@ void PropPfManager::checkProof(const std::vector<Node>& assertions)
   Assert(conflictProof);
   // check closedness w.r.t. d_assertions and the given assertions. We use a
   // local vector, since the given assertions are only relevant for this check.
-  std::vector<Node> avec{d_assertions.begin(), d_assertions.end()};
+  std::vector<Node> avec;
+  for (const Node& a : d_assertions)
+  {
+    avec.push_back(a);
+  }
   avec.insert(avec.end(), assertions.begin(), assertions.end());
   pfnEnsureClosedWrt(options(),
                      conflictProof.get(),
