@@ -2149,6 +2149,7 @@ set(regress_0_tests
   regress0/rels/join-bool-elements-model-2.smt2
   regress0/rels/join-eq-u-sat.cvc.smt2
   regress0/rels/join-eq-u.cvc.smt2
+  regress0/rels/join-image-bool-elements.smt2
   regress0/rels/joinImg_0.cvc.smt2
   regress0/rels/oneLoc_no_quant-int_0_1.cvc.smt2
   regress0/rels/qgu-fuzz-relations-1.smt2
@@ -2202,6 +2203,9 @@ set(regress_0_tests
   regress0/rels/rel_transpose_7.cvc.smt2
   regress0/rels/relations-ops.smt2
   regress0/rels/rels-sharing-simp.cvc.smt2
+  regress0/rels/table-join-bool-elements.smt2
+  regress0/rels/tclosure-progress-bool.smt2
+  regress0/rels/tclosure-progress-bv.smt2
   regress0/reset-i.smt2
   regress0/sep/dispose-1.smt2
   regress0/sep/dup-nemp.smt2

@@ -251,9 +251,11 @@ class TheorySetsRels : protected EnvObj
    *   (set.member (a, b) TC(r)) =>
    *     (set.member (a, b) r)
    *     or ((set.member (a, z1) r) and (set.member (z2, b) r)
-   *         and (z1 = z2 or (set.member (z1, z2) TC(r))))
-   * where z1, z2 are skolems for the intermediate nodes on the path
-   * from a to b.
+   *         and (z1 = z2 or (set.member (z1, z2) TC(r)))
+   *         and a != z1 and z2 != b)
+   * where z1, z2 are the second and second to last nodes of a shortest path
+   * from a to b. Without a != z1 and z2 != b, (a, b) could justify itself
+   * through (a, a) and (b, b) in r.
    */
   void applyTCRule(Node mem, Node rel, Node rel_rep, Node exp);
   /**
@@ -362,6 +364,11 @@ class TheorySetsRels : protected EnvObj
   bool hasMember(Node, Node);
   void computeTupleReps(Node);
   bool areEqual(Node a, Node b);
+  /**
+   * Returns the representative of getTermInEe(t). This may create a node (a
+   * purification skolem), so do not pass two calls of it as arguments of one
+   * function call: the order of node creation would be unspecified.
+   */
   Node getRepresentative(Node t);
   inline void addToMembershipDB(Node, Node, Node);
   inline Node constructPair(Node tc_rep, Node a, Node b);

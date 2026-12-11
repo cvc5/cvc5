@@ -759,7 +759,12 @@ void TheorySetsRels::applyTCRule(Node mem_rep,
                       sk_eq,
                       nm->mkNode(Kind::SET_MEMBER,
                                  RelsUtils::constructPair(tc_rel, sk_1, sk_2),
-                                 tc_rel))}));
+                                 tc_rel)),
+           // The path must make progress: on a shortest path from a to b, the
+           // second node is not a and the second to last node is not b.
+           // Otherwise (a, b) could justify itself through (a, a) and (b, b).
+           fst_element.eqNode(sk_1).notNode(),
+           snd_element.eqNode(sk_2).notNode()}));
 
   sendInfer(conc, InferenceId::SETS_RELS_TCLOSURE_DOWN, reason);
 }
@@ -785,11 +790,7 @@ bool TheorySetsRels::isTCReachable(Node mem_rep, Node tc_rel)
         getRepresentative(TupleUtils::nthElementOfTuple(mem_rep, 0));
     Node mem_rep_1 =
         getRepresentative(TupleUtils::nthElementOfTuple(mem_rep, 1));
-    isTCReachable(getRepresentative(mem_rep_0),
-                  getRepresentative(mem_rep_1),
-                  seen,
-                  tc_it->second,
-                  isReachable);
+    isTCReachable(mem_rep_0, mem_rep_1, seen, tc_it->second, isReachable);
     return isReachable;
   }
   return false;
@@ -894,10 +895,10 @@ void TheorySetsRels::doTCInference(
     {
       std::vector<Node> reasons;
       std::unordered_set<Node> seen;
-      Node tuple =
-          RelsUtils::constructPair(tc_rel,
-                                   getRepresentative(tc_graph_it->first),
-                                   getRepresentative(*snd_elements_it));
+      // getRepresentative may create nodes, so call it before constructPair
+      Node fst_rep = getRepresentative(tc_graph_it->first);
+      Node snd_rep = getRepresentative(*snd_elements_it);
+      Node tuple = RelsUtils::constructPair(tc_rel, fst_rep, snd_rep);
       Assert(rel_tc_graph_exps.find(tuple) != rel_tc_graph_exps.end());
       Node exp = rel_tc_graph_exps.find(tuple)->second;
 
