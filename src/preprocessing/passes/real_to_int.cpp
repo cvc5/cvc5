@@ -51,7 +51,23 @@ Node RealToInt::realToIntInternal(TNode n,
     NodeManager* nm = nodeManager();
     SkolemManager* sm = nm->getSkolemManager();
     Node ret = n;
-    if (n.getNumChildren() > 0)
+    if (n.getKind() == Kind::TO_REAL)
+    {
+      // Terms (to_real t) may occur, e.g. when a real variable x was
+      // eliminated in a previous call to this pass, and the substitution
+      // x -> (to_real k) is applied to a new assertion. We translate these
+      // to the translation of t, if it is an integer.
+      Node nc = realToIntInternal(n[0], cache, var_eq);
+      if (nc.getType().isInteger())
+      {
+        ret = nc;
+      }
+      else if (nc != n[0])
+      {
+        ret = nm->mkNode(Kind::TO_REAL, nc);
+      }
+    }
+    else if (n.getNumChildren() > 0)
     {
       if ((n.getKind() == Kind::EQUAL && n[0].getType().isReal())
           || n.getKind() == Kind::GEQ || n.getKind() == Kind::LT

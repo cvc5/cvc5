@@ -848,6 +848,10 @@ libcvc5_add_sources(
   theory/quantifiers/dynamic_rewrite.h
   theory/quantifiers/eager/bool_var_data.h
   theory/quantifiers/eager/clause.h
+  theory/quantifiers/eager/lemma_proof_generator.cpp
+  theory/quantifiers/eager/lemma_proof_generator.h
+  theory/quantifiers/eager/quantifier_normalizer.cpp
+  theory/quantifiers/eager/quantifier_normalizer.h
   theory/quantifiers/eager/statistics.h
   theory/quantifiers/eager/trail.h
   theory/quantifiers/eager/watch_list.cpp
