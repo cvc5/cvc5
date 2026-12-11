@@ -1,0 +1,11 @@
+; REQUIRES: unrestricted-mode
+; EXPECT: unsat
+(set-logic ALL)
+(declare-fun R () (Set (Tuple Int Int)))
+(declare-fun S () (Set (Tuple Int Int)))
+(declare-fun x () Int)
+(assert (rel.is-functional R))
+(assert (= R S))
+(assert (set.member (tuple x 1) S))
+(assert (set.member (tuple x 2) S))
+(check-sat)

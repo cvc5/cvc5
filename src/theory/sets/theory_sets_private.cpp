@@ -266,6 +266,10 @@ void TheorySetsPrivate::checkBasic()
     Trace("sets-eqc") << d_equalityEngine->debugPrintEqc() << std::endl;
   }
   std::map<TypeNode, unsigned> eqcTypeCount;
+  // whether a (rel.is-functional R) term occurs
+  bool hasFunctional = false;
+  // whether a (set.card S) term occurs where S is a set of tuples
+  bool hasTupleCard = false;
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(d_equalityEngine);
   while (!eqcs_i.isFinished())
   {
@@ -295,6 +299,10 @@ void TheorySetsPrivate::checkBasic()
       else if (nk == Kind::SET_CARD)
       {
         ensureCardinalityEnabled();
+        if (n[0].getType().getSetElementType().isTuple())
+        {
+          hasTupleCard = true;
+        }
         // register it with the cardinality solver
         d_cardSolver->registerTerm(n);
         if (d_im.hasSent())
@@ -324,6 +332,10 @@ void TheorySetsPrivate::checkBasic()
       else if (d_rels->isRelationKind(nk))
       {
         ensureRelationsEnabled();
+        if (nk == Kind::RELATION_IS_FUNCTIONAL)
+        {
+          hasFunctional = true;
+        }
       }
       else if (isHigherOrderKind(nk))
       {
@@ -331,6 +343,21 @@ void TheorySetsPrivate::checkBasic()
       }
     }
     ++eqcs_i;
+  }
+
+  if (hasFunctional && hasTupleCard)
+  {
+    // The cardinality solver may complete the model of a relation with fresh
+    // elements that are not constrained by (rel.is-functional R), so we cannot
+    // answer sat in this case. It adds such elements only to sets whose
+    // element type has a cardinality term, so cardinality on sets of
+    // non-tuples is safe. Cardinality on any set of tuples is not, since it
+    // also affects relations of other types, such as (rel.transpose R).
+    d_fullCheckIncomplete = true;
+    d_fullCheckIncompleteId = IncompleteId::SETS_RELS_CARD;
+    Trace("sets-incomplete")
+        << "Sets : incomplete because of rel.is-functional with cardinality."
+        << std::endl;
   }
 
   if (TraceIsOn("sets-state"))
@@ -1745,8 +1772,9 @@ void TheorySetsPrivate::preRegisterTerm(TNode node)
   {
     case Kind::EQUAL:
     case Kind::SET_MEMBER:
+    case Kind::RELATION_IS_FUNCTIONAL:
     {
-      // add trigger predicate for equality and membership
+      // add trigger predicate for equality, membership and functionality
       d_state.addEqualityEngineTriggerPredicate(node);
     }
     break;

@@ -1,0 +1,14 @@
+; REQUIRES: unrestricted-mode
+; COMMAND-LINE:
+; COMMAND-LINE: --rels-functional-mode=pairs
+; EXPECT: unsat
+(set-logic ALL)
+(declare-fun R () (Set (Tuple Int Int)))
+(declare-fun x () Int)
+(declare-fun y () Int)
+(declare-fun z () Int)
+(assert (rel.is-functional R))
+(assert (set.member (tuple x y) R))
+(assert (set.member (tuple x z) R))
+(assert (distinct y z))
+(check-sat)

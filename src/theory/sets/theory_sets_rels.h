@@ -142,6 +142,18 @@ class TheorySetsRels : protected EnvObj
   std::map<Node, std::map<Kind, std::vector<Node> > > d_terms_cache;
 
   /**
+   * Mapping between a relation representative and a constraint
+   * (rel.is-functional R) that is asserted (positively) for a relation R in
+   * its equivalence class. If there are several, the first one is kept.
+   */
+  std::map<Node, Node> d_functional_cache;
+  /**
+   * (rel.is-functional R) atoms asserted false for which we sent a witness.
+   * User-context dependent, since the witness lemma is popped with it.
+   */
+  NodeSet d_notFunctionalSent;
+
+  /**
    * Transitive closure (TC) graphs.
    *
    * For a term (rel.tclosure r), we maintain a "TC graph": an adjacency-list
@@ -233,6 +245,19 @@ class TheorySetsRels : protected EnvObj
   void applyTableJoinRule(Node n, Node nRep, Node exp);
   void applyJoinImageRule(Node mem_rep, Node rel_rep, Node exp);
   void applyIdenRule(Node mem_rep, Node rel_rep, Node exp);
+  /**
+   * Apply the rules for the asserted constraints (rel.is-functional R), see
+   * the description of InferenceId::SETS_RELS_FUNCTIONAL and the option
+   * --rels-functional-mode. For each representative of a relation with such
+   * a constraint, the rules are applied to its asserted members.
+   */
+  void applyFunctionalRules();
+  /**
+   * Apply the witness rule for (not (rel.is-functional R)), see
+   * InferenceId::SETS_RELS_NOT_FUNCTIONAL. Sent once per constraint and
+   * user context.
+   */
+  void applyNotFunctionalRule(Node atom);
   /**
    * Process a membership in a transitive closure term.
    *

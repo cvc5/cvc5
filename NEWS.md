@@ -10,6 +10,11 @@ cvc5 1.5.1 prerelease
   binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
   `--arm64` now only supports Linux hosts.
 
+- **Relations**: Added the predicate `rel.is-functional` (kind
+  `RELATION_IS_FUNCTIONAL`). `(rel.is-functional R)` holds if the binary
+  relation `R` is functional: `(x, y)` and `(x, z)` in `R` imply `y = z`.
+  The option `--rels-functional-mode` selects how the solver reasons about it.
+
 cvc5 1.5.0
 ==========
 
