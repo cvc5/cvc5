@@ -363,12 +363,12 @@ bool ArithProofRCons::tightenBound(CDProof& cdp,
 bool ArithProofRCons::proveGcdConflict(CDProof& cdp,
                                        TConvProofGenerator& tcnv,
                                        ArithSubs& asubs,
-                                       const std::vector<Node>& assumps)
+                                       const std::vector<Node>& lits)
 {
-  // the assumptions that are integer equalities after substitution+rewriting
+  // the literals that are integer equalities after substitution+rewriting
   std::vector<Node> eqs;
   std::vector<DioRow> rows;
-  for (const Node& a : assumps)
+  for (const Node& a : lits)
   {
     Node ar = applySR(asubs, a);
     std::map<Node, Node> msum;
@@ -422,26 +422,26 @@ bool ArithProofRCons::proveGcdConflict(CDProof& cdp,
     return false;
   }
   ProofChecker* pc = cdp.getManager()->getChecker();
-  Node lits[2];
+  Node bounds[2];
   for (size_t j = 0; j < 2; j++)
   {
     Node sum =
         pc->checkDebug(ProofRule::MACRO_ARITH_SCALE_SUM_UB, children, args[j]);
-    lits[j] = rewrite(sum);
+    bounds[j] = rewrite(sum);
     cdp.addStep(sum, ProofRule::MACRO_ARITH_SCALE_SUM_UB, children, args[j]);
     cdp.addStep(
-        lits[j], ProofRule::MACRO_SR_PRED_TRANSFORM, {sum}, {lits[j]});
-    if (lits[j] == d_false)
+        bounds[j], ProofRule::MACRO_SR_PRED_TRANSFORM, {sum}, {bounds[j]});
+    if (bounds[j] == d_false)
     {
       return true;
     }
   }
-  if (lits[0] != lits[1].negate())
+  if (bounds[0] != bounds[1].negate())
   {
     return false;
   }
-  size_t ipos = lits[0].getKind() == Kind::NOT ? 1 : 0;
-  cdp.addStep(d_false, ProofRule::CONTRA, {lits[ipos], lits[1 - ipos]}, {});
+  size_t ipos = bounds[0].getKind() == Kind::NOT ? 1 : 0;
+  cdp.addStep(d_false, ProofRule::CONTRA, {bounds[ipos], bounds[1 - ipos]}, {});
   return true;
 }
 
@@ -481,6 +481,8 @@ std::shared_ptr<ProofNode> ArithProofRCons::getProofFor(Node fact)
     // further entailed equalities.
     bool addedSubs = true;
     std::unordered_set<Node> solved;
+    // the assumptions and the equalities inferred by trichotomy
+    std::vector<Node> eqs = assumps;
     while (!success && addedSubs)
     {
       Trace("arith-proof-rcons") << "==== Iterate" << std::endl;
@@ -645,6 +647,7 @@ std::shared_ptr<ProofNode> ArithProofRCons::getProofFor(Node fact)
             solved.insert(itb->second);
             break;
           }
+          eqs.push_back(eq);
           // NOTE: otherwise if c1 > c2-1, this implies a contradiction,
           // although it appears that this case does not happen in DIO lemmas.
           // If it did, we would fail with a proof hole here.
@@ -655,7 +658,7 @@ std::shared_ptr<ProofNode> ArithProofRCons::getProofFor(Node fact)
     // their variables has a unit coefficient.
     if (!success)
     {
-      success = proveGcdConflict(cdp, tcnv, asubs, assumps);
+      success = proveGcdConflict(cdp, tcnv, asubs, eqs);
     }
     if (success)
     {
