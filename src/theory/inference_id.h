@@ -360,6 +360,9 @@ enum class InferenceId
   QUANTIFIERS_INST_E_MATCHING_VAR_GEN,
   // E-matching based on relational triggers
   QUANTIFIERS_INST_E_MATCHING_RELATIONAL,
+  // instantiation from E-matching by the eager E-matching core
+  // (--eager-e-matching)
+  QUANTIFIERS_INST_EAGER_E_MATCHING,
   // conflicting instantiation from conflict-based instantiation
   QUANTIFIERS_INST_CBQI_CONFLICT,
   // propagating instantiation from conflict-based instantiation
