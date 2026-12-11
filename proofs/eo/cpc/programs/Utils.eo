@@ -74,34 +74,6 @@
   )
 )
 
-;; =============== evaluation utilities
-; note: This is a forward declaration of $evaluate_list defined in Cpc.eo.
-(program $evaluate_list () :signature (@List) @List)
-
-; program: $evaluate_internal
-; args:
-; - t T: The original term.
-; - l @List: A list containing the evaluation of t.
-; return: The evaluation of t.
-(program $evaluate_internal ((T Type) (t T) (tev T))
-  :signature (T @List) T
-  (
-  (($evaluate_internal t (@list tev)) tev)
-  )
-)
-
-; define: $evaluate
-; args:
-; - t S: The term to evaluate.
-; return: The result of evaluating t.
-; note: >
-; This method is defined in terms of the forward declaration $evaluate_list
-; here.
-;   The implementation of this method depends on defining the evaluation for all
-;   theories and thus is contained in Cpc.eo.
-(define $evaluate ((T Type :implicit) (t T))
-  ($evaluate_internal t ($evaluate_list (@list t))))
-
 ; program: $get_arg_list_rec
 ; args:
 ; - t S: The term to inspect.
@@ -126,19 +98,6 @@
 ;   list if t is not a function application.
 (define $get_arg_list ((T Type :implicit) (t T))
   ($get_arg_list_rec t @list.nil))
-
-; program: $is_app
-; args:
-; - f (-> T U): The function.
-; - t S: The term to inspect.
-; return: True if and only if t is an application of f.
-(program $is_app ((T Type) (S Type) (U Type) (f (-> T U)) (g (-> T S)) (x T))
-  :signature ((-> T U) S) Bool
-  (
-  (($is_app f (g x))  ($is_app f g))
-  (($is_app f x)      (eo::eq f x))
-  )
-)
 
 ; program: $is_var_list
 ; args:
