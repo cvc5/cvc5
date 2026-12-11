@@ -759,7 +759,12 @@ void TheorySetsRels::applyTCRule(Node mem_rep,
                       sk_eq,
                       nm->mkNode(Kind::SET_MEMBER,
                                  RelsUtils::constructPair(tc_rel, sk_1, sk_2),
-                                 tc_rel))}));
+                                 tc_rel)),
+           // The path must make progress: on a shortest path from a to b, the
+           // second node is not a and the second to last node is not b.
+           // Otherwise (a, b) could justify itself through (a, a) and (b, b).
+           fst_element.eqNode(sk_1).notNode(),
+           snd_element.eqNode(sk_2).notNode()}));
 
   sendInfer(conc, InferenceId::SETS_RELS_TCLOSURE_DOWN, reason);
 }
@@ -785,11 +790,7 @@ bool TheorySetsRels::isTCReachable(Node mem_rep, Node tc_rel)
         getRepresentative(TupleUtils::nthElementOfTuple(mem_rep, 0));
     Node mem_rep_1 =
         getRepresentative(TupleUtils::nthElementOfTuple(mem_rep, 1));
-    isTCReachable(getRepresentative(mem_rep_0),
-                  getRepresentative(mem_rep_1),
-                  seen,
-                  tc_it->second,
-                  isReachable);
+    isTCReachable(mem_rep_0, mem_rep_1, seen, tc_it->second, isReachable);
     return isReachable;
   }
   return false;
@@ -894,10 +895,10 @@ void TheorySetsRels::doTCInference(
     {
       std::vector<Node> reasons;
       std::unordered_set<Node> seen;
-      Node tuple =
-          RelsUtils::constructPair(tc_rel,
-                                   getRepresentative(tc_graph_it->first),
-                                   getRepresentative(*snd_elements_it));
+      // getRepresentative may create nodes, so call it before constructPair
+      Node fst_rep = getRepresentative(tc_graph_it->first);
+      Node snd_rep = getRepresentative(*snd_elements_it);
+      Node tuple = RelsUtils::constructPair(tc_rel, fst_rep, snd_rep);
       Assert(rel_tc_graph_exps.find(tuple) != rel_tc_graph_exps.end());
       Node exp = rel_tc_graph_exps.find(tuple)->second;
 
@@ -1637,10 +1638,25 @@ bool TheorySetsRels::isRelationKind(Kind k)
 
 Node TheorySetsRels::getRepresentative(Node t)
 {
-  return d_state.getRepresentative(t);
+  return d_state.getRepresentative(getTermInEe(t));
 }
 
 bool TheorySetsRels::hasTerm(Node a) { return d_state.hasTerm(a); }
+
+Node TheorySetsRels::getTermInEe(Node t)
+{
+  if (!t.getType().isBoolean() || hasTerm(t))
+  {
+    return t;
+  }
+  // A Boolean term in a term position, such as an element of a tuple, is
+  // replaced by its purification skolem before it reaches the theories (see
+  // RemoveTermFormulas). Terms such as ((_ tuple.select 0) t) that we build
+  // here are not.
+  Node k = nodeManager()->getSkolemManager()->mkPurifySkolem(t);
+  return hasTerm(k) ? k : t;
+}
+
 bool TheorySetsRels::areEqual(Node a, Node b)
 {
   AssertEqual(a.getType(), b.getType());
@@ -1650,9 +1666,11 @@ bool TheorySetsRels::areEqual(Node a, Node b)
   {
     return true;
   }
-  else if (hasTerm(a) && hasTerm(b))
+  Node ea = getTermInEe(a);
+  Node eb = getTermInEe(b);
+  if (hasTerm(ea) && hasTerm(eb))
   {
-    return d_state.areEqual(a, b);
+    return d_state.areEqual(ea, eb);
   }
   TypeNode atn = a.getType();
   if (atn.isTuple())
