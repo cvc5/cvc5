@@ -76,6 +76,13 @@ class CommandExecutor
   parser::SymbolManager* getSymbolManager() { return d_symman.get(); }
 
   cvc5::Result getResult() const { return d_result; }
+
+  /**
+   * Has a command failed such that the solver can no longer be used? This is
+   * the case e.g. if an assertion had an illegal term during check-sat, but not
+   * if the solver rejected a command without processing it.
+   */
+  bool hasSolverFailed() const;
   void reset();
 
   /** Store the current options as the original options */

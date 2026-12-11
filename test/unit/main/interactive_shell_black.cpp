@@ -131,5 +131,47 @@ TEST_F(TestMainBlackInteractiveShell, repeated_empty_lines)
   /* Might return up to four empties, might return nothing */
   countCommands(shell, 0, 3);
 }
+
+TEST_F(TestMainBlackInteractiveShell, quit_on_unrecoverable_error)
+{
+  // Arithmetic throws an exception for the non-linear term during solving,
+  // which is not recoverable, see issue #13328.
+  *d_sin << "(set-logic QF_LIA)\n"
+         << "(declare-const x Int)\n"
+         << "(check-sat-assuming ((= (* x x) 7)))\n"
+         << "(check-sat)\n"
+         << std::flush;
+  InteractiveShell shell(d_cexec.get(), *d_sin, *d_sout);
+  // note that the result of commands is printed on the output of the solver
+  testing::internal::CaptureStdout();
+  // quits on the third command
+  countCommands(shell, 2, 2);
+  std::string out = testing::internal::GetCapturedStdout();
+  ASSERT_NE(out.find("A non-linear term was asserted"), std::string::npos);
+  ASSERT_TRUE(shell.hasFailed());
+  ASSERT_FALSE(shell.readAndExecCommands());
+}
+
+TEST_F(TestMainBlackInteractiveShell, continue_on_rejected_command)
+{
+  d_solver->setOption("incremental", "false");
+  // The assumption is not Boolean, and multiple queries are not allowed. Both
+  // commands are rejected without being processed, hence we continue.
+  *d_sin << "(set-logic QF_LIA)\n"
+         << "(declare-const x Int)\n"
+         << "(check-sat-assuming (x))\n"
+         << "(check-sat)\n"
+         << "(check-sat)\n"
+         << "(echo \"done\")\n"
+         << std::flush;
+  InteractiveShell shell(d_cexec.get(), *d_sin, *d_sout);
+  testing::internal::CaptureStdout();
+  countCommands(shell, 6, 6);
+  std::string out = testing::internal::GetCapturedStdout();
+  ASSERT_NE(out.find("Expected term with sort Bool"), std::string::npos);
+  ASSERT_NE(out.find("cannot make multiple queries"), std::string::npos);
+  ASSERT_NE(out.find("done"), std::string::npos);
+  ASSERT_FALSE(shell.hasFailed());
+}
 }  // namespace test
 }  // namespace cvc5::internal

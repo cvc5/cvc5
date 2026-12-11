@@ -57,6 +57,9 @@ class InteractiveShell
    */
   bool readAndExecCommands();
 
+  /** Did the shell quit due to an error that is not recoverable? */
+  bool hasFailed() const { return d_failed; }
+
   /**
    * Return the internal parser being used.
    */
@@ -72,6 +75,8 @@ class InteractiveShell
   /** Only true if we are actually asking the user for input */
   bool d_isInteractive;
   bool d_quit;
+  /** Whether we quit due to an error that is not recoverable */
+  bool d_failed;
   bool d_usingEditline;
   /** The language */
   modes::InputLanguage d_lang;

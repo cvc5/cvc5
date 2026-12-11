@@ -264,6 +264,73 @@ TEST_F(TestApiBlackSolver, checkSatAssuming2)
       CVC5ApiException);
 }
 
+TEST_F(TestApiBlackSolver, unrecoverableCheckSatAssuming)
+{
+  // An illegal term in an assumption is not recoverable, see issue #13328.
+  d_solver->setLogic("ALL");
+  d_solver->setOption("incremental", "true");
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term b = d_tm.mkConst(d_bool, "b");
+  Term illegal =
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})});
+  // the solver can still be used if the call is rejected for a wrong argument
+  ASSERT_THROW(d_solver->checkSatAssuming(s), CVC5ApiException);
+  ASSERT_TRUE(d_solver->checkSatAssuming(b).isSat());
+  ASSERT_THROW(d_solver->checkSatAssuming({illegal, b.notTerm()}),
+               CVC5ApiException);
+  // all further calls throw, in particular we do not answer unsat
+  ASSERT_THROW(d_solver->checkSatAssuming(b), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSatAssuming(b), CVC5ApiException);
+  ASSERT_THROW(d_solver->getAssertions(), CVC5ApiException);
+  ASSERT_THROW(d_solver->assertFormula(b), CVC5ApiException);
+  // resetting the assertions does not recover from this
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
+TEST_F(TestApiBlackSolver, unrecoverableCheckSat)
+{
+  d_solver->setLogic("ALL");
+  d_solver->setOption("incremental", "true");
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  d_solver->assertFormula(
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})}));
+  // all calls throw, in particular we do not eventually answer sat
+  for (size_t i = 0; i < 4; i++)
+  {
+    ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+  }
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
+}
+
+TEST_F(TestApiBlackSolver, unrecoverablePush)
+{
+  d_solver->setLogic("QF_UF");
+  d_solver->setOption("incremental", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term a = d_tm.mkConst(d_uninterpreted, "a");
+  Term b = d_tm.mkConst(d_uninterpreted, "b");
+  Term c = d_tm.mkConst(d_uninterpreted, "c");
+  // arithmetic is not in the logic
+  d_solver->assertFormula(d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)}));
+  // The remaining assertions are unsatisfiable. We use disjunctions so that
+  // this is not discovered when preprocessing them.
+  Term p = d_tm.mkConst(d_bool, "p");
+  Term eq = d_tm.mkTerm(Kind::EQUAL, {a, b});
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p, eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p.notTerm(), eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::EQUAL, {b, c}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::DISTINCT, {a, c}));
+  // the assertions are processed when pushing
+  ASSERT_THROW(d_solver->push(), CVC5ApiException);
+  // in particular, we do not answer sat
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
 TEST_F(TestApiBlackSolver, declareFunFresh)
 {
   Term t1 = d_solver->declareFun(std::string("b"), {}, d_bool, true);
