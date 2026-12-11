@@ -2372,6 +2372,10 @@ void SolverEngine::resetAssertions()
 
   Trace("smt") << "SMT resetAssertions()" << endl;
 
+  // This does not recover from a failure, since it does not reset e.g. the
+  // theory engine.
+  checkNotFailed();
+
   d_ctxManager->notifyResetAssertions();
 
   // reset SmtSolver, which will construct a new prop engine

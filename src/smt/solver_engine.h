@@ -772,7 +772,10 @@ class CVC5_EXPORT SolverEngine
    */
   void pop();
 
-  /** Reset all assertions, global declarations, etc.  */
+  /**
+   * Reset all assertions, global declarations, etc.
+   * @throw ModalException if a previous call failed, see hasFailed.
+   */
   void resetAssertions();
 
   /**

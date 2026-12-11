@@ -285,6 +285,9 @@ TEST_F(TestApiBlackSolver, unrecoverableCheckSatAssuming)
   ASSERT_THROW(d_solver->checkSatAssuming(b), CVC5ApiException);
   ASSERT_THROW(d_solver->getAssertions(), CVC5ApiException);
   ASSERT_THROW(d_solver->assertFormula(b), CVC5ApiException);
+  // resetting the assertions does not recover from this
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
 }
 
 TEST_F(TestApiBlackSolver, unrecoverableCheckSat)
@@ -301,6 +304,7 @@ TEST_F(TestApiBlackSolver, unrecoverableCheckSat)
   {
     ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
   }
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
 }
 
 TEST_F(TestApiBlackSolver, unrecoverablePush)
