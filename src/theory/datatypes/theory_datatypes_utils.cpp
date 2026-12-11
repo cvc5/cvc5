@@ -28,7 +28,12 @@ Node getSelector(TypeNode dtt,
                  size_t index,
                  bool shareSel)
 {
-  return shareSel ? dc.getSharedSelector(dtt, index) : dc.getSelector(index);
+  // A selector applied to a term built by another constructor has an
+  // unspecified value, which a shared selector does not preserve. Hence we
+  // only share the selectors of sygus datatypes, which are only applied to
+  // terms built by the right constructor.
+  return shareSel && dtt.getDType().isSygus() ? dc.getSharedSelector(dtt, index)
+                                              : dc.getSelector(index);
 }
 
 Node applySelector(const DTypeConstructor& dc,
