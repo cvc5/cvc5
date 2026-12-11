@@ -518,6 +518,12 @@ void TheoryArith::notifyRestart() { d_internal.notifyRestart(); }
 
 void TheoryArith::presolve()
 {
+  // Clear lemmas that were buffered in a previous call to check-sat but never
+  // sent, e.g. since we backtracked before reaching a last call effort check.
+  // Their proofs may have been deallocated by a user pop, and the presolve of
+  // the non-linear extension below sends all pending lemmas.
+  d_im.clearPending();
+  d_im.clearWaitingLemmas();
   d_internal.presolve();
   if (d_nonlinearExtension != nullptr)
   {
