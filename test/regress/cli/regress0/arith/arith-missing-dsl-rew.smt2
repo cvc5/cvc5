@@ -1,3 +1,5 @@
+; Ethos does not support mixed integer and real arithmetic in reference files.
+; DISABLE-TESTER: cpc-reference
 ; EXPECT: unsat
 ; due to unsupported /_total, mod_total operators
 ; DISABLE-TESTER: alethe

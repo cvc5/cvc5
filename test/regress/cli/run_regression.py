@@ -344,12 +344,82 @@ class CpcTester(CpcTesterBase):
     def __init__(self):
         super().__init__("cpc")
 
+    def get_smt2_commands(self, benchmark_info):
+        """Yield top-level commands without their surrounding parentheses."""
+        # Keep strings and quoted symbols as single tokens so embedded text
+        # cannot be mistaken for a command. Ignore comments between tokens.
+        tokens = re.findall(
+            r';[^\n]*|"(?:[^"]|"")*"|\|[^|]*\||[()]|[^\s();"|]+',
+            benchmark_info.benchmark_content)
+        tokens = [t for t in tokens if not t.startswith(";")]
+        depth = 0
+        start = 0
+        for i, token in enumerate(tokens):
+            if token == "(":
+                if depth == 0:
+                    start = i + 1
+                depth += 1
+            elif token == ")":
+                depth -= 1
+                if depth == 0:
+                    yield tokens[start:i]
+
+    def is_incremental(self, benchmark_info):
+        """Whether the benchmark requests incremental solving or uses scopes."""
+        incremental = False
+        for arg in benchmark_info.command_line_args:
+            # Short flags may be bundled, e.g. -iq or -mi. Only flags without
+            # arguments can precede i; -o... and -t... may contain i in a value.
+            if arg == "--incremental" or re.match(r"-[vqmVhH]*i", arg):
+                incremental = True
+            elif arg == "--no-incremental":
+                incremental = False
+        return incremental or any(
+            command == ["set-option", ":incremental", "true"]
+            or (command and command[0] in ("push", "pop"))
+            for command in self.get_smt2_commands(benchmark_info))
+
+    def uses_real_only_logic(self, benchmark_info):
+        """Whether numerals in the input denote reals rather than integers."""
+        # A command-line logic overrides the benchmark's set-logic command.
+        logic = None
+        args = benchmark_info.command_line_args
+        for i, arg in enumerate(args):
+            if arg.startswith("--force-logic="):
+                logic = arg.split("=", 1)[1]
+            elif arg == "--force-logic" and i + 1 < len(args):
+                logic = args[i + 1]
+        if logic is not None:
+            logics = [logic]
+        else:
+            logics = [command[1].strip("|")
+                      for command in self.get_smt2_commands(benchmark_info)
+                      if len(command) == 2 and command[0] == "set-logic"]
+        # LRA, NRA (including NRAT), and RDL use reals. Integer arithmetic
+        # fragments contain I, including the mixed fragments LIRA/NIRA/IRDL.
+        # If the input resets its logic, every logic must be real-only since
+        # ethos applies numeral normalization to the whole reference file.
+        return bool(logics) and all(
+            any(fragment in logic for fragment in ("LRA", "NRA", "RDL"))
+            and "I" not in logic for logic in logics)
+
     def run_internal(self, benchmark_info):
         with tempfile.NamedTemporaryFile() as tmpf:
+            # Reference checking is enabled in safe builds only. These
+            # builds disable the features that lack proof support, which
+            # excludes most of the inputs that ethos cannot faithfully parse.
+            # Incremental benchmarks use ordinary proof checking because ethos
+            # does not support reference assertion scopes (push/pop).
+            # Benchmarks can opt out with "DISABLE-TESTER: cpc-reference".
+            reference = (benchmark_info.safe_mode
+                         and benchmark_info.cpc_reference
+                         and not self.is_incremental(benchmark_info))
+            normalize_num = reference and self.uses_real_only_logic(benchmark_info)
             cvc5_args = [
                 "--dump-proofs",
                 "--proof-print-conclusion",
-            ] + benchmark_info.command_line_args
+            ] + (["--proof-print-reference"] if reference else []) \
+              + benchmark_info.command_line_args
             proof, exit_code = self.gen_proof(benchmark_info, cvc5_args)
             if exit_code != EXIT_OK:
                 return exit_code
@@ -358,13 +428,32 @@ class CpcTester(CpcTesterBase):
             # note this line is not necessary if in a safe build
             if not benchmark_info.safe_mode:
                 tmpf.write(("(include \"" + cpc_sig_dir + "/cpc/expert/CpcExpert.eo\")").encode())
+            # Reference the original input file. This makes ethos check that
+            # every assumption of the proof is an assertion of the original
+            # benchmark, which additionally validates that cvc5 did not
+            # silently change the input when parsing it. Note the proof was
+            # generated with --proof-print-reference, hence it does not
+            # redeclare the symbols of the benchmark; they come from the
+            # reference file.
+            if reference:
+                benchmark_path = os.path.abspath(
+                    os.path.join(benchmark_info.benchmark_dir,
+                                 benchmark_info.benchmark_basename))
+                tmpf.write(("(reference \"" + benchmark_path + "\")").encode())
+            if normalize_num:
+                # Only the reference input uses implicit real numerals. The
+                # generated proof already prints real literals explicitly and
+                # still needs integer arguments, e.g. indices for and_elim.
+                tmpf.write(b"(set-option :normalize-num false)")
             tmpf.write(proof)
             tmpf.flush()
             # Require a step concluding false, in addition to the non-empty
             # proof check in gen_proof.
+            ethos_args = ["--require-proof-of-false"]
+            if normalize_num:
+                ethos_args.append("--normalize-num")
             output, error, exit_status = run_process(
-                [benchmark_info.ethos_binary] +
-                ["--require-proof-of-false"] +
+                [benchmark_info.ethos_binary] + ethos_args +
                 get_ethos_max_code_point_args(benchmark_info) +
                 [tmpf.name],
                 benchmark_info.benchmark_dir,
@@ -641,6 +730,7 @@ BenchmarkInfo = collections.namedtuple(
         "command_line_args",
         "compare_outputs",
         "safe_mode",
+        "cpc_reference",
     ],
 )
 
@@ -652,6 +742,9 @@ EXIT = "EXIT:"
 COMMAND_LINE = "COMMAND-LINE:"
 REQUIRES = "REQUIRES:"
 DISABLE_TESTER = "DISABLE-TESTER:"
+# Not a tester itself. Disabling it makes the cpc tester check proofs without
+# referencing the original benchmark.
+CPC_REFERENCE = "cpc-reference"
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -1019,6 +1112,7 @@ def run_regression(
     expected_exit_status = None
     command_lines = []
     requires = []
+    cpc_reference = True
     for line in benchmark_lines:
         # Skip lines that do not start with a comment character.
         if line[0] != comment_char:
@@ -1041,6 +1135,9 @@ def run_regression(
             requires.append(line[len(REQUIRES) :].strip())
         elif line.startswith(DISABLE_TESTER):
             disable_tester = line[len(DISABLE_TESTER) :].strip()
+            if disable_tester == CPC_REFERENCE:
+                cpc_reference = False
+                continue
             if disable_tester not in g_testers:
                 print("Unknown tester: {}".format(disable_tester))
                 return EXIT_FAILURE
@@ -1130,6 +1227,7 @@ def run_regression(
             command_line_args=all_args,
             compare_outputs=True,
             safe_mode=("safe-mode" in cvc5_features),
+            cpc_reference=cpc_reference,
         )
         for tester_name, tester in g_testers.items():
             if tester_name in testers and tester.applies(benchmark_info):

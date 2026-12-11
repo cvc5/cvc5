@@ -1,3 +1,5 @@
+; Ethos does not support using names introduced by :named in reference files.
+; DISABLE-TESTER: cpc-reference
 ; EXPECT: unsat
 (set-logic QF_UFLIA)
 (set-info :smt-lib-version 2.6)
