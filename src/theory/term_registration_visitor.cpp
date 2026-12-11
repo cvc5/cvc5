@@ -17,10 +17,29 @@
 #include "options/quantifiers_options.h"
 #include "smt/logic_exception.h"
 #include "theory/theory_engine.h"
+#include "theory/uf/function_const.h"
 
 using namespace cvc5::internal::theory;
 
 namespace cvc5::internal {
+
+namespace {
+/**
+ * Returns true if current is the function argument of parent and the logic is
+ * not higher-order, e.g. the lambda in
+ * (set.filter (lambda ((x Int)) (> x 0)) A). Such lambdas are values that the
+ * set and bag solvers beta-reduce. No theory preregisters them, and they are
+ * not shared terms, since UF supports function terms only in higher-order
+ * logic.
+ */
+bool isFirstOrderFunctionArgument(const Env& env, TNode current, TNode parent)
+{
+  return current != parent && parent.getNumChildren() > 0
+         && current == parent[0]
+         && theory::uf::FunctionConst::isFunctionArgument(parent.getKind(), 0)
+         && !env.getLogicInfo().isHigherOrder();
+}
+}  // namespace
 
 std::string PreRegisterVisitor::toString() const
 {
@@ -93,6 +112,11 @@ bool PreRegisterVisitor::alreadyVisited(TNode current, TNode parent)
       && current != parent)
   {
     Trace("register::internal") << "quantifier:true" << std::endl;
+    return true;
+  }
+  if (isFirstOrderFunctionArgument(d_env, current, parent))
+  {
+    Trace("register::internal") << "function argument:true" << std::endl;
     return true;
   }
 
@@ -252,6 +276,11 @@ bool SharedTermsVisitor::alreadyVisited(TNode current, TNode parent) const
       && current != parent)
   {
     Trace("register::internal") << "quantifier:true" << std::endl;
+    return true;
+  }
+  if (isFirstOrderFunctionArgument(d_env, current, parent))
+  {
+    Trace("register::internal") << "function argument:true" << std::endl;
     return true;
   }
   TNodeVisitedMap::const_iterator find = d_visited.find(current);

@@ -1,5 +1,5 @@
 ; REQUIRES: unrestricted-mode
-(set-logic HO_ALL)
+(set-logic ALL)
 (set-info :status sat)
 (declare-fun s () (Set Int))
 (declare-fun x () Int)

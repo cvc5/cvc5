@@ -32,6 +32,7 @@
 #include "smt/env.h"
 #include "smt/logic_exception.h"
 #include "theory/trust_substitutions.h"
+#include "theory/uf/function_const.h"
 
 namespace cvc5::internal {
 namespace smt {
@@ -269,19 +270,38 @@ void IllegalChecker::checkFunctionTerms(TNode n)
       TNode op = cur.getOperator();
       visit.insert(visit.end(), op.begin(), op.end());
     }
-    for (TNode cc : cur)
+    Kind k = cur.getKind();
+    for (size_t i = 0, nchild = cur.getNumChildren(); i < nchild; i++)
     {
+      TNode cc = cur[i];
       // Bound variables are skipped, since synthesis conjectures may quantify
       // over functions and pass them as arguments, e.g. for abduction.
       // Equalities between functions are used when checking synthesis
       // solutions, and are permitted if they do not involve defined functions.
       if (cc.getKind() != Kind::BOUND_VARIABLE && cc.getType().isFunction()
-          && (cur.getKind() != Kind::EQUAL
+          && (k != Kind::EQUAL
               || (cc.isVar() && tsm.get().hasSubstitution(cc))))
       {
-        throw LogicException(
-            "Function terms are only supported with higher-order logic. Try "
-            "adding the logic prefix HO_.");
+        bool isFunArg = theory::uf::FunctionConst::isFunctionArgument(k, i);
+        // The function argument of a set or bag operator may be a lambda
+        // without free variables, e.g. (set.filter (lambda ((x Int)) (> x 0))
+        // A). Defined functions are not permitted here, since their
+        // definitions are justified in proofs by quantified formulas, whose
+        // instances justify expanding only their applications.
+        if (isFunArg && theory::uf::FunctionConst::isClosedFunctionValue(cc))
+        {
+          visit.push_back(cc);
+          continue;
+        }
+        std::stringstream ss;
+        ss << "Function terms are only supported with higher-order logic. Try "
+              "adding the logic prefix HO_.";
+        if (isFunArg)
+        {
+          ss << " Otherwise, the function argument of " << k
+             << " must be a lambda without free variables.";
+        }
+        throw LogicException(ss.str());
       }
       visit.push_back(cc);
     }

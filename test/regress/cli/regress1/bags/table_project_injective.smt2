@@ -2,7 +2,7 @@
 ; (table.project A) is eliminated by bags-table-project-elim into a bag.map
 ; of a projection that keeps every column, which is injective, so its
 ; multiplicities follow from bags_map_up_injective.
-(set-logic HO_ALL)
+(set-logic ALL)
 (set-info :status unsat)
 (declare-fun A () (Table Int Int))
 (assert (bag.member (tuple 1 2) A))
