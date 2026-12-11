@@ -24,6 +24,13 @@ cvc5 1.5.0
   satisfiability query results, allowing access to stale models and other
   query-dependent information. (#13077)
 
+- `bag.fold`, `set.fold`, `table.aggr` and `rel.aggr` combine the elements in
+  an unspecified order, so their function `f` must not depend on it:
+  `(f x (f y r))` = `(f y (f x r))`. cvc5 now reports an error if it cannot
+  show this, e.g. for `(lambda ((x Int) (r Int)) (- x r))` or a declared
+  function, instead of answering wrongly, e.g. `unsat` for a satisfiable
+  problem.
+
 - **Arithmetic**: Added a new extension of the arithmetic solver for solving
   liastar (LIA*) constraints. The new predicate `int.star-contains` denotes
   membership in a star set. The extension depends on Normaliz, which is

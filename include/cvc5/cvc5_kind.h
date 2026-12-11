@@ -3834,6 +3834,16 @@ enum ENUM(Kind)
    * (set.fold :math:`f \; t \; A`) folds the elements of set :math:`A`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
+   * The elements are combined in an unspecified order, so :math:`f` must not
+   * depend on it: :math:`f(x, f(y, r)) = f(y, f(x, r))` for all :math:`x`,
+   * :math:`y` and :math:`r`. cvc5 reports an error if it cannot show this,
+   * e.g. if :math:`f` is not a lambda:
+   *
+   * .. code:: smtlib
+   *
+   *     (set.fold (lambda ((x Int) (r Int)) (+ x r)) 0 A)   ; the sum of A
+   *     (set.fold (lambda ((x Int) (r Int)) (- x r)) 0 A)   ; error
+   *
    * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
@@ -4062,6 +4072,11 @@ enum ENUM(Kind)
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
+   *
+   * The elements of each part are combined in an unspecified order, so
+   * :math:`f` must not depend on it: :math:`f(x, f(y, r)) = f(y, f(x, r))`
+   * for all :math:`r` and all :math:`x` and :math:`y` with the same
+   * projection. cvc5 reports an error if it cannot show this.
    *
    * Each part of :math:`((\_ \; rel.group \; n_1 \dots n_k) \; A)` gives one
    * element, so an empty relation gives the empty set, as SQL's ``GROUP BY``
@@ -4495,7 +4510,17 @@ enum ENUM(Kind)
    * (bag.fold :math:`f \; t \; B`) folds the elements of bag :math:`B`
    * starting with Term :math:`t` and using the combining function :math:`f`.
    *
-   * - Arity: ``2``
+   * The elements are combined in an unspecified order, so :math:`f` must not
+   * depend on it: :math:`f(x, f(y, r)) = f(y, f(x, r))` for all :math:`x`,
+   * :math:`y` and :math:`r`. cvc5 reports an error if it cannot show this,
+   * e.g. if :math:`f` is not a lambda:
+   *
+   * .. code:: smtlib
+   *
+   *     (bag.fold (lambda ((x Int) (r Int)) (+ x r)) 0 A)   ; the sum of A
+   *     (bag.fold (lambda ((x Int) (r Int)) (- x r)) 0 A)   ; error
+   *
+   * - Arity: ``3``
    *
    *   - ``1:`` Term of function Sort :math:`(\rightarrow S_1 \; S_2 \; S_2)`
    *   - ``2:`` Term of Sort :math:`S_2` (the initial value)
@@ -4606,6 +4631,11 @@ enum ENUM(Kind)
    * This operator aggregates elements in A that have the same tuple projection
    * with indices n_1, ..., n_k using the combining function :math:`f`,
    * and initial value :math:`i`.
+   *
+   * The elements of each part are combined in an unspecified order, so
+   * :math:`f` must not depend on it: :math:`f(x, f(y, r)) = f(y, f(x, r))`
+   * for all :math:`r` and all :math:`x` and :math:`y` with the same
+   * projection. cvc5 reports an error if it cannot show this.
    *
    * Each part of :math:`((\_ \; table.group \; n_1 \dots n_k) \; A)` gives one
    * element, the fold of the part, so an empty table gives the empty bag, as

@@ -20,6 +20,9 @@
 #include "theory/theory_rewriter.h"
 
 namespace cvc5::internal {
+
+class Env;
+
 namespace theory {
 namespace bags {
 
@@ -151,6 +154,36 @@ class BagsUtils
    */
   static std::pair<std::vector<uint32_t>, std::vector<uint32_t>>
   splitTableJoinIndices(Node n);
+
+  /**
+   * bag.fold, set.fold, table.aggr and rel.aggr combine the elements in an
+   * unspecified order, so their function f must not depend on it:
+   *
+   *   (f x (f y r)) = (f y (f x r))   for all x, y and r.
+   *
+   * For table.aggr and rel.aggr, x and y are elements of the same group, i.e.
+   * they agree on the grouped columns. For example:
+   *
+   *   (bag.fold (lambda ((x Int) (r Int)) (+ x r)) 0 A)   ; accepted
+   *   (bag.fold (lambda ((x Int) (r Int)) (- x r)) 0 A)   ; error
+   *
+   * Common functions are recognized syntactically:
+   *
+   *   (lambda ((x Int) (r Int)) (+ r 1))             ; ignores x (COUNT)
+   *   (lambda ((x Int) (r Int)) (+ x r))             ; + is associative and
+   *                                                  ; commutative (SUM)
+   *   (lambda ((x Int) (r Int)) (ite (< x r) x r))   ; a minimum (MIN)
+   *
+   * Otherwise the rewriter, or else a subsolver, has to show the equality.
+   *
+   * @param env The environment, whose top-level substitutions expand a defined
+   * function
+   * @param fold A term of kind BAG_FOLD, SET_FOLD, TABLE_AGGREGATE or
+   * RELATION_AGGREGATE
+   * @throw LogicException if the function of fold is not shown to ignore the
+   * order of the elements
+   */
+  static void checkOrderIndependence(Env& env, const Node& fold);
 
   /**
    * The multiplicity of an element in a bag operator, in terms of the

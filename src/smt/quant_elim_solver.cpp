@@ -104,7 +104,7 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
   Trace("smt-qe-debug") << "Query for quantifier elimination : " << ne
                         << std::endl;
   // use a single call driver
-  SmtDriverSingleCall sdsc(d_env, d_smtSolver, d_ctx);
+  SmtDriverSingleCall sdsc(d_env, d_smtSolver, d_ctx, isInternalSubsolver);
   Result r = sdsc.checkSat(std::vector<Node>{ne.notNode()});
   Trace("smt-qe") << "Query returned " << r << std::endl;
   if (r.getStatus() != Result::UNSAT)

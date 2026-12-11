@@ -31,16 +31,19 @@
 #include "options/uf_options.h"
 #include "smt/env.h"
 #include "smt/logic_exception.h"
+#include "theory/bags/bags_utils.h"
 #include "theory/trust_substitutions.h"
 
 namespace cvc5::internal {
 namespace smt {
 
-IllegalChecker::IllegalChecker(Env& e)
+IllegalChecker::IllegalChecker(Env& e, bool isInternalSubsolver)
     : EnvObj(e),
       d_visited(userContext()),
       d_visitedFun(userContext()),
-      d_assertionIndex(userContext(), 0)
+      d_assertionIndex(userContext(), 0),
+      d_checkFolds(false),
+      d_checkedFolds(userContext())
 {
   // Determine any illegal kinds that are dependent on options that need to be
   // guarded here. Note that nearly all illegal kinds should be properly guarded
@@ -179,13 +182,21 @@ IllegalChecker::IllegalChecker(Env& e)
       }
     }
   }
+  // bag.fold, set.fold, table.aggr and rel.aggr combine the elements in an
+  // unspecified order, so their function must not depend on it. This is
+  // checked here, before the assertions are rewritten, since rewriting may
+  // evaluate a fold in some order of its elements.
+  d_checkFolds = !isInternalSubsolver
+                 && (logicInfo().isTheoryEnabled(theory::THEORY_BAGS)
+                     || logicInfo().isTheoryEnabled(theory::THEORY_SETS));
 }
 
 void IllegalChecker::checkAssertions(Assertions& as)
 {
   // if not higher-order, we also check for function terms
   bool isHol = logicInfo().isHigherOrder();
-  if (isHol && d_illegalKinds.empty() && d_illegalTypes.empty())
+  if (isHol && d_illegalKinds.empty() && d_illegalTypes.empty()
+      && !d_checkFolds)
   {
     // nothing to check
     return;
@@ -193,7 +204,8 @@ void IllegalChecker::checkAssertions(Assertions& as)
   // check illegal kinds here
   const context::CDList<Node>& assertions = as.getAssertionList();
   size_t asize = assertions.size();
-  bool checkKinds = !d_illegalKinds.empty() || !d_illegalTypes.empty();
+  bool checkKinds =
+      !d_illegalKinds.empty() || !d_illegalTypes.empty() || d_checkFolds;
   // the function definitions, computed lazily
   std::unordered_set<Node> defs;
   for (size_t i = d_assertionIndex.get(); i < asize; ++i)
@@ -306,6 +318,13 @@ Kind IllegalChecker::checkInternal(TNode n)
       {
         return k;
       }
+      else if (d_checkFolds
+               && (k == Kind::BAG_FOLD || k == Kind::SET_FOLD
+                   || k == Kind::TABLE_AGGREGATE
+                   || k == Kind::RELATION_AGGREGATE))
+      {
+        checkFold(cur);
+      }
       else if (cur.isVar())
       {
         // check its type
@@ -360,6 +379,22 @@ Kind IllegalChecker::checkInternal(TNode n)
     }
   }
   return Kind::UNDEFINED_KIND;
+}
+
+void IllegalChecker::checkFold(TNode fold)
+{
+  // The function f is checked once, or once for each operator of an
+  // aggregate, which has the grouped columns.
+  Node key = fold[0];
+  if (fold.getMetaKind() == kind::metakind::PARAMETERIZED)
+  {
+    key = nodeManager()->mkNode(Kind::SEXPR, fold.getOperator(), key);
+  }
+  if (d_checkedFolds.find(key) == d_checkedFolds.end())
+  {
+    theory::bags::BagsUtils::checkOrderIndependence(d_env, fold);
+    d_checkedFolds.insert(key);
+  }
 }
 
 }  // namespace smt

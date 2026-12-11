@@ -2387,6 +2387,7 @@ set(regress_0_tests
   regress0/sets/rec_copy_loop_check_heap_access_43_4.smt2
   regress0/sets/set_is_empty.smt2
   regress0/sets/set-eval-dup.smt2
+  regress0/sets/set-fold-declared.smt2
   regress0/sets/setel-eq.smt2
   regress0/sets/sets-deq-dd.smt2
   regress0/sets/sets-dsl-rew.smt2
@@ -3143,6 +3144,9 @@ set(regress_1_tests
   regress1/bags/fold1.smt2
   regress1/bags/fold2.smt2
   regress1/bags/fold3.smt2
+  regress1/bags/fold-order.smt2
+  regress1/bags/fold-order-constant.smt2
+  regress1/bags/fold-order-independent.smt2
   regress1/bags/fuzzy1.smt2
   regress1/bags/fuzzy2.smt2
   regress1/bags/fuzzy3.smt2
@@ -3183,6 +3187,7 @@ set(regress_1_tests
   regress1/bags/subbag1.smt2
   regress1/bags/subbag2.smt2
   regress1/bags/table_aggregate1.smt2
+  regress1/bags/table-aggr-order.smt2
   regress1/bags/table_group1.smt2
   regress1/bags/table_group2.smt2
   regress1/bags/table_group3.smt2
@@ -4065,6 +4070,7 @@ set(regress_1_tests
   regress1/sets/set_fold1.smt2
   regress1/sets/set_fold2.smt2
   regress1/sets/set_fold3.smt2
+  regress1/sets/set-fold-order.smt2
   regress1/sets/set_map_card_incomplete.smt2
   regress1/sets/set_map_congruence.smt2
   regress1/sets/set_map_negative_members.smt2
