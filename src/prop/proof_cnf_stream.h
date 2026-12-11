@@ -141,6 +141,18 @@ class ProofCnfStream : protected EnvObj
   SatLiteral handleIte(TNode node);
   SatLiteral handleAnd(TNode node);
   SatLiteral handleOr(TNode node);
+  /**
+   * Add a step to d_proof concluding conc, unless conc is already justified
+   * without it, since it is an assertion of d_ppm or has a proof generator in
+   * d_proof. This may be the case at an outer user level, where conc may have
+   * an assumption proof node in d_proof. Adding the step would update that
+   * node in place, which is not undone when the current user level is popped,
+   * so that the proofs at the outer level would depend on popped assertions.
+   */
+  void addStep(Node conc,
+               ProofRule rule,
+               const std::vector<Node>& children,
+               const std::vector<Node>& args);
 
   /** Reference to the underlying cnf stream. */
   CnfStream& d_cnfStream;
