@@ -76,7 +76,10 @@ TrustNode StaticRewrite::rewriteAssertion(TNode n)
 
     if (it == visited.end())
     {
-      if (cur.getNumChildren() == 0)
+      // Bound variable lists are not terms, and we do not rewrite them. Note
+      // that they belong to the theory of quantifiers, which may not be in the
+      // logic, e.g. for (lambda ((x Int)) (> x 0)) in quantifier-free logics.
+      if (cur.getNumChildren() == 0 || cur.getKind() == Kind::BOUND_VAR_LIST)
       {
         visit.pop_back();
         visited[cur] = cur;
