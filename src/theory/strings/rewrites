@@ -22,7 +22,7 @@
   (= x y)
   false)
 
-(define-cond-rule str-eq-len-false ((x String) (y String))
+(define-cond-rule str-eq-len-false ((x ?Seq) (y ?Seq))
   (not (= (str.len x) (str.len y)))
   (= x y)
   false)
