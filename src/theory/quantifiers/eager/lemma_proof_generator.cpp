@@ -19,6 +19,7 @@
 #include "proof/proof.h"
 #include "proof/proof_node.h"
 #include "proof/proof_node_manager.h"
+#include "proof/trust_id.h"
 #include "smt/env.h"
 #include "theory/inference_id.h"
 
@@ -27,6 +28,7 @@ namespace theory::quantifiers::eager {
 
 LemmaProofGenerator::LemmaProofGenerator(Env& env)
     : EnvObj(env),
+      d_terms(userContext()),
       d_forms(userContext()),
       d_hostForms(userContext()),
       d_weakened(userContext())
@@ -54,9 +56,9 @@ Node LemmaProofGenerator::mkInstance(TNode q, const std::vector<Node>& terms)
   Node body =
       q[1].substitute(vars.begin(), vars.end(), terms.begin(), terms.end());
   Node lem = NodeManager::mkNode(Kind::IMPLIES, q, body);
-  if (d_env.isTheoryProofProducing())
+  if (d_env.isTheoryProofProducing() && d_terms.find(lem) == d_terms.end())
   {
-    d_terms.emplace(lem, terms);
+    d_terms.insert(lem, terms);
   }
   return lem;
 }
@@ -135,10 +137,7 @@ std::shared_ptr<ProofNode> LemmaProofGenerator::getProofFor(Node f)
   // where ~d is the negation of d, without a double negation
   // ------------------ REORDERING
   // (or l1 ... ln ~d)
-  ProofNodeManager* pnm = d_env.getProofNodeManager();
-  std::vector<Node> assumps{d};
-  std::shared_ptr<ProofNode> pfImp =
-      pnm->mkScope(getFormProof(form), assumps, true, false);
+  std::shared_ptr<ProofNode> pfImp = mkImplication(d, getFormProof(form));
   Node imp = pfImp->getResult();
   NodeManager* nm = nodeManager();
   Node elim = nm->mkNode(Kind::OR, d.notNode(), form);
@@ -180,11 +179,11 @@ std::shared_ptr<ProofNode> LemmaProofGenerator::getFormProof(const Node& form)
   //  form
   LazyCDProof lcp(d_env);
   Node lem = trn.getProven();
-  lcp.addLazyStep(lem, trn.getGenerator());
+  lcp.addLazyStep(lem, trn.getGenerator(), TrustId::THEORY_PREPROCESS_LEMMA);
   if (!pp.isNull())
   {
     Node eq = pp.getProven();
-    lcp.addLazyStep(eq, pp.getGenerator());
+    lcp.addLazyStep(eq, pp.getGenerator(), TrustId::THEORY_PREPROCESS);
     lcp.addStep(form, ProofRule::EQ_RESOLVE, {lem, eq}, {});
   }
   return lcp.getProofFor(form);
@@ -208,8 +207,22 @@ std::shared_ptr<ProofNode> LemmaProofGenerator::getInstanceProof(const Node& f)
           nm, theory::InferenceId::QUANTIFIERS_INST_EAGER_E_MATCHING)};
   CDProof cdp(d_env);
   cdp.addStep(body, ProofRule::INSTANTIATE, {q}, args);
-  std::vector<Node> assumps{q};
-  return d_env.getProofNodeManager()->mkScope(cdp.getProofFor(body), assumps);
+  return mkImplication(q, cdp.getProofFor(body));
+}
+
+std::shared_ptr<ProofNode> LemmaProofGenerator::mkImplication(
+    const Node& a, const std::shared_ptr<ProofNode>& pf)
+{
+  ProofNodeManager* pnm = d_env.getProofNodeManager();
+  Node imp = nodeManager()->mkNode(Kind::IMPLIES, a, pf->getResult());
+  std::vector<Node> assumps{a};
+  std::shared_ptr<ProofNode> pfs = pnm->mkScope(pf, assumps);
+  if (pfs->getResult() == imp)
+  {
+    return pfs;
+  }
+  // from a proof of false, SCOPE concludes (not a) instead of (=> a false)
+  return pnm->mkNode(ProofRule::MACRO_SR_PRED_TRANSFORM, {pfs}, {imp}, imp);
 }
 
 }  // namespace theory::quantifiers::eager

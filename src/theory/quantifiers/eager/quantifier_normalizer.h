@@ -99,8 +99,13 @@ class QuantifierNormalizer
 
   /**
    * Return n with every quantifier subterm rewritten over canonical
-   * quantified variables. Alpha-equivalent quantifiers are mapped to the same
-   * node.
+   * quantified variables. Quantifiers that are identical up to renaming the
+   * variables of FORALL and EXISTS are mapped to the same node.
+   *
+   * The variables of the other binders (e.g. LAMBDA, WITNESS) keep their
+   * names, so quantifiers that differ in those are not identified. This only
+   * loses sharing. They are not made canonical since isVar is to hold only for
+   * the variables of quantifiers, which the core binds by matching.
    */
   Node normalize(TNode n);
 

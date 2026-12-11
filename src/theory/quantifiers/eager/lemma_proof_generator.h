@@ -17,7 +17,6 @@
 #ifndef CVC5__THEORY__QUANTIFIERS__EAGER__LEMMA_PROOF_GENERATOR_H
 #define CVC5__THEORY__QUANTIFIERS__EAGER__LEMMA_PROOF_GENERATOR_H
 
-#include <unordered_map>
 #include <vector>
 
 #include "context/cdhashmap.h"
@@ -52,7 +51,8 @@ class LemmaProofGenerator : protected EnvObj, public ProofGenerator
   /**
    * Note that the lemma lem, which trn proves (an instance, or the definition
    * of a skolem), is preprocessed by cvc5 to form, as proven by the rewrite
-   * pp, which is null if form is lem, and that norm is its core's form.
+   * pp, which is null if form is lem, and that norm is its core's form. What
+   * trn or pp proves is a trusted step if it has no proof generator.
    */
   void notifyPreprocessed(const Node& norm,
                           const Node& form,
@@ -90,13 +90,19 @@ class LemmaProofGenerator : protected EnvObj, public ProofGenerator
   std::shared_ptr<ProofNode> getFormProof(const Node& form);
   /** The proof of the instance f, made by mkInstance. */
   std::shared_ptr<ProofNode> getInstanceProof(const Node& f);
-  /** For each instance, the terms of its instantiation. */
-  std::unordered_map<Node, std::vector<Node>> d_terms;
   /**
-   * See notifyPreprocessed. This and the maps below are in the user context,
-   * as the proofs of cvc5's preprocessing are, which gives a lemma again,
-   * with its skolem definitions, after a user pop.
+   * The proof of (=> a F), where pf is a proof of F whose only free
+   * assumption, if any, is a.
    */
+  std::shared_ptr<ProofNode> mkImplication(
+      const Node& a, const std::shared_ptr<ProofNode>& pf);
+  /**
+   * For each instance, the terms of its instantiation. This and the maps below
+   * are in the user context, as the proofs of cvc5's preprocessing are, which
+   * gives a lemma again, with its skolem definitions, after a user pop.
+   */
+  context::CDHashMap<Node, std::vector<Node>> d_terms;
+  /** See notifyPreprocessed. */
   context::CDHashMap<Node, std::pair<TrustNode, TrustNode>> d_forms;
   /** See getHostForm. */
   context::CDHashMap<Node, Node> d_hostForms;

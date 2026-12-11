@@ -14,6 +14,8 @@
 
 #include "theory/quantifiers/eager/quantifier_normalizer.h"
 
+#include <sstream>
+
 #include "expr/bound_var_manager.h"
 #include "expr/node_algorithm.h"
 #include "expr/node_manager.h"
@@ -120,7 +122,8 @@ Node QuantifierNormalizer::normalizeRec(
   std::vector<Node> children;
   if (n.getMetaKind() == kind::metakind::PARAMETERIZED)
   {
-    children.push_back(n.getOperator());
+    // the operator may be, or contain, a bound variable in higher-order logic
+    children.push_back(normalizeRec(n.getOperator(), depth, subs, visited));
   }
   for (const Node& nc : n)
   {
