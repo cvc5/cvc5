@@ -252,11 +252,18 @@ class RewriteDbProofCons : protected EnvObj
    */
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
   /**
-   * Return the evaluation of n, which uses local caching. In addition to the
-   * evaluator, this decides equalities between values of any type, e.g.
-   * between datatype values, which the evaluator does not support.
+   * Return the evaluation of n, which uses local caching. This uses the
+   * evaluator, and otherwise evaluates n bottom-up, where equalities between
+   * values of any type (e.g. datatype values) are decided directly, and
+   * operators on sequence values are evaluated via the theory rewrite
+   * SEQ_EVAL_OP.
    */
   Node doEvaluate(const Node& n);
+  /**
+   * Return n with each of its children replaced by its evaluation, or null
+   * if a child does not evaluate.
+   */
+  Node evaluateChildren(const Node& n);
   /** Is n an equality between values, which doEvaluate decides directly? */
   static bool isValueEq(const Node& n);
   /**
