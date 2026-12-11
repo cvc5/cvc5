@@ -10,6 +10,17 @@ cvc5 1.5.1 prerelease
   binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
   `--arm64` now only supports Linux hosts.
 
+- **Sets and Bags**: The operators that take a function argument (e.g.
+  `set.map`, `set.filter`, `set.fold`, `rel.aggr`, `bag.map`, `bag.filter`)
+  are now supported in logics that are not higher-order, provided that the
+  function argument is a lambda without free variables, e.g.
+  `(set.filter (lambda ((x Int)) (> x 0)) S)`. The smt2 parser now accepts
+  `lambda` in all logics with sets or bags. Function symbols, including
+  functions introduced by `define-fun`, still require higher-order logic when
+  passed as arguments. Operators that do not take a function argument but
+  were reduced to such operators, `rel.project` and `table.project`, no longer
+  require higher-order logic.
+
 cvc5 1.5.0
 ==========
 

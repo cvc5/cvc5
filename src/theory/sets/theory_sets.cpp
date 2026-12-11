@@ -18,6 +18,7 @@
 #include "theory/sets/theory_sets_rewriter.h"
 #include "theory/theory_model.h"
 #include "theory/trust_substitutions.h"
+#include "theory/uf/function_const.h"
 
 using namespace cvc5::internal::kind;
 
@@ -159,21 +160,32 @@ TrustNode TheorySets::ppRewrite(TNode n,
       throw LogicException(ss.str());
     }
   }
-  if (nk == Kind::RELATION_AGGREGATE || nk == Kind::RELATION_PROJECT
-      || nk == Kind::SET_MAP || nk == Kind::SET_FOLD)
+  if (!logicInfo().isHigherOrder()
+      && uf::FunctionConst::isFunctionArgument(nk, 0)
+      && !uf::FunctionConst::isClosedFunctionValue(n[0]))
   {
-    // requires higher order
-    if (!logicInfo().isHigherOrder())
-    {
-      std::stringstream ss;
-      ss << "Term of kind " << nk
-         << " are only supported with "
-            "higher-order logic. Try adding the logic prefix HO_.";
-      throw LogicException(ss.str());
-    }
+    // Without higher-order logic, the function argument must be a lambda
+    // without free variables. This is checked for the input by the illegal
+    // checker, and other function terms, e.g. f after the rewriter turns
+    // (lambda ((x Int)) (f x)) into f, are rejected when UF preprocesses
+    // them. We check here also for terms introduced internally.
+    std::stringstream ss;
+    ss << "Term of kind " << nk
+       << " whose function argument is not a lambda without free variables "
+          "is only supported with higher-order logic. Try adding the logic "
+          "prefix HO_.";
+    throw LogicException(ss.str());
   }
   if (nk == Kind::SET_FOLD)
   {
+    // the reduction below introduces a quantified formula
+    if (!logicInfo().isQuantified())
+    {
+      std::stringstream ss;
+      ss << "Term of kind " << nk
+         << " requires quantifiers in the background logic.";
+      throw LogicException(ss.str());
+    }
     std::vector<Node> asserts;
     Node ret = SetReduction::reduceFoldOperator(n, asserts);
     NodeManager* nm = nodeManager();

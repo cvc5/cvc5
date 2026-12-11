@@ -1189,6 +1189,7 @@ set(regress_0_tests
   regress0/ho/issue6526.smt2
   regress0/ho/issue6536.smt2
   regress0/ho/ite-apply-eq.smt2
+  regress0/ho/lambda-arg-qf-static-rewrite.smt2
   regress0/ho/lambda-cycle.smt2
   regress0/ho/lambda-elim-sat.smt2
   regress0/ho/lambda-equality-non-canon.smt2
@@ -2360,6 +2361,15 @@ set(regress_0_tests
   regress0/sets/jan28/TalkingAboutSets.hs.fqout.3577minimized.smt2
   regress0/sets/jan30/UniqueZipper.hs.fqout.minimized10.smt2
   regress0/sets/jan30/UniqueZipper.hs.fqout.minimized1832.smt2
+  regress0/sets/lambda-non-ho-declared-fun.smt2
+  regress0/sets/lambda-non-ho-eta.smt2
+  regress0/sets/lambda-non-ho-filter-sat.smt2
+  regress0/sets/lambda-non-ho-filter.smt2
+  regress0/sets/lambda-non-ho-fold-qf.smt2
+  regress0/sets/lambda-non-ho-fold.smt2
+  regress0/sets/lambda-non-ho-free-var.smt2
+  regress0/sets/lambda-non-ho-map-no-uf.smt2
+  regress0/sets/lambda-non-ho-rel-aggr.smt2
   regress0/sets/mar2014/sharing-preregister.smt2
   regress0/sets/mar2014/small.smt2
   regress0/sets/mar2014/smaller.smt2
@@ -3157,6 +3167,7 @@ set(regress_1_tests
   regress1/bags/issue5759.smt2
   regress1/bags/issue_8959.smt2
   regress1/bags/issue_9780.smt2
+  regress1/bags/lambda-non-ho.smt2
   regress1/bags/map1.smt2
   regress1/bags/map2.smt2
   regress1/bags/map3.smt2

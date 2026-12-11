@@ -50,6 +50,7 @@
 #include "theory/theory_model.h"
 #include "theory/theory_traits.h"
 #include "theory/uf/equality_engine.h"
+#include "theory/uf/function_const.h"
 #include "util/resource_manager.h"
 
 using namespace std;
@@ -964,10 +965,26 @@ bool TheoryEngine::solve(TrustNode tliteral,
   return solveStatus;
 }
 
+bool TheoryEngine::isFirstOrderFunctionValue(TNode term) const
+{
+  // In logics that are not higher-order, the only function terms are the
+  // lambdas that are the function arguments of set and bag operators, e.g.
+  // (set.filter (lambda ((x Int)) (> x 0)) A), see
+  // uf::FunctionConst::isClosedFunctionValue. These are values that no theory
+  // preprocesses. Note that they belong to UF, which may not be in the logic,
+  // e.g. for QF_LIAFS.
+  return !logicInfo().isHigherOrder()
+         && uf::FunctionConst::isClosedFunctionValue(term);
+}
+
 TrustNode TheoryEngine::ppRewrite(TNode term,
                                   std::vector<theory::SkolemLemma>& lems)
 {
   Assert(lems.empty());
+  if (isFirstOrderFunctionValue(term))
+  {
+    return TrustNode::null();
+  }
   TheoryId tid = d_env.theoryOf(term);
   // We check whether the theory is enabled here (instead of only during solve),
   // since there are corner cases where facts may involve terms that belong
@@ -1014,6 +1031,10 @@ TrustNode TheoryEngine::ppRewrite(TNode term,
 
 TrustNode TheoryEngine::ppStaticRewrite(TNode term)
 {
+  if (isFirstOrderFunctionValue(term))
+  {
+    return TrustNode::null();
+  }
   TheoryId tid = d_env.theoryOf(term);
   if (!isTheoryEnabled(tid))
   {

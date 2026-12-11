@@ -466,6 +466,12 @@ class TheoryEngine : protected EnvObj
           PropagationMap;
 
   /**
+   * Is term a lambda that ppRewrite and ppStaticRewrite skip, since the logic
+   * is not higher-order?
+   */
+  bool isFirstOrderFunctionValue(TNode term) const;
+
+  /**
    * Called by the theories to notify of a conflict.
    *
    * @param conflict The trust node containing the conflict and its proof
