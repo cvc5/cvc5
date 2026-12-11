@@ -121,6 +121,24 @@ Node VtsTermCache::substituteVtsFreeTerms(Node n)
 
 Node VtsTermCache::rewriteVtsSymbols(Node n)
 {
+  Node ret = rewriteVtsSymbolsRec(n);
+  if (containsVtsTerm(ret))
+  {
+    // Some occurrence of a virtual term could not be eliminated by taking a
+    // limit, e.g. since it occurs nonlinearly or beneath a binder. Taking the
+    // limit of the other literals of n while fixing the remaining virtual
+    // terms to some value is unsound in general. Instead, we replace all
+    // virtual terms in n by their free variants, which is sound since this
+    // gives an ordinary instance of the quantified formula.
+    ret = substituteVtsFreeTerms(n);
+    Trace("quant-vts-debug")
+        << "...could not eliminate vts terms, return " << ret << std::endl;
+  }
+  return ret;
+}
+
+Node VtsTermCache::rewriteVtsSymbolsRec(Node n)
+{
   NodeManager* nm = nodeManager();
   if (((n.getKind() == Kind::EQUAL && n[0].getType().isRealOrInt())
        || n.getKind() == Kind::GEQ))
@@ -188,16 +206,17 @@ Node VtsTermCache::rewriteVtsSymbols(Node n)
           Trace("quant-vts-debug") << "VTS isolated :  -> " << iso_n
                                    << ", res = " << res << std::endl;
           Node slv = iso_n[res == 1 ? 1 : 0];
-          // ensure the vts terms have been eliminated
-          if (containsVtsTerm(slv))
+          // Ensure the vts symbol has been eliminated. For infinity, the
+          // solved form may contain delta, which is bounded and hence does
+          // not impact the limit.
+          if (!rew_vts_inf.isNull() ? containsVtsInfinity(slv)
+                                    : containsVtsTerm(slv))
           {
             Trace("quant-vts-warn")
                 << "Bad vts literal : " << n << ", contains " << vts_sym
                 << " but bad solved form " << slv << "." << std::endl;
-            // safe case: just convert to free symbols
-            nlit = substituteVtsFreeTerms(n);
-            Trace("quant-vts-debug") << "...return " << nlit << std::endl;
-            return nlit;
+            // handled by the caller
+            return n;
           }
           else
           {
@@ -234,25 +253,25 @@ Node VtsTermCache::rewriteVtsSymbols(Node n)
           Trace("quant-vts-warn")
               << "Bad vts literal : " << n << ", contains " << vts_sym
               << " but could not isolate." << std::endl;
-          // safe case: just convert to free symbols
-          nlit = substituteVtsFreeTerms(n);
-          Trace("quant-vts-debug") << "...return " << nlit << std::endl;
-          return nlit;
+          // handled by the caller
+          return n;
         }
       }
     }
     return n;
   }
-  else if (n.getKind() == Kind::FORALL)
+  else if (n.isClosure())
   {
-    // cannot traverse beneath quantifiers
-    return substituteVtsFreeTerms(n);
+    // We cannot take limits beneath binders, since the limit of a literal
+    // depends on the values of the variables it binds. Virtual terms here
+    // are handled by the caller.
+    return n;
   }
   bool childChanged = false;
   std::vector<Node> children;
   for (const Node& nc : n)
   {
-    Node nn = rewriteVtsSymbols(nc);
+    Node nn = rewriteVtsSymbolsRec(nc);
     children.push_back(nn);
     childChanged = childChanged || nn != nc;
   }

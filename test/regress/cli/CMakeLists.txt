@@ -2033,6 +2033,7 @@ set(regress_0_tests
   regress0/quantifiers/issue12172-ent-var-elim.smt2
   regress0/quantifiers/issue12252-var-elim-shadow.smt2
   regress0/quantifiers/issue12252-var-elim-shadow-min.smt2
+  regress0/quantifiers/issue12775-vts-nested-nl.smt2
   regress0/quantifiers/issue13111-debug-check-models.smt2
   regress0/quantifiers/issue13161-mbqi-seq-empty.smt2
   regress0/quantifiers/issue13194-dup-tester-pattern.smt2

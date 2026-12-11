@@ -103,10 +103,15 @@ class VtsTermCache : protected EnvObj
                    bool inc_delta = true);
   /**
    * Rewrite virtual terms in node n. This returns the rewritten form of n
-   * after virtual term substitution.
+   * after virtual term substitution, which does not contain (non-free)
+   * virtual terms.
    *
-   * This method ensures that the returned node is equivalent to n and does
-   * not contain free occurrences of the virtual terms.
+   * We replace each arithmetic literal containing a virtual term by its
+   * limit, e.g. (>= (+ x delta) 0) becomes (>= x 0). If some occurrence of a
+   * virtual term cannot be eliminated this way, e.g. because it occurs
+   * nonlinearly or beneath a binder, we instead replace all virtual terms in n
+   * by their free variants. Taking the limit of some literals while replacing
+   * virtual terms by their free variants in others is unsound in general.
    */
   Node rewriteVtsSymbols(Node n);
   /**
@@ -140,6 +145,12 @@ class VtsTermCache : protected EnvObj
   std::map<TypeNode, Node> d_vts_inf_free;
   /** substitute vts terms with their corresponding vts free terms */
   Node substituteVtsFreeTerms(Node n);
+  /**
+   * Helper for rewriteVtsSymbols, which replaces the literals of n
+   * containing virtual terms by their limits. Occurrences of virtual terms
+   * for which this is not possible are left unchanged.
+   */
+  Node rewriteVtsSymbolsRec(Node n);
 }; /* class TermUtil */
 
 }  // namespace quantifiers
