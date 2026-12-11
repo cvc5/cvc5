@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; COMMAND-LINE: --miniscope-quant=agg --no-cegqi-midpoint
 ; EXPECT: sat
 (set-logic NRA)
