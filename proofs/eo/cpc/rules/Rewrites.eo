@@ -33,6 +33,11 @@
   :conclusion (= (div_total t1 0) 0)
 )
 
+(declare-rule arith-int-div-total-zero-num ((t1 Int))
+  :args (t1)
+  :conclusion (= (div_total 0 t1) 0)
+)
+
 (declare-rule arith-int-div-total-neg ((t1 Int) (s1 Int))
   :premises ((= (< s1 0) true))
   :args (t1 s1)
@@ -53,6 +58,11 @@
 (declare-rule arith-int-mod-total-zero ((t1 Int))
   :args (t1)
   :conclusion (= (mod_total t1 0) t1)
+)
+
+(declare-rule arith-int-mod-total-zero-num ((t1 Int))
+  :args (t1)
+  :conclusion (= (mod_total 0 t1) 0)
 )
 
 (declare-rule arith-int-mod-total-neg ((t1 Int) (s1 Int))
@@ -163,6 +173,25 @@
   :conclusion
     (= (mod_total (* ts1 (mod_total r1 c1) ss1) c1)
       (mod_total (eo::list_singleton_elim * (* ts1 r1 ss1)) c1))
+)
+
+(declare-rule arith-mod-two-square-1
+  ((xs1 Int :list) (x1 Int) (ys1 Int :list))
+  :args (xs1 x1 ys1)
+  :conclusion
+    (= (mod_total (* xs1 x1 x1 ys1) 2)
+      (mod_total (eo::list_singleton_elim * (* xs1 x1 ys1)) 2))
+)
+
+(declare-rule arith-mod-two-square
+  ((ts1 Int :list) (xs1 Int :list) (x1 Int) (ys1 Int :list) (ss1 Int :list))
+  :args (ts1 xs1 x1 ys1 ss1)
+  :conclusion
+    (= (mod_total (+ ts1 (* xs1 x1 x1 ys1) ss1) 2)
+      (mod_total
+        (eo::list_singleton_elim +
+          (+ ts1 (eo::list_singleton_elim * (* xs1 x1 ys1)) ss1))
+        2))
 )
 
 (declare-rule arith-int-eq-conflict ((t1 Int) (c1 Real))
@@ -2909,6 +2938,34 @@
   :conclusion (= (str.<= t1 (str.++ s1 s2)) (str.<= t1 s1))
 )
 
+(declare-rule str-leq-concat-unify
+  ((s1 String) (t1 String) (t2 String :list) (r1 String) (r2 String :list))
+  :args (s1 t1 t2 r1 r2)
+  :conclusion
+    (= (str.<= (str.++ s1 t1 t2) (str.++ s1 r1 r2))
+      (str.<= (eo::list_singleton_elim str.++ (str.++ t1 t2))
+        (eo::list_singleton_elim str.++ (str.++ r1 r2))))
+)
+
+(declare-rule str-leq-concat-unify-base-1
+  ((s1 String) (t1 String) (t2 String :list))
+  :args (s1 t1 t2)
+  :conclusion
+    (= (str.<= (str.++ s1 t1 t2) s1)
+      (= (eo::list_singleton_elim str.++ (str.++ t1 t2)) ""))
+)
+
+(declare-rule str-leq-concat-unify-base-2
+  ((s1 String) (t1 String) (t2 String :list))
+  :args (s1 t1 t2)
+  :conclusion (= (str.<= s1 (str.++ s1 t1 t2)) true)
+)
+
+(declare-rule str-leq-total ((s1 String) (t1 String))
+  :args (s1 t1)
+  :conclusion (= (str.<= s1 t1) (or (= s1 t1) (not (str.<= t1 s1))))
+)
+
 (declare-rule str-lt-elim ((s1 String) (t1 String))
   :args (s1 t1)
   :conclusion (= (str.< s1 t1) (and (not (= s1 t1)) (str.<= s1 t1)))
@@ -3009,6 +3066,24 @@
   :conclusion
     (= (seq.contains (seq.replace x1 y1 z1) z1)
       (or (seq.contains x1 y1) (seq.contains x1 z1)))
+)
+
+(declare-rule str-contains-repl-all-char
+  ((@T0 Type) (@T1 Type) (@T2 Type) (x1 (Seq @T0)) (y1 (Seq @T1))
+    (z1 (Seq @T2)))
+  :premises ((= (seq.len y1) 1))
+  :args (x1 y1 z1)
+  :conclusion
+    (= (seq.contains (seq.replace_all x1 y1 z1) y1)
+      (and (seq.contains x1 y1) (seq.contains z1 y1)))
+)
+
+(declare-rule str-contains-repl-all-char-false
+  ((@T0 Type) (@T1 Type) (@T2 Type) (x1 (Seq @T0)) (y1 (Seq @T1))
+    (z1 (Seq @T2)))
+  :premises ((= (seq.len y1) 1) (= (seq.contains z1 y1) false))
+  :args (x1 y1 z1)
+  :conclusion (= (seq.contains (seq.replace_all x1 y1 z1) y1) false)
 )
 
 (declare-rule str-repl-repl-len-id

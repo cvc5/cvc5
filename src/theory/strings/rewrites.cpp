@@ -182,6 +182,7 @@ const char* toString(Rewrite r)
     case Rewrite::STR_EQ_REPL_TO_EQ: return "STR_EQ_REPL_TO_EQ";
     case Rewrite::STR_EQ_UNIFY: return "STR_EQ_UNIFY";
     case Rewrite::STR_LEQ_CPREFIX: return "STR_LEQ_CPREFIX";
+    case Rewrite::STR_LEQ_STRIP_PREFIX: return "STR_LEQ_STRIP_PREFIX";
     case Rewrite::STR_LEQ_EMPTY: return "STR_LEQ_EMPTY";
     case Rewrite::STR_LEQ_EVAL: return "STR_LEQ_EVAL";
     case Rewrite::STR_LEQ_ID: return "STR_LEQ_ID";
@@ -212,6 +213,7 @@ const char* toString(Rewrite r)
     case Rewrite::RE_IN_ANDOR: return "RE_IN_ANDOR";
     case Rewrite::RE_REPEAT_ELIM: return "RE_REPEAT_ELIM";
     case Rewrite::SUF_PREFIX_ELIM: return "SUF_PREFIX_ELIM";
+    case Rewrite::SUF_PREFIX_REPL_ALL: return "SUF_PREFIX_REPL_ALL";
     case Rewrite::STR_LT_ELIM: return "STR_LT_ELIM";
     case Rewrite::RE_RANGE_SINGLE: return "RE_RANGE_SINGLE";
     case Rewrite::RE_RANGE_EMPTY: return "RE_RANGE_EMPTY";

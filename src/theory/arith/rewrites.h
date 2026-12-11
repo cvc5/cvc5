@@ -39,6 +39,9 @@ enum class Rewrite : uint32_t
   // (div x 0) ---> 0
   // (mod x 0) ---> 0
   DIV_MOD_BY_ZERO,
+  // (div_total 0 x) ---> 0
+  // (mod_total 0 x) ---> 0
+  DIV_MOD_ZERO_NUM,
   // (mod x 1) --> 0
   MOD_BY_ONE,
   // (div x 1) --> x
@@ -51,6 +54,8 @@ enum class Rewrite : uint32_t
   // (mod (op ... (mod x c) ...) c) ---> (mod (op ... x ...) c) where
   // op is one of { NONLINEAR_MULT, MULT, ADD }.
   MOD_CHILD_MOD,
+  // (mod (+ ... (* ... x x ...) ...) 2) --> (mod (+ ... (* ... x ...) ...) 2)
+  MOD_TWO_SQUARE,
   // (div (mod x c) c) --> 0
   DIV_OVER_MOD,
   // (to_int c) --> floor(c), (is_int c) --> true iff c is int
