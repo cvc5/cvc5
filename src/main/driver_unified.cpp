@@ -212,6 +212,7 @@ int runCvc5(int argc, char* argv[], std::unique_ptr<cvc5::Solver>& solver)
           break;
         }
       }
+      returnValue = shell.hasFailed() ? 1 : 0;
     }
     else
     {

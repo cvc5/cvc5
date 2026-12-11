@@ -139,6 +139,10 @@ SolverEngine::SolverEngine(NodeManager* nm, const Options* optr)
 
 bool SolverEngine::isFullyInited() const { return d_state->isFullyInited(); }
 bool SolverEngine::isQueryMade() const { return d_state->isQueryMade(); }
+bool SolverEngine::hasFailed() const
+{
+  return d_smtDriver != nullptr && d_smtDriver->hasFailed();
+}
 size_t SolverEngine::getNumUserLevels() const
 {
   return d_ctxManager->getNumUserLevels();
@@ -1757,8 +1761,19 @@ void SolverEngine::checkProof()
   }
 }
 
+void SolverEngine::checkNotFailed() const
+{
+  if (hasFailed())
+  {
+    throw ModalException(
+        "Cannot use this solver, since a previous call failed with an error "
+        "that is not recoverable.");
+  }
+}
+
 void SolverEngine::beginCall(bool needsRLlimit)
 {
+  checkNotFailed();
   // ensure this solver engine has been initialized
   finishInit();
   // ensure the context is current
@@ -2293,6 +2308,7 @@ void SolverEngine::getInstantiationTermVectors(
 
 std::vector<Node> SolverEngine::getAssertions()
 {
+  checkNotFailed();
   // ensure this solver engine has been initialized
   finishInit();
   Trace("smt") << "SMT getAssertions()" << endl;

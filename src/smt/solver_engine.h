@@ -132,6 +132,13 @@ class CVC5_EXPORT SolverEngine
    * impact this, since they are handled independently via subsolvers.
    */
   bool isQueryMade() const;
+  /**
+   * @return True if a previous call failed in a way that is not recoverable,
+   * e.g. a call to check-sat where an assertion had an illegal term. If so,
+   * subsequent calls that depend on the current assertions throw an exception,
+   * since their answers could be wrong.
+   */
+  bool hasFailed() const;
   /** Return the user context level.  */
   size_t getNumUserLevels() const;
   /** Return the current mode of the solver. */
@@ -879,6 +886,8 @@ class CVC5_EXPORT SolverEngine
    * Begin call, which is called before any method that requires initializing
    * this solver engine and make the state of the internal solver current.
    *
+   * This throws an exception if a previous call failed, see hasFailed.
+   *
    * In particular, this ensures the solver is initialized, the pending pops
    * on the context are processed, and optionally calls the resource manager
    * to reset its limits (ResourceManager::beginCall).
@@ -887,6 +896,8 @@ class CVC5_EXPORT SolverEngine
    * manager maintained by this class.
    */
   void beginCall(bool needsRLlimit = false);
+  /** Throws a modal exception if hasFailed returns true. */
+  void checkNotFailed() const;
   /**
    * End call. Should follow after a call to beginCall where needsRLlimit
    * was true.

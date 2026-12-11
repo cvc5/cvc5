@@ -12,6 +12,7 @@
 
 #include "smt/smt_driver.h"
 
+#include "base/exception.h"
 #include "options/base_options.h"
 #include "options/main_options.h"
 #include "options/smt_options.h"
@@ -19,7 +20,6 @@
 #include "prop/prop_engine.h"
 #include "smt/context_manager.h"
 #include "smt/env.h"
-#include "smt/logic_exception.h"
 #include "smt/smt_solver.h"
 #include "theory/theory_engine.h"
 
@@ -33,6 +33,7 @@ SmtDriver::SmtDriver(Env& env, SmtSolver& smt, ContextManager* ctx)
       d_ap(env),
       d_illegalChecker(env),
       d_hasAssumptions(false),
+      d_failed(false),
       d_modelVerifier(env),
       d_satFromModelVerify(false)
 {
@@ -51,23 +52,23 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
   bool hasAssumptions = !assumptions.empty();
   d_satFromModelVerify = false;
   Assertions& as = d_smt.getAssertions();
-  // Ensure that global definitions are in the assertion list, so that they are
-  // checked by the illegal checker below.
-  as.refresh();
-  // Verify that any new assertions are legal. This is done before the context
-  // is pushed for the assumptions below, since the illegal checker records in
-  // the user context which assertions and terms it has already checked. If it
-  // were called after the push, the pop at the end of this call would undo
-  // this, and each call with assumptions would check all assertions again.
-  d_illegalChecker.checkAssertions(as);
-  if (d_ctx)
-  {
-    d_ctx->notifyCheckSat(hasAssumptions);
-  }
-  d_hasAssumptions = hasAssumptions;
   Result result;
   try
   {
+    // Ensure that global definitions are in the assertion list, so that they
+    // are checked by the illegal checker below.
+    as.refresh();
+    // Verify that any new assertions are legal. This is done before the context
+    // is pushed for the assumptions below, since the illegal checker records in
+    // the user context which assertions and terms it has already checked. If it
+    // were called after the push, the pop at the end of this call would undo
+    // this, and each call with assumptions would check all assertions again.
+    d_illegalChecker.checkAssertions(as);
+    if (d_ctx)
+    {
+      d_ctx->notifyCheckSat(hasAssumptions);
+    }
+    d_hasAssumptions = hasAssumptions;
     // then, initialize the assertions
     as.setAssumptions(assumptions);
 
@@ -121,20 +122,14 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
       } while (checkAgain);
     }
   }
-  catch (const LogicException& e)
+  catch (const Exception& e)
   {
-    // The exception may have been throw during solving, backtrack to reset the
-    // decision level to the level expected after this method finishes
-    d_smt.getPropEngine()->resetTrail();
-    throw;
-  }
-  catch (const TypeCheckingExceptionPrivate& e)
-  {
-    // The exception has been throw during solving, backtrack to reset the
-    // decision level to the level expected after this method finishes. Note
-    // that we do not expect type checking exceptions to occur during solving.
-    // However, if they occur due to a bug, we don't want to additionally cause
-    // an assertion failure.
+    d_failed = true;
+    // The exception may have been thrown during solving, backtrack to reset the
+    // decision level to the level expected after this method finishes. This is
+    // typically a logic exception. Note that we do not expect e.g. type
+    // checking exceptions to occur during solving. However, if they occur due
+    // to a bug, we don't want to additionally cause an assertion failure.
     d_smt.getPropEngine()->resetTrail();
     throw;
   }
@@ -217,13 +212,24 @@ void SmtDriver::getNextAssertionsInternal(preprocessing::AssertionPipeline& ap)
 
 void SmtDriver::refreshAssertions()
 {
-  // get the next assertions, store in d_ap
-  getNextAssertionsInternal(d_ap);
-  // preprocess
-  d_smt.preprocess(d_ap);
-  // assert to internal
-  d_smt.assertToInternal(d_ap);
+  try
+  {
+    // get the next assertions, store in d_ap
+    getNextAssertionsInternal(d_ap);
+    // preprocess
+    d_smt.preprocess(d_ap);
+    // assert to internal
+    d_smt.assertToInternal(d_ap);
+  }
+  catch (const Exception& e)
+  {
+    // the assertions we were processing are lost
+    d_failed = true;
+    throw;
+  }
 }
+
+bool SmtDriver::hasFailed() const { return d_failed; }
 
 void SmtDriver::notifyPushPre()
 {

@@ -85,7 +85,8 @@ InteractiveShell::InteractiveShell(main::CommandExecutor* cexec,
       d_in(in),
       d_out(out),
       d_isInteractive(isInteractive),
-      d_quit(false)
+      d_quit(false),
+      d_failed(false)
 {
   /* Create parser with bogus input. */
   d_parser.reset(
@@ -355,14 +356,13 @@ restart:
         d_quit = true;
         return false;
       }
-      // A check-sat that fails, e.g. due to an illegal term, is not
-      // recoverable. We quit, since the solver may give wrong answers if we
-      // continue.
-      if (cmd->fail()
-          && (dynamic_cast<CheckSatCommand*>(cmd) != nullptr
-              || dynamic_cast<CheckSatAssumingCommand*>(cmd) != nullptr))
+      // Quit if the error is not recoverable, e.g. a check-sat where an
+      // assertion had an illegal term. We continue after other errors, e.g. if
+      // the command was rejected since it was not well-formed.
+      if (d_cexec->hasSolverFailed())
       {
         d_quit = true;
+        d_failed = true;
         return false;
       }
       cmdSeq.emplace_back(std::move(cmdp));

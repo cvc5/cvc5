@@ -75,6 +75,11 @@ void CommandExecutor::setOptionInternal(const std::string& key,
   d_solver->d_slv->setOption(key, value, false);
 }
 
+bool CommandExecutor::hasSolverFailed() const
+{
+  return d_solver->d_slv->hasFailed();
+}
+
 void CommandExecutor::printStatistics(std::ostream& out) const
 {
   if (d_solver->getOptionInfo("stats").boolValue())
