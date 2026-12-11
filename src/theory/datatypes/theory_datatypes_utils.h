@@ -27,7 +27,8 @@ namespace utils {
 
 /**
  * Get the index^th selector of datatype constructor dc whose type is dtt. If
- * shareSel is true, this returns the shared selector of dc.
+ * shareSel is true and dtt is a sygus datatype, this returns the shared
+ * selector of dc.
  */
 Node getSelector(TypeNode dtt,
                  const DTypeConstructor& dc,

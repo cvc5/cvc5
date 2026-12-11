@@ -1,0 +1,26 @@
+; REQUIRES: no-safe-mode
+; cegqi-bv, which safe mode disables, is needed to verify the solution
+; COMMAND-LINE: --sygus-out=status
+; EXPECT: feasible
+(set-logic BV)
+
+(define-fun set_sign_bit ((x (_ BitVec 16))) (_ BitVec 16)
+    (bvor x (bvshl (_ bv1 16) (_ bv15 16)))
+)
+
+(synth-fun synthesize ((nd (_ BitVec 16))) (_ BitVec 16)
+    ((E16 (_ BitVec 16)))
+    ((E16 (_ BitVec 16) ((set_sign_bit nd))))
+)
+
+; Constraint: Find a generator that produces values not producible by identity function
+(constraint
+    (exists ((val (_ BitVec 16)))
+            (forall ((nd2 (_ BitVec 16)))
+                (not (= val (synthesize nd2)))  ; but not by synthesize
+            )
+    )
+)
+
+(check-synth)
+

@@ -63,7 +63,7 @@ name   = "Datatypes Theory"
   long       = "dt-share-sel"
   type       = "bool"
   default    = "false"
-  help       = "internally use shared selectors across multiple constructors"
+  help       = "internally use shared selectors across multiple constructors of sygus datatypes"
 
 [[option]]
   name       = "sygusSimpleSymBreak"
