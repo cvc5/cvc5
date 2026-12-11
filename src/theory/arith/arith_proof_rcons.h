@@ -103,6 +103,16 @@ class ArithProofRCons : protected EnvObj, public ProofGenerator
                     ArithSubs& asubs,
                     const std::vector<Node>& diseqs,
                     Node& bound);
+  /**
+   * If the assumptions that are equalities after applying asubs have no
+   * integer solution, adds a proof of false to cdp and returns true. The proof
+   * sums them with multipliers such that the gcd of the coefficients of the
+   * sum does not divide its constant.
+   */
+  bool proveGcdConflict(CDProof& cdp,
+                        TConvProofGenerator& tcnv,
+                        ArithSubs& asubs,
+                        const std::vector<Node>& assumps);
   /** The trust id to use if the proof reconstruction fails. */
   TrustId d_id;
   /** False node */

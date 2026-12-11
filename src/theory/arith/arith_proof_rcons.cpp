@@ -14,7 +14,9 @@
 
 #include "proof/conv_proof_generator.h"
 #include "proof/proof.h"
+#include "proof/proof_checker.h"
 #include "proof/proof_node.h"
+#include "proof/proof_node_manager.h"
 #include "theory/arith/arith_msum.h"
 #include "theory/arith/arith_proof_utilities.h"
 #include "theory/arith/arith_subs.h"
@@ -39,6 +41,152 @@ bool getGeqBound(const Node& lit, Node& lhs, Rational& rhs)
   lhs = lit[0];
   rhs = lit[1].getConst<Rational>();
   return true;
+}
+
+/**
+ * The equality sum_v first[v]*v = 0, where the null node stands for the
+ * constant one, together with the multipliers of the input equalities whose
+ * sum it is.
+ */
+using DioRow = std::pair<std::map<Node, Integer>, std::vector<Rational>>;
+
+/** Adds c times the row r to the row s. */
+void addRow(DioRow& s, const Integer& c, const DioRow& r)
+{
+  for (const std::pair<const Node, Integer>& p : r.first)
+  {
+    Integer b = s.first[p.first] + c * p.second;
+    if (b.isZero())
+    {
+      s.first.erase(p.first);
+    }
+    else
+    {
+      s.first[p.first] = b;
+    }
+  }
+  for (size_t i = 0, nmult = s.second.size(); i < nmult; i++)
+  {
+    s.second[i] = s.second[i] + Rational(c) * r.second[i];
+  }
+}
+
+/**
+ * Returns true if the equalities of rows have no integer solution. If so, sets
+ * mult to integer multipliers of the input equalities such that the gcd of the
+ * coefficients of the variables of their sum does not divide its constant.
+ *
+ * This is the procedure of linear/dio_solver.h, keeping track of the
+ * multipliers only: we eliminate a variable with a unit coefficient, and
+ * otherwise reduce the other coefficients of an equality modulo its smallest
+ * coefficient by a change of variables, which does not change the multipliers.
+ */
+bool findGcdConflict(std::vector<DioRow>& rows, std::vector<Integer>& mult)
+{
+  while (!rows.empty())
+  {
+    // divide each row by the gcd of its coefficients, or find a conflict
+    for (size_t i = 0; i < rows.size();)
+    {
+      Integer g;
+      Integer c;
+      for (const std::pair<const Node, Integer>& p : rows[i].first)
+      {
+        if (p.first.isNull())
+        {
+          c = p.second;
+        }
+        else
+        {
+          g = g.gcd(p.second);
+        }
+      }
+      if (g.isZero() && c.isZero())
+      {
+        rows.erase(rows.begin() + i);
+        continue;
+      }
+      if (g.isZero() || !g.divides(c))
+      {
+        Integer den(1);
+        for (const Rational& m : rows[i].second)
+        {
+          den = den.lcm(m.getDenominator());
+        }
+        for (const Rational& m : rows[i].second)
+        {
+          mult.push_back((m * Rational(den)).getNumerator());
+        }
+        return true;
+      }
+      for (std::pair<const Node, Integer>& p : rows[i].first)
+      {
+        p.second = p.second.exactQuotient(g);
+      }
+      for (Rational& m : rows[i].second)
+      {
+        m = m / Rational(g);
+      }
+      i++;
+    }
+    // find the variable x of row ri with the smallest coefficient a
+    size_t ri = 0;
+    Node x;
+    Integer a;
+    for (size_t i = 0, nrows = rows.size(); i < nrows; i++)
+    {
+      for (const std::pair<const Node, Integer>& p : rows[i].first)
+      {
+        if (!p.first.isNull() && (x.isNull() || p.second.abs() < a.abs()))
+        {
+          ri = i;
+          x = p.first;
+          a = p.second;
+        }
+      }
+    }
+    if (x.isNull())
+    {
+      break;
+    }
+    if (a.abs().isOne())
+    {
+      // eliminate x from the other rows
+      DioRow r = rows[ri];
+      rows.erase(rows.begin() + ri);
+      for (DioRow& s : rows)
+      {
+        std::map<Node, Integer>::iterator it = s.first.find(x);
+        if (it != s.first.end())
+        {
+          addRow(s, -it->second * a, r);
+        }
+      }
+      continue;
+    }
+    // Replace x by x - sum_v q_v*v in all rows, where q_v is the floor of
+    // the coefficient of v in row ri divided by a. This reduces the
+    // coefficients of row ri other than a modulo a.
+    DioRow sub;
+    sub.second.resize(rows[ri].second.size());
+    for (const std::pair<const Node, Integer>& p : rows[ri].first)
+    {
+      if (p.first != x)
+      {
+        sub.first[p.first] = -p.second.floorDivideQuotient(a);
+      }
+    }
+    for (DioRow& s : rows)
+    {
+      std::map<Node, Integer>::iterator it = s.first.find(x);
+      if (it != s.first.end())
+      {
+        Integer b = it->second;
+        addRow(s, b, sub);
+      }
+    }
+  }
+  return false;
 }
 
 }  // namespace
@@ -210,6 +358,91 @@ bool ArithProofRCons::tightenBound(CDProof& cdp,
     return true;
   }
   return false;
+}
+
+bool ArithProofRCons::proveGcdConflict(CDProof& cdp,
+                                       TConvProofGenerator& tcnv,
+                                       ArithSubs& asubs,
+                                       const std::vector<Node>& assumps)
+{
+  // the assumptions that are integer equalities after substitution+rewriting
+  std::vector<Node> eqs;
+  std::vector<DioRow> rows;
+  for (const Node& a : assumps)
+  {
+    Node ar = applySR(asubs, a);
+    std::map<Node, Node> msum;
+    if (ar.getKind() != Kind::EQUAL || !ar[0].getType().isInteger()
+        || !ar[1].getType().isInteger()
+        || !ArithMSum::getMonomialSumLit(ar, msum))
+    {
+      continue;
+    }
+    DioRow& r = rows.emplace_back();
+    for (const std::pair<const Node, Node>& m : msum)
+    {
+      Integer c = m.second.isNull()
+                      ? Integer(1)
+                      : m.second.getConst<Rational>().getNumerator();
+      if (!c.isZero())
+      {
+        r.first[m.first] = c;
+      }
+    }
+    eqs.push_back(a);
+  }
+  for (size_t i = 0, neqs = eqs.size(); i < neqs; i++)
+  {
+    rows[i].second.resize(neqs);
+    rows[i].second[i] = Rational(1);
+  }
+  std::vector<Integer> mult;
+  if (!findGcdConflict(rows, mult))
+  {
+    return false;
+  }
+  // Summing the equalities scaled by mult and by its negation gives (<= L C)
+  // and (<= (- L) (- C)), where the gcd of the coefficients of L does not
+  // divide C. Since the rewriter tightens integer inequalities, they rewrite
+  // to an atom and its negation, or one of them rewrites to false.
+  NodeManager* nm = nodeManager();
+  std::vector<Node> children;
+  std::vector<Node> args[2];
+  for (size_t i = 0, neqs = eqs.size(); i < neqs; i++)
+  {
+    if (!mult[i].isZero())
+    {
+      children.push_back(applySR(cdp, tcnv, asubs, eqs[i]));
+      args[0].push_back(nm->mkConstInt(Rational(mult[i])));
+      args[1].push_back(nm->mkConstInt(Rational(-mult[i])));
+    }
+  }
+  if (children.size() < 2)
+  {
+    return false;
+  }
+  ProofChecker* pc = cdp.getManager()->getChecker();
+  Node lits[2];
+  for (size_t j = 0; j < 2; j++)
+  {
+    Node sum =
+        pc->checkDebug(ProofRule::MACRO_ARITH_SCALE_SUM_UB, children, args[j]);
+    lits[j] = rewrite(sum);
+    cdp.addStep(sum, ProofRule::MACRO_ARITH_SCALE_SUM_UB, children, args[j]);
+    cdp.addStep(
+        lits[j], ProofRule::MACRO_SR_PRED_TRANSFORM, {sum}, {lits[j]});
+    if (lits[j] == d_false)
+    {
+      return true;
+    }
+  }
+  if (lits[0] != lits[1].negate())
+  {
+    return false;
+  }
+  size_t ipos = lits[0].getKind() == Kind::NOT ? 1 : 0;
+  cdp.addStep(d_false, ProofRule::CONTRA, {lits[ipos], lits[1 - ipos]}, {});
+  return true;
 }
 
 std::shared_ptr<ProofNode> ArithProofRCons::getProofFor(Node fact)
@@ -417,6 +650,12 @@ std::shared_ptr<ProofNode> ArithProofRCons::getProofFor(Node fact)
           // If it did, we would fail with a proof hole here.
         }
       }
+    }
+    // The remaining equalities may have no integer solution although none of
+    // their variables has a unit coefficient.
+    if (!success)
+    {
+      success = proveGcdConflict(cdp, tcnv, asubs, assumps);
     }
     if (success)
     {
