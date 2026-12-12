@@ -44,7 +44,21 @@ Benchmarks that enable incremental solving with `--incremental`,
 `-i` (including bundles such as `-iq`), or `(set-option :incremental true)`,
 or use `push`/`pop`, use ordinary proof checking instead. Ethos still checks their
 complete proofs in safe builds, but does not check their assumptions against the
-original input's scopes.
+original input's scopes. Benchmarks that use `reset` also use ordinary proof
+checking, since `reset` in a reference file also clears the CPC signature.
+
+Ethos reads the numerals of a benchmark as reals only if its logic is restricted
+to real arithmetic (e.g. `QF_LRA` or `NRA`). In other logics, e.g. `ALL`, it reads
+them as integers. Unlike cvc5, Ethos then rejects benchmarks that apply integer
+numerals to real terms, e.g. `(> x 1)` for a real `x`, even if they use no integer
+terms otherwise. Such benchmarks need `DISABLE-TESTER: cpc-reference` (see below).
+
+To disable reference checking for a whole run, pass `--tester-exc cpc-reference`
+to `run_regression.py`, e.g. with:
+
+```
+RUN_REGRESSION_ARGS="--tester-exc cpc-reference" ctest -L regress0
+```
 
 ## Adding New Regressions
 
