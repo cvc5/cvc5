@@ -1,3 +1,5 @@
+; Ethos does not support and/or applied to a single argument in reference files.
+; DISABLE-TESTER: cpc-reference
 ; EXPECT: unsat
 (set-logic ALL)
 (define-fun hamming-weight ((bv (_ BitVec 4))) (_ BitVec 4) (bvadd (bvadd (bvadd ((_ zero_extend 3) ((_ extract 0 0) bv)) ((_ zero_extend 3) ((_ extract 1 1) bv))) ((_ zero_extend 3) ((_ extract 2 2) bv))) ((_ zero_extend 3) ((_ extract 3 3) bv))))
