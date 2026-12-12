@@ -72,7 +72,7 @@ class ApproxSet
  public:
   ApproxSet() = default;
   /** The singleton set {e}. */
-  ApproxSet(uint32_t e) : d_set(toSet(e)) {}
+  explicit ApproxSet(uint32_t e) : d_set(toSet(e)) {}
 
   /** Add e to the set. */
   void insert(uint32_t e) { d_set |= toSet(e); }
@@ -162,8 +162,9 @@ class TmpENode;
  * equality propagation, and the central bus of equalities between theories.
  *
  * Enodes are allocated in the trail stack, with their argument array stored
- * inline directly after the fixed fields, and are released in bulk when the
- * scope they were created in is popped.
+ * inline directly after the fixed fields. An enode is destroyed when the scope
+ * it was created in is popped (or the stack is reset), by a trail object that
+ * mk pushes; see mk.
  */
 class ENode
 {
@@ -268,6 +269,9 @@ class ENode
                                            + sizeof(ENode));
   }
 
+  /** The trail object pushed by mk, which destroys the enode on undo. */
+  class DestroyTrail;
+
   /**
    * Construct the enode of owner in mem, which must have room for
    * getENodeSize of its arguments, and register it as a parent of the
@@ -283,6 +287,15 @@ class ENode
                      uint32_t iscopeLvl,
                      bool cgcEnabled);
 
+  /**
+   * Remove this node from the parents of the classes of its arguments, and run
+   * its destructor. Invoked from the trail object pushed by mk, once every
+   * change made to the E-graph since this node was created has been undone, so
+   * that it is again a singleton class and the last parent of its arguments'
+   * classes.
+   */
+  void destroy();
+
  public:
   /** The size in bytes of an enode with numArgs inline arguments. */
   static size_t getENodeSize(size_t numArgs)
@@ -290,7 +303,17 @@ class ENode
     return sizeof(ENode) + numArgs * sizeof(ENode*);
   }
 
-  /** Allocate an enode for owner in the memory of trail stack r. */
+  /**
+   * Allocate an enode for owner in the memory of trail stack r, whose
+   * arguments, unless suppressArgs, must already have enodes in app2enode.
+   *
+   * This also pushes onto r a trail object that destroys the enode when the
+   * current scope is popped, so callers must not destroy it themselves. Since
+   * trail objects are undone newest first, those the caller pushes after mk,
+   * such as the ones undoing its own records of the enode, are undone while
+   * the enode is still alive. (In Z3, the context instead destroys the enode
+   * explicitly when it undoes mk_enode.)
+   */
   static ENode* mk(TrailStack& r,
                    const App2ENode& app2enode,
                    TNode owner,
@@ -299,9 +322,6 @@ class ENode
                    bool mergeTf,
                    uint32_t iscopeLvl,
                    bool cgcEnabled);
-
-  /** Release this node, running its destructor. */
-  void destroy();
 
   /** Mark this node, still a singleton class, as an interpreted constant. */
   void markAsInterpreted()
@@ -354,10 +374,14 @@ class ENode
   /** True if the owner is an equality. */
   bool isEq() const { return d_eq; }
 
-  /** True if this is an equality whose two sides are in the same class. */
+  /**
+   * True if this is an equality whose two sides are in the same class. This is
+   * false for an equality whose arguments are suppressed, since it has none.
+   */
   bool isTrueEq() const
   {
-    return d_eq && getArg(0)->getRoot() == getArg(1)->getRoot();
+    return d_eq && d_numArgs == 2
+           && getArg(0)->getRoot() == getArg(1)->getRoot();
   }
 
   /** True if the first auxiliary mark is set. */

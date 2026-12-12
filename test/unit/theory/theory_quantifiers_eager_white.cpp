@@ -33,17 +33,15 @@ using namespace theory::quantifiers::eager;
 
 namespace test {
 
-/** Makes enodes, and destroys them in the reverse order. */
+/**
+ * Makes enodes in the scopes of a trail stack, which destroys them when their
+ * scope is popped.
+ */
 class ENodeMaker
 {
  public:
-  ~ENodeMaker()
-  {
-    while (!d_enodes.empty())
-    {
-      pop();
-    }
-  }
+  /** Destroy the enodes while their terms are still alive. */
+  ~ENodeMaker() { d_trail.reset(); }
 
   /** Make the enode of n, whose arguments must have one unless suppressed. */
   ENode* mk(const Node& n, bool suppressArgs = false)
@@ -56,17 +54,26 @@ class ENodeMaker
     }
     d_app2enode[n.getId()] = e;
     d_terms.push_back(n);
-    d_enodes.push_back(e);
     return e;
   }
 
-  /** Destroy the newest enode. */
+  /** Push a scope. */
+  void push()
+  {
+    d_trail.pushScope();
+    d_scopes.push_back(d_terms.size());
+  }
+
+  /** Pop the newest scope, destroying the enodes made in it. */
   void pop()
   {
-    d_app2enode[d_enodes.back()->getOwnerId()] = nullptr;
-    d_enodes.back()->destroy();
-    d_enodes.pop_back();
-    d_terms.pop_back();
+    d_trail.popScope(1);
+    for (size_t i = d_scopes.back(), n = d_terms.size(); i < n; ++i)
+    {
+      d_app2enode[d_terms[i].getId()] = nullptr;
+    }
+    d_terms.resize(d_scopes.back());
+    d_scopes.pop_back();
   }
 
   /** The stack that owns the memory of the enodes. */
@@ -75,10 +82,10 @@ class ENodeMaker
  private:
   /** The enode of each term, by the id of the term. */
   App2ENode d_app2enode;
-  /** The terms of d_enodes, which do not keep them alive. */
+  /** The terms of the enodes, oldest first, which the enodes do not own. */
   std::vector<Node> d_terms;
-  /** The enodes, oldest first. */
-  ENodeVector d_enodes;
+  /** The size of d_terms when each scope was pushed. */
+  std::vector<size_t> d_scopes;
 };
 
 class TestTheoryWhiteQuantifiersEager : public TestSmtNoFinishInit
@@ -316,6 +323,7 @@ TEST_F(TestTheoryWhiteQuantifiersEager, enode_mk)
   // a leaf is its own declaration
   ASSERT_EQ(ex->getDecl(), x);
   ASSERT_EQ(ex->getNumArgs(), 0);
+  em.push();
   ENode* ef = em.mk(fxy);
   ASSERT_EQ(ef->getDecl(), d_f);
   ASSERT_EQ(ef->getNumArgs(), 2);
@@ -323,11 +331,13 @@ TEST_F(TestTheoryWhiteQuantifiersEager, enode_mk)
   ASSERT_EQ(ef->getArg(1), ey);
   ASSERT_FALSE(ef->isCommutative());
   ASSERT_TRUE(ef->usesCgTable());
+  em.push();
   ENode* ee = em.mk(eq);
   ASSERT_TRUE(ee->isEq() && ee->isBool() && ee->isCommutative());
   ASSERT_FALSE(ee->isTrueEq());
   ASSERT_EQ(ex->getParents(), ENodeVector({ef, ee}));
-  // an enode is removed from the parents of its arguments with it
+  // popping the scope of an enode removes it from the parents of its
+  // arguments
   em.pop();
   ASSERT_EQ(ex->getParents(), ENodeVector({ef}));
   em.pop();
@@ -337,6 +347,34 @@ TEST_F(TestTheoryWhiteQuantifiersEager, enode_mk)
   ASSERT_EQ(ef->getNumArgs(), 0);
   ASSERT_FALSE(ef->usesCgTable());
   ASSERT_EQ(ex->getNumParents(), 0);
+  // an equality without arguments is not a true equality
+  ee = em.mk(eq, true);
+  ASSERT_TRUE(ee->isEq());
+  ASSERT_EQ(ee->getNumArgs(), 0);
+  ASSERT_FALSE(ee->isTrueEq());
+  ASSERT_FALSE(ee->usesCgTable());
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEager, enode_pop)
+{
+  Node x = d_nodeManager->mkVar("x", d_int);
+  Node y = d_nodeManager->mkVar("y", d_int);
+  Node fxx = d_nodeManager->mkNode(Kind::APPLY_UF, d_f, x, x);
+  Node ffxx = d_nodeManager->mkNode(Kind::APPLY_UF, d_f, fxx, fxx);
+  ENodeMaker em;
+  ENode* ex = em.mk(x);
+  em.push();
+  ENode* efxx = em.mk(fxx);
+  ENode* effxx = em.mk(ffxx);
+  ASSERT_EQ(ex->getParents(), ENodeVector({efxx, efxx}));
+  ASSERT_EQ(efxx->getParents(), ENodeVector({effxx, effxx}));
+  // popping the scope destroys the enodes made in it, newest first
+  em.pop();
+  ASSERT_EQ(ex->getNumParents(), 0);
+  // the parents of x do not refer to enodes that reuse the released memory
+  ENode* ey = em.mk(y);
+  ASSERT_EQ(ex->getNumParents(), 0);
+  ASSERT_EQ(ey->getNumParents(), 0);
 }
 
 TEST_F(TestTheoryWhiteQuantifiersEager, enode_congruent)

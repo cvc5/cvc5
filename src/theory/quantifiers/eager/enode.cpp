@@ -86,6 +86,7 @@ ENode* ENode::init(void* mem,
   ENode** args = n->argsPtr();
   for (uint32_t i = 0; i < numArgs; ++i)
   {
+    Assert(owner[i].getId() < app2enode.size());
     ENode* arg = app2enode[owner[i].getId()];
     Assert(arg != nullptr);
     args[i] = arg;
@@ -93,6 +94,21 @@ ENode* ENode::init(void* mem,
   }
   return n;
 }
+
+/** Destroys an enode when the scope it was created in is popped. */
+class ENode::DestroyTrail : public Trail
+{
+ public:
+  /** Destroy n on undo. */
+  DestroyTrail(ENode* n) : d_enode(n) {}
+
+  /** Destroy the enode. */
+  void undo() override { d_enode->destroy(); }
+
+ private:
+  /** The enode to destroy. */
+  ENode* d_enode;
+};
 
 ENode* ENode::mk(TrailStack& r,
                  const App2ENode& app2enode,
@@ -108,14 +124,18 @@ ENode* ENode::mk(TrailStack& r,
       (suppressArgs || !eager::isApp(owner)) ? 0 : owner.getNumChildren();
   size_t sz = getENodeSize(numArgs);
   void* mem = r.allocate(sz);
-  return init(mem,
-              app2enode,
-              owner,
-              generation,
-              suppressArgs,
-              mergeTf,
-              iscopeLvl,
-              cgcEnabled);
+  ENode* n = init(mem,
+                  app2enode,
+                  owner,
+                  generation,
+                  suppressArgs,
+                  mergeTf,
+                  iscopeLvl,
+                  cgcEnabled);
+  // Pushed after any trail object of allocate, so that n is destroyed before
+  // its memory is freed.
+  r.push(DestroyTrail(n));
+  return n;
 }
 
 void ENode::destroy()
