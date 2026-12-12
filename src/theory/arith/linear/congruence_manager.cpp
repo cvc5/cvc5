@@ -431,7 +431,18 @@ bool ArithCongruenceManager::propagate(TNode x)
         if (lit1.getKind() == Kind::NOT
             && PolyNorm::isArithPolyNormRel(lit2, lit1[0], rx, ry))
         {
-          if (lit1[0] != lit2)
+          if (CDProof::isSame(lit1[0], lit2))
+          {
+            // If lit1[0] and lit2 are symmetric equalities, we must use SYMM.
+            // Since cdp treats symmetric equalities as the same fact, deriving
+            // lit1[0] from lit2 by EQ_RESOLVE would lead cdp to prove lit2 by
+            // SYMM of lit1[0] when lit2 is an assumption, which is cyclic.
+            if (lit1[0] != lit2)
+            {
+              cdp.addStep(lit1[0], ProofRule::SYMM, {lit2}, {});
+            }
+          }
+          else
           {
             Node eqa = lit2.eqNode(lit1[0]);
             Node premise =
