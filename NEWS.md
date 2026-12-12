@@ -10,6 +10,15 @@ cvc5 1.5.1 prerelease
   binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
   `--arm64` now only supports Linux hosts.
 
+- **API**: Added `Datatype::hasNestedRecursion()`
+  (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,
+  which determines if a datatype has nested recursion, e.g., a datatype `D`
+  with a selector of sort `(Array Int D)`.
+
+- **Parser**: With `--strict-parsing`, datatype definitions with nested
+  recursion are now rejected at parsing time. Previously, they were only
+  rejected once a constraint involving them was solved. (#11997)
+
 cvc5 1.5.0
 ==========
 

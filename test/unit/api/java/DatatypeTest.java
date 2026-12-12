@@ -495,8 +495,11 @@ class DatatypeTest
     Sort[] dtsorts = atomic.get();
     assertEquals(dtsorts.length, 3);
     assertTrue(dtsorts[0].getDatatype().isWellFounded());
+    assertFalse(dtsorts[0].getDatatype().hasNestedRecursion());
     assertTrue(dtsorts[1].getDatatype().isWellFounded());
+    assertFalse(dtsorts[1].getDatatype().hasNestedRecursion());
     assertTrue(dtsorts[2].getDatatype().isWellFounded());
+    assertFalse(dtsorts[2].getDatatype().hasNestedRecursion());
 
     /* Create mutual datatypes corresponding to this definition block:
      *   DATATYPE
@@ -531,6 +534,7 @@ class DatatypeTest
                      .getArrayElementSort(),
         dtsorts[0]);
     assertTrue(dtsorts[0].getDatatype().isWellFounded());
+    assertTrue(dtsorts[0].getDatatype().hasNestedRecursion());
 
     /* Create mutual datatypes corresponding to this definition block:
      *   DATATYPE
@@ -565,7 +569,9 @@ class DatatypeTest
     dtsorts = atomic.get();
     assertEquals(dtsorts.length, 2);
     assertTrue(dtsorts[0].getDatatype().isWellFounded());
+    assertTrue(dtsorts[0].getDatatype().hasNestedRecursion());
     assertTrue(dtsorts[1].getDatatype().isWellFounded());
+    assertTrue(dtsorts[1].getDatatype().hasNestedRecursion());
 
     /* Create mutual datatypes corresponding to this definition block:
      *   DATATYPE
@@ -600,7 +606,9 @@ class DatatypeTest
     dtsorts = atomic.get();
     assertEquals(dtsorts.length, 2);
     assertTrue(dtsorts[0].getDatatype().isWellFounded());
+    assertTrue(dtsorts[0].getDatatype().hasNestedRecursion());
     assertTrue(dtsorts[1].getDatatype().isWellFounded());
+    assertTrue(dtsorts[1].getDatatype().hasNestedRecursion());
 
     /* Create mutual datatypes corresponding to this definition block:
      *   DATATYPE
@@ -630,12 +638,14 @@ class DatatypeTest
     dtdecls.clear();
     dtdecls.add(list5);
 
-    // well-founded and has nested recursion
+    // well-founded and has no nested recursion, since list5
+    // does not occur beneath a sort constructor that is not a datatype
     assertDoesNotThrow(
         () -> atomic.set(d_tm.mkDatatypeSorts(dtdecls.toArray(new DatatypeDecl[0]))));
     dtsorts = atomic.get();
     assertEquals(dtsorts.length, 1);
     assertTrue(dtsorts[0].getDatatype().isWellFounded());
+    assertFalse(dtsorts[0].getDatatype().hasNestedRecursion());
   }
 
   @Test
