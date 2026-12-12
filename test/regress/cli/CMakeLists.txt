@@ -850,6 +850,7 @@ set(regress_0_tests
   regress0/datatypes/issue13118-param-card-arrays.smt2
   regress0/datatypes/issue13118-param-card-unc-simp.smt2
   regress0/datatypes/issue13117-share-sel-wrong-cons.smt2
+  regress0/datatypes/issue13326-dt-binary-split-diseq.smt2
   regress0/datatypes/issue13326-dt-binary-split-sel.smt2
   regress0/datatypes/issue13326-dt-binary-split.smt2
   regress0/datatypes/issue12572-nullable-lift-no-arguments.smt2
