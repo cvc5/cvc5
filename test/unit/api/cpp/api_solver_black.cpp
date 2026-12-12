@@ -678,6 +678,48 @@ TEST_F(TestApiBlackSolver, defineFunsRec)
                CVC5ApiException);
 }
 
+TEST_F(TestApiBlackSolver, defineFunFreeVars)
+{
+  // A variable that is not an argument of the function may not occur free in
+  // its body, see cvc5/cvc5#11639. Here, x2 has the same name as x, but is a
+  // different variable.
+  Term x = d_tm.mkVar(d_int, "x");
+  Term x2 = d_tm.mkVar(d_int, "x");
+  Term one = d_tm.mkInteger(1);
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term body = d_tm.mkTerm(Kind::ADD, {x, one});
+  Term badBody = d_tm.mkTerm(Kind::ADD, {x2, one});
+  // x2 is bound by the quantifier, hence it does not occur free in the body
+  Term quantBody = d_tm.mkTerm(
+      Kind::FORALL,
+      {d_tm.mkTerm(Kind::VARIABLE_LIST, {x2}),
+       d_tm.mkTerm(Kind::GEQ, {d_tm.mkTerm(Kind::MULT, {x2, x2}), x})});
+
+  ASSERT_NO_THROW(d_solver->defineFun("f1", {x}, d_int, body));
+  ASSERT_NO_THROW(d_solver->defineFun("f2", {x}, d_bool, quantBody));
+  ASSERT_THROW(d_solver->defineFun("f3", {x}, d_int, badBody),
+               CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFun("f4", {}, d_int, body), CVC5ApiException);
+
+  ASSERT_NO_THROW(d_solver->defineFunRec("g1", {x}, d_int, body));
+  ASSERT_THROW(d_solver->defineFunRec("g2", {x}, d_int, badBody),
+               CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFunRec(f, {x}, badBody), CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFunsRec({f}, {{x}}, {badBody}),
+               CVC5ApiException);
+  ASSERT_NO_THROW(d_solver->defineFunsRec({f}, {{x}}, {body}));
+
+  // no check if well-formedness checking is disabled
+  TermManager tm;
+  Solver slv(tm);
+  slv.setOption("wf-checking", "false");
+  Sort intSort = tm.getIntegerSort();
+  Term y = tm.mkVar(intSort, "y");
+  Term y2 = tm.mkVar(intSort, "y");
+  ASSERT_NO_THROW(slv.defineFun(
+      "h", {y}, intSort, tm.mkTerm(Kind::ADD, {y2, tm.mkInteger(1)})));
+}
+
 TEST_F(TestApiBlackSolver, defineFunsRecWrongLogic)
 {
   d_solver->setLogic("QF_BV");
