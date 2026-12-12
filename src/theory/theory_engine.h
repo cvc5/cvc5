@@ -352,6 +352,11 @@ class TheoryEngine : protected EnvObj
    * Get the pointer to the model object used by this theory engine.
    */
   theory::TheoryModel* getModel();
+  /** Get the model prepared for verification after an incomplete SAT check. */
+  theory::TheoryModel* getModelForVerification() const
+  {
+    return d_modelForVerification;
+  }
   /**
    * Get the current model for the current set of assertions. This method
    * should only be called immediately after a satisfiable response to a
@@ -583,6 +588,9 @@ class TheoryEngine : protected EnvObj
   //--------------------------------- end proofs
   /** The combination manager we are using */
   std::unique_ptr<theory::CombinationEngine> d_tc;
+  /** Non-owning pointer to the candidate model prepared in the current check.
+   */
+  theory::TheoryModel* d_modelForVerification = nullptr;
   /** The shared solver of the above combination engine. */
   theory::SharedSolver* d_sharedSolver;
   /** The quantifiers engine, which is owned by the quantifiers theory */

@@ -15,7 +15,6 @@
 #include "options/base_options.h"
 #include "options/main_options.h"
 #include "options/smt_options.h"
-#include "options/theory_options.h"
 #include "prop/prop_engine.h"
 #include "smt/context_manager.h"
 #include "smt/env.h"
@@ -160,12 +159,6 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
 bool SmtDriver::verifyUnknownModel(const Result& r)
 {
   Assert(r.getStatus() == Result::UNKNOWN);
-  // We require having a model, which additionally requires that functions are
-  // assigned values.
-  if (!options().smt.produceModels || !options().theory.assignFunctionValues)
-  {
-    return false;
-  }
   // Do not attempt this if we were interrupted or ran out of resources, since
   // in this case the user asked us to stop spending resources on this query.
   UnknownExplanation uexp = r.getUnknownExplanation();
@@ -175,17 +168,16 @@ bool SmtDriver::verifyUnknownModel(const Result& r)
   {
     return false;
   }
+  theory::TheoryModel* m = d_smt.getTheoryEngine()->getModelForVerification();
+  if (m == nullptr)
+  {
+    return false;
+  }
   const context::CDList<Node>& al = d_smt.getAssertions().getAssertionList();
-  // We disable the resource manager while building and verifying the model,
-  // similar to what is done when building or getting models.
+  // Disable resource limits during model verification, as in model building.
   ResourceManager* rm = d_env.getResourceManager();
   rm->setEnabled(false);
-  // This is the candidate model that would be returned by a call to get-model
-  // if we responded unknown for this query. We must build it here, since the
-  // theory engine builds models during solving only if some theory or module
-  // needs one, e.g. the higher-order extension of UF at last call effort.
-  theory::TheoryModel* m = d_smt.getTheoryEngine()->getBuiltModel();
-  bool ret = m != nullptr && d_modelVerifier.verify(m, al);
+  bool ret = d_modelVerifier.verify(m, al);
   rm->setEnabled(true);
   return ret;
 }

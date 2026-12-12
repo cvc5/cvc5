@@ -460,6 +460,7 @@ void TheoryEngine::check(Theory::Effort effort)
     // checking
     if (Theory::fullEffort(effort))
     {
+      d_modelForVerification = nullptr;
       spendResource(Resource::TheoryFullCheckStep);
       d_factsAsserted = true;
       d_tc->resetRound();
@@ -642,9 +643,26 @@ void TheoryEngine::check(Theory::Effort effort)
             }
           }
         }
+        // Prepare a model for checking the input assertions when a theory
+        // reported incompleteness. Do this at full effort while the candidate
+        // assignment is available and any lemmas can still be processed.
+        const bool verifyModel =
+            d_modelUnsound && options().smt.modelVerify
+            && options().smt.produceModels
+            && options().theory.assignFunctionValues
+            && d_modelUnsoundId.get()
+                   != IncompleteId::UNPROCESSED_THEORY_CONFLICT;
+        if (verifyModel && (!d_tc->buildModel() || d_inConflict || needCheck()))
+        {
+          return;
+        }
         // Do post-processing of model from the theories (e.g. used for
         // THEORY_SEP to construct heap model)
         d_tc->postProcessModel(d_modelUnsound.get());
+        if (verifyModel)
+        {
+          d_modelForVerification = getModel();
+        }
       }
     }
   }
@@ -782,6 +800,7 @@ theory::TheoryId TheoryEngine::theoryExpPropagation(theory::TheoryId tid) const
 
 bool TheoryEngine::presolve()
 {
+  d_modelForVerification = nullptr;
   // Reset the interrupt flag
   d_interrupted = false;
 
@@ -824,6 +843,10 @@ bool TheoryEngine::presolve()
 
 void TheoryEngine::postsolve(prop::SatValue result)
 {
+  if (result != prop::SAT_VALUE_TRUE)
+  {
+    d_modelForVerification = nullptr;
+  }
   // postsolve with the theory engine modules as well
   for (TheoryEngineModule* tem : d_modules)
   {
