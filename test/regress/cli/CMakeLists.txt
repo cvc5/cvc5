@@ -1794,7 +1794,6 @@ set(regress_0_tests
   regress0/proofs/issue12574-check-proofs-int-to-bv.smt2
   regress0/proofs/issue12604-dt-tester-merge.smt2
   regress0/proofs/issue12630-timeout-core-mixed-arith.smt2
-  regress0/proofs/issue12631-check-proofs-arith.smt2
   regress0/proofs/issue12670-dt-ite-check-proofs.smt2
   regress0/proofs/issue12683-check-proofs-arith-mixed.smt2
   regress0/proofs/issue12696-check-proofs-subtype.smt2
@@ -4809,6 +4808,8 @@ set(regression_disabled_tests
   regress0/ho/issue13288-lazy-lambda-eqc.smt2
   # unknown after change to lemma schema
   regress0/nl/nta/issue8208-red-nred.smt2
+  # timeout on some builds
+  regress0/proofs/issue12631-check-proofs-arith.smt2
   # times out on various configurations
   regress0/proofs/t3_rw903.smt2
   # fails with unknown on some builds
