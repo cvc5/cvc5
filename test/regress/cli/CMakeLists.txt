@@ -819,6 +819,7 @@ set(regress_0_tests
   regress0/datatypes/datatype3.cvc.smt2
   regress0/datatypes/datatype4.cvc.smt2
   regress0/datatypes/dd.pair-real-bool-const-conf.smt2
+  regress0/datatypes/define-sort-param-dt.smt2
   regress0/datatypes/dt-2.6.smt2
   regress0/datatypes/dt-cons-eq-simple.smt2
   regress0/datatypes/dt-different-params.smt2
@@ -1511,6 +1512,7 @@ set(regress_0_tests
   regress0/parser/declarefun-emptyset-uf.smt2
   regress0/parser/define_sort.smt2
   regress0/parser/define-fun-shadow-dec.smt2
+  regress0/parser/define-sort-param-dt-error.smt2
   regress0/parser/double-bind.smt2
   regress0/parser/empty-pat.smt2
   regress0/parser/fp_value.smt2
