@@ -246,6 +246,7 @@ class PropCore : protected EnvObj
   /** True if n is marked relevant. */
   bool isRelevant(TNode n) const
   {
+    Assert(d_relevancyPropagator != nullptr);
     return d_relevancyPropagator->isRelevant(n);
   }
 
@@ -262,6 +263,7 @@ class PropCore : protected EnvObj
   /** Mark n and its class relevant, and propagate relevancy. */
   void markAsRelevant(TNode n)
   {
+    Assert(d_relevancyPropagator != nullptr);
     d_relevancyPropagator->markAsRelevant(n);
     d_relevancyPropagator->propagate();
   }
@@ -275,6 +277,7 @@ class PropCore : protected EnvObj
   /** Mark target relevant whenever source is, until the scope is popped. */
   void addRelevancyDependency(TNode source, TNode target)
   {
+    Assert(d_relevancyPropagator != nullptr);
     d_relevancyPropagator->addDependency(source, target);
   }
 
@@ -284,6 +287,7 @@ class PropCore : protected EnvObj
    */
   void addGateWatch(SatLiteral l, TNode gate)
   {
+    Assert(d_relevancyPropagator != nullptr);
     d_relevancyPropagator->addGateWatch(
         boolVar2Expr(l.getSatVariable()), !l.isNegated(), gate);
   }
@@ -291,6 +295,7 @@ class PropCore : protected EnvObj
   /** The classes of n1 and n2 merge, see RelevancyPropagator::notifyMerge. */
   void notifyRelevancyMerge(TNode n1, TNode n2)
   {
+    Assert(d_relevancyPropagator != nullptr);
     d_relevancyPropagator->notifyMerge(n1, n2);
   }
 

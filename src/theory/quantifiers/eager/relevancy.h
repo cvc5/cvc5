@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "context/cdlist.h"
+#include "context/cdo.h"
 #include "expr/node.h"
 
 namespace cvc5::internal {
@@ -107,7 +108,7 @@ class RelevancyPropagator
   void propagate();
 
   /** True if there is relevancy left to propagate. */
-  bool canPropagate() const { return d_qhead < d_relevantExprs.size(); }
+  bool canPropagate() const { return d_qhead.get() < d_relevantExprs.size(); }
 
   /** Marks the children of n as relevant. Requires n to be relevant. */
   void propagateRelevantApp(TNode n);
@@ -167,8 +168,8 @@ class RelevancyPropagator
    * The expressions of n in edges, newest first, as they are notified. They
    * are copied, since notifying them may add edges.
    */
-  static std::vector<TNode> getEdges(
-      const std::unordered_map<TNode, std::vector<TNode>>& edges, TNode n);
+  static std::vector<Node> getEdges(
+      const std::unordered_map<TNode, std::vector<Node>>& edges, TNode n);
 
   /**
    * Mark n alone relevant, queue it for propagate, and notify PropCore.
@@ -186,26 +187,25 @@ class RelevancyPropagator
   /** The statistics of the core. */
   Statistics& d_stats;
   /**
-   * The next expression of d_relevantExprs to propagate. It is not popped:
-   * a pop leaves it past the end, and it is moved back to the end when an
-   * expression is added.
+   * The next expression of d_relevantExprs to propagate. Backtracking
+   * restores which expressions were pending at the enclosing scope.
    */
-  size_t d_qhead;
+  context::CDO<size_t> d_qhead;
   /** Indexed by node id, true if the node is in d_relevantExprs. */
   std::vector<bool> d_isRelevant;
   /** For each expression, the expressions that depend on it, oldest first. */
-  std::unordered_map<TNode, std::vector<TNode>> d_dependents;
+  std::unordered_map<TNode, std::vector<Node>> d_dependents;
   /**
    * For each expression and value (index 1 for true), the gates that watch
    * it, oldest first.
    */
-  std::unordered_map<TNode, std::vector<TNode>> d_gateWatches[2];
+  std::unordered_map<TNode, std::vector<Node>> d_gateWatches[2];
   /**
    * An over-approximating membership filter for d_gateWatches, holding a
    * superset of the ids that have, or ever had, a watch for the given value.
    * It is monotonic -- never cleared on erase or pop -- so it can only yield
-   * false positives. This lets getWatches skip the hash probe for the common
-   * unwatched-literal case at the notifyAssigned hotspot.
+   * false positives. This lets notifyAssigned skip the hash probe for the
+   * common unwatched-literal case.
    */
   std::vector<bool> d_isWatched[2];
   /**

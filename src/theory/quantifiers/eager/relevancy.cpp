@@ -32,7 +32,7 @@ RelevancyPropagator::RelevancyPropagator(PropCore& core,
     : d_core(core),
       d_egraph(egraph),
       d_stats(stats),
-      d_qhead(0),
+      d_qhead(trail.getContext(), 0),
       d_relevantExprs(trail.getContext(), true, UnmarkCleanup{this}),
       d_edges(trail.getContext(), true, RemoveEdgeCleanup{this}),
       d_propagating(false)
@@ -86,20 +86,20 @@ void RelevancyPropagator::addGateWatch(TNode child, bool val, TNode gate)
   }
 }
 
-std::vector<TNode> RelevancyPropagator::getEdges(
-    const std::unordered_map<TNode, std::vector<TNode>>& edges, TNode n)
+std::vector<Node> RelevancyPropagator::getEdges(
+    const std::unordered_map<TNode, std::vector<Node>>& edges, TNode n)
 {
   auto it = edges.find(n);
   if (it == edges.end())
   {
     return {};
   }
-  return std::vector<TNode>(it->second.rbegin(), it->second.rend());
+  return std::vector<Node>(it->second.rbegin(), it->second.rend());
 }
 
 void RelevancyPropagator::removeEdge(const Edge& e)
 {
-  std::unordered_map<TNode, std::vector<TNode>>& edges =
+  std::unordered_map<TNode, std::vector<Node>>& edges =
       e.d_kind == Edge::Kind::DEPENDENCY
           ? d_dependents
           : d_gateWatches[e.d_kind == Edge::Kind::POS_WATCH ? 1 : 0];
@@ -120,11 +120,6 @@ void RelevancyPropagator::setRelevant(TNode n)
     d_isRelevant.resize(n.getId() + 1, false);
   }
   d_isRelevant[n.getId()] = true;
-  if (d_qhead > d_relevantExprs.size())
-  {
-    // the expressions past the end were popped
-    d_qhead = d_relevantExprs.size();
-  }
   d_relevantExprs.push_back(n);
   d_core.notifyRelevant(n);
 }
@@ -309,17 +304,17 @@ void RelevancyPropagator::propagate()
     return;
   }
   d_propagating = true;
-  while (d_qhead < d_relevantExprs.size())
+  while (canPropagate())
   {
-    TNode n = d_relevantExprs[d_qhead];
+    TNode n = d_relevantExprs[d_qhead.get()];
     Assert(isRelevant(n));
-    d_qhead++;
+    d_qhead = d_qhead.get() + 1;
     if (eager::isApp(n))
     {
       propagateRelevantGate(n);
     }
 
-    for (TNode target : getEdges(d_dependents, n))
+    for (const Node& target : getEdges(d_dependents, n))
     {
       markAsRelevant(target);
     }
@@ -344,7 +339,7 @@ void RelevancyPropagator::notifyAssigned(TNode n, bool val)
   {
     return;
   }
-  for (TNode gate : getEdges(d_gateWatches[idx], n))
+  for (const Node& gate : getEdges(d_gateWatches[idx], n))
   {
     if (isRelevant(gate))
     {
