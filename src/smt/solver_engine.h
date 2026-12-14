@@ -412,6 +412,12 @@ class CVC5_EXPORT SolverEngine
   std::vector<Node> getSygusAssumptions();
 
   /**
+   * @return The declared sygus variables, including those introduced for
+   * invariant constraints, and the functions to synthesize.
+   */
+  std::vector<Node> getSygusSymbols();
+
+  /**
    * Add an invariant constraint.
    *
    * Invariant constraints are not explicitly declared: they are given in terms

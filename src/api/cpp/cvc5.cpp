@@ -6948,6 +6948,16 @@ void Solver::ensureWellFormedFunctionBody(const std::vector<Term>& bound_vars,
     }
     if (!fvs.empty())
     {
+      // Variables declared via declareSygusVar and functions to synthesize may
+      // occur in the body, e.g., in SyGuS input files where define-fun refers
+      // to a declare-var or a synth-fun.
+      for (const internal::Node& v : d_slv->getSygusSymbols())
+      {
+        fvs.erase(v);
+      }
+    }
+    if (!fvs.empty())
+    {
       std::stringstream se;
       se << "cannot process function body " << *body.d_node
          << " with free variables that are not arguments of the function:";

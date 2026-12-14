@@ -720,6 +720,28 @@ TEST_F(TestApiBlackSolver, defineFunFreeVars)
       "h", {y}, intSort, tm.mkTerm(Kind::ADD, {y2, tm.mkInteger(1)})));
 }
 
+TEST_F(TestApiBlackSolver, defineFunSygusVar)
+{
+  // Variables declared via declareSygusVar and functions to synthesize may
+  // occur in the body of a function definition, as in SyGuS input files where
+  // define-fun refers to a declare-var or a synth-fun.
+  d_solver->setOption("sygus", "true");
+  Term y = d_solver->declareSygusVar("y", d_int);
+  Term one = d_tm.mkInteger(1);
+  ASSERT_NO_THROW(
+      d_solver->defineFun("g", {}, d_int, d_tm.mkTerm(Kind::ADD, {y, one})));
+  Term x = d_tm.mkVar(d_int, "x");
+  Term f = d_solver->synthFun("f", {x}, d_int);
+  Term z = d_tm.mkVar(d_int, "z");
+  ASSERT_NO_THROW(d_solver->defineFun(
+      "h", {z}, d_int, d_tm.mkTerm(Kind::APPLY_UF, {f, z})));
+  // a variable with the same name that is not declared is still rejected
+  Term y2 = d_tm.mkVar(d_int, "y");
+  ASSERT_THROW(
+      d_solver->defineFun("g2", {}, d_int, d_tm.mkTerm(Kind::ADD, {y2, one})),
+      CVC5ApiException);
+}
+
 TEST_F(TestApiBlackSolver, defineFunsRecWrongLogic)
 {
   d_solver->setLogic("QF_BV");
