@@ -589,7 +589,8 @@ RewriteResponse TheoryBVRewriter::RewriteSub(TNode node,
   return RewriteResponse(REWRITE_AGAIN_FULL, resultNode);
 }
 
-RewriteResponse TheoryBVRewriter::RewriteNeg(TNode node, bool prerewrite)
+RewriteResponse TheoryBVRewriter::RewriteNeg(TNode node,
+                                             CVC5_UNUSED bool prerewrite)
 {
   Node resultNode = node;
 
@@ -601,15 +602,6 @@ RewriteResponse TheoryBVRewriter::RewriteNeg(TNode node, bool prerewrite)
   {
     resultNode = RewriteRule<NegAdd>::run<false>(node);
     return RewriteResponse(REWRITE_AGAIN_FULL, resultNode);
-  }
-
-  if (!prerewrite)
-  {
-    if (RewriteRule<NegMult>::applies(node))
-    {
-      resultNode = RewriteRule<NegMult>::run<false>(node);
-      return RewriteResponse(REWRITE_AGAIN_FULL, resultNode);
-    }
   }
 
   // There are cases where we need to rewrite the resulting term again. For

@@ -19,6 +19,7 @@
 #include "expr/attribute.h"
 #include "expr/node_builder.h"
 #include "expr/node_visitor.h"
+#include "options/base_options.h"
 #include "options/parallel_options.h"
 #include "options/quantifiers_options.h"
 #include "options/smt_options.h"
@@ -276,8 +277,24 @@ TheoryEngine::TheoryEngine(Env& env)
     d_cp.reset(new ConflictProcessor(env, useExtRewriter));
   }
 
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    d_eventsPopNotify.reset(new TheoryEventsPopNotify(env));
+  }
+
   d_true = nodeManager()->mkConst<bool>(true);
   d_false = nodeManager()->mkConst<bool>(false);
+}
+
+TheoryEngine::TheoryEventsPopNotify::TheoryEventsPopNotify(Env& env)
+    : context::ContextNotifyObj(env.getContext()), d_env(env)
+{
+}
+
+void TheoryEngine::TheoryEventsPopNotify::contextNotifyPop()
+{
+  d_env.output(OutputTag::THEORY_EVENTS)
+      << "(pop " << d_env.getContext()->getLevel() << ")" << std::endl;
 }
 
 TheoryEngine::~TheoryEngine()
@@ -299,6 +316,11 @@ void TheoryEngine::preRegister(TNode preprocessed)
 {
   Trace("theory") << "TheoryEngine::preRegister( " << preprocessed << ")"
                   << std::endl;
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS) << "(prereg " << context()->getLevel()
+                                     << " " << preprocessed << ")" << std::endl;
+  }
   d_preregisterQueue.push(preprocessed);
 
   if (!d_inPreregister)
@@ -1365,6 +1387,12 @@ bool TheoryEngine::propagate(TNode literal, theory::TheoryId theory)
 {
   Trace("theory::propagate")
       << "TheoryEngine::propagate(" << literal << ", " << theory << ")" << endl;
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(propagate " << context()->getLevel() << " " << theory << " "
+        << literal << ")" << endl;
+  }
 
   Trace("dtview::prop") << std::string(context()->getLevel(), ' ')
                         << ":THEORY-PROP: " << literal << endl;
@@ -1515,6 +1543,12 @@ TrustNode TheoryEngine::getExplanation(TNode node)
                      LemmaProperty::NONE,
                      {},
                      {});
+  }
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(explain " << context()->getLevel() << " " << node << " "
+        << texplanation.getNode() << ")" << endl;
   }
   return texplanation;
 }
@@ -1670,7 +1704,8 @@ void TheoryEngine::lemma(TrustNode tlemma,
   // spendResource();
   Assert(tlemma.getKind() == TrustNodeKind::LEMMA
          || tlemma.getKind() == TrustNodeKind::CONFLICT);
-
+  // note that conflict processing may turn a conflict into a lemma
+  bool isConflict = tlemma.getKind() == TrustNodeKind::CONFLICT;
   // minimize or generalize conflict
   if (d_cp)
   {
@@ -1679,6 +1714,17 @@ void TheoryEngine::lemma(TrustNode tlemma,
     {
       tlemma = tproc;
     }
+  }
+
+  // Print the clause as it is sent to the SAT solver, i.e. after conflict
+  // processing and, for conflicts, after explaining with theory combination.
+  // The theory-local form of a conflict is printed by TheoryEngine::conflict.
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << (isConflict ? "(conflict-clause " : "(lemma ")
+        << context()->getLevel() << " " << from << " " << id << " "
+        << tlemma.getProven() << ")" << endl;
   }
 
   // get the node
@@ -1757,6 +1803,12 @@ void TheoryEngine::conflict(TrustNode tconflict,
   TNode conflict = tconflict.getNode();
   Trace("theory::conflict") << "TheoryEngine::conflict(" << conflict << ", "
                             << id << ", " << theoryId << ")" << endl;
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(conflict " << context()->getLevel() << " " << theoryId << " " << id
+        << " " << conflict << ")" << endl;
+  }
   Trace("te-proof-debug") << "Check closed conflict" << std::endl;
   // doesn't require proof generator, yet, since THEORY_LEMMA is added below
   tconflict.debugCheckClosed(
@@ -1884,6 +1936,12 @@ void TheoryEngine::setRefutationUnsound(theory::IncompleteId id)
 void TheoryEngine::setModelUnsound(theory::TheoryId theory,
                                    theory::IncompleteId id)
 {
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(model-unsound " << context()->getLevel() << " " << theory << " "
+        << id << ")" << endl;
+  }
   d_modelUnsound = true;
   d_modelUnsoundTheory = theory;
   d_modelUnsoundId = id;
@@ -1892,6 +1950,12 @@ void TheoryEngine::setModelUnsound(theory::TheoryId theory,
 void TheoryEngine::setRefutationUnsound(theory::TheoryId theory,
                                         theory::IncompleteId id)
 {
+  if (isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    output(OutputTag::THEORY_EVENTS)
+        << "(refutation-unsound " << context()->getLevel() << " " << theory
+        << " " << id << ")" << endl;
+  }
   d_refutationUnsound = true;
   d_refutationUnsoundTheory = theory;
   d_refutationUnsoundId = id;
@@ -1936,7 +2000,10 @@ TrustNode TheoryEngine::getExplanation(
 
   std::unique_ptr<std::set<Node>> inputAssertions = nullptr;
   // the overall explanation
-  std::set<TNode> exp;
+  // the overall explanation, in the order the literals are found (the order of
+  // node ids would not be deterministic)
+  std::vector<TNode> exp;
+  std::unordered_set<TNode> expSet;
   // vector of trust nodes to explain at the end
   std::vector<std::pair<TheoryId, TrustNode>> texplains;
   // cache of nodes we have already explained by some theory
@@ -1988,7 +2055,11 @@ TrustNode TheoryEngine::getExplanation(
     {
       Trace("theory::explain")
           << "\tLiteral came from THEORY_SAT_SOLVER. Keeping it." << endl;
-      exp.insert(explanationVector[i++].d_node);
+      if (expSet.insert(explanationVector[i].d_node).second)
+      {
+        exp.push_back(explanationVector[i].d_node);
+      }
+      ++i;
       // it will be a free assumption in the proof
       Trace("te-proof-exp") << "- keep " << toExplain.d_node << std::endl;
       continue;
@@ -2108,8 +2179,8 @@ TrustNode TheoryEngine::getExplanation(
   else
   {
     NodeBuilder conjunction(nodeManager(), Kind::AND);
-    std::set<TNode>::const_iterator it = exp.begin();
-    std::set<TNode>::const_iterator it_end = exp.end();
+    std::vector<TNode>::const_iterator it = exp.begin();
+    std::vector<TNode>::const_iterator it_end = exp.end();
     while (it != it_end)
     {
       conjunction << *it;
@@ -2146,14 +2217,14 @@ TrustNode TheoryEngine::getExplanation(
       Assert(proven.getKind() == Kind::IMPLIES);
       Node tConc = proven[1];
       Trace("te-proof-exp") << "- Process " << trn << std::endl;
-      if (exp.find(tConc) != exp.end())
+      if (expSet.find(tConc) != expSet.end())
       {
         // already added to proof
         Trace("te-proof-exp") << "...already added" << std::endl;
         continue;
       }
       // remember that we've explained this formula, to avoid cycles in lcp
-      exp.insert(tConc);
+      expSet.insert(tConc);
       TheoryId ttid = it->first;
       Node tExp = proven[0];
       if (ttid == THEORY_LAST)
@@ -2213,7 +2284,7 @@ TrustNode TheoryEngine::getExplanation(
     // explanation (for unit T-conflicts), it must be by symmetry. We must do
     // this manually since lcp does not have auto-symmetry enabled due to the
     // complication mentioned above.
-    if (!lcp->hasStep(conclusion) && exp.find(conclusion) == exp.end())
+    if (!lcp->hasStep(conclusion) && expSet.find(conclusion) == expSet.end())
     {
       Node sconc = CDProof::getSymmFact(conclusion);
       if (!sconc.isNull())

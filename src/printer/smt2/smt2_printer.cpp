@@ -1229,7 +1229,6 @@ std::string Smt2Printer::smtKindString(Kind k)
     case Kind::SELECT: return "select";
     case Kind::STORE: return "store";
     case Kind::ARRAY_TYPE: return "Array";
-    case Kind::EQ_RANGE: return "eqrange";
 
     // ff theory
     case Kind::FINITE_FIELD_ADD: return "ff.add";

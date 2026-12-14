@@ -854,7 +854,6 @@ void Smt2State::setLogic(std::string name)
   {
     addOperator(Kind::SELECT, "select");
     addOperator(Kind::STORE, "store");
-    addOperator(Kind::EQ_RANGE, "eqrange");
   }
 
   if (d_logic.isTheoryEnabled(internal::theory::THEORY_BV))

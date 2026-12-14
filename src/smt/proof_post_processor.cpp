@@ -278,6 +278,25 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
       }
       tchildren.push_back(eq);
     }
+    if (!res.isNull() && res.getKind() == Kind::EQUAL && res[0] == t
+        && res[1] != tr)
+    {
+      // The step was recorded with an expected conclusion, which is not
+      // required to coincide with the result of applying the substitution
+      // and rewriting here. For example, TrustSubstitutionMap computes its
+      // conclusion based on substitutions whose ranges were rewritten
+      // beforehand, and the rewriter is not guaranteed to give the same
+      // normal form in both cases. We justify the remaining equality with a
+      // trusted step, which the DSL proof reconstruction may fill in later.
+      // Otherwise, the expected conclusion would be unproven here.
+      Trace("smt-proof-pp")
+          << "...MACRO_SR_EQ_INTRO conclusion mismatch for " << t
+          << ": computed " << tr << ", expected " << res[1] << std::endl;
+      Node eq = tr.eqNode(res[1]);
+      cdp->addTrustedStep(eq, TrustId::MACRO_SR_EQ_INTRO_MISMATCH, {}, {});
+      tchildren.push_back(eq);
+      tr = res[1];
+    }
     if (t == tr)
     {
       // typically not necessary, but done to be robust

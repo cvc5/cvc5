@@ -23,7 +23,6 @@ const char* toString(BoundVarId id)
     case BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS:
       return "REAL_ALGEBRAIC_NUMBER_WITNESS";
     case BoundVarId::ARITH_TR_PURIFY: return "ARITH_TR_PURIFY";
-    case BoundVarId::ARRAYS_EQ_RANGE: return "ARRAYS_EQ_RANGE";
     case BoundVarId::BAGS_FIRST_INDEX: return "BAGS_FIRST_INDEX";
     case BoundVarId::BAGS_SECOND_INDEX: return "BAGS_SECOND_INDEX";
     case BoundVarId::BAGS_TABLE_PROJECT_ELEMENT:
@@ -50,6 +49,7 @@ const char* toString(BoundVarId id)
     case BoundVarId::QUANT_SYGUS_BUILTIN_FV: return "QUANT_SYGUS_BUILTIN_FV";
     case BoundVarId::TERM_CANONIZE: return "TERM_CANONIZE";
     case BoundVarId::VALID_WITNESS_VAR: return "VALID_WITNESS_VAR";
+    case BoundVarId::EAGER_QUANT_VAR: return "EAGER_QUANT_VAR";
     default: return "?";
   }
 }

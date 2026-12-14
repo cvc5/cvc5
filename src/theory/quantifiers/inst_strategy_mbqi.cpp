@@ -410,12 +410,6 @@ bool InstStrategyMbqi::tryInstantiation(
       Trace("mbqi") << "warning: failed to get term from value " << ov
                     << ", use arbitrary term in query" << std::endl;
       mvt = NodeManager::mkGroundTerm(ov.getType());
-      if (expr::hasSubtermKinds(d_nonClosedKinds, mvt))
-      {
-        Trace("mbqi") << "...failed to construct arbitrary term " << mvt
-                      << std::endl;
-        return false;
-      }
     }
     AssertEqual(v.getType(), mvt.getType());
     fvToInst.add(v, mvt);
@@ -425,6 +419,14 @@ bool InstStrategyMbqi::tryInstantiation(
   for (Node& v : terms)
   {
     v = fvToInst.apply(v);
+    // an arbitrary term used above may contain non-closed kinds, e.g. a
+    // constant array when arraysExp is disabled. This matters only if the
+    // variable it stands for occurs in the instantiation.
+    if (expr::hasSubtermKinds(d_nonClosedKinds, v))
+    {
+      Trace("mbqi") << "...failed to construct term " << v << std::endl;
+      return false;
+    }
   }
 
   // try to add instantiation

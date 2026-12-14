@@ -281,8 +281,6 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-arrays-normalize-op";
     case ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_CONSTANT:
       return "macro-arrays-normalize-constant";
-    case ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND:
-      return "arrays-eq-range-expand";
     case ProofRewriteRule::EXISTS_ELIM: return "exists-elim";
     case ProofRewriteRule::QUANT_UNUSED_VARS: return "quant-unused-vars";
     case ProofRewriteRule::MACRO_QUANT_ELIM_SHADOW:
@@ -367,6 +365,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "str-overlap-endpoints-replace";
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
       return "macro-str-component-ctn";
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
+      return "macro-str-component-nctn";
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
       return "macro-str-const-nctn-concat";
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:

@@ -36,10 +36,6 @@ enum class BoundVarId
    */
   ARITH_TR_PURIFY,
   /**
-   * A bound variable corresponding to the index used in the eqrange expansion.
-   */
-  ARRAYS_EQ_RANGE,
-  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a bag, used
    * for axiomatizing the behavior of some term.
@@ -159,6 +155,12 @@ enum class BoundVarId
    * of WITNESS_*.
    */
   VALID_WITNESS_VAR,
+  /**
+   * The canonical quantified variable of the eager E-matching core
+   * (--eager-e-matching), cached on its de Bruijn level and its type, see
+   * eager::QuantifierNormalizer.
+   */
+  EAGER_QUANT_VAR,
 };
 /** Converts a bound variable identifier to a string. */
 const char* toString(BoundVarId id);

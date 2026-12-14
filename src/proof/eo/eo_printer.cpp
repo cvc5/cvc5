@@ -742,6 +742,10 @@ std::string EoPrinter::getRuleName(const ProofNode* pfn) const
 
 void EoPrinter::printDslRule(std::ostream& out, ProofRewriteRule r)
 {
+  // restore the options of out when this method returns
+  options::ioutils::Scope scope(out);
+  // Eunoia proofs may not contain let, we never letify terms here
+  options::ioutils::applyDagThresh(out, 0);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
   const rewriter::RewriteProofRule& rpr = d_rdb->getRule(r);
@@ -877,7 +881,16 @@ void EoPrinter::printLetList(std::ostream& out, LetBinding& lbind)
   for (size_t i = 0, nlets = letList.size(); i < nlets; i++)
   {
     Node n = letList[i];
-    // use define command which does not invoke type checking
+    // use define commands, which do not invoke type checking
+    Node def = lbind.getDefinition(n);
+    if (!def.isNull())
+    {
+      // a defined symbol, whose definition is printed with the let binding
+      out << "(define " << n << " () ";
+      Printer::getPrinter(out)->toStream(out, def, &lbind, true);
+      out << ")" << std::endl;
+      continue;
+    }
     out << "(define " << d_termLetPrefix << lbind.getId(n);
     out << " () ";
     Printer::getPrinter(out)->toStream(out, n, &lbind, false);
@@ -893,6 +906,10 @@ void EoPrinter::print(std::ostream& out,
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
+  // Eunoia proofs may not contain let. Sharing of terms is handled by the
+  // define commands printed by this class (when proofDagGlobal is true),
+  // hence we never let SMT-LIB printing letify terms.
+  options::ioutils::applyDagThresh(out, 0);
   // allocate a print channel
   EoPrintChannelOut aprint(out, d_lbindUse, d_termLetPrefix, true);
   print(aprint, pfn, psm);
@@ -936,6 +953,27 @@ void EoPrinter::print(EoPrintChannelOut& aout,
   const std::vector<Node>& assertions =
       ascope != nullptr ? ascope->getArguments() : d_emptyVec;
 
+  // If we are using a global let binding, the ordinary definitions are
+  // printed with the let binding, which ensures they are printed after the
+  // terms their bodies depend on, and before the terms that contain them. This
+  // includes definitions of functions as lambdas (in higher-order logic),
+  // whose bodies may depend on other defined symbols.
+  std::unordered_set<Node> letDefs;
+  if (d_lbindUse != nullptr && !options().proof.proofPrintReference)
+  {
+    for (const Node& n : definitions)
+    {
+      if (n.getKind() == Kind::EQUAL && n[0].isVar())
+      {
+        // convert separately to ensure node ids are assigned in a
+        // deterministic order
+        Node sym = d_tproc.convert(n[0]);
+        Node body = d_tproc.convert(n[1]);
+        d_lbindUse->addDefinition(sym, body);
+        letDefs.insert(n[0]);
+      }
+    }
+  }
   bool wasAlloc;
   for (size_t i = 0; i < 2; i++)
   {
@@ -959,13 +997,18 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         smt::PrintBenchmark pb(nodeManager(), &eprinter, false, &d_tproc);
         std::stringstream outDecl;
         std::stringstream outDef;
+        // never letify terms in declarations or definitions
+        options::ioutils::applyDagThresh(outDecl, 0);
+        options::ioutils::applyDagThresh(outDef, 0);
         options::ioutils::applyPrintArithLitToken(outDef, true);
-        pb.printDeclarationsFrom(outDecl, outDef, definitions, assertions);
+        pb.printDeclarationsFrom(
+            outDecl, outDef, definitions, assertions, &letDefs);
         out << outDecl.str();
-        // [2] print the definitions
+        // [2] print the definitions not printed with the let binding
         out << outDef.str();
       }
-      // [3] print proof-level term bindings
+      // [3] print proof-level term bindings, including the definitions in
+      // letDefs
       printLetList(out, d_lbind);
     }
     // [4] print (unique) assumptions, including definitions, which are the

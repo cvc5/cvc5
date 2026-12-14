@@ -30,6 +30,7 @@ LetBinding::LetBinding(const std::string& prefix,
       d_visitList(&d_context),
       d_count(&d_context),
       d_letList(&d_context),
+      d_defsListed(&d_context),
       d_letMap(&d_context)
 {
 }
@@ -150,6 +151,19 @@ Node LetBinding::convert(Node n, bool letTop) const
   return visited[n];
 }
 
+void LetBinding::addDefinition(Node sym, Node body)
+{
+  Assert(sym.getNumChildren() == 0);
+  Assert(d_count.find(sym) == d_count.end());
+  d_defs[sym] = body;
+}
+
+Node LetBinding::getDefinition(const Node& sym) const
+{
+  std::unordered_map<Node, Node>::const_iterator it = d_defs.find(sym);
+  return it == d_defs.end() ? Node::null() : it->second;
+}
+
 void LetBinding::pushSkolemDefinition(TNode k, std::vector<Node>& visit)
 {
   SkolemId skid;
@@ -178,8 +192,10 @@ void LetBinding::updateCounts(Node n)
     cur = visit.back();
     it = d_count.find(cur);
     bool isSkolem = (d_traverseSkolems && cur.getKind() == Kind::SKOLEM);
+    std::unordered_map<Node, Node>::const_iterator itd = d_defs.find(cur);
+    bool isDef = (itd != d_defs.end());
     // do not traverse beneath quantifiers if d_traverseBinders is false.
-    if ((!isSkolem && cur.getNumChildren() == 0)
+    if ((!isSkolem && !isDef && cur.getNumChildren() == 0)
         || cur.getKind() == Kind::BOUND_VAR_LIST
         || (!d_traverseBinders && cur.isClosure()))
     {
@@ -189,7 +205,12 @@ void LetBinding::updateCounts(Node n)
     if (it == d_count.end())
     {
       d_count[cur] = 0;
-      if (isSkolem)
+      if (isDef)
+      {
+        // the body of a defined symbol is a dependency
+        visit.push_back(itd->second);
+      }
+      else if (isSkolem)
       {
         pushSkolemDefinition(cur, visit);
       }
@@ -233,6 +254,15 @@ void LetBinding::convertCountToLet()
   NodeIdMap::const_iterator itc;
   for (const Node& n : d_visitList)
   {
+    if (d_defs.find(n) != d_defs.end())
+    {
+      // defined symbols are always added to the let list, without an id
+      if (d_defsListed.insert(n))
+      {
+        d_letList.push_back(n);
+      }
+      continue;
+    }
     if (d_letMap.find(n) != d_letMap.end())
     {
       // already letified, perhaps at a lower context

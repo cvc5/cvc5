@@ -135,11 +135,6 @@ else()
   set(SETUP_RPATH "rpath=${PROJECT_BINARY_DIR}/src:${PROJECT_BINARY_DIR}/src/parser")
 endif()
 
-# Set MACOS_ARCH variable that is used in setup.py.in
-if (CMAKE_CROSSCOMPILING_MACOS)
-  set(MACOS_ARCH "arm64")
-endif()
-
 configure_file(setup.py.in setup.py)
 configure_file(setup.cfg.in setup.cfg)
 configure_file(__init__.py.in cvc5/__init__.py)

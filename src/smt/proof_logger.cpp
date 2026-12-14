@@ -39,6 +39,10 @@ ProofLoggerCpc::ProofLoggerCpc(Env& env,
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
+  // Eunoia proofs may not contain let. Sharing of terms is handled by the
+  // define commands printed by the proof printer, hence we never let SMT-LIB
+  // printing letify terms.
+  options::ioutils::applyDagThresh(out, 0);
 }
 
 ProofLoggerCpc::~ProofLoggerCpc() {}

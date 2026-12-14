@@ -20,7 +20,6 @@
 #include "proof/conv_proof_generator.h"
 #include "proof/eager_proof_generator.h"
 #include "smt/env.h"
-#include "theory/arrays/skolem_cache.h"
 #include "theory/type_enumerator.h"
 #include "util/cardinality.h"
 
@@ -67,8 +66,6 @@ TheoryArraysRewriter::TheoryArraysRewriter(NodeManager* nm, Rewriter* r)
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::ARRAYS_SELECT_CONST,
                            TheoryRewriteCtx::PRE_DSL);
-  registerProofRewriteRule(ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND,
-                           TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_OP,
                            TheoryRewriteCtx::PRE_DSL);
 }
@@ -96,14 +93,6 @@ Node TheoryArraysRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       {
         ArrayStoreAll storeAll = n[0].getConst<ArrayStoreAll>();
         return storeAll.getValue();
-      }
-    }
-    break;
-    case ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND:
-    {
-      if (n.getKind() == Kind::EQ_RANGE)
-      {
-        return expandEqRange(d_nm, n);
       }
     }
     break;
@@ -485,47 +474,6 @@ Node TheoryArraysRewriter::normalizeConstant(NodeManager* nm,
   return n;
 }
 
-Node TheoryArraysRewriter::expandEqRange(NodeManager* nm, TNode node)
-{
-  Assert(node.getKind() == Kind::EQ_RANGE);
-
-  TNode a = node[0];
-  TNode b = node[1];
-  TNode i = node[2];
-  TNode j = node[3];
-  Node k = SkolemCache::getEqRangeVar(nm, node);
-  Node bvl = nm->mkNode(Kind::BOUND_VAR_LIST, k);
-  TypeNode type = k.getType();
-
-  Kind kle;
-  Node range;
-  if (type.isBitVector())
-  {
-    kle = Kind::BITVECTOR_ULE;
-  }
-  else if (type.isFloatingPoint())
-  {
-    kle = Kind::FLOATINGPOINT_LEQ;
-  }
-  else if (type.isRealOrInt())
-  {
-    kle = Kind::LEQ;
-  }
-  else
-  {
-    Unimplemented() << "Type " << type << " is not supported for predicate "
-                    << node.getKind();
-  }
-
-  range = nm->mkNode(Kind::AND, {nm->mkNode(kle, i, k), nm->mkNode(kle, k, j)});
-
-  Node eq = nm->mkNode(
-      Kind::EQUAL,
-      {nm->mkNode(Kind::SELECT, a, k), nm->mkNode(Kind::SELECT, b, k)});
-  Node implies = nm->mkNode(Kind::IMPLIES, range, eq);
-  return nm->mkNode(Kind::FORALL, bvl, implies);
-}
-
 RewriteResponse TheoryArraysRewriter::postRewrite(TNode node)
 {
   Trace("arrays-postrewrite")
@@ -850,18 +798,6 @@ RewriteResponse TheoryArraysRewriter::preRewrite(TNode node)
   Trace("arrays-prerewrite")
       << "Arrays::preRewrite returning " << node << std::endl;
   return RewriteResponse(REWRITE_DONE, node);
-}
-
-Node TheoryArraysRewriter::expandDefinition(Node node)
-{
-  Kind kind = node.getKind();
-
-  if (kind == Kind::EQ_RANGE)
-  {
-    return expandEqRange(d_nm, node);
-  }
-
-  return Node::null();
 }
 
 Node TheoryArraysRewriter::mkEqNode(const Node& a, const Node& b) const

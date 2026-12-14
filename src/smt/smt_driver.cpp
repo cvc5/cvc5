@@ -50,21 +50,29 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
 {
   bool hasAssumptions = !assumptions.empty();
   d_satFromModelVerify = false;
+  Assertions& as = d_smt.getAssertions();
+  // Verify that any new assertions are legal. This is done before the context
+  // is pushed for the assumptions below, since the illegal checker records in
+  // the user context which assertions and terms it has already checked. If it
+  // were called after the push, the pop at the end of this call would undo
+  // this, and each call with assumptions would check all assertions again.
+  d_illegalChecker.checkAssertions(as);
   if (d_ctx)
   {
     d_ctx->notifyCheckSat(hasAssumptions);
   }
   d_hasAssumptions = hasAssumptions;
-  Assertions& as = d_smt.getAssertions();
   Result result;
   try
   {
     // then, initialize the assertions
     as.setAssumptions(assumptions);
 
-    // the assertions are now finalized, we call the illegal checker to
-    // verify that any new assertions are legal
-    d_illegalChecker.checkAssertions(as);
+    if (hasAssumptions)
+    {
+      // verify that the assumptions are legal
+      d_illegalChecker.checkAssertions(as);
+    }
 
     // make the check, where notice smt engine should be fully inited by now
 

@@ -163,12 +163,20 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       {
         return Node::null();
       }
+      Node nq = n;
+      // The non-macro version drops the instantiation attributes of the outer
+      // quantified formula, which is required for proving prenexing of
+      // quantified formulas with attributes, see MACRO_QUANT_PRENEX.
+      if (id == ProofRewriteRule::QUANT_MERGE_PRENEX && n.getNumChildren() == 3)
+      {
+        nq = d_nm->mkNode(n.getKind(), n[0], n[1]);
+      }
       // Don't check standard here, which can't be replicated in a proof checker
       // without modelling the patterns.
       // We remove duplicates if the macro version.
       Node q = mergePrenex(
-          n, false, id == ProofRewriteRule::MACRO_QUANT_MERGE_PRENEX);
-      if (q != n)
+          nq, false, id == ProofRewriteRule::MACRO_QUANT_MERGE_PRENEX);
+      if (q != nq)
       {
         return q;
       }
