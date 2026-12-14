@@ -17,7 +17,8 @@ cvc5 1.5.1 prerelease
   `(set.filter (lambda ((x Int)) (> x 0)) S)`. The smt2 parser now accepts
   `lambda` in all logics with sets or bags. Function symbols, including
   functions introduced by `define-fun`, still require higher-order logic when
-  passed as arguments. Operators that do not take a function argument but
+  passed as arguments. `set.fold` and `bag.fold` require a quantified logic.
+  Operators that do not take a function argument but
   were reduced to such operators, `rel.project` and `table.project`, no longer
   require higher-order logic.
 
