@@ -76,6 +76,32 @@ TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_set_comprehension)
   EXPECT_EQ(scope, std::unordered_set<TNode>{y});
 }
 
+TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_shared_subterms)
+{
+  // Visiting the predicate and element independently doubles the work at
+  // each level of this nested comprehension.
+  Node set =
+      d_nodeManager->mkNode(Kind::SET_SINGLETON, d_nodeManager->mkConst(true));
+  for (size_t i = 0; i < 32; ++i)
+  {
+    Node x = d_nodeManager->mkBoundVar(*d_boolTypeNode);
+    Node bvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x);
+    Node member = d_nodeManager->mkNode(Kind::SET_MEMBER, x, set);
+    set = d_nodeManager->mkNode(Kind::SET_COMPREHENSION, bvl, member, member);
+  }
+  checkFreeVariables(set, {});
+
+  // The same subterm must still be visited separately in different scopes.
+  Node x = d_nodeManager->mkBoundVar(*d_boolTypeNode);
+  Node y = d_nodeManager->mkBoundVar(*d_boolTypeNode);
+  Node body = x.eqNode(y);
+  Node bindX = d_nodeManager->mkNode(
+      Kind::FORALL, d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x), body);
+  Node bindY = d_nodeManager->mkNode(
+      Kind::FORALL, d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, y), body);
+  checkFreeVariables(d_nodeManager->mkNode(Kind::AND, bindX, bindY), {x, y});
+}
+
 TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_match)
 {
   TypeNode tupleType = d_nodeManager->mkTupleType({*d_intTypeNode});

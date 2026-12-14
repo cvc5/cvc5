@@ -403,11 +403,10 @@ bool hasBoundVar(TNode n, const std::unordered_set<Node>& fvs)
  * Check variables internal, which is used as a helper to implement many of the
  * methods in this file.
  *
- * This computes the free variables in n, that is, the subterms of n of kind
- * BOUND_VARIABLE that are not bound in n or occur in scope, adds these to fvs
- * if computeFv is true.
+ * This computes the free variables of the given terms relative to scope
+ * and adds them to fvs if computeFv is true.
  *
- * @param n The node under investigation
+ * @param visit Stack of terms to visit in the same scope
  * @param fvs The set which free variables are added to
  * @param scope The scope we are considering.
  * @param wasShadow Flag set to true if variable shadowing was encountered.
@@ -417,9 +416,9 @@ bool hasBoundVar(TNode n, const std::unordered_set<Node>& fvs)
  * @param checkShadow If this flag is true, we immediately return true if a
  * variable is shadowing. If this flag is false, we give an assertion failure
  * when this occurs.
- * @return true iff this node contains a free variable.
+ * @return true if a term contains a free variable or shadowing was detected.
  */
-bool checkVariablesInternal(TNode n,
+bool checkVariablesInternal(std::vector<TNode> visit,
                             std::unordered_set<Node>& fvs,
                             std::unordered_set<TNode>& scope,
                             bool& wasShadow,
@@ -427,12 +426,9 @@ bool checkVariablesInternal(TNode n,
                             bool checkShadow = false)
 {
   std::unordered_set<TNode> visited;
-  std::vector<TNode> visit;
-  TNode cur;
-  visit.push_back(n);
-  do
+  while (!visit.empty())
   {
-    cur = visit.back();
+    TNode cur = visit.back();
     visit.pop_back();
     // can skip if it doesn't have a bound variable
     if (!hasBoundVar(cur))
@@ -476,17 +472,17 @@ bool checkVariablesInternal(TNode n,
             scope.insert(cn);
           }
         }
-        // The binder's scope includes all remaining children, including
-        // annotations.
-        for (size_t i = 1, nchildren = cur.getNumChildren(); i < nchildren; ++i)
+        // All children after the bound variable list share one visited set
+        // for this scope. Push them in reverse so we visit the body first.
+        if (checkVariablesInternal({cur.rbegin(), cur.rend() - 1},
+                                   fvs,
+                                   scope,
+                                   wasShadow,
+                                   computeFv,
+                                   checkShadow)
+            && !computeFv)
         {
-          // must make recursive call to use separate cache
-          if (checkVariablesInternal(
-                  cur[i], fvs, scope, wasShadow, computeFv, checkShadow)
-              && !computeFv)
-          {
-            return true;
-          }
+          return true;
         }
         // cleanup
         for (const TNode& cn : boundvars)
@@ -503,7 +499,7 @@ bool checkVariablesInternal(TNode n,
         visit.insert(visit.end(), cur.begin(), cur.end());
       }
     }
-  } while (!visit.empty());
+  }
 
   return !fvs.empty();
 }
@@ -515,7 +511,7 @@ bool getVariablesInternal(TNode n,
                           bool computeFv = true)
 {
   bool wasShadow = false;
-  return checkVariablesInternal(n, fvs, scope, wasShadow, computeFv, false);
+  return checkVariablesInternal({n}, fvs, scope, wasShadow, computeFv, false);
 }
 
 bool hasFreeVar(TNode n)
@@ -539,7 +535,7 @@ bool hasFreeOrShadowedVar(TNode n, bool& wasShadow)
   }
   std::unordered_set<Node> fvs;
   std::unordered_set<TNode> scope;
-  return checkVariablesInternal(n, fvs, scope, wasShadow, false, true);
+  return checkVariablesInternal({n}, fvs, scope, wasShadow, false, true);
 }
 
 struct HasClosureTag
