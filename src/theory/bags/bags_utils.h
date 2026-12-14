@@ -420,6 +420,29 @@ class BagsUtils
    *   = true
    */
   static Node evaluateBagSome(TNode n);
+  /** The time limit of the subsolver of checkOrderIndependence, in ms */
+  static constexpr unsigned long s_subsolverTimeout = 5000;
+  /**
+   * @param rw The rewriter
+   * @param ite A term (ite c u v)
+   * @param r A variable
+   * @return true if ite is the minimum or the maximum of g and r in a total
+   * order: {u, v} = {g, r}, g does not contain r, and c compares g and r, e.g.
+   * (ite (< x r) x r).
+   */
+  static bool isMinOrMax(Rewriter* rw, const Node& ite, const Node& r);
+  /**
+   * @param rw The rewriter
+   * @param x The element variable of a function
+   * @param r The accumulator variable of the function
+   * @param body The body of the function
+   * @return true if the function ignores the order of the elements for one of
+   * the syntactic reasons in checkOrderIndependence
+   */
+  static bool isOrderIndependentForm(Rewriter* rw,
+                                     const Node& x,
+                                     const Node& r,
+                                     const Node& body);
 };
 }  // namespace bags
 }  // namespace theory
