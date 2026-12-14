@@ -14,6 +14,8 @@
 #include <vector>
 
 #include "base/output.h"
+#include "expr/dtype.h"
+#include "expr/dtype_cons.h"
 #include "expr/node_algorithm.h"
 #include "expr/node_manager.h"
 #include "test_node.h"
@@ -30,7 +32,116 @@ namespace test {
 
 class TestNodeBlackNodeAlgorithm : public TestNode
 {
+ protected:
+  void checkFreeVariables(Node n, const std::unordered_set<Node>& expected)
+  {
+    std::unordered_set<Node> fvs;
+    EXPECT_EQ(getFreeVariables(n, fvs), !expected.empty());
+    EXPECT_EQ(fvs, expected);
+    EXPECT_EQ(hasFreeVar(n), !expected.empty());
+    bool wasShadow = false;
+    EXPECT_EQ(hasFreeOrShadowedVar(n, wasShadow), !expected.empty());
+    EXPECT_FALSE(wasShadow);
+  }
 };
+
+TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_set_comprehension)
+{
+  Node x = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node y = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node z = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node bvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x);
+  Node closed =
+      d_nodeManager->mkNode(Kind::SET_COMPREHENSION, bvl, x.eqNode(x), x);
+  Node value = d_nodeManager->mkNode(Kind::ADD, x, y);
+  Node open =
+      d_nodeManager->mkNode(Kind::SET_COMPREHENSION, bvl, x.eqNode(x), value);
+  Node both =
+      d_nodeManager->mkNode(Kind::SET_COMPREHENSION, bvl, x.eqNode(z), value);
+
+  ASSERT_TRUE(open.getType(true).isSet());
+  checkFreeVariables(closed, {});
+  // y occurs only in the element expression, not the predicate.
+  checkFreeVariables(open, {y});
+  checkFreeVariables(both, {y, z});
+
+  // An enclosing binder also binds occurrences in the element expression.
+  Node outerBvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, y);
+  checkFreeVariables(d_nodeManager->mkNode(Kind::LAMBDA, outerBvl, open), {});
+  std::unordered_set<TNode> scope{y};
+  std::unordered_set<Node> fvs;
+  EXPECT_FALSE(getFreeVariablesScope(open, fvs, scope));
+  EXPECT_TRUE(fvs.empty());
+  EXPECT_FALSE(hasFreeVariablesScope(open, scope));
+  EXPECT_EQ(scope, std::unordered_set<TNode>{y});
+}
+
+TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_match)
+{
+  TypeNode tupleType = d_nodeManager->mkTupleType({*d_intTypeNode});
+  Node tuple = d_skolemManager->mkDummySkolem("t", tupleType);
+  Node x = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node y = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node bvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x);
+  Node pattern = d_nodeManager->mkNode(
+      Kind::APPLY_CONSTRUCTOR, tupleType.getDType()[0].getConstructor(), x);
+  Node closedCase =
+      d_nodeManager->mkNode(Kind::MATCH_BIND_CASE, bvl, pattern, x);
+  Node openCase = d_nodeManager->mkNode(Kind::MATCH_BIND_CASE,
+                                        bvl,
+                                        pattern,
+                                        d_nodeManager->mkNode(Kind::ADD, x, y));
+  Node closed = d_nodeManager->mkNode(Kind::MATCH, tuple, closedCase);
+  Node open = d_nodeManager->mkNode(Kind::MATCH, tuple, openCase);
+
+  ASSERT_EQ(open.getType(true), *d_intTypeNode);
+  checkFreeVariables(closed, {});
+  // y occurs only in the branch result, not the pattern.
+  checkFreeVariables(open, {y});
+
+  Node outerBvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, y);
+  checkFreeVariables(d_nodeManager->mkNode(Kind::LAMBDA, outerBvl, open), {});
+  // The case's binding of x must not extend outside the match.
+  checkFreeVariables(d_nodeManager->mkNode(Kind::ADD, closed, x), {x});
+}
+
+TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_annotations)
+{
+  Node x = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node y = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node bvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x);
+  Node outerBvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, y);
+  Node body = x.eqNode(x);
+  Node value = d_nodeManager->mkNode(Kind::ADD, x, y);
+  for (Kind qk : {Kind::FORALL, Kind::EXISTS})
+  {
+    for (Kind ak : {Kind::INST_PATTERN, Kind::INST_NO_PATTERN, Kind::INST_POOL})
+    {
+      SCOPED_TRACE(qk);
+      SCOPED_TRACE(ak);
+      Node boundTerm = x;
+      Node freeTerm = value;
+      if (ak == Kind::INST_POOL)
+      {
+        boundTerm = d_nodeManager->mkNode(Kind::SET_SINGLETON, boundTerm);
+        freeTerm = d_nodeManager->mkNode(Kind::SET_SINGLETON, freeTerm);
+      }
+      Node closedAnn = d_nodeManager->mkNode(
+          Kind::INST_PATTERN_LIST, d_nodeManager->mkNode(ak, boundTerm));
+      Node openAnn = d_nodeManager->mkNode(Kind::INST_PATTERN_LIST,
+                                           d_nodeManager->mkNode(ak, freeTerm));
+      Node closed = d_nodeManager->mkNode(qk, bvl, body, closedAnn);
+      Node open = d_nodeManager->mkNode(qk, bvl, body, openAnn);
+
+      ASSERT_TRUE(open.getType(true).isBoolean());
+      checkFreeVariables(closed, {});
+      // y occurs only in the annotation.
+      checkFreeVariables(open, {y});
+      checkFreeVariables(d_nodeManager->mkNode(Kind::FORALL, outerBvl, open),
+                         {});
+    }
+  }
+}
 
 TEST_F(TestNodeBlackNodeAlgorithm, get_symbols1)
 {
