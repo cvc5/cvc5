@@ -225,6 +225,20 @@ Java_io_github_cvc5_Datatype_isWellFounded(JNIEnv* env, jobject, jlong pointer)
 
 /*
  * Class:     io_github_cvc5_Datatype
+ * Method:    hasNestedRecursion
+ * Signature: (J)Z
+ */
+JNIEXPORT jboolean JNICALL Java_io_github_cvc5_Datatype_hasNestedRecursion(
+    JNIEnv* env, jobject, jlong pointer)
+{
+  CVC5_JAVA_API_TRY_CATCH_BEGIN;
+  Datatype* current = (Datatype*)pointer;
+  return (jboolean)current->hasNestedRecursion();
+  CVC5_JAVA_API_TRY_CATCH_END_RETURN(env, 0);
+}
+
+/*
+ * Class:     io_github_cvc5_Datatype
  * Method:    isNull
  * Signature: (J)Z
  */

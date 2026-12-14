@@ -591,6 +591,11 @@ TEST_F(TestCApiBlackDatatype, dt_is_well_founded)
   ASSERT_CVC5_ERROR(cvc5_dt_is_well_founded(nullptr), "invalid datatype");
 }
 
+TEST_F(TestCApiBlackDatatype, dt_has_nested_recursion)
+{
+  ASSERT_CVC5_ERROR(cvc5_dt_has_nested_recursion(nullptr), "invalid datatype");
+}
+
 TEST_F(TestCApiBlackDatatype, dt_to_string)
 {
   ASSERT_CVC5_ERROR(cvc5_dt_to_string(nullptr), "invalid datatype");
@@ -898,8 +903,14 @@ TEST_F(TestCApiBlackDatatype, datatype_simply_rec)
   const Cvc5Sort* dt_sorts =
       cvc5_mk_dt_sorts(d_tm, dtdecls.size(), dtdecls.data());
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dt_sorts[0])));
+  ASSERT_FALSE(
+      cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dt_sorts[0])));
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dt_sorts[1])));
+  ASSERT_FALSE(
+      cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dt_sorts[1])));
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dt_sorts[2])));
+  ASSERT_FALSE(
+      cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dt_sorts[2])));
 
   /* Create mutual datatypes corresponding to this definition block:
    *   DATATYPE
@@ -926,6 +937,7 @@ TEST_F(TestCApiBlackDatatype, datatype_simply_rec)
   ASSERT_TRUE(cvc5_sort_is_equal(cvc5_sort_array_get_element_sort(codomain),
                                  dt_sorts[0]));
   ASSERT_TRUE(cvc5_dt_is_well_founded(dt));
+  ASSERT_TRUE(cvc5_dt_has_nested_recursion(dt));
 
   /* Create mutual datatypes corresponding to this definition block:
    *   DATATYPE
@@ -955,7 +967,9 @@ TEST_F(TestCApiBlackDatatype, datatype_simply_rec)
   const Cvc5Sort* dtsorts =
       cvc5_mk_dt_sorts(d_tm, dtdecls.size(), dtdecls.data());
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dtsorts[0])));
+  ASSERT_TRUE(cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dtsorts[0])));
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dtsorts[1])));
+  ASSERT_TRUE(cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dtsorts[1])));
 
   /* Create mutual datatypes corresponding to this definition block:
    *   DATATYPE
@@ -985,7 +999,9 @@ TEST_F(TestCApiBlackDatatype, datatype_simply_rec)
   // both are well-founded and have nested recursion
   dtsorts = cvc5_mk_dt_sorts(d_tm, dtdecls.size(), dtdecls.data());
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dtsorts[0])));
+  ASSERT_TRUE(cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dtsorts[0])));
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dtsorts[1])));
+  ASSERT_TRUE(cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dtsorts[1])));
 
   /* Create mutual datatypes corresponding to this definition block:
    *   DATATYPE
@@ -1012,9 +1028,12 @@ TEST_F(TestCApiBlackDatatype, datatype_simply_rec)
   cvc5_dt_decl_add_constructor(list5, nil5);
 
   dtdecls = {list5};
-  // well-founded and has nested recursion
+  // well-founded and has no nested recursion, since list5
+  // does not occur beneath a sort constructor that is not a datatype
   dtsorts = cvc5_mk_dt_sorts(d_tm, dtdecls.size(), dtdecls.data());
   ASSERT_TRUE(cvc5_dt_is_well_founded(cvc5_sort_get_datatype(dtsorts[0])));
+  ASSERT_FALSE(
+      cvc5_dt_has_nested_recursion(cvc5_sort_get_datatype(dtsorts[0])));
 }
 
 TEST_F(TestCApiBlackDatatype, datatype_specialized_cons)

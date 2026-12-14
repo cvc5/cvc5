@@ -102,6 +102,7 @@ cdef extern from "<cvc5/cvc5.h>" namespace "cvc5":
         bint isRecord() except +
         bint isFinite() except +
         bint isWellFounded() except +
+        bint hasNestedRecursion() except +
         bint isNull() except +
         string toString() except +
         cppclass const_iterator:
