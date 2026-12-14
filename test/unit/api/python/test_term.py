@@ -1258,15 +1258,21 @@ def test_get_cardinality_constraint(tm):
 
 def test_get_real_algebraic_number(tm, solver):
     solver.setOption("produce-models", "true")
+    solver.setOption("nl-cov", "true")
     solver.setLogic("QF_NRA")
     realsort = tm.getRealSort()
     x = tm.mkConst(realsort, "x")
     x2 = tm.mkTerm(Kind.MULT, x, x)
     two = tm.mkReal(2, 1)
     eq = tm.mkTerm(Kind.EQUAL, x2, two)
-    solver.assertFormula(eq)
     # Note that check-sat should only return "sat" if libpoly is enabled.
-    # Otherwise, we do not test the following functionality.
+    # Without libpoly, check-sat does not terminate on this input. We request
+    # the coverings solver above, which raises an error here in such builds,
+    # and do not test the following functionality then.
+    try:
+        solver.assertFormula(eq)
+    except RuntimeError:
+        pytest.skip("requires libpoly")
     if solver.checkSat().isSat():
         # We find a model for (x*x = 2), where x should be a real algebraic number.
         # We assert that its defining polynomial is non-null and its lower and

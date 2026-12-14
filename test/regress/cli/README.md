@@ -38,6 +38,28 @@ CVC5_REGRESSION_ARGS="--ackermann" ctest -L regress0
 
 This runs regression tests from level 0 with the `--ackermann` option.
 
+The `cpc` tester uses Ethos reference checking for non-incremental benchmarks
+in safe builds. Stable and unrestricted builds use ordinary Ethos proof checking.
+Benchmarks that enable incremental solving with `--incremental`,
+`-i` (including bundles such as `-iq`), or `(set-option :incremental true)`,
+or use `push`/`pop`, use ordinary proof checking instead. Ethos still checks their
+complete proofs in safe builds, but does not check their assumptions against the
+original input's scopes. Benchmarks that use `reset` also use ordinary proof
+checking, since `reset` in a reference file also clears the CPC signature.
+
+Ethos reads the numerals of a benchmark as reals only if its logic is restricted
+to real arithmetic (e.g. `QF_LRA` or `NRA`). In other logics, e.g. `ALL`, it reads
+them as integers. Unlike cvc5, Ethos then rejects benchmarks that apply integer
+numerals to real terms, e.g. `(> x 1)` for a real `x`, even if they use no integer
+terms otherwise. Such benchmarks need `DISABLE-TESTER: cpc-reference` (see below).
+
+To disable reference checking for a whole run, pass `--tester-exc cpc-reference`
+to `run_regression.py`, e.g. with:
+
+```
+RUN_REGRESSION_ARGS="--tester-exc cpc-reference" ctest -L regress0
+```
+
 ## Adding New Regressions
 
 To add a new regression file, add the file to git, for example:
@@ -182,3 +204,17 @@ cvc5 to check generated proofs internally, also disables testers that check the
 printed versions of those proofs (e.g., `cpc` and `cpc-logos`). Disabling
 `cpc` also disables `cpc-logos`, since both check the CPC proof format. Disabling
 `cpc-logos` alone leaves `cpc` enabled.
+
+The directive additionally accepts `cpc-reference`, which is not a tester itself:
+
+```
+; DISABLE-TESTER: cpc-reference
+```
+
+This disables only the reference checking that the `cpc` tester does in safe
+builds. Ethos still checks the proof, but not that its assumptions are assertions
+of the benchmark. Use it for benchmarks with valid proofs whose input Ethos cannot
+parse as a reference file or that it interprets differently from cvc5, e.g. because
+they use a name introduced by `:named`, mix integer and real arithmetic, or apply
+`and` or `or` to a single argument.
+Other testers, including `cpc-logos`, are not affected.

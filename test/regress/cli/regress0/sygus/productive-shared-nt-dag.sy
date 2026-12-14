@@ -1,0 +1,42 @@
+; COMMAND-LINE: --tlimit=5000
+; EXPECT: success
+; EXPECT: success
+; EXPECT: success
+; Every non-terminal uses the next one twice, so a check that re-explores
+; shared non-terminals visits 2^29 paths. Checking that the grammar derives
+; finite terms when it is declared must take time linear in its size.
+(set-option :print-success true)
+(set-logic ALL)
+(synth-fun f ((x Bool)) Bool
+ ((N0 Bool) (N1 Bool) (N2 Bool) (N3 Bool) (N4 Bool) (N5 Bool) (N6 Bool) (N7 Bool) (N8 Bool) (N9 Bool) (N10 Bool) (N11 Bool) (N12 Bool) (N13 Bool) (N14 Bool) (N15 Bool) (N16 Bool) (N17 Bool) (N18 Bool) (N19 Bool) (N20 Bool) (N21 Bool) (N22 Bool) (N23 Bool) (N24 Bool) (N25 Bool) (N26 Bool) (N27 Bool) (N28 Bool) (N29 Bool))
+ (
+  (N0 Bool ((and N1 N1) x))
+  (N1 Bool ((and N2 N2) x))
+  (N2 Bool ((and N3 N3) x))
+  (N3 Bool ((and N4 N4) x))
+  (N4 Bool ((and N5 N5) x))
+  (N5 Bool ((and N6 N6) x))
+  (N6 Bool ((and N7 N7) x))
+  (N7 Bool ((and N8 N8) x))
+  (N8 Bool ((and N9 N9) x))
+  (N9 Bool ((and N10 N10) x))
+  (N10 Bool ((and N11 N11) x))
+  (N11 Bool ((and N12 N12) x))
+  (N12 Bool ((and N13 N13) x))
+  (N13 Bool ((and N14 N14) x))
+  (N14 Bool ((and N15 N15) x))
+  (N15 Bool ((and N16 N16) x))
+  (N16 Bool ((and N17 N17) x))
+  (N17 Bool ((and N18 N18) x))
+  (N18 Bool ((and N19 N19) x))
+  (N19 Bool ((and N20 N20) x))
+  (N20 Bool ((and N21 N21) x))
+  (N21 Bool ((and N22 N22) x))
+  (N22 Bool ((and N23 N23) x))
+  (N23 Bool ((and N24 N24) x))
+  (N24 Bool ((and N25 N25) x))
+  (N25 Bool ((and N26 N26) x))
+  (N26 Bool ((and N27 N27) x))
+  (N27 Bool ((and N28 N28) x))
+  (N28 Bool ((and N29 N29) x))
+  (N29 Bool (x true))))

@@ -89,6 +89,10 @@ IllegalChecker::IllegalChecker(Env& e)
     d_illegalKinds.insert(Kind::MATCH);
     // catches all occurrences of nullables
     d_illegalKinds.insert(Kind::NULLABLE_TYPE);
+    // tuple projections are eliminated by the rewriter via the rule
+    // ProofRewriteRule::DT_TUPLE_PROJECT_ELIM, which is only supported in the
+    // expert signature
+    d_illegalKinds.insert(Kind::TUPLE_PROJECT);
   }
   if (logicInfo().hasCardinalityConstraints() && !options().uf.ufCardExp)
   {
@@ -99,6 +103,17 @@ IllegalChecker::IllegalChecker(Env& e)
     if (!options().sets.setsCardExp)
     {
       d_illegalKinds.insert(Kind::SET_CARD);
+    }
+    // Extended set operators are not supported unless setsExp is enabled. We
+    // guard against them here in restricted modes since the check in the
+    // theory solver is not applied if they are eliminated by rewriting
+    // beforehand, e.g. set complement is rewritten to a set difference with
+    // the universe set, which is a trusted step.
+    if (!options().sets.setsExp
+        && options().base.safeMode != options::SafeMode::UNRESTRICTED)
+    {
+      d_illegalKinds.insert(Kind::SET_COMPLEMENT);
+      d_illegalKinds.insert(Kind::SET_UNIVERSE);
     }
     if (!options().sets.relsExp)
     {

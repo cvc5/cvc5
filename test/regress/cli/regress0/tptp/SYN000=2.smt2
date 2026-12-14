@@ -1,3 +1,5 @@
+; Ethos does not support mixed integer and real arithmetic in reference files.
+; DISABLE-TESTER: cpc-reference
 ;; Input has to_int applied to an integer
 ; DISABLE-TESTER: alethe
 (set-logic ALL)

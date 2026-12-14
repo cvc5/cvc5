@@ -1,0 +1,8 @@
+; COMMAND-LINE: --sygus-out=status
+; EXPECT: infeasible
+(set-logic ALL)
+(declare-datatypes ((D 0)) (((A (x Int) (y Int)) (B (z Int)))))
+(synth-fun f () Int ((S Int)) ((S Int (0 5))))
+; (x (B 5)) is unspecified, so no value of f satisfies this for all models
+(constraint (= (x (B 5)) f))
+(check-synth)
