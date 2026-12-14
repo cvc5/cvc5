@@ -280,6 +280,12 @@ class CoreSolver : public InferSideEffectProcess, protected EnvObj
   //--------------------------end for checkFlatForm
 
   //--------------------------for checkCycles
+  /**
+   * Search for a cycle starting at eqc. When returning a cycle representative,
+   * exp contains pairs (= component next-representative),
+   * (= concatenation current-representative) in reverse traversal order.
+   * Reflexive equalities are retained to preserve the pairs for proofs.
+   */
   Node checkCycles(Node eqc, std::vector<Node>& curr, std::vector<Node>& exp);
   //--------------------------end for checkCycles
 

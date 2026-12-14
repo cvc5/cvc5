@@ -409,69 +409,33 @@ bool InferProofCons::convert(Env& env,
             << "...failed to find main equality" << std::endl;
         break;
       }
-      // apply MACRO_SR_PRED_ELIM using equalities up to the main eq
-      // we purify the core substitution
-      std::vector<Node> pcsr(ps.d_children.begin(),
-                             ps.d_children.begin() + mainEqIndex);
       Node pmainEq = mainEq;
-      // if there are substitutions to apply
+      // Use the explanation preceding the main equality to align its sides.
       if (mainEqIndex > 0)
       {
-        // Compute which equalities we want to flip their substitution.
-        // Currently this is only an issue if e.g. (= (str.++ a a) (str.++ b c))
-        // where we conclude (= a c) from an explanation (= a b) via
-        // STRINGS_F_UNIFY, which would otherwise conclude (= b c) if a -> b
-        // was processed as a substitution.
-        // In contrast, normal form inferences are truly processed as
-        // substitutions in the strings core solver, whereas flat form
-        // inferences simply consider unification without substitutions, leading
-        // to issues like the one above.
         std::vector<Node> rexp(ps.d_children.begin(),
                                ps.d_children.begin() + mainEqIndex);
-        if (infer == InferenceId::STRINGS_F_UNIFY
+        if (infer == InferenceId::STRINGS_F_CONST
+            || infer == InferenceId::STRINGS_F_UNIFY
+            || infer == InferenceId::STRINGS_F_ENDPOINT_EMP
             || infer == InferenceId::STRINGS_F_ENDPOINT_EQ)
         {
-          Trace("strings-ipc-core")
-              << "...check reorient substitution" << std::endl;
-          Assert(conc.getKind() == Kind::EQUAL);
-          // maybe reorient?
-          for (size_t i = 0; i < mainEqIndex; i++)
-          {
-            Assert(rexp[i].getKind() == Kind::EQUAL);
-            if (rexp[i][0] == conc[0] || rexp[i][0] == conc[1])
-            {
-              rexp[i] = rexp[i][1].eqNode(rexp[i][0]);
-              Trace("strings-ipc-core")
-                  << "...reorient to " << rexp[i] << std::endl;
-            }
-          }
+          // The explanation of these inferences relates occurrences of
+          // components and is not a substitution.
+          pmainEq = convertFlatForm(env,
+                                    pf,
+                                    psb,
+                                    mainEq,
+                                    rexp,
+                                    isRev,
+                                    infer == InferenceId::STRINGS_F_CONST);
         }
-        else if (infer == InferenceId::STRINGS_F_CONST)
+        else
         {
-          // STRINGS_F_CONST may moreover have explanations with the same left
-          // hand side, e.g. (= z "b") and (= z (f 1)), where the substitution
-          // should map both z and (f 1) to "b". We reorient equalities whose
-          // left hand side is not unique, when their right hand side is not a
-          // constant and not itself the left hand side of another equality.
-          std::map<Node, size_t> lhsCount;
-          for (const Node& e : rexp)
-          {
-            lhsCount[e[0]]++;
-          }
-          for (Node& e : rexp)
-          {
-            if (lhsCount[e[0]] > 1 && !e[1].isConst() && lhsCount[e[1]] == 0)
-            {
-              lhsCount[e[0]]--;
-              lhsCount[e[1]]++;
-              e = e[1].eqNode(e[0]);
-              Trace("strings-ipc-core")
-                  << "...reorient to " << e << " (duplicate lhs)" << std::endl;
-            }
-          }
+          // Normal form inferences are processed as substitutions in the core
+          // solver. Apply them using the utility method below.
+          pmainEq = convertCoreSubs(env, pf, psb, mainEq, rexp, 0, 0);
         }
-        // apply substitution using the util method below
-        pmainEq = convertCoreSubs(env, pf, psb, mainEq, rexp, 0, 0);
       }
       Trace("strings-ipc-core")
           << "Main equality after subs " << pmainEq << std::endl;
@@ -1394,51 +1358,89 @@ bool InferProofCons::convert(Env& env,
     // ========================== cycles
     case InferenceId::STRINGS_I_CYCLE:
     {
-      // The explanation implies an equality of the form
-      // (= (str.++ t1 ... tn) ti), where we conclude tj = "" for j != i.
-      // We handle the case where this equality is obtained from the
-      // explanation by substitution, and the conclusion follows from it by
-      // extended equality rewriting and rewriting.
-      if (ps.d_children.empty())
+      // checkCycles records pairs (= component next-representative),
+      // (= concatenation representative), from the end of the cycle back to
+      // its start. The last equality is the main equality. Expand just the
+      // component on each edge using congruence and transitivity, obtaining
+      // (= representative (... representative ...)) without substitutions.
+      size_t nexps = ps.d_children.size();
+      if (nexps == 0 || nexps % 2 != 0)
       {
         break;
       }
-      std::vector<Node> exps(ps.d_children.begin(), ps.d_children.end() - 1);
-      Node concE = psb.applyPredElim(ps.d_children.back(),
-                                     exps,
-                                     MethodId::SB_DEFAULT,
-                                     MethodId::SBA_SEQUENTIAL,
-                                     MethodId::RW_REWRITE_EQ_EXT);
-      Trace("strings-ipc-debug") << "... elim to " << concE << std::endl;
-      // Extended equality rewriting is not recursive, e.g. it may strip the
-      // component ti and return (= (str.++ t1 ... tn) ""), which is further
-      // rewritten to a conjunction by another extended equality rewrite.
-      if (concE != conc && concE.getKind() == Kind::EQUAL)
+      Node expanded;
+      for (size_t i = 0; i < nexps; i += 2)
       {
-        concE = psb.applyPredElim(concE,
-                                  {},
-                                  MethodId::SB_DEFAULT,
-                                  MethodId::SBA_SEQUENTIAL,
-                                  MethodId::RW_REWRITE_EQ_EXT);
-        Trace("strings-ipc-debug") << "... rewrite to " << concE << std::endl;
-      }
-      if (concE == conc)
-      {
-        useBuffer = true;
-      }
-      else if (concE.getKind() == Kind::AND)
-      {
-        for (size_t i = 0, nchild = concE.getNumChildren(); i < nchild; i++)
+        Node component = ps.d_children[i];
+        Node mainEq = ps.d_children[i + 1];
+        Assert(component.getKind() == Kind::EQUAL);
+        Assert(mainEq.getKind() == Kind::EQUAL);
+        Assert(mainEq[0].getKind() == Kind::STRING_CONCAT);
+        if (!expanded.isNull())
         {
-          if (concE[i] == conc)
+          Assert(component[1] == expanded[0]);
+          if (component[1] != expanded[1])
           {
-            Node ni = nm->mkConstInt(Rational(i));
-            psb.addStep(ProofRule::AND_ELIM, {concE}, {ni}, conc);
-            useBuffer = true;
+            Node next = component[0].eqNode(expanded[1]);
+            pf->addStep(next, ProofRule::TRANS, {component, expanded}, {});
+            component = next;
+          }
+        }
+        std::vector<Node> premises(mainEq[0].getNumChildren());
+        for (size_t j = 0, nc = premises.size(); j < nc; j++)
+        {
+          if (mainEq[0][j] == component[0])
+          {
+            premises[j] = component;
+            // One occurrence suffices to expose the cycle. Expanding repeated
+            // occurrences would duplicate the rest of the cycle.
             break;
           }
         }
+        Node cong = expr::proveCong(env, pf, mainEq[0], premises);
+        Node mainSym = mainEq[1].eqNode(mainEq[0]);
+        if (mainEq[0] == mainEq[1])
+        {
+          pf->addStep(mainSym, ProofRule::REFL, {}, {mainEq[0]});
+        }
+        else
+        {
+          pf->addStep(mainSym, ProofRule::SYMM, {mainEq}, {});
+        }
+        expanded = mainEq[1].eqNode(cong[1]);
+        if (expanded != mainSym)
+        {
+          pf->addStep(expanded, ProofRule::TRANS, {mainSym, cong}, {});
+        }
       }
+      // Mark the proof already constructed in pf, as in convertCoreSubs.
+      psb.addStep(ProofRule::ASSUME, {}, {expanded}, expanded);
+      // Flatten the nested concatenations before extended equality rewriting.
+      Node concE = psb.applyPredElim(expanded, {});
+      // Extended equality rewriting is not recursive: stripping the repeated
+      // component may leave (= (str.++ t1 ... tn) ""), which takes a second
+      // step to turn into a conjunction of empty-component equalities.
+      for (size_t i = 0; i < 2 && concE.getKind() == Kind::EQUAL; i++)
+      {
+        if (CDProof::isSame(concE, conc))
+        {
+          break;
+        }
+        Node next = psb.applyPredElim(concE,
+                                      {},
+                                      MethodId::SB_DEFAULT,
+                                      MethodId::SBA_SEQUENTIAL,
+                                      MethodId::RW_REWRITE_EQ_EXT);
+        if (next == concE)
+        {
+          break;
+        }
+        concE = next;
+      }
+      Trace("strings-ipc-debug")
+          << "... cycle rewrites to " << concE << std::endl;
+      useBuffer = convertAndElim(nm, concE, conc, psb)
+                  || psb.applyPredTransform(concE, conc, {});
     }
     break;
     // ========================== unknown and currently unsupported
@@ -1719,6 +1721,144 @@ Node InferProofCons::convertCoreSubs(Env& env,
     return res[1];
   }
   return src;
+}
+
+Node InferProofCons::convertFlatForm(Env& env,
+                                     CDProof* pf,
+                                     TheoryProofStepBuffer& psb,
+                                     const Node& src,
+                                     const std::vector<Node>& exp,
+                                     bool isRev,
+                                     bool isConstConflict)
+{
+  Assert(src.getKind() == Kind::EQUAL);
+  std::unordered_set<Node> expSet(exp.begin(), exp.end());
+  // get the equality (= a b) if it or its symmetric form is in exp
+  auto explain = [&](const Node& a, const Node& b) {
+    Node eq = a.eqNode(b);
+    if (expSet.find(eq) != expSet.end())
+    {
+      return eq;
+    }
+    Node eqs = b.eqNode(a);
+    if (expSet.find(eqs) != expSet.end())
+    {
+      pf->addStep(eq, ProofRule::SYMM, {eqs}, {});
+      return eq;
+    }
+    return Node::null();
+  };
+  Node emp = Word::mkEmptyWord(src[0].getType());
+  // the proofs of equality for the components of each side
+  std::vector<Node> premises[2];
+  // the indices of the components not explained to be empty, in scan order
+  std::vector<size_t> indices[2];
+  for (size_t s = 0; s < 2; s++)
+  {
+    if (src[s].getKind() != Kind::STRING_CONCAT)
+    {
+      return src;
+    }
+    size_t nchild = src[s].getNumChildren();
+    premises[s].resize(nchild);
+    for (size_t i = 0; i < nchild; i++)
+    {
+      size_t ii = isRev ? nchild - 1 - i : i;
+      premises[s][ii] = explain(src[s][ii], emp);
+      if (premises[s][ii].isNull() && src[s][ii] != emp)
+      {
+        indices[s].push_back(ii);
+      }
+    }
+  }
+  // match the components pairwise until we find the point of the inference
+  size_t n = std::min(indices[0].size(), indices[1].size());
+  size_t index = 0;
+  for (; index < n; index++)
+  {
+    Node t = src[0][indices[0][index]];
+    Node s = src[1][indices[1][index]];
+    if (t != s)
+    {
+      Node eq = explain(t, s);
+      if (eq.isNull())
+      {
+        break;
+      }
+      premises[0][indices[0][index]] = eq;
+    }
+  }
+  if (isConstConflict && index < n)
+  {
+    // explainConstantEqc lists the explanations for a concatenation's
+    // components before the equality to that concatenation. Reconstruct these
+    // constant equalities in order, using congruence and evaluation. Equalities
+    // between non-constant components explain matching occurrences above;
+    // they must not be used as rewrite rules.
+    std::map<Node, Node> constants;
+    for (const Node& e : exp)
+    {
+      if (constants.find(e[0]) != constants.end())
+      {
+        continue;
+      }
+      if (e[1].isConst())
+      {
+        constants[e[0]] = e;
+      }
+      else if (e[1].getKind() == Kind::STRING_CONCAT)
+      {
+        std::vector<Node> cpremises;
+        bool complete = true;
+        for (const Node& c : e[1])
+        {
+          auto it = constants.find(c);
+          if (!c.isConst() && it == constants.end())
+          {
+            complete = false;
+            break;
+          }
+          cpremises.push_back(c.isConst() ? Node::null() : it->second);
+        }
+        if (!complete)
+        {
+          continue;
+        }
+        Node ceq = expr::proveCong(env, pf, e[1], cpremises);
+        Node value = env.getRewriter()->rewrite(ceq[1]);
+        Assert(value.isConst());
+        Node eval = ceq[1].eqNode(value);
+        pf->addStep(eval, ProofRule::MACRO_SR_EQ_INTRO, {}, {ceq[1]});
+        Node eq = e[0].eqNode(value);
+        pf->addStep(eq, ProofRule::TRANS, {e, ceq, eval}, {});
+        constants[e[0]] = eq;
+      }
+    }
+    for (size_t s = 0; s < 2; s++)
+    {
+      size_t ii = indices[s][index];
+      auto it = constants.find(src[s][ii]);
+      if (it != constants.end())
+      {
+        premises[s][ii] = it->second;
+      }
+    }
+  }
+  std::vector<Node> eqs;
+  for (size_t s = 0; s < 2; s++)
+  {
+    eqs.push_back(expr::proveCong(env, pf, src[s], premises[s]));
+  }
+  Node res = expr::proveCong(env, pf, src, eqs);
+  Trace("strings-ipc-core") << "Flat form conversion: " << res << std::endl;
+  if (res.isNull() || res[0] == res[1])
+  {
+    return src;
+  }
+  // dummy mark that we have a proof of res, similar to convertCoreSubs
+  psb.addStep(ProofRule::ASSUME, {}, {res}, res);
+  psb.addStep(ProofRule::EQ_RESOLVE, {src, res}, {}, res[1]);
+  return res[1];
 }
 
 Node InferProofCons::spliceConstants(ProofRule rule,
