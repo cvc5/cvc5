@@ -27,14 +27,28 @@ Fingerprint::Fingerprint(
     TrailStack& r, TNode q, uint32_t dH, size_t n, ENode* const* args)
     : d_quant(q), d_dataHash(dH), d_numArgs(n), d_args(nullptr)
 {
-  d_args = static_cast<ENode**>(r.allocate(sizeof(ENode*) * n));
-  std::memcpy(d_args, args, sizeof(ENode*) * n);
+  if (n > 0)
+  {
+    d_args = static_cast<ENode**>(r.allocate(sizeof(ENode*) * n));
+    std::memcpy(d_args, args, sizeof(ENode*) * n);
+  }
 }
 
 FingerprintSet::FingerprintSet(TrailStack& t)
     : d_trailStack(t),
       d_fingerprints(t.getContext(), true, EraseCleanup{&d_set})
 {
+}
+
+size_t FingerprintSet::FingerprintHashProc::operator()(
+    const Fingerprint* f) const
+{
+  uint64_t h = fnv1a::fnv1a_64(f->getDataHash());
+  for (size_t i = 0, n = f->getNumArgs(); i < n; ++i)
+  {
+    h = fnv1a::fnv1a_64(f->getArg(i)->hash(), h);
+  }
+  return static_cast<size_t>(h);
 }
 
 bool FingerprintSet::FingerprintEqProc::operator()(const Fingerprint* f1,
@@ -75,19 +89,15 @@ Fingerprint* FingerprintSet::mkDummy(TNode q,
 
 Fingerprint* FingerprintSet::insert(TNode q, size_t numArgs, ENode* const* args)
 {
-  uint64_t h = fnv1a::fnv1a_64(static_cast<uint32_t>(q.getId()));
-  for (size_t i = 0; i < numArgs; ++i)
-  {
-    h = fnv1a::fnv1a_64(args[i]->hash(), h);
-  }
-  uint32_t dataHash = static_cast<uint32_t>(h);
-
+  // As in Z3, hash only the quantifier here: FingerprintHashProc combines it
+  // with the bindings as they are at each lookup.
+  uint32_t dataHash = static_cast<uint32_t>(q.getId());
   Fingerprint* d = mkDummy(q, dataHash, numArgs, args);
   if (d_set.count(d) != 0)
   {
     return nullptr;
   }
-  // Retry modulo the current equivalence classes.
+  // Retry modulo the current equivalence classes, which also rehashes d.
   for (size_t i = 0; i < numArgs; ++i)
   {
     d->d_args[i] = d->d_args[i]->getRoot();

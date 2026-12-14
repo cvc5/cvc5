@@ -68,8 +68,12 @@ class CgTable
     return *d_table.insert(n).first;
   }
 
-  /** Remove the element congruent to n, which callers expect to be n. */
-  void erase(ENode* n) { d_table.erase(n); }
+  /** Remove n, which must be the element of the table congruent to n. */
+  void erase(ENode* n)
+  {
+    Assert(containsPtr(n));
+    d_table.erase(n);
+  }
 
   /** The element congruent to n, or null. */
   ENode* find(ENode* n) const

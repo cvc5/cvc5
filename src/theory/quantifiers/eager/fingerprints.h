@@ -43,14 +43,18 @@ class Fingerprint
  public:
   /**
    * A fingerprint of q with data hash dHash and the n bindings args, which
-   * are copied into the memory of the trail stack r.
+   * are copied into the memory of the trail stack r. args may be null if n is
+   * zero.
    */
   Fingerprint(
       TrailStack& r, TNode q, uint32_t dHash, size_t n, ENode* const* args);
 
   /** The quantifier the bindings are for. */
   TNode getQuantifier() const { return d_quant; }
-  /** The hash of the quantifier and of the bindings as passed to insert. */
+  /**
+   * The hash of the quantifier, which the hash of the fingerprint combines
+   * with those of its bindings.
+   */
   uint32_t getDataHash() const { return d_dataHash; }
   /** The number of bindings. */
   size_t getNumArgs() const { return d_numArgs; }
@@ -73,7 +77,10 @@ class Fingerprint
   uint32_t d_dataHash = 0;
   /** The number of bindings. */
   size_t d_numArgs = 0;
-  /** The bindings, in the memory of the trail stack (d_tmp for the dummy). */
+  /**
+   * The bindings, in the memory of the trail stack (d_tmp for the dummy), or
+   * null if there are none.
+   */
   ENode** d_args = nullptr;
 
   friend class FingerprintSet;
@@ -83,11 +90,15 @@ class Fingerprint
 /** The fingerprints recorded so far, backtracked with the trail stack. */
 class FingerprintSet
 {
-  /** Hashes a fingerprint by its data hash. */
+  /**
+   * Hashes a fingerprint by its data hash and its bindings, consistently with
+   * FingerprintEqProc: a lookup modulo the equivalence classes, whose
+   * bindings are replaced by their roots, is hashed on the roots.
+   */
   struct FingerprintHashProc
   {
-    /** The data hash of f. */
-    size_t operator()(const Fingerprint* f) const { return f->getDataHash(); }
+    /** The hash of f. */
+    size_t operator()(const Fingerprint* f) const;
   };
 
   /** Equality of fingerprints: same quantifier and identical bindings. */
@@ -118,7 +129,8 @@ class FingerprintSet
 
   /**
    * Record the fingerprint if it is new, returning it; return null if an
-   * equivalent fingerprint was already recorded.
+   * equivalent fingerprint was already recorded. args may be null if numArgs
+   * is zero.
    */
   Fingerprint* insert(TNode q, size_t numArgs, ENode* const* args);
 

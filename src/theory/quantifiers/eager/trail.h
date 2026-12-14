@@ -25,6 +25,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
+#include <utility>
+#include <vector>
 
 #include "base/check.h"
 #include "context/cdlist.h"
@@ -141,27 +143,22 @@ struct TrailCleanup
  */
 class TrailStack
 {
-  /** Frees a heap allocation of allocate(). */
-  class FreeTrail : public Trail
-  {
-   public:
-    /** Free mem, from ::operator new, on undo. */
-    FreeTrail(void* mem) : d_mem(mem) {}
-
-    /** Free the allocation. */
-    void undo() override { ::operator delete(d_mem); }
-
-   private:
-    /** The allocation to free. */
-    void* d_mem;
-  };
-
  public:
   /** The alignment of allocate(), which is enough for the core's objects. */
   static constexpr size_t s_align = alignof(uint64_t);
 
   /** An empty stack, at scope level 0. */
   TrailStack() : d_trail(&d_context, true, TrailCleanup()) { d_context.push(); }
+
+  /** Undo every trail object and release all memory. */
+  ~TrailStack()
+  {
+    d_context.popto(0);
+    freeHeapAllocations(0);
+  }
+
+  TrailStack(const TrailStack&) = delete;
+  TrailStack& operator=(const TrailStack&) = delete;
 
   /**
    * Undo every trail object and release all memory. The objects pushed before
@@ -171,12 +168,15 @@ class TrailStack
   void reset()
   {
     d_context.popto(0);
+    freeHeapAllocations(0);
     d_context.push();
   }
 
   /**
    * Allocate size bytes, aligned to s_align, which are released when the
-   * current scope is popped. Destructors are not run, so only objects whose
+   * current scope is popped, after the trail objects and the
+   * context-dependent data of getContext() are restored, which may therefore
+   * still read them. Destructors are not run, so only objects whose
    * destruction is a no-op (or is arranged for by a trail object) may be
    * allocated here.
    */
@@ -188,8 +188,11 @@ class TrailStack
     size = (size + s_align - 1) & ~(s_align - 1);
     if (size > context::ContextMemoryManager::getMaxAllocationSize())
     {
+      // Too large for the memory manager: freed after the pop, as the memory
+      // manager's, so that the context-dependent data restored in the same
+      // pop can still read it.
       void* mem = ::operator new(size);
-      push(FreeTrail(mem));
+      d_heapAllocations.emplace_back(mem, d_context.getLevel());
       return mem;
     }
     void* mem = d_context.getCMM()->newData(size);
@@ -234,14 +237,32 @@ class TrailStack
   void popScope(size_t numScopes)
   {
     Assert(numScopes < d_context.getLevel());
-    d_context.popto(d_context.getLevel() - static_cast<uint32_t>(numScopes));
+    uint32_t level = d_context.getLevel() - static_cast<uint32_t>(numScopes);
+    d_context.popto(level);
+    freeHeapAllocations(level);
   }
 
  private:
+  /** Free the heap allocations of allocate() made above the given level. */
+  void freeHeapAllocations(uint32_t level)
+  {
+    while (!d_heapAllocations.empty()
+           && d_heapAllocations.back().second > level)
+    {
+      ::operator delete(d_heapAllocations.back().first);
+      d_heapAllocations.pop_back();
+    }
+  }
+
   /** The context of the stack, whose scopes are the stack's. */
   context::Context d_context;
   /** The trail objects, undone and destroyed as the context pops. */
   context::CDList<Trail*, TrailCleanup> d_trail;
+  /**
+   * The allocations of allocate() too large for the memory manager, oldest
+   * first, with the context level each was made at.
+   */
+  std::vector<std::pair<void*, uint32_t>> d_heapAllocations;
 };
 
 }  // namespace theory::quantifiers::eager
