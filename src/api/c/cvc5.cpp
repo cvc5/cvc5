@@ -1743,6 +1743,16 @@ bool cvc5_dt_is_well_founded(Cvc5Datatype dt)
   return res;
 }
 
+bool cvc5_dt_has_nested_recursion(Cvc5Datatype dt)
+{
+  bool res = false;
+  CVC5_CAPI_TRY_CATCH_BEGIN;
+  CVC5_CAPI_CHECK_DT(dt);
+  res = dt->d_dt.hasNestedRecursion();
+  CVC5_CAPI_TRY_CATCH_END;
+  return res;
+}
+
 const char* cvc5_dt_to_string(Cvc5Datatype dt)
 {
   static thread_local std::string str;

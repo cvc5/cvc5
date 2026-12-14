@@ -393,6 +393,16 @@ std::vector<Sort> ParserState::mkMutualDatatypeTypes(
       {
         throw ParserException(name + " already declared");
       }
+      // Nested recursion, e.g., a datatype D with a selector of sort
+      // (Array Int D), is not SMT-LIB compliant. Without this check, it would
+      // only be detected once a constraint involving D is solved.
+      if (strictModeEnabled() && dt.hasNestedRecursion())
+      {
+        throw ParserException(
+            "Datatype " + name
+            + " has nested recursion, which is not allowed in strict parsing "
+              "mode");
+      }
       std::unordered_set<std::string> consNames;
       std::unordered_set<std::string> selNames;
       for (size_t j = 0, ncons = dt.getNumConstructors(); j < ncons; j++)

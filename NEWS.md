@@ -22,6 +22,15 @@ cvc5 1.5.1 prerelease
   were reduced to such operators, `rel.project` and `table.project`, no longer
   require higher-order logic.
 
+- **API**: Added `Datatype::hasNestedRecursion()`
+  (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,
+  which determines if a datatype has nested recursion, e.g., a datatype `D`
+  with a selector of sort `(Array Int D)`.
+
+- **Parser**: With `--strict-parsing`, datatype definitions with nested
+  recursion are now rejected at parsing time. Previously, they were only
+  rejected once a constraint involving them was solved. (#11997)
+
 cvc5 1.5.0
 ==========
 

@@ -220,6 +220,27 @@ public class Datatype extends AbstractPointer implements Iterable<DatatypeConstr
   private native boolean isWellFounded(long pointer);
 
   /**
+   * Determine if this datatype has nested recursion.
+   *
+   * A datatype has nested recursion if, in the sorts of its selectors, it
+   * occurs beneath a sort constructor that is not a datatype, either directly
+   * or through other datatypes. For example, a datatype {@code D} with a
+   * selector of sort {@code (Array Int D)} has nested recursion. If this
+   * datatype is parametric, occurrences of its instances are also considered.
+   *
+   * Datatypes with nested recursion are only supported with the expert option
+   * {@code dt-nested-rec}.
+   *
+   * @return True if this datatype has nested recursion.
+   */
+  public boolean hasNestedRecursion()
+  {
+    return hasNestedRecursion(getPointer());
+  }
+
+  private native boolean hasNestedRecursion(long pointer);
+
+  /**
    * Determine if this Datatype is a null object.
    *
    * @return True if this Datatype is a null object.
