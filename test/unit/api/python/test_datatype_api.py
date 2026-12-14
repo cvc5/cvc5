@@ -403,8 +403,11 @@ def test_datatype_simply_rec(tm):
     dtsorts = tm.mkDatatypeSorts(dtdecls)
     assert len(dtsorts) == 3
     assert dtsorts[0].getDatatype().isWellFounded()
+    assert not dtsorts[0].getDatatype().hasNestedRecursion()
     assert dtsorts[1].getDatatype().isWellFounded()
+    assert not dtsorts[1].getDatatype().hasNestedRecursion()
     assert dtsorts[2].getDatatype().isWellFounded()
+    assert not dtsorts[2].getDatatype().hasNestedRecursion()
 
     # Create mutual datatypes corresponding to this definition block:
     #   DATATYPE
@@ -431,6 +434,7 @@ def test_datatype_simply_rec(tm):
     assert dtsorts[0].getDatatype()[0][0].getCodomainSort().getArrayElementSort() \
         == dtsorts[0]
     assert dtsorts[0].getDatatype().isWellFounded()
+    assert dtsorts[0].getDatatype().hasNestedRecursion()
 
     # Create mutual datatypes corresponding to this definition block:
     #   DATATYPE
@@ -462,7 +466,9 @@ def test_datatype_simply_rec(tm):
     dtsorts = tm.mkDatatypeSorts(dtdecls)
     assert len(dtsorts) == 2
     assert dtsorts[0].getDatatype().isWellFounded()
+    assert dtsorts[0].getDatatype().hasNestedRecursion()
     assert dtsorts[1].getDatatype().isWellFounded()
+    assert dtsorts[1].getDatatype().hasNestedRecursion()
 
     # Create mutual datatypes corresponding to this definition block:
     #   DATATYPE
@@ -493,7 +499,9 @@ def test_datatype_simply_rec(tm):
     dtsorts = tm.mkDatatypeSorts(dtdecls)
     assert len(dtsorts) == 2
     assert dtsorts[0].getDatatype().isWellFounded()
+    assert dtsorts[0].getDatatype().hasNestedRecursion()
     assert dtsorts[1].getDatatype().isWellFounded()
+    assert dtsorts[1].getDatatype().hasNestedRecursion()
 
     # Create mutual datatypes corresponding to this definition block:
     #   DATATYPE
@@ -521,10 +529,12 @@ def test_datatype_simply_rec(tm):
     dtdecls.clear()
     dtdecls.append(list5)
 
-    # well-founded and has nested recursion
+    # well-founded and has no nested recursion, since list5
+    # does not occur beneath a sort constructor that is not a datatype
     dtsorts = tm.mkDatatypeSorts(dtdecls)
     assert len(dtsorts) == 1
     assert dtsorts[0].getDatatype().isWellFounded()
+    assert not dtsorts[0].getDatatype().hasNestedRecursion()
 
 
 def test_datatype_specialized_cons(tm):

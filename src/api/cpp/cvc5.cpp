@@ -4586,6 +4586,16 @@ bool Datatype::isWellFounded() const
   CVC5_API_TRY_CATCH_END;
 }
 
+bool Datatype::hasNestedRecursion() const
+{
+  CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK_NOT_NULL;
+  //////// all checks before this line
+  return d_dtype->hasNestedRecursion();
+  ////////
+  CVC5_API_TRY_CATCH_END;
+}
+
 bool Datatype::isNull() const
 {
   CVC5_API_TRY_CATCH_BEGIN;

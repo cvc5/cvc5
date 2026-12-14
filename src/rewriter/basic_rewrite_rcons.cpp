@@ -1220,9 +1220,13 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
   Trace("brc-macro") << "Eliminated lits: " << elimLits << std::endl;
   Trace("brc-macro") << "Keep lits: " << keepLits << std::endl;
   NodeManager* nm = nodeManager();
-  if (eq[0][0].getNumChildren() > 1)
+  size_t nvars = eq[0][0].getNumChildren();
+  if (nvars > 1 || !keepLits.empty())
   {
-    // note that keepLits may be empty, e.g. for
+    // We first prove (forall x F) = G, where x is the eliminated variable and
+    // G is the disjunction of the kept literals, by miniscoping and a
+    // recursive call to this method. If there are other variables Y, we then
+    // add them back. Note that keepLits may be empty, e.g. for
     // forall xy. x > y ---> forall y. false
     Node bvle = nm->mkNode(Kind::BOUND_VAR_LIST, elimVar);
     Node kdisj = nm->mkOr(keepLits);
@@ -1295,6 +1299,16 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
     Trace("brc-macro") << "...rewrite (simple) to " << mq[1] << std::endl;
     Node eqBody = lhsq.eqNode(mq[1]);
     cdp->addStep(eqBody, ProofRule::TRANS, transEq, {});
+    if (nvars == 1)
+    {
+      // no other variables, e.g. forall x. (x > y or P) ---> P
+      if (eqBody != eq)
+      {
+        Trace("brc-macro") << "...failed eq " << eqBody << std::endl;
+        return false;
+      }
+      return true;
+    }
     transEq.clear();
     Assert(eq[1].getKind() == Kind::FORALL);
 
@@ -1332,7 +1346,8 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
     cdp->addStep(eq, ProofRule::TRANS, transEq, {});
     return true;
   }
-  // in the single variable case, the quantified formula is equivalent to false
+  // in the single variable case with no kept literals, the quantified formula
+  // is equivalent to false
   if (eq[1] != nm->mkConst(false))
   {
     Trace("brc-macro") << "...unexpected rhs " << eq[1] << std::endl;

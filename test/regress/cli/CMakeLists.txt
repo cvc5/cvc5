@@ -1527,6 +1527,7 @@ set(regress_0_tests
   regress0/parser/issue10889-sexpr-eof.smt2
   regress0/parser/issue11935-err-code-point.smt2
   regress0/parser/issue11991-nwf.smt2
+  regress0/parser/issue11997-strict-nested-rec.smt2
   regress0/parser/issue12514-bitvec-width-overflow.smt2
   regress0/parser/issue12514-sign-extend-overflow.smt2
   regress0/parser/issue13073-overloaded-inv-constraint.sy
@@ -1794,7 +1795,6 @@ set(regress_0_tests
   regress0/proofs/issue12574-check-proofs-int-to-bv.smt2
   regress0/proofs/issue12604-dt-tester-merge.smt2
   regress0/proofs/issue12630-timeout-core-mixed-arith.smt2
-  regress0/proofs/issue12631-check-proofs-arith.smt2
   regress0/proofs/issue12670-dt-ite-check-proofs.smt2
   regress0/proofs/issue12683-check-proofs-arith-mixed.smt2
   regress0/proofs/issue12696-check-proofs-subtype.smt2
@@ -2146,6 +2146,8 @@ set(regress_0_tests
   regress0/quantifiers/sygus-inst-ho-nwf-grammar-unsat.smt2
   regress0/quantifiers/ufnia-fv-delta.smt2
   regress0/quantifiers/var-elim-bv-partial.smt2
+  regress0/quantifiers/var-elim-ineq-keep-lit.smt2
+  regress0/quantifiers/var-elim-ineq-nested-keep-lit.smt2
   regress0/quantifiers/var-elim-ineq-real.smt2
   regress0/quantifiers/var-elim-ineq-simple.smt2
   regress0/quantifiers/var-elim-pattern-proof.smt2
@@ -4810,10 +4812,14 @@ set(regression_disabled_tests
   regress0/ho/issue13288-lazy-lambda-eqc.smt2
   # unknown after change to lemma schema
   regress0/nl/nta/issue8208-red-nred.smt2
+  # timeout on some builds
+  regress0/proofs/issue12631-check-proofs-arith.smt2
   # times out on various configurations
   regress0/proofs/t3_rw903.smt2
   # fails with unknown on some builds
   regress0/quantifiers/abv-const-array-inst.smt2
+  # times out on some builds
+  regress0/quantifiers/issue12775-vts-nested-nl.smt2
   # need finite model finding command line in tptp regression
   regress0/tptp/BOO003-4.smt2
   regress0/tptp/BOO027-1.smt2

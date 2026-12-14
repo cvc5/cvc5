@@ -2847,6 +2847,22 @@ class CVC5_EXPORT Datatype
   bool isWellFounded() const;
 
   /**
+   * Determine if this datatype has nested recursion.
+   *
+   * A datatype has nested recursion if, in the sorts of its selectors, it
+   * occurs beneath a sort constructor that is not a datatype, either directly
+   * or through other datatypes. For example, a datatype `D` with a selector of
+   * sort `(Array Int D)` has nested recursion. If this datatype is parametric,
+   * occurrences of its instances are also considered.
+   *
+   * Datatypes with nested recursion are only supported with the expert option
+   * `dt-nested-rec`.
+   *
+   * @return True if this datatype has nested recursion.
+   */
+  bool hasNestedRecursion() const;
+
+  /**
    * @return True if this Datatype is a null object.
    */
   bool isNull() const;
