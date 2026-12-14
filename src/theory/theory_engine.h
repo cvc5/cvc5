@@ -352,11 +352,13 @@ class TheoryEngine : protected EnvObj
    * Get the pointer to the model object used by this theory engine.
    */
   theory::TheoryModel* getModel();
-  /** Get the model prepared for verification after an incomplete SAT check. */
-  theory::TheoryModel* getModelForVerification() const
-  {
-    return d_modelForVerification;
-  }
+  /**
+   * Get the model prepared for verification in the last full effort check,
+   * which is built only if a theory reported that the model may be unsound
+   * and model verification is enabled. Returns the null pointer if no model
+   * was prepared.
+   */
+  theory::TheoryModel* getModelForVerification() const;
   /**
    * Get the current model for the current set of assertions. This method
    * should only be called immediately after a satisfiable response to a

@@ -652,9 +652,28 @@ void TheoryEngine::check(Theory::Effort effort)
             && options().theory.assignFunctionValues
             && d_modelUnsoundId.get()
                    != IncompleteId::UNPROCESSED_THEORY_CONFLICT;
-        if (verifyModel && (!d_tc->buildModel() || d_inConflict || needCheck()))
+        if (verifyModel)
         {
-          return;
+          bool built = false;
+          try
+          {
+            built = d_tc->buildModel();
+          }
+          catch (const LogicException& e)
+          {
+            // The model could not be built, e.g. if it requires a set whose
+            // cardinality is too large to construct. This is not an error,
+            // since the model is built here only to verify it, which we
+            // cannot do.
+            Trace("theory") << "TheoryEngine::check: failed to build model "
+                               "for verification: "
+                            << e.getMessage() << std::endl;
+            return;
+          }
+          if (!built || d_inConflict || needCheck())
+          {
+            return;
+          }
         }
         // Do post-processing of model from the theories (e.g. used for
         // THEORY_SEP to construct heap model)
@@ -759,6 +778,11 @@ TheoryModel* TheoryEngine::getModel()
   TheoryModel* m = d_tc->getModel();
   Assert(m != nullptr);
   return m;
+}
+
+TheoryModel* TheoryEngine::getModelForVerification() const
+{
+  return d_modelForVerification;
 }
 
 TheoryModel* TheoryEngine::getBuiltModel()

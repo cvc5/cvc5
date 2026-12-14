@@ -23,32 +23,6 @@ using namespace cvc5::internal::theory;
 namespace cvc5::internal {
 namespace smt {
 
-namespace {
-
-std::unordered_set<Node> getModelSymbols(TNode n)
-{
-  std::unordered_set<Node> syms;
-  expr::getSymbols(n, syms);
-  for (auto it = syms.begin(); it != syms.end();)
-  {
-    // Datatype operators, including tuple constructors, are interpreted by
-    // the rewriter and do not need values from the model.
-    TypeNode type = it->getType();
-    if (type.isDatatypeConstructor() || type.isDatatypeSelector()
-        || type.isDatatypeTester() || type.isDatatypeUpdater())
-    {
-      it = syms.erase(it);
-    }
-    else
-    {
-      ++it;
-    }
-  }
-  return syms;
-}
-
-}  // namespace
-
 ModelVerifier::ModelVerifier(Env& e)
     : EnvObj(e),
       d_verifyTime(
@@ -108,6 +82,28 @@ bool ModelVerifier::verify(TheoryModel* m, const context::CDList<Node>& al)
   }
   Trace("model-verify") << "...success" << std::endl;
   return true;
+}
+
+std::unordered_set<Node> ModelVerifier::getModelSymbols(TNode n)
+{
+  std::unordered_set<Node> syms;
+  expr::getSymbols(n, syms);
+  for (auto it = syms.begin(); it != syms.end();)
+  {
+    // Datatype operators, including tuple constructors, are interpreted by
+    // the rewriter and do not need values from the model.
+    TypeNode type = it->getType();
+    if (type.isDatatypeConstructor() || type.isDatatypeSelector()
+        || type.isDatatypeTester() || type.isDatatypeUpdater())
+    {
+      it = syms.erase(it);
+    }
+    else
+    {
+      ++it;
+    }
+  }
+  return syms;
 }
 
 bool ModelVerifier::addModelValues(TheoryModel* m,
