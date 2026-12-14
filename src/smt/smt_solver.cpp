@@ -107,6 +107,8 @@ void SmtSolver::finishInit()
 
 void SmtSolver::resetAssertions()
 {
+  // This does not recover from a failure, since it does not reset e.g. the
+  // theory engine.
   checkUsable();
   /* Create new PropEngine.
    * First force destruction of referenced PropEngine to enforce that
@@ -277,11 +279,7 @@ theory::QuantifiersEngine* SmtSolver::getQuantifiersEngine()
 
 Preprocessor* SmtSolver::getPreprocessor() { return &d_pp; }
 
-Assertions& SmtSolver::getAssertions()
-{
-  checkUsable();
-  return d_asserts;
-}
+Assertions& SmtSolver::getAssertions() { return d_asserts; }
 
 void SmtSolver::checkUsable() const
 {

@@ -192,7 +192,7 @@ void IllegalChecker::checkAssertions(const Assertions& as)
   {
     checkAssertionsInternal(as);
   }
-  catch (const LogicException&)
+  catch (...)
   {
     // The traversal may already have marked parts of this assertion as
     // visited. Remember the original error until those marks are popped.

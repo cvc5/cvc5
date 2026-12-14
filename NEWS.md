@@ -10,6 +10,16 @@ cvc5 1.5.1 prerelease
   binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
   `--arm64` now only supports Linux hosts.
 
+- If an error occurs while assertions are processed or solved, e.g., a logic
+  exception for a non-linear term in a linear logic, the solver can no longer
+  be used. Later calls that process assertions or solve, including `push`,
+  `check-sat`, `check-sat-assuming` and `reset-assertions`, raise an error, and
+  a new solver must be created. Previously, the solver continued after such
+  errors, and later results could be wrong. Terms that are not supported by
+  the logic, e.g., function terms in a logic that is not higher-order, are
+  still rejected before anything is processed. The solver remains usable
+  after such an error, and queries report it until the assertion is popped.
+
 cvc5 1.5.0
 ==========
 

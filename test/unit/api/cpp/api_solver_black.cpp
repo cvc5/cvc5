@@ -344,9 +344,15 @@ TEST_F(TestApiBlackSolver, unrecoverableCheckSatAssuming)
   d_solver->setLogic("QF_LIA");
   d_solver->setOption("incremental", "true");
   Term x = d_tm.mkConst(d_int, "x");
+  Term pos = d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)});
+  d_solver->assertFormula(pos);
+  d_solver->push();
+  d_solver->push();
   Term square = d_tm.mkTerm(Kind::MULT, {x, x});
   Term assumption = square.eqTerm(d_tm.mkInteger(7));
   ASSERT_THROW(d_solver->checkSatAssuming(assumption), CVC5ApiException);
+  // the assertions can still be inspected after the failure
+  ASSERT_EQ(d_solver->getAssertions().front(), pos);
   ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
   ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
 }
