@@ -476,12 +476,17 @@ bool checkVariablesInternal(TNode n,
             scope.insert(cn);
           }
         }
-        // must make recursive call to use separate cache
-        if (checkVariablesInternal(
-                cur[1], fvs, scope, wasShadow, computeFv, checkShadow)
-            && !computeFv)
+        // The binder's scope includes all remaining children, including
+        // annotations.
+        for (size_t i = 1, nchildren = cur.getNumChildren(); i < nchildren; ++i)
         {
-          return true;
+          // must make recursive call to use separate cache
+          if (checkVariablesInternal(
+                  cur[i], fvs, scope, wasShadow, computeFv, checkShadow)
+              && !computeFv)
+          {
+            return true;
+          }
         }
         // cleanup
         for (const TNode& cn : boundvars)
