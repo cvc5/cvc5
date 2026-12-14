@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --incremental --no-nl-cov
 ; EXPECT: unsat
 ; EXPECT: unsat
