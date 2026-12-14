@@ -77,6 +77,14 @@ name   = "Bitvector Theory"
   help       = "lift equivalence with one-bit bit-vectors to be boolean operations"
 
 [[option]]
+  name       = "bvStaticLearnPow2"
+  category   = "expert"
+  long       = "bv-static-learn-pow2"
+  type       = "bool"
+  default    = "false"
+  help       = "use static learning lemmas for sums of two powers of two (no proof support)"
+
+[[option]]
   name       = "bvIntroducePow2"
   category   = "expert"
   long       = "bv-intro-pow2"

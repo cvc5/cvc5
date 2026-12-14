@@ -183,6 +183,75 @@ class MacroRewriteElaborator : protected EnvObj
    */
   bool ensureProofForOverlap(ProofRewriteRule id, CDProof* cdp, const Node& eq);
   /**
+   * Add a step to cdp proving eq by the RARE rule id, applied to the
+   * substitution subs for its variables. The conditions of the rule are
+   * added as trusted steps to be proven by rewriting.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The equality to prove.
+   * @param id The RARE rule.
+   * @param subs The terms to substitute for the variables of id.
+   * @return true if eq is the conclusion of id for subs, in which case a step
+   * was added to cdp.
+   */
+  bool addDslRewriteStep(CDProof* cdp,
+                         const Node& eq,
+                         ProofRewriteRule id,
+                         const std::vector<Node>& subs);
+  /**
+   * Elaborate a rewrite eq that was proven by
+   * ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS, in the case where it cannot
+   * be proven by a single application of the str-overlap-endpoints-* rules.
+   * This is the case if a constant was stripped only partially and the
+   * stripped part overlaps with the second argument when considered in
+   * isolation, e.g. (str.contains (str.++ "aa" x) "ab") is rewritten to
+   * (str.contains (str.++ "a" x) "ab"), or if a component (str.from_int n)
+   * was stripped. We strip constants one character at a time, where each step
+   * is justified by the RARE rules str-contains-strip-char-pre/post or
+   * str-replace-strip-char-pre, and str.from_int components of str.contains
+   * via the RARE rules str-contains-strip-from-int-pre/post/post-char. We do
+   * not handle stripping constants from the end of str.replace or
+   * str.indexof terms here, nor sequence terms.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The rewrite proven by
+   * ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS.
+   * @param nb The components stripped from the beginning of the first
+   * argument of eq[0], as computed by rewriteViaMacroStrStripEndpoints.
+   * @param ne The components stripped from the end of the first argument of
+   * eq[0], as computed by rewriteViaMacroStrStripEndpoints.
+   * @return true if added a closed proof of eq to cdp.
+   */
+  bool ensureProofForStripEndpointsStepwise(CDProof* cdp,
+                                            const Node& eq,
+                                            const std::vector<Node>& nb,
+                                            const std::vector<Node>& ne);
+  /**
+   * Helper for ensureProofForStripEndpointsStepwise, which strips the next
+   * character c from the beginning of the first argument of a str.replace
+   * term, where a non-empty constant pre was already stripped from it.
+   * The current term curr is (str.++ pre (str.replace (str.++ c hay) s r)).
+   * We prove that curr is equal to (str.++ pre' (str.replace hay s r)), where
+   * pre' is the constant (str.++ pre c). We apply str-replace-strip-char-pre
+   * to the str.replace term and lift it to curr via congruence, and merge c
+   * into pre via ACI_NORM, EVALUATE and congruence.
+   *
+   * @param cdp The proof to add to.
+   * @param curr The current term, which is updated to the result.
+   * @param pre The constant already stripped from the beginning.
+   * @param c The character to strip.
+   * @param hay The components of the first argument of the str.replace term
+   * after c is stripped.
+   * @param transEq The steps of the overall transitivity proof, which we
+   * append the equalities proven by this method to.
+   */
+  void addReplaceStripStepUnderPrefix(CDProof* cdp,
+                                      Node& curr,
+                                      const Node& pre,
+                                      const Node& c,
+                                      const std::vector<Node>& hay,
+                                      std::vector<Node>& transEq);
+  /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_STR_COMPONENT_CTN.
    *
@@ -192,6 +261,21 @@ class MacroRewriteElaborator : protected EnvObj
    * @return true if added a closed proof of eq to cdp.
    */
   bool ensureProofForStrComponentCtn(CDProof* cdp, const Node& eq);
+  /**
+   * Elaborate a rewrite eq that was proven by
+   * ProofRewriteRule::MACRO_STR_COMPONENT_NCTN, i.e.
+   * (str.contains t (str.++ s_1 ... s_n)) = false. We find a constant
+   * component s_i of length greater than one such that (str.contains t s_i)
+   * rewrites to false, and apply the RARE rule str-contains-concat-find-contra
+   * with z := s_i. We do not rely on RARE matching here, since it splits
+   * string constants into characters and hence cannot match z to s_i.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The rewrite proven by
+   * ProofRewriteRule::MACRO_STR_COMPONENT_NCTN.
+   * @return true if added a closed proof of eq to cdp.
+   */
+  bool ensureProofForStrComponentNctn(CDProof* cdp, const Node& eq);
   /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT.

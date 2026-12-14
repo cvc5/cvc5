@@ -16,11 +16,14 @@
 #include <map>
 
 #include "expr/aci_norm.h"
+#include "expr/nary_term_util.h"
 #include "proof/conv_proof_generator.h"
 #include "proof/proof_checker.h"
 #include "proof/proof_node_algorithm.h"
 #include "proof/proof_node_manager.h"
+#include "rewriter/rewrite_db.h"
 #include "rewriter/rewrite_db_term_process.h"
+#include "rewriter/rewrites.h"
 #include "smt/env.h"
 #include "theory/arith/arith_poly_norm.h"
 #include "theory/arith/arith_proof_utilities.h"
@@ -74,6 +77,8 @@ bool MacroRewriteElaborator::ensureProofFor(CDProof* cdp,
       return ensureProofForOverlap(id, cdp, eq);
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
       return ensureProofForStrComponentCtn(cdp, eq);
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
+      return ensureProofForStrComponentNctn(cdp, eq);
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
       return ensureProofForStrConstNCtnConcat(cdp, eq);
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:
@@ -1274,6 +1279,23 @@ bool MacroRewriteElaborator::ensureProofForOverlap(ProofRewriteRule id,
     }
     std::vector<Node> nc2;
     utils::getConcat(eq[0][1], nc2);
+    // The str-overlap-endpoints-* rules apply only if each stripped endpoint
+    // is a single constant that has no overlap with the corresponding endpoint
+    // of the second argument. Otherwise, we strip in smaller steps.
+    for (size_t i = 0; i < 2; i++)
+    {
+      const std::vector<Node>& vec = i == 0 ? nb : ne;
+      if (vec.empty())
+      {
+        continue;
+      }
+      const Node& d = i == 0 ? nc2.front() : nc2.back();
+      if (vec.size() != 1 || !vec[0].isConst() || !d.isConst()
+          || Word::hasOverlap(vec[0], d, i == 1))
+      {
+        return ensureProofForStripEndpointsStepwise(cdp, eq, nb, ne);
+      }
+    }
     std::vector<Node> newChildren[2];
     for (size_t i = 0; i < 2; i++)
     {
@@ -1396,6 +1418,274 @@ bool MacroRewriteElaborator::ensureProofForOverlap(ProofRewriteRule id,
   return true;
 }
 
+bool MacroRewriteElaborator::addDslRewriteStep(CDProof* cdp,
+                                               const Node& eq,
+                                               ProofRewriteRule id,
+                                               const std::vector<Node>& subs)
+{
+  rewriter::RewriteDb* rdb =
+      d_env.getProofNodeManager()->getChecker()->getRewriteDatabase();
+  if (rdb == nullptr)
+  {
+    return false;
+  }
+  const rewriter::RewriteProofRule& rpr = rdb->getRule(id);
+  const std::vector<Node>& vars = rpr.getVarList();
+  if (vars.size() != subs.size() || rpr.getConclusionFor(subs) != eq)
+  {
+    return false;
+  }
+  // the conditions of the rule are proven by rewriting
+  std::vector<Node> premises;
+  for (const Node& c : rpr.getConditions())
+  {
+    Node sc = expr::narySubstitute(c, vars, subs);
+    Trace("brc-macro") << "- rely on condition " << sc << std::endl;
+    cdp->addTrustedStep(sc, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+    premises.push_back(sc);
+  }
+  std::vector<Node> args;
+  args.push_back(rewriter::mkRewriteRuleNode(nodeManager(), id));
+  args.insert(args.end(), subs.begin(), subs.end());
+  cdp->addStep(eq, ProofRule::DSL_REWRITE, premises, args);
+  return true;
+}
+
+void MacroRewriteElaborator::addReplaceStripStepUnderPrefix(
+    CDProof* cdp,
+    Node& curr,
+    const Node& pre,
+    const Node& c,
+    const std::vector<Node>& hay,
+    std::vector<Node>& transEq)
+{
+  // curr is (str.++ pre (str.replace h s r)), where h is (str.++ c hay).
+  NodeManager* nm = nodeManager();
+  Assert(curr.getKind() == Kind::STRING_CONCAT && curr.getNumChildren() == 2
+         && curr[0] == pre);
+  Node rcurr = curr[1];
+  Assert(rcurr.getKind() == Kind::STRING_REPLACE);
+  TypeNode stype = rcurr.getType();
+  Node rnext = nm->mkNode(
+      Kind::STRING_REPLACE, utils::mkConcat(hay, stype), rcurr[1], rcurr[2]);
+  // (str.replace h s r) = (str.++ c (str.replace hay s r)), which is justified
+  // by str-replace-strip-char-pre.
+  Node inner = nm->mkNode(Kind::STRING_CONCAT, c, rnext);
+  Node eqi = rcurr.eqNode(inner);
+  Trace("brc-macro") << "- rely on rewrite " << eqi << std::endl;
+  cdp->addTrustedStep(eqi, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+  // (str.++ pre (str.replace h s r)) = (str.++ pre (str.++ c rnext))
+  Node lifted = nm->mkNode(Kind::STRING_CONCAT, pre, inner);
+  Node eqPreRefl = pre.eqNode(pre);
+  cdp->addStep(eqPreRefl, ProofRule::REFL, {}, {pre});
+  Node eqc = curr.eqNode(lifted);
+  std::vector<Node> cargs;
+  ProofRule cr = expr::getCongRule(curr, cargs);
+  cdp->addStep(eqc, cr, {eqPreRefl, eqi}, cargs);
+  transEq.push_back(eqc);
+  // (str.++ pre (str.++ c rnext)) = (str.++ (str.++ pre c) rnext)
+  Node pc = nm->mkNode(Kind::STRING_CONCAT, pre, c);
+  Node grouped = nm->mkNode(Kind::STRING_CONCAT, pc, rnext);
+  Node eqa = lifted.eqNode(grouped);
+  cdp->addStep(eqa, ProofRule::ACI_NORM, {}, {eqa});
+  transEq.push_back(eqa);
+  // (str.++ (str.++ pre c) rnext) = (str.++ pre' rnext), where pre' is the
+  // constant obtained by evaluating (str.++ pre c).
+  Node prep = Word::mkWordFlatten({pre, c});
+  Node eqe = pc.eqNode(prep);
+  cdp->addStep(eqe, ProofRule::EVALUATE, {}, {pc});
+  Node eqRnextRefl = rnext.eqNode(rnext);
+  cdp->addStep(eqRnextRefl, ProofRule::REFL, {}, {rnext});
+  Node next = nm->mkNode(Kind::STRING_CONCAT, prep, rnext);
+  Node eqm = grouped.eqNode(next);
+  cargs.clear();
+  cr = expr::getCongRule(grouped, cargs);
+  cdp->addStep(eqm, cr, {eqe, eqRnextRefl}, cargs);
+  transEq.push_back(eqm);
+  curr = next;
+}
+
+bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
+    CDProof* cdp,
+    const Node& eq,
+    const std::vector<Node>& nb,
+    const std::vector<Node>& ne)
+{
+  Trace("brc-macro") << "Expand strip endpoints stepwise for " << eq
+                     << std::endl;
+  NodeManager* nm = nodeManager();
+  Node n = eq[0];
+  Kind k = n.getKind();
+  TypeNode stype = n[0].getType();
+  // The RARE rules used below cannot be matched against the components of
+  // constant sequences, hence we only handle strings.
+  if (!stype.isString())
+  {
+    return false;
+  }
+  Node emp = Word::mkEmptyWord(stype);
+  std::vector<Node> hay;
+  utils::getConcat(n[0], hay);
+  // The constant stripped from the beginning, which is only retained in the
+  // result for str.replace.
+  Node pre = emp;
+  // makes the current term, where h is the first argument of the str.contains,
+  // str.indexof or str.replace term
+  auto mkTermFor = [&](const Node& h) {
+    if (k == Kind::STRING_REPLACE)
+    {
+      std::vector<Node> cc;
+      if (!Word::isEmpty(pre))
+      {
+        cc.push_back(pre);
+      }
+      cc.push_back(nm->mkNode(k, h, n[1], n[2]));
+      return utils::mkConcat(cc, stype);
+    }
+    std::vector<Node> children(n.begin(), n.end());
+    children[0] = h;
+    return nm->mkNode(k, children);
+  };
+  // We use a separate proof, which we add to cdp only if we succeed.
+  CDProof cdps(d_env);
+  Node curr = n;
+  std::vector<Node> transEq;
+  // adds a step from curr to the current term, which we prove by a RARE rule
+  auto addStripStep = [&]() {
+    Node next = mkTermFor(utils::mkConcat(hay, stype));
+    Node eqs = curr.eqNode(next);
+    Trace("brc-macro") << "- rely on rewrite " << eqs << std::endl;
+    cdps.addTrustedStep(eqs, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+    transEq.push_back(eqs);
+    curr = next;
+  };
+  for (size_t i = 0; i < 2; i++)
+  {
+    bool isPre = (i == 0);
+    for (const Node& c : (isPre ? nb : ne))
+    {
+      if (hay.empty())
+      {
+        return false;
+      }
+      size_t index = isPre ? 0 : hay.size() - 1;
+      Node h = hay[index];
+      if (c.isConst())
+      {
+        // c is a prefix (resp. suffix) of the first (resp. last) component,
+        // which we strip one character at a time, each justified by
+        // str-*-strip-char-pre (resp. str-*-strip-char-post).
+        size_t clen = Word::getLength(c);
+        if (!h.isConst() || clen > Word::getLength(h)
+            || (isPre ? !Word::hasPrefix(h, c) : !Word::hasSuffix(h, c)))
+        {
+          return false;
+        }
+        for (size_t j = 0; j < clen; j++)
+        {
+          size_t hlen = Word::getLength(h);
+          if (isPre)
+          {
+            Node firstChar = Word::prefix(h, 1);
+            h = Word::suffix(h, hlen - 1);
+            if (Word::isEmpty(h))
+            {
+              hay.erase(hay.begin());
+            }
+            else
+            {
+              hay[0] = h;
+            }
+            if (k == Kind::STRING_REPLACE && !Word::isEmpty(pre))
+            {
+              addReplaceStripStepUnderPrefix(
+                  &cdps, curr, pre, firstChar, hay, transEq);
+              pre = curr[0];
+              continue;
+            }
+            pre = Word::mkWordFlatten({pre, firstChar});
+            addStripStep();
+            continue;
+          }
+          // We only handle str.contains when stripping from the end. Note
+          // that str-contains-strip-char-post applies to a first argument
+          // (str.++ t c) where t is not flattened, hence we do not prove it
+          // via a rewrite (whose proof would flatten t), but instead group
+          // the first argument and apply the rule directly.
+          if (k != Kind::STRING_CONTAINS || !stype.isString())
+          {
+            return false;
+          }
+          Node lastChar = Word::suffix(h, 1);
+          h = Word::prefix(h, hlen - 1);
+          if (Word::isEmpty(h))
+          {
+            hay.pop_back();
+          }
+          else
+          {
+            hay.back() = h;
+          }
+          if (hay.empty())
+          {
+            return false;
+          }
+          Node t = utils::mkConcat(hay, stype);
+          Node grouped =
+              mkTermFor(nm->mkNode(Kind::STRING_CONCAT, t, lastChar));
+          Node eqg = curr.eqNode(grouped);
+          Trace("brc-macro") << "- group " << eqg << std::endl;
+          cdps.addTrustedStep(
+              eqg, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
+          transEq.push_back(eqg);
+          Node next = mkTermFor(t);
+          Node eqs = grouped.eqNode(next);
+          if (!addDslRewriteStep(&cdps,
+                                 eqs,
+                                 ProofRewriteRule::STR_CONTAINS_STRIP_CHAR_POST,
+                                 {t, lastChar, n[1]}))
+          {
+            return false;
+          }
+          transEq.push_back(eqs);
+          curr = next;
+        }
+      }
+      else if (c == h && c.getKind() == Kind::STRING_ITOS
+               && k == Kind::STRING_CONTAINS)
+      {
+        // justified by str-contains-strip-from-int-pre (resp. post or
+        // post-char)
+        hay.erase(hay.begin() + index);
+        addStripStep();
+      }
+      else
+      {
+        Trace("brc-macro") << "...fail, cannot strip " << c << std::endl;
+        return false;
+      }
+    }
+  }
+  if (curr != eq[1])
+  {
+    Node eqpost = curr.eqNode(eq[1]);
+    Trace("brc-macro") << "- post-process subgoal " << eqpost << std::endl;
+    cdps.addTrustedStep(
+        eqpost, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
+    transEq.push_back(eqpost);
+  }
+  if (transEq.empty())
+  {
+    return false;
+  }
+  if (transEq.size() > 1)
+  {
+    cdps.addStep(eq, ProofRule::TRANS, transEq, {});
+  }
+  cdp->addProof(cdps.getProofFor(eq));
+  return true;
+}
+
 bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
                                                            const Node& eq)
 {
@@ -1443,6 +1733,48 @@ bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
   cdp->addTrustedStep(eq2, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
   cdp->addStep(eq, ProofRule::TRANS, {eq1, eq2}, {});
   return true;
+}
+
+bool MacroRewriteElaborator::ensureProofForStrComponentNctn(CDProof* cdp,
+                                                            const Node& eq)
+{
+  Trace("brc-macro") << "Expand macro str component nctn " << eq << std::endl;
+  Node ctn = eq[0];
+  if (ctn.getKind() != Kind::STRING_CONTAINS || !eq[1].isConst()
+      || eq[1].getConst<bool>())
+  {
+    return false;
+  }
+  NodeManager* nm = nodeManager();
+  std::vector<Node> nc2;
+  utils::getConcat(ctn[1], nc2);
+  for (size_t i = 0, nchild = nc2.size(); i < nchild; i++)
+  {
+    if (!nc2[i].isConst() || Word::getLength(nc2[i]) <= 1)
+    {
+      continue;
+    }
+    Node ctnc = nm->mkNode(Kind::STRING_CONTAINS, ctn[0], nc2[i]);
+    Node r = d_env.getRewriter()->rewrite(ctnc);
+    if (!r.isConst() || r.getConst<bool>())
+    {
+      continue;
+    }
+    // str-contains-concat-find-contra has variables (xs z y zs)
+    std::vector<Node> xs(nc2.begin(), nc2.begin() + i);
+    std::vector<Node> zs(nc2.begin() + i + 1, nc2.end());
+    std::vector<Node> subs{nm->mkNode(Kind::SEXPR, xs),
+                           nc2[i],
+                           ctn[0],
+                           nm->mkNode(Kind::SEXPR, zs)};
+    if (addDslRewriteStep(
+            cdp, eq, ProofRewriteRule::STR_CONTAINS_CONCAT_FIND_CONTRA, subs))
+    {
+      return true;
+    }
+  }
+  Trace("brc-macro") << "...failed" << std::endl;
+  return false;
 }
 
 bool MacroRewriteElaborator::ensureProofForStrConstNCtnConcat(CDProof* cdp,

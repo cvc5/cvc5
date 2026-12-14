@@ -40,10 +40,15 @@ class PurifyGroundNodeConverter : public NodeConverter
 {
  public:
   PurifyGroundNodeConverter(NodeManager* nm) : NodeConverter(nm) {}
-  /** post-convert: convert (non-atomic) ground terms to their purify var */
+  /**
+   * post-convert: convert (non-atomic) ground terms to their purify var. Terms
+   * that are not first-class, such as the operator (as C T) of a constructor
+   * of a parametric datatype, are not purified.
+   */
   Node postConvert(Node n) override
   {
-    if (!n.isVar() && !n.isConst() && !expr::hasBoundVar(n))
+    if (!n.isVar() && !n.isConst() && !expr::hasBoundVar(n)
+        && n.getType().isFirstClass())
     {
       Node k = SkolemManager::mkPurifySkolem(n);
       d_pterms.push_back(n);

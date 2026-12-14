@@ -295,7 +295,9 @@ void TheoryBV::notifySharedTerm(TNode t) { d_internal->notifySharedTerm(t); }
 
 void TheoryBV::ppStaticLearn(TNode in, std::vector<TrustNode>& learned)
 {
-  if (in.getKind() == Kind::EQUAL)
+  // This lemma does not have proof support, hence it is guarded by an expert
+  // option.
+  if (options().bv.bvStaticLearnPow2 && in.getKind() == Kind::EQUAL)
   {
     // Only useful in combination with --bv-intro-pow2 on
     // QF_BV/pspace/power2sum benchmarks.

@@ -95,20 +95,13 @@ if(NOT Normaliz_FOUND_SYSTEM)
     set(Normaliz_CXXFLAGS "${Normaliz_CXXFLAGS} -fexceptions")
   endif()
 
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV
-        ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(Normaliz_CFLAGS "${Normaliz_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-      set(Normaliz_CXXFLAGS "${Normaliz_CXXFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
