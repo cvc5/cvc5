@@ -15,15 +15,27 @@ inputs:
     required: true
   shell:
     default: bash
+# Each JAR is published as a separate artifact on Maven Central, so the
+# license information (AUTHORS, COPYING, and licenses/) is added to every
+# one of them. Following the usual convention for Maven artifacts, the files
+# are placed under META-INF/, which keeps the references to licenses/ in
+# COPYING valid relative to that directory.
 runs:
   using: composite
   steps:
+    - name: Stage license files
+      shell: ${{ inputs.shell }}
+      run: |
+        mkdir -p mvn-license-files/META-INF
+        cp -r AUTHORS COPYING licenses mvn-license-files/META-INF/
+
     - name: Copy main Maven JAR and POM file
       if: ${{ inputs.upload-main }}
       shell: ${{ inputs.shell }}
       run: |
         cp ${{ inputs.build-dir }}/pom.xml .
         cp ${{ inputs.build-dir }}/src/api/java/cvc5.jar .
+        jar uf cvc5.jar -C mvn-license-files META-INF
 
     - name: Upload main Maven JAR and POM file
       if: ${{ inputs.upload-main }}
@@ -41,6 +53,8 @@ runs:
       run: |
         cp ${{ inputs.build-dir }}/src/api/java/cvc5-sources.jar .
         cp ${{ inputs.build-dir }}/docs/api/java/cvc5-javadoc.jar .
+        jar uf cvc5-sources.jar -C mvn-license-files META-INF
+        jar uf cvc5-javadoc.jar -C mvn-license-files META-INF
 
     - name: Upload sources and javadoc Maven JARs
       if: ${{ inputs.artifact-suffix == 'docs' }}
@@ -57,8 +71,11 @@ runs:
       shell: ${{ inputs.shell }}
       run: |
         cp ${{ inputs.build-dir }}/src/api/java/*_64.jar .
+        for f in *_64.jar; do
+          jar uf "$f" -C mvn-license-files META-INF
+        done
 
-    - name: Upload architecture-specific Mave JARs
+    - name: Upload architecture-specific Maven JARs
       if: ${{ inputs.artifact-suffix != 'docs' }}
       uses: actions/upload-artifact@v6
       with:
