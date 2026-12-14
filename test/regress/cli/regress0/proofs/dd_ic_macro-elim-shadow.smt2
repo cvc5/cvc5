@@ -1,3 +1,5 @@
+; Ethos does not support and/or applied to a single argument in reference files.
+; DISABLE-TESTER: cpc-reference
 ; EXPECT: unsat
 (set-logic ALL)
 (define-fun in_range ((k Int) (x Int)) Bool (and (>= x 0)))
