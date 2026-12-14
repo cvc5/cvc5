@@ -147,8 +147,13 @@ class VtsTermCache : protected EnvObj
   Node substituteVtsFreeTerms(Node n);
   /**
    * Helper for rewriteVtsSymbols, which replaces the literals of n
-   * containing virtual terms by their limits. Occurrences of virtual terms
-   * for which this is not possible are left unchanged.
+   * containing virtual terms by their limits. If this is not possible for
+   * some literal, e.g. since a virtual term occurs nonlinearly or beneath a
+   * binder, the returned node still contains virtual terms. Such a literal
+   * may still have been rewritten, e.g. a literal containing both the integer
+   * and real infinity is returned after replacing the former by the latter
+   * and rewriting. In this case, rewriteVtsSymbols discards the returned node
+   * and instead replaces all virtual terms in n by their free variants.
    */
   Node rewriteVtsSymbolsRec(Node n);
 }; /* class TermUtil */
