@@ -2434,6 +2434,23 @@ CVC5_EXPORT bool cvc5_dt_is_finite(Cvc5Datatype dt);
 CVC5_EXPORT bool cvc5_dt_is_well_founded(Cvc5Datatype dt);
 
 /**
+ * Determine if a given datatype has nested recursion.
+ *
+ * A datatype has nested recursion if, in the sorts of its selectors, it
+ * occurs beneath a sort constructor that is not a datatype, either directly or
+ * through other datatypes. For example, a datatype `D` with a selector of sort
+ * `(Array Int D)` has nested recursion. If the datatype is parametric,
+ * occurrences of its instances are also considered.
+ *
+ * Datatypes with nested recursion are only supported with the expert option
+ * `dt-nested-rec`.
+ *
+ * @param dt The datatype.
+ * @return True if the datatype has nested recursion.
+ */
+CVC5_EXPORT bool cvc5_dt_has_nested_recursion(Cvc5Datatype dt);
+
+/**
  * Get a string representation of a given datatype.
  * @return The string representation.
  * @note The returned char* pointer is only valid until the next call to this

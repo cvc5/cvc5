@@ -202,6 +202,13 @@ Node LearnedRewrite::rewriteLearnedRec(Node n,
     }
     if (it == visited.end())
     {
+      if (cur.getKind() == Kind::SEP_STAR || cur.getKind() == Kind::SEP_WAND)
+      {
+        // spatial atoms below these hold in a subheap, hence learned
+        // literals cannot be used to rewrite them
+        visited[cur] = rewrite(cur);
+        continue;
+      }
       // mark pre-visited with null; will post-visit to construct final node
       // in the block below.
       visited[cur] = Node::null();
