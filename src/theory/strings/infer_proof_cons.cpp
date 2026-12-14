@@ -1359,7 +1359,7 @@ bool InferProofCons::convert(Env& env,
     case InferenceId::STRINGS_I_CYCLE:
     {
       // checkCycles records pairs (= component next-representative),
-      // (= concatenation representative), from the end of the cycle back to
+      // (= representative concatenation), from the end of the cycle back to
       // its start. The last equality is the main equality. Expand just the
       // component on each edge using congruence and transitivity, obtaining
       // (= representative (... representative ...)) without substitutions.
@@ -1375,7 +1375,7 @@ bool InferProofCons::convert(Env& env,
         Node mainEq = ps.d_children[i + 1];
         Assert(component.getKind() == Kind::EQUAL);
         Assert(mainEq.getKind() == Kind::EQUAL);
-        Assert(mainEq[0].getKind() == Kind::STRING_CONCAT);
+        Assert(mainEq[1].getKind() == Kind::STRING_CONCAT);
         if (!expanded.isNull())
         {
           Assert(component[1] == expanded[0]);
@@ -1386,10 +1386,10 @@ bool InferProofCons::convert(Env& env,
             component = next;
           }
         }
-        std::vector<Node> premises(mainEq[0].getNumChildren());
+        std::vector<Node> premises(mainEq[1].getNumChildren());
         for (size_t j = 0, nc = premises.size(); j < nc; j++)
         {
-          if (mainEq[0][j] == component[0])
+          if (mainEq[1][j] == component[0])
           {
             premises[j] = component;
             // One occurrence suffices to expose the cycle. Expanding repeated
@@ -1397,20 +1397,11 @@ bool InferProofCons::convert(Env& env,
             break;
           }
         }
-        Node cong = expr::proveCong(env, pf, mainEq[0], premises);
-        Node mainSym = mainEq[1].eqNode(mainEq[0]);
-        if (mainEq[0] == mainEq[1])
+        Node cong = expr::proveCong(env, pf, mainEq[1], premises);
+        expanded = mainEq[0].eqNode(cong[1]);
+        if (expanded != mainEq)
         {
-          pf->addStep(mainSym, ProofRule::REFL, {}, {mainEq[0]});
-        }
-        else
-        {
-          pf->addStep(mainSym, ProofRule::SYMM, {mainEq}, {});
-        }
-        expanded = mainEq[1].eqNode(cong[1]);
-        if (expanded != mainSym)
-        {
-          pf->addStep(expanded, ProofRule::TRANS, {mainSym, cong}, {});
+          pf->addStep(expanded, ProofRule::TRANS, {mainEq, cong}, {});
         }
       }
       // Mark the proof already constructed in pf, as in convertCoreSubs.

@@ -521,13 +521,13 @@ Node CoreSolver::checkCycles(Node eqc,
             Trace("strings-cycle") << eqc << " cycle: " << ncy << " at " << n
                                    << "[" << i << "] : " << nc << std::endl;
             // Record each edge of the cycle as a pair: its component is equal
-            // to the next representative, and its concatenation is equal to
-            // the current representative. Keep reflexive equalities so proof
+            // to the next representative, and the current representative
+            // is equal to its concatenation. Keep reflexive equalities so proof
             // reconstruction can identify the pairs, with the main equality
             // last. The pairs are ordered from the end of the cycle back to
             // its start.
             exp.push_back(nc.eqNode(nr));
-            exp.push_back(n.eqNode(eqc));
+            exp.push_back(eqc.eqNode(n));
             if (ncy == eqc)
             {
               // can infer all other components must be empty

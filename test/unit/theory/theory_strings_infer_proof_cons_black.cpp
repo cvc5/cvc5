@@ -84,7 +84,7 @@ TEST_F(TestTheoryBlackStringsInferProofCons, cycle_variable_representative)
   Node n = concat({d_a, d_b});
   check(InferenceId::STRINGS_I_CYCLE,
         d_b.eqNode(d_emp),
-        {d_a.eqNode(d_x), n.eqNode(d_x)});
+        {d_a.eqNode(d_x), d_x.eqNode(n)});
 }
 
 TEST_F(TestTheoryBlackStringsInferProofCons, cycle_concat_representative)
@@ -100,7 +100,7 @@ TEST_F(TestTheoryBlackStringsInferProofCons, cycle_component_representative)
   Node n = concat({d_a, d_b});
   check(InferenceId::STRINGS_I_CYCLE,
         d_b.eqNode(d_emp),
-        {d_a.eqNode(d_a), n.eqNode(d_a)});
+        {d_a.eqNode(d_a), d_a.eqNode(n)});
 }
 
 TEST_F(TestTheoryBlackStringsInferProofCons, cycle_multiple_edges)
@@ -109,7 +109,7 @@ TEST_F(TestTheoryBlackStringsInferProofCons, cycle_multiple_edges)
   Node m = concat({d_c, d_d});
   check(InferenceId::STRINGS_I_CYCLE,
         d_b.eqNode(d_emp),
-        {d_c.eqNode(d_x), m.eqNode(d_y), d_a.eqNode(d_y), n.eqNode(d_x)});
+        {d_c.eqNode(d_x), d_y.eqNode(m), d_a.eqNode(d_y), d_x.eqNode(n)});
 }
 
 TEST_F(TestTheoryBlackStringsInferProofCons, cycle_repeated_component)
@@ -117,7 +117,7 @@ TEST_F(TestTheoryBlackStringsInferProofCons, cycle_repeated_component)
   Node n = concat({d_a, d_b, d_a});
   check(InferenceId::STRINGS_I_CYCLE,
         d_b.eqNode(d_emp),
-        {d_a.eqNode(d_x), n.eqNode(d_x)});
+        {d_a.eqNode(d_x), d_x.eqNode(n)});
 }
 
 TEST_F(TestTheoryBlackStringsInferProofCons, flat_endpoint_repeated_component)
