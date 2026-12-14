@@ -143,6 +143,50 @@ TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_annotations)
   }
 }
 
+TEST_F(TestNodeBlackNodeAlgorithm, get_free_variables_pools)
+{
+  Node x = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  Node y = d_nodeManager->mkBoundVar(*d_intTypeNode);
+  // Pools declared by declare-pool are variables that are not bound by any
+  // binder. They are not free variables of the annotations using them.
+  Node pool =
+      d_nodeManager->mkBoundVar(d_nodeManager->mkSetType(*d_intTypeNode));
+  Node bvl = d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x);
+  Node body = x.eqNode(x);
+  Node value = d_nodeManager->mkNode(Kind::ADD, x, y);
+  for (Kind ak :
+       {Kind::INST_POOL, Kind::INST_ADD_TO_POOL, Kind::SKOLEM_ADD_TO_POOL})
+  {
+    SCOPED_TRACE(ak);
+    Kind qk = ak == Kind::SKOLEM_ADD_TO_POOL ? Kind::EXISTS : Kind::FORALL;
+    Node closedAnn;
+    Node openAnn;
+    if (ak == Kind::INST_POOL)
+    {
+      closedAnn = d_nodeManager->mkNode(ak, pool);
+      // Arguments that are not variables are not skipped.
+      openAnn = d_nodeManager->mkNode(
+          ak, d_nodeManager->mkNode(Kind::SET_SINGLETON, y));
+    }
+    else
+    {
+      closedAnn = d_nodeManager->mkNode(ak, x, pool);
+      openAnn = d_nodeManager->mkNode(ak, value, pool);
+    }
+    Node closed = d_nodeManager->mkNode(
+        qk,
+        bvl,
+        body,
+        d_nodeManager->mkNode(Kind::INST_PATTERN_LIST, closedAnn));
+    Node open = d_nodeManager->mkNode(
+        qk, bvl, body, d_nodeManager->mkNode(Kind::INST_PATTERN_LIST, openAnn));
+
+    ASSERT_TRUE(open.getType(true).isBoolean());
+    checkFreeVariables(closed, {});
+    checkFreeVariables(open, {y});
+  }
+}
+
 TEST_F(TestNodeBlackNodeAlgorithm, get_symbols1)
 {
   // The only symbol in ~x (x is a boolean varible) should be x

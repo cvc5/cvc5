@@ -500,7 +500,28 @@ bool checkVariablesInternal(TNode n,
         {
           visit.push_back(cur.getOperator());
         }
-        visit.insert(visit.end(), cur.begin(), cur.end());
+        Kind k = cur.getKind();
+        if (k == Kind::INST_POOL || k == Kind::INST_ADD_TO_POOL
+            || k == Kind::SKOLEM_ADD_TO_POOL)
+        {
+          // The pool arguments of these annotations are all arguments of
+          // INST_POOL and the second argument of the others. Pools declared
+          // by declare-pool are variables that are not bound by any binder.
+          // They are global symbols, and thus not free variables.
+          size_t poolStart = k == Kind::INST_POOL ? 0 : 1;
+          for (size_t i = 0, nchildren = cur.getNumChildren(); i < nchildren;
+               ++i)
+          {
+            if (i < poolStart || cur[i].getKind() != Kind::BOUND_VARIABLE)
+            {
+              visit.push_back(cur[i]);
+            }
+          }
+        }
+        else
+        {
+          visit.insert(visit.end(), cur.begin(), cur.end());
+        }
       }
     }
   } while (!visit.empty());
