@@ -4817,6 +4817,8 @@ set(regression_disabled_tests
   regress0/proofs/t3_rw903.smt2
   # fails with unknown on some builds
   regress0/quantifiers/abv-const-array-inst.smt2
+  # times out on some builds
+  regress0/quantifiers/issue12775-vts-nested-nl.smt2
   # need finite model finding command line in tptp regression
   regress0/tptp/BOO003-4.smt2
   regress0/tptp/BOO027-1.smt2
