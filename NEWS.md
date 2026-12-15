@@ -19,6 +19,12 @@ cvc5 1.5.1 prerelease
   recursion are now rejected at parsing time. Previously, they were only
   rejected once a constraint involving them was solved. (#11997)
 
+- **Proofs**: Added support for checking CPC proofs with **Kairos**, a fast
+  proof checker written in Lean that is proven to accept only the proofs
+  that Logos accepts. Kairos can be installed with
+  `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
+  replaced by `cpc-kairos`.
+
 cvc5 1.5.0
 ==========
 
