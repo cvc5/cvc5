@@ -33,7 +33,14 @@ namespace smt {
 class IllegalChecker : protected EnvObj
 {
  public:
-  IllegalChecker(Env& e);
+  /**
+   * @param e The environment
+   * @param isInternalSubsolver Whether the assertions are those of an internal
+   * subsolver (see SolverEngine::isInternalSubsolver), whose folds are not
+   * checked: they come from the input of its parent solver, which checks them,
+   * or from reductions, e.g. of table.aggr to bag.fold over its groups.
+   */
+  IllegalChecker(Env& e, bool isInternalSubsolver);
   /**
    * Check whether the given assertions are legal. We check only the new
    * assertions in the assertion list of as, in a user-context-dependent manner.
@@ -55,10 +62,28 @@ class IllegalChecker : protected EnvObj
   /** The index up to the index in the assertions we have checked */
   context::CDO<size_t> d_assertionIndex;
   /**
+   * Whether to check that the function of each bag.fold, set.fold, table.aggr
+   * and rel.aggr ignores the order of the elements, see
+   * theory::bags::BagsUtils::checkOrderIndependence.
+   */
+  bool d_checkFolds;
+  /**
+   * The functions f of the folds already checked, or (SEXPR op f) for an
+   * aggregate with operator op (user-context dependent).
+   */
+  context::CDHashSet<Node> d_checkedFolds;
+  /**
    * Check internal, which traverses the term to look for illegal
    * terms.
    */
   Kind checkInternal(TNode n);
+  /**
+   * Check that the function of fold ignores the order of the elements.
+   * @param fold A term of kind BAG_FOLD, SET_FOLD, TABLE_AGGREGATE or
+   * RELATION_AGGREGATE
+   * @throw LogicException if this is not shown
+   */
+  void checkFold(TNode fold);
   /**
    * Check that defined functions (and functions in general, up to the
    * internal uses for synthesis noted in the implementation) occur only as

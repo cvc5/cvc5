@@ -217,8 +217,8 @@ void SolverEngine::finishInit()
   {
     ContextManager* ctx = d_ctxManager.get();
     // deep restarts not enabled
-    d_smtDriver.reset(
-        new SmtDriverSingleCall(*d_env.get(), *d_smtSolver.get(), ctx));
+    d_smtDriver.reset(new SmtDriverSingleCall(
+        *d_env.get(), *d_smtSolver.get(), ctx, d_isInternalSubsolver));
   }
 
   // global push/pop around everything, to ensure proper destruction

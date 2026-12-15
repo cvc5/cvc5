@@ -20,6 +20,9 @@
 #include "theory/theory_rewriter.h"
 
 namespace cvc5::internal {
+
+class Env;
+
 namespace theory {
 namespace bags {
 
@@ -151,6 +154,36 @@ class BagsUtils
    */
   static std::pair<std::vector<uint32_t>, std::vector<uint32_t>>
   splitTableJoinIndices(Node n);
+
+  /**
+   * bag.fold, set.fold, table.aggr and rel.aggr combine the elements in an
+   * unspecified order, so their function f must not depend on it:
+   *
+   *   (f x (f y r)) = (f y (f x r))   for all x, y and r.
+   *
+   * For table.aggr and rel.aggr, x and y are elements of the same group, i.e.
+   * they agree on the grouped columns. For example:
+   *
+   *   (bag.fold (lambda ((x Int) (r Int)) (+ x r)) 0 A)   ; accepted
+   *   (bag.fold (lambda ((x Int) (r Int)) (- x r)) 0 A)   ; error
+   *
+   * Common functions are recognized syntactically:
+   *
+   *   (lambda ((x Int) (r Int)) (+ r 1))             ; ignores x (COUNT)
+   *   (lambda ((x Int) (r Int)) (+ x r))             ; + is associative and
+   *                                                  ; commutative (SUM)
+   *   (lambda ((x Int) (r Int)) (ite (< x r) x r))   ; a minimum (MIN)
+   *
+   * Otherwise the rewriter, or else a subsolver, has to show the equality.
+   *
+   * @param env The environment, whose top-level substitutions expand a defined
+   * function
+   * @param fold A term of kind BAG_FOLD, SET_FOLD, TABLE_AGGREGATE or
+   * RELATION_AGGREGATE
+   * @throw LogicException if the function of fold is not shown to ignore the
+   * order of the elements
+   */
+  static void checkOrderIndependence(Env& env, const Node& fold);
 
   /**
    * The multiplicity of an element in a bag operator, in terms of the
@@ -387,6 +420,29 @@ class BagsUtils
    *   = true
    */
   static Node evaluateBagSome(TNode n);
+  /** The time limit of the subsolver of checkOrderIndependence, in ms */
+  static constexpr unsigned long s_subsolverTimeout = 5000;
+  /**
+   * @param rw The rewriter
+   * @param ite A term (ite c u v)
+   * @param r A variable
+   * @return true if ite is the minimum or the maximum of g and r in a total
+   * order: {u, v} = {g, r}, g does not contain r, and c compares g and r, e.g.
+   * (ite (< x r) x r).
+   */
+  static bool isMinOrMax(Rewriter* rw, const Node& ite, const Node& r);
+  /**
+   * @param rw The rewriter
+   * @param x The element variable of a function
+   * @param r The accumulator variable of the function
+   * @param body The body of the function
+   * @return true if the function ignores the order of the elements for one of
+   * the syntactic reasons in checkOrderIndependence
+   */
+  static bool isOrderIndependentForm(Rewriter* rw,
+                                     const Node& x,
+                                     const Node& r,
+                                     const Node& body);
 };
 }  // namespace bags
 }  // namespace theory

@@ -1,7 +1,7 @@
 ; REQUIRES: unrestricted-mode
 (set-logic HO_ALL)
 (set-info :status unsat)
-(declare-fun f (Int Int) Int)
+(define-fun f ((x Int) (r Int)) Int (+ x r))
 (declare-const A (Set Int))
 (declare-const B (Set Int))
 (assert (= A (set.singleton 1)))

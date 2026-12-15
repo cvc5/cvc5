@@ -25,7 +25,7 @@ namespace smt {
 SmtDriverDeepRestarts::SmtDriverDeepRestarts(Env& env,
                                              SmtSolver& smt,
                                              ContextManager* ctx)
-    : SmtDriver(env, smt, ctx), d_firstTime(true)
+    : SmtDriver(env, smt, ctx, false), d_firstTime(true)
 {
 }
 

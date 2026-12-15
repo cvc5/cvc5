@@ -42,7 +42,17 @@ class ContextManager;
 class SmtDriver : protected EnvObj
 {
  public:
-  SmtDriver(Env& env, SmtSolver& smt, ContextManager* ctx);
+  /**
+   * @param env The environment
+   * @param smt The SMT solver
+   * @param ctx The context manager
+   * @param isInternalSubsolver Whether this is the driver of an internal
+   * subsolver (see SolverEngine::isInternalSubsolver)
+   */
+  SmtDriver(Env& env,
+            SmtSolver& smt,
+            ContextManager* ctx,
+            bool isInternalSubsolver);
   virtual ~SmtDriver() {}
   /**
    * Check satisfiability. This invokes the algorithm given by this driver
@@ -170,7 +180,10 @@ class SmtDriver : protected EnvObj
 class SmtDriverSingleCall : public SmtDriver
 {
  public:
-  SmtDriverSingleCall(Env& env, SmtSolver& smt, ContextManager* ctx = nullptr);
+  SmtDriverSingleCall(Env& env,
+                      SmtSolver& smt,
+                      ContextManager* ctx = nullptr,
+                      bool isInternalSubsolver = false);
   virtual ~SmtDriverSingleCall() {}
 
  protected:
