@@ -1195,6 +1195,8 @@ TEST_F(TestApiBlackSolver, declarePool)
   Term p = d_solver->declarePool("p", d_int, {zero, x, y});
   // pool should have the same sort
   ASSERT_TRUE(p.getSort() == setSort);
+  // pools are global symbols
+  ASSERT_EQ(p.getKind(), Kind::CONSTANT);
   // cannot pass null sort
   Sort nullSort;
   ASSERT_THROW(d_solver->declarePool("i", nullSort, {}), CVC5ApiException);

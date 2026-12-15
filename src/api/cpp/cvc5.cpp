@@ -7989,10 +7989,10 @@ Term Solver::declarePool(const std::string& symbol,
   CVC5_API_SOLVER_CHECK_TERMS(initValue);
   //////// all checks before this line
   internal::TypeNode setType = d_tm.d_nm->mkSetType(*sort.d_type);
-  internal::Node pool = d_tm.mkVarHelper(setType, symbol);
+  // Pools are global symbols, so we use a constant rather than a variable.
+  internal::Node pool = d_tm.mkConstHelper(setType, symbol, true);
   std::vector<internal::Node> initv = Term::termVectorToNodes(initValue);
   d_slv->declarePool(pool, initv);
-  d_tm.increment_vars_consts_stats(setType, true);
   return Term(d_tm.d_nm, pool);
   ////////
   CVC5_API_TRY_CATCH_END;

@@ -421,7 +421,11 @@ jobs:
         configure-config: ${{ matrix.build.config }}
         macos-target: ${{ matrix.build.macos-target }}
         build-shared: ${{ matrix.build.build-shared }}
-        build-static: ${{ matrix.build.build-static }}
+        # Skip the static build on pull requests, except for static-only jobs
+        # (wasm). It still runs in the merge queue (push events), which catches
+        # changes that break the static packages or the Maven JARs before they
+        # reach main.
+        build-static: ${{ matrix.build.build-static || github.event_name != 'pull_request' }}
         strip-bin: ${{ matrix.build.strip-bin }}
         shell: ${{ matrix.build.shell }}
 
@@ -459,7 +463,7 @@ jobs:
         exit $status
 
     - name: Run tests
-      if: matrix.build.run_regression_args
+      if: matrix.build.run_regression_args && steps.configure-and-build.outputs.static-build-dir
       uses: ./.github/actions/run-tests
       with:
         build-dir: ${{ steps.configure-and-build.outputs.static-build-dir }}
