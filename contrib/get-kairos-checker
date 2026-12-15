@@ -3,7 +3,7 @@
 # Download, build and install the Kairos proof checker, together with scripts
 # that generate a CPC proof with cvc5 and check it with Kairos.
 #
-# Kairos (https://github.com/ajreynol/kairos) is a fast CPC proof checker
+# Kairos (https://github.com/cvc5/kairos) is a fast CPC proof checker
 # written in Lean. It is generated from CPC and proven to refine Logos
 # (https://github.com/cvc5/logos): it accepts only proofs that Logos accepts,
 # and reports the same verdicts with the same exit codes. Kairos pins the
@@ -22,8 +22,8 @@
 
 set -e -o pipefail
 
-# The commit of ajreynol/kairos this repository is pinned to.
-KAIROS_VERSION="e98c461a77e70c17565c6d4e1727e72ad931522e"
+# The commit of cvc5/kairos this repository is pinned to.
+KAIROS_VERSION="64dec90226f0aa409424933549a89fdb121754c6"
 
 SCRIPT_DIR="$(dirname "$(realpath "$0")")"
 CVC_DIR=`realpath $SCRIPT_DIR/../`
@@ -110,7 +110,7 @@ if [ "$(cat $KAIROS_STAMP 2>/dev/null)" != "$KAIROS_VERSION" ]; then
   rm -rf $KAIROS_DIR
   mkdir -p $KAIROS_DIR
   rm -f $BASE_DIR/tmp/kairos.tgz
-  download "https://github.com/ajreynol/kairos/archive/$KAIROS_VERSION.tar.gz" $BASE_DIR/tmp/kairos.tgz
+  download "https://github.com/cvc5/kairos/archive/$KAIROS_VERSION.tar.gz" $BASE_DIR/tmp/kairos.tgz
   tar --strip 1 -xzf $BASE_DIR/tmp/kairos.tgz -C $KAIROS_DIR
   echo "$KAIROS_VERSION" > $KAIROS_STAMP
 fi

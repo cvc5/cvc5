@@ -89,10 +89,10 @@ Logos verifies, apart from inputs of the kind just described.
 Checking with Kairos
 ^^^^^^^^^^^^^^^^^^^^
 
-`Kairos <https://github.com/ajreynol/kairos>`_ is a faster checker for the
+`Kairos <https://github.com/cvc5/kairos>`_ is a faster checker for the
 same fragment of CPC, also written in Lean.
 It is generated from CPC and `proven to refine Logos
-<https://github.com/ajreynol/kairos#kairos>`_, that is, it accepts only the
+<https://github.com/cvc5/kairos#kairos>`_, that is, it accepts only the
 proofs that Logos accepts, and reports the same verdicts with the same exit
 codes; with the soundness theorem of Logos, a proof it reports as ``correct``
 is therefore a refutation of its assumptions.
