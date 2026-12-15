@@ -860,6 +860,7 @@ libcvc5_add_sources(
   theory/quantifiers/eager/lemma_proof_generator.h
   theory/quantifiers/eager/mam.h
   theory/quantifiers/eager/pending.cpp
+  theory/quantifiers/eager/prop_core.cpp
   theory/quantifiers/eager/prop_core.h
   theory/quantifiers/eager/qi_queue.h
   theory/quantifiers/eager/quantifier_manager.h
