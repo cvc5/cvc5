@@ -18,8 +18,13 @@ runs:
       shell: ${{ inputs.shell }}
       run: |
         echo "::group::Create JAR"
-        jar xf ${{ inputs.build-dir }}/src/api/java/cvc5.jar
-        jar cf ${{ inputs.jar-name }}.jar AUTHORS COPYING licenses io \
+        # The license information is placed under META-INF/, as in the JARs
+        # published on Maven Central (see the upload-mvn-files action).
+        mkdir -p jar-license-files/META-INF
+        cp -r AUTHORS COPYING licenses jar-license-files/META-INF/
+        cp ${{ inputs.build-dir }}/src/api/java/cvc5.jar ${{ inputs.jar-name }}.jar
+        jar uf ${{ inputs.jar-name }}.jar \
+            -C jar-license-files META-INF \
             -C ${{ inputs.build-dir }}/src/api/java/ cvc5-libs
         echo "::endgroup::"
 
