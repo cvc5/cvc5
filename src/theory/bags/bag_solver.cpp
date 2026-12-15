@@ -171,7 +171,10 @@ bool BagSolver::mapAgreesWithModel(TheoryModel* m, const Node& n)
     return true;
   }
   Node a = m->getValue(n[1]);
-  Node value = m->getValue(n);
+  // The value of the class of n, which the model gives n. getValue(n) would
+  // evaluate the map on the value of its argument, which agrees with the
+  // argument by construction.
+  Node value = m->getRepresentative(n);
   if (!a.isConst() || !value.isConst())
   {
     return true;

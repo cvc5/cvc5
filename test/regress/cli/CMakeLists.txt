@@ -3136,6 +3136,7 @@ set(regress_1_tests
   regress1/bags/fold_solver_map_count_sat.smt2
   regress1/bags/fold_solver_map_filter_cycle_sat.smt2
   regress1/bags/fold_solver_map_members_model.smt2
+  regress1/bags/fold_solver_map_model_value.smt2
   regress1/bags/fold_solver_map_union.smt2
   regress1/bags/fold_solver_max_ge_min.smt2
   regress1/bags/fold_solver_product_map_scalars.smt2
