@@ -1575,8 +1575,13 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
   return true;
 }
 
-Node RewriteDbProofCons::doEvaluate(const Node& n)
+RewriteDbProofCons::EvalInfo RewriteDbProofCons::getEvalInfo(const Node& n)
 {
+  auto itv = d_evalCache.find(n);
+  if (itv != d_evalCache.end())
+  {
+    return itv->second;
+  }
   // Only possible to evaluate if we rewrite to a constant. This is worthwhile
   // to check since the rewrite of n has likely already been computed, whereas
   // the evaluator below is not (globally) cached. We can do this optimization
@@ -1588,15 +1593,17 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
     Node nc = rewrite(n);
     if (!nc.isConst())
     {
-      return Node::null();
+      return EvalInfo();
     }
   }
-  std::unordered_map<Node, Node>::iterator itv = d_evalCache.find(n);
-  if (itv != d_evalCache.end())
+  // The evaluator cannot return a sequence value. Avoid traversing the
+  // entire subterm at each level of a nested sequence operation.
+  Node ret;
+  if (!n.getType().isSequence())
   {
-    return itv->second;
+    ret = d_eval.eval(n, {}, {});
   }
-  Node ret = d_eval.eval(n, {}, {});
+  Node napp;
   if (ret.isNull() && !hasAbstract)
   {
     // The evaluator does not support all operators, e.g. those on sequences,
@@ -1604,7 +1611,7 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
     // evaluate the children of n, and then evaluate the operator of n applied
     // to the resulting values. This mirrors the proof constructed in
     // ensureProofEvaluate.
-    Node napp = evaluateChildren(n);
+    napp = evaluateChildren(n);
     if (napp.isNull())
     {
       // a child does not evaluate
@@ -1631,8 +1638,9 @@ Node RewriteDbProofCons::doEvaluate(const Node& n)
       }
     }
   }
-  d_evalCache[n] = ret;
-  return ret;
+  EvalInfo info{ret, napp};
+  d_evalCache.emplace(n, info);
+  return info;
 }
 
 Node RewriteDbProofCons::evaluateChildren(const Node& n)
@@ -1667,7 +1675,7 @@ bool RewriteDbProofCons::isValueEq(const Node& n)
 
 bool RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
 {
-  Node v = doEvaluate(n);
+  auto [v, napp] = getEvalInfo(n);
   if (v.isNull())
   {
     Trace("rpc") << "...failed to evaluate " << n << std::endl;
@@ -1679,22 +1687,20 @@ bool RewriteDbProofCons::ensureProofEvaluate(CDProof* cdp, const Node& n)
     cdp->addStep(eq, ProofRule::REFL, {}, {n});
     return true;
   }
-  // if the evaluator handles n, we use a single evaluation step
-  if (d_eval.eval(n, {}, {}) == v)
+  // A direct evaluation needs just one step.
+  if (napp.isNull())
   {
     cdp->addStep(eq, ProofRule::EVALUATE, {}, {n});
     return true;
   }
-  // otherwise, we follow the computation in doEvaluate
-  Node napp = evaluateChildren(n);
   if (napp != n)
   {
     // n = napp by congruence, and napp = v by evaluation
     std::vector<Node> ps;
-    for (const Node& nc : n)
+    for (size_t i = 0, nchild = n.getNumChildren(); i < nchild; ++i)
     {
-      ensureProofEvaluate(cdp, nc);
-      ps.push_back(nc.eqNode(doEvaluate(nc)));
+      ensureProofEvaluate(cdp, n[i]);
+      ps.push_back(n[i].eqNode(napp[i]));
     }
     std::vector<Node> cargs;
     ProofRule cr = expr::getCongRule(n, cargs);
