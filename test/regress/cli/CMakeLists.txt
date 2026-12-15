@@ -711,6 +711,7 @@ set(regress_0_tests
   regress0/bv/issue9519.smt2
   regress0/bv/issue10057.smt2
   regress0/bv/issue10796-invalid-post-assert-logic-string.smt2
+  regress0/bv/issue11397.smt2
   regress0/bv/issue12336-xor-simp.smt2
   regress0/bv/issue12336-xor-simp-s.smt2
   regress0/bv/issue13039.smt2
@@ -1073,6 +1074,7 @@ set(regress_0_tests
   regress0/fp/issue8950-9162-9662-afp-model.smt2
   regress0/fp/issue8950-select-distinct-afp-model.smt2
   regress0/fp/issue7858-1.smt2
+  regress0/fp/issue7858-2.smt2
   regress0/fp/issue9078-1.smt2
   regress0/fp/issue9078-2.smt2
   regress0/fp/issue9078-3.smt2
@@ -1087,12 +1089,14 @@ set(regress_0_tests
   regress0/fp/issue9972.smt2
   regress0/fp/issue9972-2.smt2
   regress0/fp/issue11139.smt2
+  regress0/fp/issue11165.smt2
   regress0/fp/issue12335.smt2
   regress0/fp/issue12340-from-real-refine.smt2
   regress0/fp/issue12354-from-real-refine.smt2
   regress0/fp/issue12370-from-real-refine.smt2
   regress0/fp/issue12734-1.smt2
   regress0/fp/issue12734-2.smt2
+  regress0/fp/issue12760.smt2
   regress0/fp/issue12780-from-real-refine.smt2
   regress0/fp/issue12867-min-max-zero.smt2
   regress0/fp/issue13133-1.smt2
@@ -1313,6 +1317,7 @@ set(regress_0_tests
   regress0/nl/issue10990-subst-model.smt2
   regress0/nl/issue11080-uf-div-perf.smt2
   regress0/nl/issue11535-mod-mult-factor.smt2
+  regress0/nl/issue11758.smt2
   regress0/nl/issue11901-pow-rewrite-type.smt2
   regress0/nl/issue12239-subtype-elim.smt2
   regress0/nl/issue12408-nl-fm.smt2
@@ -3249,6 +3254,7 @@ set(regress_1_tests
   regress1/bv/issue3776.smt2
   regress1/bv/issue3958.smt2
   regress1/bv/issue9517-conv-arith-deq.smt2
+  regress1/bv/issue10520.smt2
   regress1/bv/min-pp-rewrite-error.smt2
   regress1/bv/proj-issue438-prerewrite-fixed-point-original.smt2
   regress1/bv/unsound1.smt2
@@ -3732,6 +3738,7 @@ set(regress_1_tests
   regress1/quantifiers/inv-conds.smt2
   regress1/quantifiers/is-even.smt2
   regress1/quantifiers/isaplanner-goal20.smt2
+  regress1/quantifiers/issue10313.smt2
   regress1/quantifiers/issue10346-ieval-index-conflict.smt2
   regress1/quantifiers/issue10373-cegqi-abs.smt2
   regress1/quantifiers/issue12323-quant-rewrite-body.smt2
@@ -3798,6 +3805,7 @@ set(regress_1_tests
   regress1/quantifiers/issue8517-exp-exp.smt2
   regress1/quantifiers/issue8520-cegqi-nl-cov.smt2
   regress1/quantifiers/issue8572-sygus-inst-ic-purify.smt2
+  regress1/quantifiers/issue8736.smt2
   regress1/quantifiers/issue8881-rd-types.smt2
   regress1/quantifiers/issue9545-mini-agg.smt2
   regress1/quantifiers/issue993.smt2
@@ -4128,6 +4136,7 @@ set(regress_1_tests
   regress1/strings/issue10058.smt2
   regress1/strings/issue10195.smt2
   regress1/strings/issue10196.smt2
+  regress1/strings/issue11010.smt2
   regress1/strings/issue1105.smt2
   regress1/strings/issue12147-idof-same.smt2
   regress1/strings/issue1684-regex.smt2
