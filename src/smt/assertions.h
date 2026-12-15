@@ -57,6 +57,15 @@ class Assertions : protected EnvObj
    * processing assertions.
    */
   void refresh();
+  /*
+   * Initialize a call to check satisfiability. This adds assumptions to
+   * the list of assumptions maintained by this class, and finalizes the
+   * set of formulas (in the assertions pipeline) that will be used for the
+   * upcoming check-sat call.
+   *
+   * @param assumptions The assumptions of the upcoming check-sat call.
+   */
+  void setAssumptions(const std::vector<Node>& assumptions);
   /**
    * Add a formula to the current context: preprocess, do per-theory
    * setup, use processAssertionList(), asserting to T-solver for
@@ -100,12 +109,6 @@ class Assertions : protected EnvObj
   std::vector<Node>& getAssumptions();
 
  private:
-  // Assumptions are installed through SmtSolver, which validates them first.
-  friend class SmtSolver;
-  /** Add and record the assumptions for a query. */
-  void setAssumptions(const std::vector<Node>& assumptions);
-  /** Add assumptions to the current context without recording the query. */
-  void addAssumptions(const std::vector<Node>& assumptions);
   /**
    * Fully type-check the argument, and also type-check that it's
    * actually Boolean.

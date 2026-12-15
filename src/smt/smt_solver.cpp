@@ -107,9 +107,6 @@ void SmtSolver::finishInit()
 
 void SmtSolver::resetAssertions()
 {
-  // This does not recover from a failure, since it does not reset e.g. the
-  // theory engine.
-  checkUsable();
   /* Create new PropEngine.
    * First force destruction of referenced PropEngine to enforce that
    * statistics are unregistered by the obsolete PropEngine object before
@@ -147,7 +144,7 @@ void SmtSolver::setAssumptions(const std::vector<Node>& assumptions)
     // A rejected assumption must leave both the assertion list and the
     // legality cache unchanged for the next query.
     context::Context::ScopedPush validationScope(userContext());
-    d_asserts.addAssumptions(assumptions);
+    d_asserts.setAssumptions(assumptions);
     d_illegalChecker->checkAssertions(d_asserts);
   }
   d_asserts.setAssumptions(assumptions);

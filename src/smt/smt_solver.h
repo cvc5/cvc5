@@ -115,6 +115,8 @@ class SmtSolver : protected EnvObj
    * Validate the active inputs and install the assumptions of the new query.
    */
   void setAssumptions(const std::vector<Node>& assumptions);
+  /** Reject work after an error may have left the solver partially updated. */
+  void checkUsable() const;
   /**
    * Preprocess the assertions. This calls the preprocessor on the assertions
    * d_asserts and records d_ppAssertions / d_ppSkolemMap if necessary.
@@ -143,8 +145,6 @@ class SmtSolver : protected EnvObj
   bool trackPreprocessedAssertions() const;
   /** Finish initialization of preprocessor */
   void finishInitPreprocessor();
-  /** Reject work after an error may have left the solver partially updated. */
-  void checkUsable() const;
   /** Record a failure and unwind the decision trail. */
   void recordFailure();
   /** The preprocessor of this SMT solver */

@@ -62,13 +62,10 @@ void Assertions::refresh()
 
 void Assertions::setAssumptions(const std::vector<Node>& assumptions)
 {
-  addAssumptions(assumptions);
+  d_assumptions.clear();
   d_assumptions = assumptions;
-}
 
-void Assertions::addAssumptions(const std::vector<Node>& assumptions)
-{
-  for (const Node& n : assumptions)
+  for (const Node& n : d_assumptions)
   {
     // Ensure expr is type-checked at this point.
     ensureBoolean(n);
