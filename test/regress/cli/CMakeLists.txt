@@ -3126,6 +3126,7 @@ set(regress_1_tests
   regress1/bags/fold_solver_count_union_nested.smt2
   regress1/bags/fold_solver_cycle_reuse_sat.smt2
   regress1/bags/fold_solver_cycle_sat.smt2
+  regress1/bags/fold_solver_cong_init.smt2
   regress1/bags/fold_solver_cycle_unsat.smt2
   regress1/bags/fold_solver_distinct_duplicates.smt2
   regress1/bags/fold_solver_group_count_union.smt2

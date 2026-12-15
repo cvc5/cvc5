@@ -849,7 +849,10 @@ void FoldSolver::computeActive()
       Node same = k.eqNode(skolems[first.first]);
       sendLemma(premise, same, InferenceId::BAGS_FOLD_CONG);
       skolems.push_back(k);
-      values.push_back(values[first.first]);
+      // The value of the first fold is the value of this one only under the
+      // premise. A fold whose initial value is this one must not use it
+      // without the premise: this fold stands for itself.
+      values.push_back(premise.isNull() ? values[first.first] : k);
       continue;
     }
     // the value of the fold, in terms of sums and of simpler folds
