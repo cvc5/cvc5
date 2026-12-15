@@ -149,6 +149,12 @@ class SmtContext final : protected EnvObj
    * Open a new scope: the Boolean side's, and the trail stack's, whose
    * context holds the scoped data of the relevancy propagator, the queue and
    * the fingerprints.
+   *
+   * Nothing may be pending (canPropagate) unless there is a conflict. A pop
+   * takes the literals that stay assigned as propagated
+   * (PropCore::notifyPopped) and discards the queue of assigned atoms, so
+   * work that was pending when a scope was pushed, and was done in that
+   * scope, would be undone by its pop and not done again.
    */
   void pushScope();
 

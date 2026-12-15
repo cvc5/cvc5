@@ -353,11 +353,22 @@ class PropCore : protected EnvObj
 
   /**
    * Delete the clauses retired by the scopes just popped, or by all scopes
-   * when the trail stack was reset.
+   * when the trail stack was reset, and clear the conflict.
+   *
+   * The literals that stay assigned are taken as propagated: bcp and
+   * relevancy resume after them. This requires that nothing was pending in
+   * this side (hasPendingPropagation) when each of the scopes popped was
+   * pushed, unless there was a conflict: a literal assigned below a scope
+   * and propagated in it would otherwise lose the consequences of its
+   * propagation with the pop, and not be propagated again (see
+   * SmtContext::pushScope).
    */
   void notifyPopped();
 
-  /** Whether this side has propagation work pending. */
+  /**
+   * Whether this side has propagation work pending, which it may not have
+   * when a scope is pushed, unless there is a conflict (see notifyPopped).
+   */
   bool hasPendingPropagation() const;
 
  private:

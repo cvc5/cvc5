@@ -267,6 +267,8 @@ uint32_t PropCore::getScopeLevel() const
 void PropCore::notifyPopped()
 {
   d_conflict = false;
+  // The literals still assigned were propagated in the scopes that remain,
+  // since nothing may be pending when a scope is pushed (see prop_core.h).
   d_qhead = d_assignedLiterals.size();
   size_t numCollect = d_retiredClauses.size();
   if (numCollect > 1000)
@@ -649,6 +651,7 @@ void PropCore::mkClause(size_t numLits, SatLiteral* lits)
   {
     return;  // the clause is equivalent to true
   }
+  // as in Z3, this counts the units and the empty clause too
   d_stats.d_numMkLits += numLits;
 
   switch (numLits)

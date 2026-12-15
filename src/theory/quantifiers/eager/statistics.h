@@ -56,7 +56,12 @@ struct Statistics
   IntStat d_numDelClause;
   /** binary clauses created and kept in the watch lists only */
   IntStat d_numMkBinClause;
-  /** literals in the clauses created */
+  /**
+   * literals in the clauses given to mkClause, once simplified, as Z3 counts
+   * them: a clause that simplifies to true is not counted, but one that
+   * simplifies to a unit or to the empty clause is, though neither creates a
+   * clause
+   */
   IntStat d_numMkLits;
   /** the maximum generation reached */
   IntStat d_maxGeneration;
