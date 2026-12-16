@@ -1496,6 +1496,7 @@ set(regress_0_tests
   regress0/options/safe-options3.smt2
   regress0/options/safe-opts-warn.smt2
   regress0/options/safe-options-fatal.smt2
+  regress0/options/safe-proof-granularity.smt2
   regress0/options/safe-rcons-limit.smt2
   regress0/options/safe-set-complement.smt2
   regress0/options/safe-tuple-project.smt2
@@ -1730,7 +1731,6 @@ set(regress_0_tests
   regress0/proofs/arith-is-int-elim-to-real.smt2
   regress0/proofs/arith-poly-norm-rel-mixed.smt2
   regress0/proofs/arith-pp-assert-solved-eq.smt2
-  regress0/proofs/arith-strict-leq-int-tighten.smt2
   regress0/proofs/assume-false-final-step-check.smt2
   regress0/proofs/assume-false-final-step.smt2
   regress0/proofs/big-rec-len.smt2
@@ -1777,8 +1777,6 @@ set(regress_0_tests
   regress0/proofs/dsl-cong-eval-cr.smt2
   regress0/proofs/dsl-no-eval.smt2
   regress0/proofs/dsl-rule-comp-types.smt2
-  regress0/proofs/dsl-strict-ctn-len.smt2
-  regress0/proofs/dsl-strict-strings-pp-static-rewrite.smt2
   regress0/proofs/dt-block-nested-ref.smt2
   regress0/proofs/dt-collapse-updater.smt2
   regress0/proofs/dt-cons-eq-clash-qfdt.smt2

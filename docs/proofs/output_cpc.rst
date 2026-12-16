@@ -44,16 +44,16 @@ output `correct`.
 All proofs in the cpc format are closed refutations of the input, in that the
 proof will assume formulas from the input and end with a step proving false.
 
-For more fine-grained proofs, the additional option
-:ref:`proof-granularity=dsl-rewrite <lbl-option-proof-granularity>` can be
-passed to cvc5.
-This will result in proofs with more detail.
+When producing CPC proofs, cvc5 uses ``dsl-rewrite`` granularity by default.
+In unrestricted mode, the expert option
+:ref:`proof-granularity <lbl-option-proof-granularity>` selects a different
+granularity. Some settings can leave trusted steps in the proof.
 
 A simple example of cvc5 producing a proof in CPC proof format is shown below.
 Notice that the concrete syntax of CPC is very similar to the Alethe format.
 However, the proof rules used by these two formats are different.
 
-.. run-command:: bin/cvc5 --dump-proofs --proof-format-mode=cpc --proof-granularity=dsl-rewrite ../test/regress/cli/regress0/proofs/qgu-fuzz-1-bool-sat.smt2
+.. run-command:: bin/cvc5 --dump-proofs ../test/regress/cli/regress0/proofs/qgu-fuzz-1-bool-sat.smt2
 
 Checking with Logos
 -------------------

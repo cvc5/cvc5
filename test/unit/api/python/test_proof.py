@@ -57,7 +57,6 @@ def create_proof(tm, solver):
 
 def create_rewrite_proof(tm, solver):
     solver.setOption("produce-proofs", "true")
-    solver.setOption("proof-granularity", "dsl-rewrite")
     int_sort = tm.getIntegerSort()
     x = tm.mkConst(int_sort, "x")
     zero = tm.mkInteger(0)

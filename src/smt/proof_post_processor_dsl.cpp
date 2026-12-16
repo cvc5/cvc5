@@ -146,20 +146,7 @@ bool ProofPostprocessDsl::update(Node res,
   // Attempt to reconstruct the proof of the equality into cdp using the
   // rewrite database proof reconstructor.
   // We record the subgoals in d_subgoals.
-  bool proved = d_rdbPc.prove(cdp, res[0], res[1], recLimit, stepLimit, tm);
-  if (!proved && tm == rewriter::TheoryRewriteMode::RESORT)
-  {
-    // Strict granularity prefers a DSL proof. If that failed, retry with
-    // theory rewrites enabled also for subgoals of DSL rules. Starting a
-    // new search clears cached failures from the first attempt.
-    proved = d_rdbPc.prove(cdp,
-                           res[0],
-                           res[1],
-                           recLimit,
-                           stepLimit,
-                           rewriter::TheoryRewriteMode::STANDARD);
-  }
-  if (proved)
+  if (d_rdbPc.prove(cdp, res[0], res[1], recLimit, stepLimit, tm))
   {
     // we will update this again, in case the elaboration introduced
     // new trust steps

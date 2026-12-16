@@ -102,7 +102,7 @@ name   = "Proof"
 
 [[option]]
   name       = "proofGranularityMode"
-  category   = "common"
+  category   = "expert"
   long       = "proof-granularity=MODE"
   type       = "ProofGranularityMode"
   default    = "MACRO"

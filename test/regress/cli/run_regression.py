@@ -547,10 +547,8 @@ class CpcKairosTester(CpcTesterBase):
             return EXIT_FAILURE
         with tempfile.NamedTemporaryFile(suffix=".cpc") as tmpf:
             # Kairos does not support trust steps. In a safe build,
-            # --check-proofs implies --check-proofs-complete unless the
-            # benchmark explicitly requests a granularity below dsl-rewrite.
-            # Such coarse proofs may still be rejected by Kairos. We cannot
-            # pass --check-proofs-complete directly, as it is an expert option.
+            # --check-proofs implies --check-proofs-complete. Both the latter
+            # option and explicit proof granularity are restricted to expert use.
             cvc5_args = [
                 "--dump-proofs",
                 "--proof-print-conclusion",
