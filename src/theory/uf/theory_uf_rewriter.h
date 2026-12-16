@@ -77,7 +77,11 @@ class TheoryUfRewriter : public TheoryRewriter
   static bool canUseAsApplyUfOperator(TNode n);
   /**
    * Can we eliminate the lambda n? This is true if n is of the form
-   * (LAMBDA x (APPLY_UF f x)), which is equivalent to f.
+   * (LAMBDA x (APPLY_UF f x)), which is equivalent to f. This is not applied
+   * by the rewriter, since the equality it relies on is between functions.
+   * It is applied when preprocessing in higher-order logics, see
+   * HoExtension::ppRewrite and HoExtension::etaReduce, and by the proof
+   * rewrite rule LAMBDA_ELIM.
    * @param n The lambda in question.
    * @return the result of eliminating n, if possible, or null otherwise.
    */

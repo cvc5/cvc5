@@ -18,6 +18,7 @@
 #include "theory/quantifiers/quantifiers_modules.h"
 #include "theory/quantifiers/quantifiers_rewriter.h"
 #include "theory/trust_substitutions.h"
+#include "theory/uf/ho_extension.h"
 #include "theory/valuation.h"
 
 using namespace cvc5::internal::kind;
@@ -102,6 +103,20 @@ void TheoryQuantifiers::presolve()
   {
     getQuantifiersEngine()->presolve();
   }
+}
+
+TrustNode TheoryQuantifiers::ppRewrite(TNode n, std::vector<SkolemLemma>& lems)
+{
+  if (logicInfo().isHigherOrder() && n.isClosure())
+  {
+    Node ret = uf::HoExtension::etaReduce(nodeManager(), n);
+    if (ret != n)
+    {
+      Trace("quant-pp") << "Eta-reduce " << n << " to " << ret << std::endl;
+      return TrustNode::mkTrustRewrite(n, ret, nullptr);
+    }
+  }
+  return TrustNode::null();
 }
 
 bool TheoryQuantifiers::ppAssert(TrustNode tin,

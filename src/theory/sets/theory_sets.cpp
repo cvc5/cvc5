@@ -166,8 +166,7 @@ TrustNode TheorySets::ppRewrite(TNode n,
   {
     // Without higher-order logic, the function argument must be a lambda
     // without free variables. This is checked for the input by the illegal
-    // checker, and other function terms, e.g. f after the rewriter turns
-    // (lambda ((x Int)) (f x)) into f, are rejected when UF preprocesses
+    // checker, and other function terms are rejected when UF preprocesses
     // them. We check here also for terms introduced internally.
     std::stringstream ss;
     ss << "Term of kind " << nk
