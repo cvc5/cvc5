@@ -117,6 +117,7 @@ Node AletheLetBinding::convert(NodeManager* nm,
         options::ioutils::applyOutputLanguage(ss, Language::LANG_SMTLIB_V2_6);
         // We print terms non-flattened and with lambda applications in
         // non-curried manner
+        options::ioutils::applyNodeDepth(ss, -1);
         options::ioutils::applyDagThresh(ss, 0);
         // Guarantee we print reals as expected
         options::ioutils::applyPrintArithLitToken(ss, true);
@@ -210,6 +211,7 @@ Node AletheLetBinding::convert(NodeManager* nm,
         options::ioutils::applyOutputLanguage(ss, Language::LANG_SMTLIB_V2_6);
         // We print terms non-flattened and with lambda applications in
         // non-curried manner
+        options::ioutils::applyNodeDepth(ss, -1);
         options::ioutils::applyDagThresh(ss, 0);
         // Guarantee we print reals as expected
         options::ioutils::applyPrintArithLitToken(ss, true);
