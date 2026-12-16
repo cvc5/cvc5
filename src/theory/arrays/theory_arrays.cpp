@@ -320,20 +320,13 @@ TrustNode TheoryArrays::ppRewrite(TNode term,
   Kind k = term.getKind();
   if (!options().arrays.arraysExp)
   {
-    if (k == Kind::EQ_RANGE || k == Kind::STORE_ALL)
+    if (k == Kind::STORE_ALL)
     {
       std::stringstream ss;
       ss << "Term of kind `" << k
          << "` not supported in default mode, try `--arrays-exp`.";
       throw LogicException(ss.str());
     }
-  }
-  // see if we need to expand definitions
-  Node texp = d_rewriter.expandDefinition(term);
-  if (!texp.isNull())
-  {
-    // do not track proofs here
-    return TrustNode::mkTrustRewrite(term, texp, nullptr);
   }
   if (!d_preprocess)
   {
@@ -342,18 +335,16 @@ TrustNode TheoryArrays::ppRewrite(TNode term,
   d_ppEqualityEngine.addTerm(term);
   NodeManager* nm = nodeManager();
   Node ret;
+  // Note that we do not simplify select(store(a,i,v),j) to select(a,j) based
+  // on top-level disequalities i != j. This method is also applied to lemmas,
+  // and doing so would preprocess the read-over-write lemma
+  //   i = j OR select(store(a,i,v),j) = select(a,j)
+  // to true, whereas this solver relies on that lemma to constrain the term
+  // select(store(a,i,v),j), which it may have introduced internally. This
+  // leads to incorrect "sat" answers (see issue #13215). The cases where i
+  // and j are disequal by rewriting are already handled by the rewriter.
   switch (k)
   {
-    case Kind::SELECT:
-    {
-      // select(store(a,i,v),j) = select(a,j)
-      //    IF i != j
-      if (term[0].getKind() == Kind::STORE && ppDisequal(term[0][1], term[1]))
-      {
-        ret = nm->mkNode(Kind::SELECT, term[0][0], term[1]);
-      }
-      break;
-    }
     case Kind::STORE:
     {
       // store(store(a,i,v),j,w) = store(store(a,j,w),i,v)

@@ -1384,55 +1384,6 @@ inline Node RewriteRule<MergeSignExtend>::apply(TNode node)
 /* -------------------------------------------------------------------------- */
 
 /**
- * ZeroExtendEqConst
- *
- * Rewrite zero_extend(x^n, m) = c^n+m to
- *
- *   false         if c[n+m-1:n] != 0
- *   x = c[n-1:0]  otherwise.
- */
-template <>
-inline bool RewriteRule<ZeroExtendEqConst>::applies(TNode node)
-{
-  return node.getKind() == Kind::EQUAL
-         && ((node[0].getKind() == Kind::BITVECTOR_ZERO_EXTEND
-              && node[1].isConst())
-             || (node[1].getKind() == Kind::BITVECTOR_ZERO_EXTEND
-                 && node[0].isConst()));
-}
-
-template <>
-inline Node RewriteRule<ZeroExtendEqConst>::apply(TNode node)
-{
-  NodeManager* nm = node.getNodeManager();
-  TNode t, c;
-  if (node[0].getKind() == Kind::BITVECTOR_ZERO_EXTEND)
-  {
-    t = node[0][0];
-    c = node[1];
-  }
-  else
-  {
-    t = node[1][0];
-    c = node[0];
-  }
-  // Use cSize and tSize to ensure deterministic node ID assignments
-  unsigned cSize = utils::getSize(c);
-  unsigned tSize = utils::getSize(t);
-  BitVector c_hi = c.getConst<BitVector>().extract(cSize - 1, tSize);
-  BitVector c_lo = c.getConst<BitVector>().extract(tSize - 1, 0);
-  BitVector zero = BitVector(c_hi.getSize(), Integer(0));
-
-  if (c_hi == zero)
-  {
-    return NodeManager::mkNode(Kind::EQUAL, t, utils::mkConst(nm, c_lo));
-  }
-  return utils::mkFalse(node.getNodeManager());
-}
-
-/* -------------------------------------------------------------------------- */
-
-/**
  * SignExtendEqConst
  *
  * Rewrite sign_extend(x^n, m) = c^n+m to

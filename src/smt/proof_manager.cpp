@@ -115,10 +115,19 @@ PfManager::PfManager(Env& env)
   // be inferred from A, it was updated). This shape is problematic for
   // the Alethe reconstruction, so we disable the update of scoped
   // assumptions (which would disable the update of B1 in this case).
+  //
+  // We also disable it in incremental mode. Proof nodes are updated in place,
+  // and SCOPE subproofs (e.g. of theory lemmas) may be shared with proofs that
+  // outlive the current user context. Updating B1 with a proof from A, where A
+  // is an assertion of the current user context, would make these proofs
+  // depend on A after A is popped. Note that incremental mode is enabled by
+  // default for API users, hence this applies to them even if they never call
+  // push, similar to setting the assertions in connectProofToAssertions.
   d_pfpp = std::make_unique<ProofPostprocess>(
       env,
       d_rewriteDb.get(),
-      options().proof.proofFormatMode != options::ProofFormatMode::ALETHE);
+      options().proof.proofFormatMode != options::ProofFormatMode::ALETHE
+          && !options().base.incrementalSolving);
 
   // add rules to eliminate here
   if (options().proof.proofGranularityMode
@@ -463,7 +472,9 @@ void PfManager::getAssertions(Assertions& as, std::vector<Node>& assertions)
   const context::CDList<Node>& al = as.getAssertionList();
   for (const Node& a : al)
   {
-    assertions.push_back(a);
+    // use the quantified formula of the definition, if applicable
+    Node q = as.getDefinitionQuant(a);
+    assertions.push_back(q.isNull() ? a : q);
   }
 }
 
@@ -476,7 +487,7 @@ void PfManager::getDefinitionsAndAssertions(Assertions& as,
   {
     // Keep treating (mutually) recursive functions as declarations +
     // assertions.
-    if (d.getKind() == Kind::EQUAL)
+    if (d.getKind() == Kind::EQUAL && as.getDefinitionQuant(d).isNull())
     {
       definitions.push_back(d);
     }
@@ -487,7 +498,8 @@ void PfManager::getDefinitionsAndAssertions(Assertions& as,
     if (std::find(definitions.cbegin(), definitions.cend(), a)
         == definitions.cend())
     {
-      assertions.push_back(a);
+      Node q = as.getDefinitionQuant(a);
+      assertions.push_back(q.isNull() ? a : q);
     }
   }
 }

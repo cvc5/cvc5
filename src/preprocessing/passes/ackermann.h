@@ -24,10 +24,12 @@
 #ifndef CVC5__PREPROCESSING__PASSES__ACKERMANN_H
 #define CVC5__PREPROCESSING__PASSES__ACKERMANN_H
 
+#include <memory>
 #include <unordered_map>
 
 #include "expr/node.h"
 #include "preprocessing/preprocessing_pass.h"
+#include "proof/proof.h"
 #include "theory/logic_info.h"
 #include "theory/substitutions.h"
 
@@ -74,6 +76,8 @@ class Ackermann : public PreprocessingPass
   /* Map each uninterpreted sort to the number of variables in this sort. */
   USortToBVSizeMap d_usortCardinality;
   LogicInfo d_logic;
+  /** Proof of the Ackermann lemmas, if proofs are enabled */
+  std::unique_ptr<CDProof> d_proof;
 };
 
 }  // namespace passes

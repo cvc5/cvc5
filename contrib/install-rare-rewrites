@@ -41,6 +41,7 @@ cat << EOF > $EXPERT_REWRITE_SIG
 
 (include "../theories/SetsExt.eo")
 (include "../theories/Transcendentals.eo")
+(include "../theories/Bags.eo")
 
 EOF
 

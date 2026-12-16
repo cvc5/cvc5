@@ -2,6 +2,7 @@
 (include "../../theories/Builtin.eo")
 (include "../../theories/Arith.eo")
 (include "../../theories/Datatypes.eo")
+(include "./DatatypesExt.eo")
 
 ; disclaimer: >
 ;   This sort is not in the SMT-LIB standard. All further
@@ -45,9 +46,19 @@
 (declare-parameterized-const bag.fold ((T Type :implicit) (U Type :implicit))
   (-> (-> T U U) U (Bag T) U))
 (declare-parameterized-const table.product ((T Type :implicit) (U Type :implicit))
-  (-> (Bag T) (Bag U) (Bag (eo::list_concat Tuple U T))))
+  (-> (Bag T) (Bag U) (Bag (eo::list_concat Tuple T U))))
 (declare-parameterized-const table.group ((T Type :implicit))
   (-> @List (Bag T) (Bag (Bag T))))
+; note: The indices are given as a list, as for tuple.project.
+(declare-parameterized-const table.project
+  ((T Type :implicit) (is @List :opaque))
+  (-> (Bag T) (Bag ($tuple_project_type is T))))
+; note: The pairs of indices (m1 n1 ... mk nk) are given as a list.
+(declare-parameterized-const table.join
+  ((T Type :implicit) (U Type :implicit) (is @List :opaque))
+  (-> (Bag T) (Bag U) (Bag (eo::list_concat Tuple T U))))
+(declare-parameterized-const table.aggr ((T Type :implicit) (U Type :implicit))
+  (-> @List (-> T U U) U (Bag T) (Bag U)))
 
 ; Skolems for the theory of bags.
 (declare-parameterized-const @bags_deq_diff

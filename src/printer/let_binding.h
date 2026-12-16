@@ -15,9 +15,11 @@
 #ifndef CVC5__PRINTER__LET_BINDING_H
 #define CVC5__PRINTER__LET_BINDING_H
 
+#include <unordered_map>
 #include <vector>
 
 #include "context/cdhashmap.h"
+#include "context/cdhashset.h"
 #include "context/cdlist.h"
 #include "expr/node.h"
 
@@ -144,6 +146,24 @@ class LetBinding
    * @return the converted node.
    */
   Node convert(Node n, bool letTop = true) const;
+  /**
+   * Add definition, which indicates that the leaf sym is defined as body.
+   * When sym is encountered while processing terms, body is processed as a
+   * dependency of sym, similar to the definitions of skolems. Moreover, sym is
+   * always added to the let list, after the terms its body depends on and
+   * before the terms that contain it, although it is not assigned an
+   * identifier and hence is printed as itself. This allows the caller to
+   * print a definition for sym when it is encountered in the let list, which
+   * can use the let binding for printing body.
+   *
+   * This must be called before any term containing sym is processed.
+   */
+  void addDefinition(Node sym, Node body);
+  /**
+   * Get the definition of sym, as added by addDefinition, or null if none
+   * exists.
+   */
+  Node getDefinition(const Node& sym) const;
 
  private:
   /** The prefix */
@@ -154,6 +174,11 @@ class LetBinding
    * such that d_visitList[i] does not contain sub d_visitList[j] for j>i.
    */
   void updateCounts(Node n);
+  /**
+   * Push the terms in the definition of skolem k (its skolem indices) to
+   * visit, if k is a skolem function.
+   */
+  static void pushSkolemDefinition(TNode k, std::vector<Node>& visit);
   /**
    * Convert a count to a let binding.
    */
@@ -172,6 +197,10 @@ class LetBinding
   NodeIdMap d_count;
   /** The let list */
   NodeList d_letList;
+  /** The definitions, as given by addDefinition */
+  std::unordered_map<Node, Node> d_defs;
+  /** The defined symbols that have been added to the let list */
+  context::CDHashSet<Node> d_defsListed;
 
  protected:
   /** The let map */

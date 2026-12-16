@@ -1,0 +1,20 @@
+; Theory of bags. Bags are an expert theory, so these rules are in the expert
+; signature, proofs/eo/cpc/expert/rules/RewritesExpert.eo.
+
+(define-rule bags-member-elim ((x ?) (A ?Bag))
+  (bag.member x A)
+  (>= (bag.count x A) 1))
+
+(define-cond-rule bags-count-empty ((x ?) (A ?Bag))
+  (= A (@bag.empty_of_type (@type_of A)))
+  (bag.count x A)
+  0)
+
+(define-cond-rule bags-count-bag-make ((x ?) (c Int))
+  (> c 0)
+  (bag.count x (bag x c))
+  c)
+
+(define-rule bags-subbag-elim ((A ?Bag) (B ?Bag))
+  (bag.subbag A B)
+  (= (bag.difference_subtract A B) (@bag.empty_of_type (@type_of A))))

@@ -28,8 +28,12 @@
 #include "expr/skolem_manager.h"
 #include "options/base_options.h"
 #include "options/options.h"
+#include "options/smt_options.h"
 #include "preprocessing/assertion_pipeline.h"
 #include "preprocessing/preprocessing_pass_context.h"
+#include "proof/proof.h"
+#include "proof/proof_node_algorithm.h"
+#include "proof/proof_node_manager.h"
 #include "smt/logic_exception.h"
 
 using namespace cvc5::internal;
@@ -43,11 +47,44 @@ namespace passes {
 
 namespace {
 
+/**
+ * Add the proof of the Ackermann lemma
+ *   (=> (and (= a_1 b_1) ... (= a_n b_n)) (= (f a_1 ... a_n) (f b_1 ... b_n)))
+ * to cdp, which is by congruence under the scope of the equalities between
+ * arguments.
+ *
+ * Note that the proof is constructed independently and added to cdp as a
+ * single proof of the lemma. We do not add its intermediate steps to cdp,
+ * since cdp is shared among all lemmas: the premise of one lemma, e.g.
+ * (= (f a) (f b)), may be the conclusion of the congruence step of another,
+ * which would lead to open proofs when the two are linked.
+ */
+void addLemmaProof(CDProof* cdp,
+                   const Node& app,
+                   const std::vector<Node>& eqs,
+                   const Node& funcEq,
+                   const Node& lemma)
+{
+  ProofNodeManager* pnm = cdp->getManager();
+  std::vector<std::shared_ptr<ProofNode>> premises;
+  for (const Node& eq : eqs)
+  {
+    premises.push_back(pnm->mkAssume(eq));
+  }
+  std::vector<Node> cargs;
+  ProofRule cr = expr::getCongRule(app, cargs);
+  std::shared_ptr<ProofNode> pcong = pnm->mkNode(cr, premises, cargs, funcEq);
+  std::shared_ptr<ProofNode> pscope =
+      pnm->mkNode(ProofRule::SCOPE, {pcong}, eqs, lemma);
+  cdp->addProof(pscope, CDPOverwrite::ASSUME_ONLY, false);
+}
+
 void addLemmaForPair(TNode args1,
                      TNode args2,
                      CVC5_UNUSED const TNode func,
                      AssertionPipeline* assertionsToPreprocess,
-                     NodeManager* nm)
+                     NodeManager* nm,
+                     CDProof* cdp)
 {
   Node args_eq;
 
@@ -76,8 +113,12 @@ void addLemmaForPair(TNode args1,
     // add consistency lemma
     Node func_eq = nm->mkNode(Kind::EQUAL, args1, args2);
     Node lemma = nm->mkNode(Kind::IMPLIES, args_eq, func_eq);
+    if (cdp != nullptr)
+    {
+      addLemmaProof(cdp, args1, eqs, func_eq, lemma);
+    }
     assertionsToPreprocess->push_back(
-        lemma, false, nullptr, TrustId::PREPROCESS_ACKERMANN_LEMMA);
+        lemma, false, cdp, TrustId::PREPROCESS_ACKERMANN_LEMMA);
   }
   else
   {
@@ -89,13 +130,17 @@ void addLemmaForPair(TNode args1,
     if (CVC5_EQUAL(args1.getType(), args2.getType())
         && CVC5_EQUAL(args1[1].getType(), args2[1].getType()))
     {
-      args_eq = nm->mkNode(Kind::AND,
-                           {nm->mkNode(Kind::EQUAL, args1[0], args2[0]),
-                            nm->mkNode(Kind::EQUAL, args1[1], args2[1])});
+      std::vector<Node> eqs{nm->mkNode(Kind::EQUAL, args1[0], args2[0]),
+                            nm->mkNode(Kind::EQUAL, args1[1], args2[1])};
+      args_eq = nm->mkNode(Kind::AND, eqs);
       Node func_eq = nm->mkNode(Kind::EQUAL, args1, args2);
       Node lemma = nm->mkNode(Kind::IMPLIES, args_eq, func_eq);
+      if (cdp != nullptr)
+      {
+        addLemmaProof(cdp, args1, eqs, func_eq, lemma);
+      }
       assertionsToPreprocess->push_back(
-          lemma, false, nullptr, TrustId::PREPROCESS_ACKERMANN_LEMMA);
+          lemma, false, cdp, TrustId::PREPROCESS_ACKERMANN_LEMMA);
     }
   }
 }
@@ -106,7 +151,8 @@ void storeFunctionAndAddLemmas(TNode func,
                                SubstitutionMap& fun_to_skolem,
                                AssertionPipeline* assertions,
                                NodeManager* nm,
-                               std::vector<TNode>* vec)
+                               std::vector<TNode>* vec,
+                               CDProof* cdp)
 {
   if (fun_to_args.find(func) == fun_to_args.end())
   {
@@ -119,7 +165,7 @@ void storeFunctionAndAddLemmas(TNode func,
     Node skolem = sm->mkPurifySkolem(term);
     for (const auto& t : set)
     {
-      addLemmaForPair(t, term, func, assertions, nm);
+      addLemmaForPair(t, term, func, assertions, nm, cdp);
     }
     fun_to_skolem.addSubstitution(term, skolem);
     set.insert(term);
@@ -158,7 +204,8 @@ void collectFunctionsAndLemmas(NodeManager* nm,
                                FunctionToArgsMap& fun_to_args,
                                SubstitutionMap& fun_to_skolem,
                                std::vector<TNode>* vec,
-                               AssertionPipeline* assertions)
+                               AssertionPipeline* assertions,
+                               CDProof* cdp)
 {
   TNodeSet seen;
   TNode term;
@@ -177,7 +224,8 @@ void collectFunctionsAndLemmas(NodeManager* nm,
                                   fun_to_skolem,
                                   assertions,
                                   nm,
-                                  vec);
+                                  vec,
+                                  cdp);
       }
       else if (term.getKind() == Kind::STORE)
       {
@@ -303,7 +351,10 @@ Ackermann::Ackermann(PreprocessingPassContext* preprocContext)
     : PreprocessingPass(preprocContext, "ackermann"),
       d_funcToSkolem(userContext()),
       d_usVarsToBVVars(userContext()),
-      d_logic(logicInfo())
+      d_logic(logicInfo()),
+      d_proof(options().smt.produceProofs
+                  ? new CDProof(d_env, userContext(), "Ackermann::proof")
+                  : nullptr)
 {
 }
 
@@ -323,7 +374,8 @@ PreprocessingPassResult Ackermann::applyInternal(
                             d_funcToArgs,
                             d_funcToSkolem,
                             &to_process,
-                            assertionsToPreprocess);
+                            assertionsToPreprocess,
+                            d_proof.get());
 
   /* replace applications of UF by skolems */
   // FIXME for model building, github issue #1901
@@ -334,6 +386,17 @@ PreprocessingPassResult Ackermann::applyInternal(
         d_funcToSkolem.apply((*assertionsToPreprocess)[i]),
         nullptr,
         TrustId::PREPROCESS_ACKERMANN);
+  }
+
+  // the replacement of uninterpreted sorts by bit-vectors below does not have
+  // proof support
+  if (options().base.safeMode == options::SafeMode::SAFE
+      && d_logic.isTheoryEnabled(theory::THEORY_BV)
+      && !getVarsWithUSorts(assertionsToPreprocess).empty())
+  {
+    throw SafeLogicException(
+        "Ackermannization of uninterpreted sorts to bit-vectors (e.g. as "
+        "enabled by eager bit-blasting) is not supported in safe mode.");
   }
 
   /* replace uninterpreted sorts with bit-vectors */

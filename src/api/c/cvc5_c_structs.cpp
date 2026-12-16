@@ -156,6 +156,14 @@ Cvc5Statistics Cvc5TermManager::export_stats(const cvc5::Statistics& stat)
   return res;
 }
 
+Cvc5Grammar Cvc5TermManager::export_grammar(const cvc5::Grammar& grammar)
+{
+  auto g = std::make_unique<cvc5_grammar_t>(this, grammar);
+  cvc5_grammar_t* res = g.get();
+  d_alloc_grammars.emplace(res, std::move(g));
+  return res;
+}
+
 void Cvc5TermManager::release(cvc5_term_t* term)
 {
   if (term)
@@ -174,7 +182,7 @@ cvc5_term_t* Cvc5TermManager::copy(cvc5_term_t* term)
 {
   if (term)
   {
-    term->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(term->d_refs);
   }
   return term;
 }
@@ -197,7 +205,7 @@ cvc5_op_t* Cvc5TermManager::copy(cvc5_op_t* op)
 {
   if (op)
   {
-    op->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(op->d_refs);
   }
   return op;
 }
@@ -220,7 +228,7 @@ cvc5_sort_t* Cvc5TermManager::copy(cvc5_sort_t* sort)
 {
   if (sort)
   {
-    sort->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(sort->d_refs);
   }
   return sort;
 }
@@ -243,7 +251,7 @@ cvc5_dt_t* Cvc5TermManager::copy(cvc5_dt_t* dt)
 {
   if (dt)
   {
-    dt->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(dt->d_refs);
   }
   return dt;
 }
@@ -266,7 +274,7 @@ cvc5_dt_cons_t* Cvc5TermManager::copy(cvc5_dt_cons_t* cons)
 {
   if (cons)
   {
-    cons->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(cons->d_refs);
   }
   return cons;
 }
@@ -289,7 +297,7 @@ cvc5_dt_sel_t* Cvc5TermManager::copy(cvc5_dt_sel_t* sel)
 {
   if (sel)
   {
-    sel->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(sel->d_refs);
   }
   return sel;
 }
@@ -312,7 +320,7 @@ cvc5_dt_decl_t* Cvc5TermManager::copy(cvc5_dt_decl_t* decl)
 {
   if (decl)
   {
-    decl->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(decl->d_refs);
   }
   return decl;
 }
@@ -336,7 +344,7 @@ cvc5_dt_cons_decl_t* Cvc5TermManager::copy(cvc5_dt_cons_decl_t* decl)
 {
   if (decl)
   {
-    decl->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(decl->d_refs);
   }
   return decl;
 }
@@ -359,7 +367,7 @@ cvc5_stat_t* Cvc5TermManager::copy(cvc5_stat_t* stat)
 {
   if (stat)
   {
-    stat->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(stat->d_refs);
   }
   return stat;
 }
@@ -382,9 +390,32 @@ cvc5_stats_t* Cvc5TermManager::copy(cvc5_stats_t* stat)
 {
   if (stat)
   {
-    stat->d_refs += 1;
+    cvc5::cvc5_capi_inc_refs(stat->d_refs);
   }
   return stat;
+}
+
+void Cvc5TermManager::release(cvc5_grammar_t* grammar)
+{
+  if (grammar)
+  {
+    grammar->d_refs -= 1;
+    if (grammar->d_refs == 0)
+    {
+      Assert(d_alloc_grammars.find(grammar) != d_alloc_grammars.end());
+      d_alloc_grammars.erase(grammar);
+      free_if_unused();
+    }
+  }
+}
+
+cvc5_grammar_t* Cvc5TermManager::copy(cvc5_grammar_t* grammar)
+{
+  if (grammar)
+  {
+    cvc5::cvc5_capi_inc_refs(grammar->d_refs);
+  }
+  return grammar;
 }
 
 void Cvc5TermManager::release()
@@ -399,6 +430,7 @@ void Cvc5TermManager::release()
   d_alloc_dt_cons_decls.clear();
   d_alloc_stats.clear();
   d_alloc_statistics.clear();
+  d_alloc_grammars.clear();
   free_if_unused();
 }
 
@@ -417,7 +449,8 @@ bool Cvc5TermManager::has_objects() const
          || !d_alloc_ops.empty() || !d_alloc_dts.empty()
          || !d_alloc_dt_conss.empty() || !d_alloc_dt_sels.empty()
          || !d_alloc_dt_decls.empty() || !d_alloc_dt_cons_decls.empty()
-         || !d_alloc_stats.empty() || !d_alloc_statistics.empty();
+         || !d_alloc_stats.empty() || !d_alloc_statistics.empty()
+         || !d_alloc_grammars.empty();
 }
 
 void Cvc5TermManager::free_if_unused()
@@ -462,12 +495,6 @@ Cvc5::~Cvc5()
     res->release();
   }
   d_alloc_proofs.clear();
-  for (cvc5_grammar_t* res : d_alloc_grammars)
-  {
-    res->d_cvc5 = nullptr;
-    res->release();
-  }
-  d_alloc_grammars.clear();
   if (d_output_tag_file_stream.is_open())
   {
     d_output_tag_file_stream.close();
@@ -518,7 +545,7 @@ void Cvc5::deregister(cvc5_result_t* result)
 
 cvc5_result_t* cvc5_result_t::copy()
 {
-  d_refs += 1;
+  cvc5::cvc5_capi_inc_refs(d_refs);
   return this;
 }
 
@@ -553,7 +580,7 @@ void Cvc5::deregister(cvc5_synth_result_t* result)
 
 cvc5_synth_result_t* cvc5_synth_result_t::copy()
 {
-  d_refs += 1;
+  cvc5::cvc5_capi_inc_refs(d_refs);
   return this;
 }
 
@@ -595,7 +622,7 @@ cvc5_proof_t::~cvc5_proof_t()
 
 cvc5_proof_t* cvc5_proof_t::copy()
 {
-  d_refs += 1;
+  cvc5::cvc5_capi_inc_refs(d_refs);
   return this;
 }
 
@@ -651,38 +678,6 @@ void Cvc5::deregister(cvc5_proof_t* proof)
   d_alloc_proofs.erase(proof);
 }
 
-cvc5_grammar_t* cvc5_grammar_t::copy()
-{
-  d_refs += 1;
-  return this;
-}
-
-void cvc5_grammar_t::release()
-{
-  d_refs -= 1;
-  if (d_refs == 0)
-  {
-    if (d_cvc5)
-    {
-      d_cvc5->deregister(this);
-    }
-    delete this;
-  }
-}
-
-Cvc5Grammar Cvc5::export_grammar(const cvc5::Grammar& grammar)
-{
-  cvc5_grammar_t* res = new cvc5_grammar_t(this, grammar);
-  d_alloc_grammars.insert(res);
-  return res;
-}
-
-void Cvc5::deregister(cvc5_grammar_t* grammar)
-{
-  Assert(d_alloc_grammars.find(grammar) != d_alloc_grammars.end());
-  d_alloc_grammars.erase(grammar);
-}
-
 std::vector<cvc5::Term> Cvc5::PluginCpp::check()
 {
   Assert(d_plugin);
@@ -724,4 +719,10 @@ std::string Cvc5::PluginCpp::getName()
   Assert(d_plugin);
   Assert(d_plugin->get_name);
   return d_plugin->get_name();
+}
+
+bool Cvc5::TerminatorCpp::terminate() noexcept
+{
+  Assert(d_terminate);
+  return d_terminate(d_state);
 }

@@ -96,7 +96,10 @@ class RegExpEntail
    * Is t a constant regular expression? A constant regular expression
    * is one with no non-constant (RE or string subterms) and does not contain
    * any non-standard RE terms like re.range applied to non-character
-   * arguments.
+   * arguments. Moreover, it does not contain any of the operators that are
+   * eliminated by the rewriter (re.all, re.diff, re.+, re.opt, re.loop,
+   * re.^). Constant regular expressions are those that can be given to
+   * testConstStringInRegExp.
    */
   static bool isConstRegExp(TNode t);
   /**

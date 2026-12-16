@@ -277,3 +277,10 @@ K2       = "TABLE_GROUP_OP"
 children = 1
 comment  = "table group"
 typerule = "::cvc5::internal::theory::bags::TableGroupTypeRule"
+
+[[kinds]]
+type     = "operator"
+name     = "BAG_EMPTY_OF_TYPE"
+children = 1
+comment  = "the empty bag whose argument represents its type"
+typerule = "::cvc5::internal::theory::bags::BagEmptyOfTypeTypeRule"

@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --bv-to-bool
 ; EXPECT: unsat
 (set-logic ALL)

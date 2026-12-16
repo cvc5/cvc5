@@ -43,8 +43,27 @@ class InstStrategyAutoGenTriggers : public InstStrategy
   /** regeneration */
   bool d_regenerate;
   int d_regenerate_frequency;
+  /**
+   * Compares triggers by their trigger nodes, so that iterating over the
+   * triggers of a quantified formula does not depend on their addresses.
+   */
+  struct TriggerLess
+  {
+    bool operator()(const inst::Trigger* a, const inst::Trigger* b) const
+    {
+      return a->getTriggerNode() < b->getTriggerNode();
+    }
+  };
+  /**
+   * A map from the triggers of a quantified formula, ordered by TriggerLess.
+   * Two triggers of the same quantified formula have the same trigger node
+   * only if their terms are the same after their ground subterms are
+   * preprocessed. They then match the same instances, so it does not matter
+   * which of them the map keeps.
+   */
+  using TriggerMap = std::map<inst::Trigger*, bool, TriggerLess>;
   /** (single,multi) triggers for each quantifier */
-  std::map<Node, std::map<inst::Trigger*, bool> > d_auto_gen_trigger[2];
+  std::map<Node, TriggerMap> d_auto_gen_trigger[2];
   std::map<Node, int> d_counter;
   /** single, multi triggers for each quantifier */
   std::map<Node, std::vector<Node> > d_patTerms[2];
@@ -52,7 +71,7 @@ class InstStrategyAutoGenTriggers : public InstStrategy
   /** The set of quantified formulas we have already made triggers for */
   std::unordered_set<Node> d_madeTriggers;
   // processed trigger this round
-  std::map<Node, std::map<inst::Trigger*, bool> > d_processed_trigger;
+  std::map<Node, TriggerMap> d_processed_trigger;
   // instantiation no patterns
   std::map<Node, std::vector<Node> > d_user_no_gen;
   // number of trigger variables per quantifier

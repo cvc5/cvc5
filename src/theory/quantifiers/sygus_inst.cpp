@@ -182,6 +182,43 @@ void addSpecialValues(const TypeNode& tn, std::vector<Node>& extra_cons)
   }
 }
 
+/*
+ * Check whether all datatypes of a sygus datatype type are well-founded.
+ *
+ * It is not enough to check the sygus datatype type itself, since it is
+ * well-founded as soon as one of its constructors has well-founded arguments.
+ * The other datatypes of the grammar, i.e. the ones for its other
+ * non-terminals, may still have no ground terms.
+ *
+ * @param tn: The sygus datatype type.
+ * @return True if tn and all datatypes it depends on are well-founded.
+ */
+bool isWellFoundedGrammar(const TypeNode& tn)
+{
+  std::unordered_set<TypeNode> visited;
+  std::vector<TypeNode> visit;
+  visit.push_back(tn);
+  do
+  {
+    TypeNode cur = visit.back();
+    visit.pop_back();
+    if (!cur.isDatatype() || !visited.insert(cur).second)
+    {
+      continue;
+    }
+    const DType& dt = cur.getDType();
+    if (!dt.isWellFounded())
+    {
+      return false;
+    }
+    for (const TypeNode& stn : dt.getSubfieldTypes())
+    {
+      visit.push_back(stn);
+    }
+  } while (!visit.empty());
+  return true;
+}
+
 }  // namespace
 
 SygusInst::SygusInst(Env& env,
@@ -454,8 +491,11 @@ void SygusInst::registerQuantifier(Node q)
                         << std::endl;
     // In the rare case that the sygus grammar is not well-founded, we abort.
     // This can happen, e.g. for datatypes whose only values involve
-    // uninterpreted sort subfields.
-    if (!tn.isWellFounded())
+    // uninterpreted sort subfields. We check this for all non-terminals of
+    // the grammar. For example, for a variable of type (-> (-> U U) Bool)
+    // where U has no ground terms, the non-terminal for U has the single
+    // rule (f A_U) apart from ITE, where f is the variable of the lambda.
+    if (!isWellFoundedGrammar(tn))
     {
       return;
     }

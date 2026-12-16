@@ -12,7 +12,6 @@
 
 #include "theory/arrays/skolem_cache.h"
 
-#include "expr/bound_var_manager.h"
 #include "expr/skolem_manager.h"
 #include "expr/type_node.h"
 
@@ -35,13 +34,6 @@ Node SkolemCache::getExtIndexSkolem(NodeManager* nm, Node deq)
   // make the skolem, which is deterministic for a,b.
   SkolemManager* sm = nm->getSkolemManager();
   return sm->mkSkolemFunction(SkolemId::ARRAY_DEQ_DIFF, {a, b});
-}
-
-Node SkolemCache::getEqRangeVar(NodeManager* nm, TNode eqr)
-{
-  Assert(eqr.getKind() == Kind::EQ_RANGE);
-  BoundVarManager* bvm = nm->getBoundVarManager();
-  return bvm->mkBoundVar(BoundVarId::ARRAYS_EQ_RANGE, eqr, eqr[2].getType());
 }
 
 }  // namespace arrays

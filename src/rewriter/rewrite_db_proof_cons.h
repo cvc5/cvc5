@@ -54,6 +54,8 @@ class RewriteDbProofCons : protected EnvObj
    * are obtained by transforming a and b via RewriteDbNodeConverter.
    * 4. Try to prove a=b via THEORY_REWRITE in context
    * TheoryRewriteCtx::POST_DSL.
+   * 5. If b is not in rewritten form and a and b rewrite to the same term r,
+   * try to prove a=r and b=r using the above steps and conclude a=b.
    *
    * The option --proof-granularity=dsl-rewrite-strict essentially moves step 1
    * after step 3, that is, RARE rewrites are always preferred to
@@ -75,6 +77,16 @@ class RewriteDbProofCons : protected EnvObj
              TheoryRewriteMode tmode);
 
  private:
+  /**
+   * Implements steps 1-4 of prove above. Does not clear the caches of this
+   * class.
+   */
+  bool proveInternal(CDProof* cdp,
+                     const Node& a,
+                     const Node& b,
+                     int64_t recLimit,
+                     int64_t stepLimit,
+                     TheoryRewriteMode tmode);
   /**
    * Preprocess closure equality. This is called at the beginning of prove to
    * simplify equalities between closures. In particular we apply two possible
@@ -239,8 +251,39 @@ class RewriteDbProofCons : protected EnvObj
    * @param eqi The proven equality
    */
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
-  /** Return the evaluation of n, which uses local caching. */
-  Node doEvaluate(const Node& n);
+  /** Cached information for evaluating a term and proving its evaluation. */
+  struct EvalInfo
+  {
+    /** The value of the term, or null if evaluation failed. */
+    Node d_value;
+    /**
+     * For bottom-up evaluation, the term with its children replaced by their
+     * values. Null if the evaluator handled the term directly.
+     */
+    Node d_app;
+  };
+  /**
+   * Return the evaluation of n, which uses local caching. This uses the
+   * evaluator, and otherwise evaluates n bottom-up, where equalities between
+   * values of any type (e.g. datatype values) are decided directly, and
+   * operators on sequence values are evaluated via the theory rewrite
+   * SEQ_EVAL_OP.
+   */
+  Node doEvaluate(const Node& n) { return getEvalInfo(n).d_value; }
+  /** Return the value of n and the information needed to prove it. */
+  EvalInfo getEvalInfo(const Node& n);
+  /**
+   * Return n with each of its children replaced by its evaluation, or null
+   * if a child does not evaluate.
+   */
+  Node evaluateChildren(const Node& n);
+  /** Is n an equality between values, which doEvaluate decides directly? */
+  static bool isValueEq(const Node& n);
+  /**
+   * Add a proof of (= n v) to cdp, where v is the result of doEvaluate(n).
+   * Returns false if n does not evaluate.
+   */
+  bool ensureProofEvaluate(CDProof* cdp, const Node& n);
   /**
    * Return the flattening of n. For example, this returns (+ a b c) for
    * (+ (+ a b) c). This method is used in the FLATTEN tactic.
@@ -363,7 +406,7 @@ class RewriteDbProofCons : protected EnvObj
   /** Cache for the proven status of formulas */
   std::unordered_map<Node, ProvenInfo> d_pcache;
   /** the evaluation cache */
-  std::unordered_map<Node, Node> d_evalCache;
+  std::unordered_map<Node, EvalInfo> d_evalCache;
   /** common constants */
   Node d_true;
   Node d_false;

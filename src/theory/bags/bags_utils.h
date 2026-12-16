@@ -152,6 +152,115 @@ class BagsUtils
   static std::pair<std::vector<uint32_t>, std::vector<uint32_t>>
   splitTableJoinIndices(Node n);
 
+  /**
+   * The multiplicity of an element in a bag operator, in terms of the
+   * multiplicities of that element in the arguments of the operator. This is
+   * the right-hand side of the conclusion of ProofRule::BAGS_COUNT_DEF. For
+   * example, for (bag.count e (bag.union_disjoint A B)) it returns
+   * (+ (bag.count e A) (bag.count e B)).
+   *
+   * @param nm The node manager
+   * @param count A term of the form (bag.count e t)
+   * @return the multiplicity of e in t, or null if the kind of t is not one of
+   * bag.empty, bag, bag.union_disjoint, bag.union_max, bag.inter_min,
+   * bag.difference_subtract, bag.difference_remove, bag.setof.
+   */
+  static Node mkCountDef(NodeManager* nm, const Node& count);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAKE_SPLIT, which is the lemma
+   *   (or (and (not (>= c 1)) (= (bag x c) (as bag.empty (Bag E))))
+   *       (and (>= c 1) (not (= (bag x c) (as bag.empty (Bag E))))))
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag x c)
+   * @return the lemma above
+   */
+  static Node mkBagMakeSplit(NodeManager* nm, const Node& n);
+
+  /**
+   * The application of the function f to x, written (f x) below. A lambda is
+   * applied by substituting x for its variable, so that the rules below are
+   * first-order when f is a lambda:
+   *   f = (lambda ((y Int)) (> y 0)), x = 5   returns   (> 5 0)
+   *   f = p, a declared function               returns   (p 5)
+   *
+   * @param nm The node manager
+   * @param f A function of one argument
+   * @param x An argument of f
+   * @return the application above
+   */
+  static Node mkApply(NodeManager* nm, const Node& f, const Node& x);
+
+  /**
+   * The conclusion of ProofRule::BAGS_FILTER_UP, which is
+   *   (or (and (P e) (= count (bag.count e A)))
+   *       (and (not (P e)) (= count 0)))
+   * where (P e) is given by mkApply.
+   *
+   * @param nm The node manager
+   * @param count A term of the form (bag.count e (bag.filter P A))
+   * @return the formula above, or null if count does not have this form
+   */
+  static Node mkFilterUp(NodeManager* nm, const Node& count);
+
+  /**
+   * The conclusion of ProofRule::BAGS_FILTER_DOWN, which is
+   *   (and (P e) (= count (bag.count e A)))
+   * where (P e) is given by mkApply.
+   *
+   * @param nm The node manager
+   * @param count A term of the form (bag.count e (bag.filter P A))
+   * @return the formula above, or null if count does not have this form
+   */
+  static Node mkFilterDown(NodeManager* nm, const Node& count);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_UP, which is
+   *   (<= (bag.count x A) (bag.count (f x) (bag.map f A)))
+   * where (f x) is given by mkApply.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param x An element of the element type of A
+   * @return the formula above
+   */
+  static Node mkMapUp(NodeManager* nm, const Node& n, const Node& x);
+
+  /**
+   * The injectivity formula of the function f of type (-> T U),
+   *   (forall ((x T) (y T)) (=> (= (f x) (f y)) (= x y)))
+   * where (f x) is given by mkApply, so that the formula is first-order when f
+   * is a lambda. It is the premise of ProofRule::BAGS_MAP_UP_INJECTIVE and
+   * ProofRule::BAGS_MAP_DOWN_INJECTIVE.
+   */
+  static Node mkInjectivity(NodeManager* nm, const Node& f);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_UP_INJECTIVE, which is
+   *   (= (bag.count x A) (bag.count (f x) (bag.map f A)))
+   * where (f x) is given by mkApply.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param x An element of the element type of A
+   * @return the formula above
+   */
+  static Node mkMapUpInjective(NodeManager* nm, const Node& n, const Node& x);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_DOWN_INJECTIVE, which is
+   *   (= (bag.count y (bag.map f A)) (ite (= y (f k)) (bag.count k A) 0))
+   * where k is the skolem BAGS_MAP_PREIMAGE_INJECTIVE for f, A and y, and
+   * (f k) is given by mkApply.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param y An element of the range of f
+   * @return the formula above
+   */
+  static Node mkMapDownInjective(NodeManager* nm, const Node& n, const Node& y);
+
  private:
   /**
    * a high order helper function that return a constant bag that is the result
@@ -258,6 +367,26 @@ class BagsUtils
    * @return a constant bag constructed from the images of elements in A.
    */
   static Node evaluateBagMap(TNode n);
+  /**
+   * @param n has the form (bag.all p A) where A is a constant bag
+   * @return (= (bag.filter p A) A), which rewriting evaluates. For
+   * p = (lambda ((x Int)) (> x 0)):
+   *   (bag.all p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+   *   = (= (bag.filter p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+   *        (bag.union_disjoint (bag 1 2) (bag 3 1)))
+   *   = true
+   */
+  static Node evaluateBagAll(TNode n);
+  /**
+   * @param n has the form (bag.some p A) where A is a constant bag
+   * @return (not (= (bag.filter p A) (as bag.empty (Bag T)))), which rewriting
+   * evaluates. For p = (lambda ((x Int)) (> x 2)):
+   *   (bag.some p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+   *   = (not (= (bag.filter p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+   *             (as bag.empty (Bag Int))))
+   *   = true
+   */
+  static Node evaluateBagSome(TNode n);
 };
 }  // namespace bags
 }  // namespace theory

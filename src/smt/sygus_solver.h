@@ -196,11 +196,12 @@ class SygusSolver : protected EnvObj
   /**
    * Initialize SyGuS subsolver based on the assertions from the "main" solver.
    * This is used for check-synth using a subsolver, and for check-synth-sol.
-   * This constructs a subsolver se, and makes calls to add all define-fun
-   * and auxilary assertions.
+   * This constructs a subsolver se with options opts, and makes calls to add
+   * all define-fun and auxilary assertions.
    */
   void initializeSygusSubsolver(std::unique_ptr<SolverEngine>& se,
-                                Assertions& as);
+                                Assertions& as,
+                                const Options& opts);
   /** Are we using a subsolver for the SyGuS query? */
   bool usingSygusSubsolver() const;
   /** The SMT solver. */

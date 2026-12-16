@@ -150,6 +150,11 @@ class QuantifiersModule : protected EnvObj
   {
   }
   /**
+   * Called when the quantifiers engine is initialized, for the theory engine
+   * te.
+   */
+  virtual void finishInit(CVC5_UNUSED TheoryEngine* te) {}
+  /**
    * Identify this module (for debugging, dynamic configuration, etc..).
    * This name is printed in -o inst-strategy.
    */

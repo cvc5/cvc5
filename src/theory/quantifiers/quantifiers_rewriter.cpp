@@ -163,12 +163,20 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       {
         return Node::null();
       }
+      Node nq = n;
+      // The non-macro version drops the instantiation attributes of the outer
+      // quantified formula, which is required for proving prenexing of
+      // quantified formulas with attributes, see MACRO_QUANT_PRENEX.
+      if (id == ProofRewriteRule::QUANT_MERGE_PRENEX && n.getNumChildren() == 3)
+      {
+        nq = d_nm->mkNode(n.getKind(), n[0], n[1]);
+      }
       // Don't check standard here, which can't be replicated in a proof checker
       // without modelling the patterns.
       // We remove duplicates if the macro version.
       Node q = mergePrenex(
-          n, false, id == ProofRewriteRule::MACRO_QUANT_MERGE_PRENEX);
-      if (q != n)
+          nq, false, id == ProofRewriteRule::MACRO_QUANT_MERGE_PRENEX);
+      if (q != nq)
       {
         return q;
       }
@@ -201,6 +209,15 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       if (k != Kind::AND && k != Kind::ITE)
       {
         return Node::null();
+      }
+      // ITE miniscoping only applies if the condition has no bound variables
+      if (k == Kind::ITE)
+      {
+        std::vector<Node> args(n[0].begin(), n[0].end());
+        if (expr::hasSubterm(n[1][0], args))
+        {
+          return Node::null();
+        }
       }
       // note that qa is not needed; moreover external proofs should be agnostic
       // to it
@@ -1922,6 +1939,12 @@ Node QuantifiersRewriter::computePrenex(Node q,
                                         bool pol,
                                         bool prenexAgg) const
 {
+  if (!expr::hasClosure(body))
+  {
+    // There is nothing to pull out of body. We return here so that we do not
+    // traverse body once for each path to a shared subterm.
+    return body;
+  }
   NodeManager* nm = nodeManager();
   Kind k = body.getKind();
   if (k == Kind::FORALL)

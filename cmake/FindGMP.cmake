@@ -76,8 +76,10 @@ if(NOT GMP_FOUND_SYSTEM)
   # Newer versions of gcc use C23 as default C standard but GMP (as of 6.3.0)
   # only supports C17. To also support older compiler versions, we fix the
   # standard for GMP to C99.
-  set(GMP_CFLAGS "-std=gnu99")
-  set(GMP_CXXFLAGS "")
+  # Setting CFLAGS/CXXFLAGS replaces configure's default flags, so we have to
+  # request optimization explicitly.
+  set(GMP_CFLAGS "-O2 -std=gnu99")
+  set(GMP_CXXFLAGS "-O2")
 
   if(BUILD_SHARED_LIBS)
     set(LINK_OPTS --enable-shared --disable-static)
@@ -109,20 +111,13 @@ if(NOT GMP_FOUND_SYSTEM)
   # it is possible to get around this issue by just disabling it:
   set(CONFIGURE_ENV ${CONFIGURE_ENV} env "MAKEINFO=true")
 
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV
-        ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(GMP_CFLAGS "${GMP_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-      set(GMP_CXXFLAGS "${GMP_CXXFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
@@ -135,7 +130,7 @@ if(NOT GMP_FOUND_SYSTEM)
   ExternalProject_Add(
     GMP-EP
     ${COMMON_EP_CONFIG}
-    URL https://github.com/cvc5/cvc5-deps/blob/main/gmp-${GMP_VERSION}.tar.bz2?raw=true
+    URL https://raw.githubusercontent.com/cvc5/cvc5-deps/main/gmp-${GMP_VERSION}.tar.bz2
     URL_HASH SHA256=ac28211a7cfb609bae2e2c8d6058d66c8fe96434f740cf6fe2e47b000d1c20cb
     BUILD_IN_SOURCE ON
     CONFIGURE_COMMAND

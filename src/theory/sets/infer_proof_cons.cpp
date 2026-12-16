@@ -421,6 +421,37 @@ bool InferProofCons::convert(CDProof& cdp,
     }
     break;
     case InferenceId::SETS_EQ_CONFLICT:
+    {
+      // Handles the case:
+      // (= (as set.empty (Set T)) (set.singleton x)) => false
+      // where the equality may be given in either order.
+      Assert(assumps.size() == 1);
+      Node eq = assumps[0];
+      if (eq.getKind() != Kind::EQUAL)
+      {
+        break;
+      }
+      // orient so that the empty set is on the left
+      if (eq[1].getKind() == Kind::SET_EMPTY)
+      {
+        Node eqs = eq[1].eqNode(eq[0]);
+        psb.addStep(ProofRule::SYMM, {eq}, {}, eqs);
+        eq = eqs;
+      }
+      if (eq[0].getKind() != Kind::SET_EMPTY
+          || eq[1].getKind() != Kind::SET_SINGLETON)
+      {
+        break;
+      }
+      // (= (= (as set.empty (Set T)) (set.singleton x)) false) is proven by
+      // a theory rewrite step, which is justified by the RARE rule
+      // sets-eq-singleton-emp during proof post-processing.
+      Node eqf = eq.eqNode(nodeManager()->mkConst(false));
+      psb.addTrustedStep(TrustId::THEORY_INFERENCE_SETS, {}, {}, eqf);
+      Node res = psb.tryStep(ProofRule::EQ_RESOLVE, {eq, eqf}, {});
+      success = CDProof::isSame(res, conc);
+    }
+    break;
     default: Trace("sets-ipc") << "Unhandled " << id; break;
   }
   if (success)

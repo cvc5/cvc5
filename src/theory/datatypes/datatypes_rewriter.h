@@ -103,10 +103,11 @@ class DatatypesRewriter : public TheoryRewriter
    * input : (nullable.lift f x y) where f is a function
    *         and x,y are nullable terms.
    * output: (ite
-   *           (or (nullable.is_null x) (nullable.is_null y))
-   *           (nullable.null)
-   *           (f (nullable.val x) (nullable.val y))
+   *           (or (= x nullable.null) (= y nullable.null))
+   *           nullable.null
+   *           (nullable.some (f (nullable.val x) (nullable.val y)))
    *         )
+   * The application of f is computed by mkApply.
    * @pre Higher-order logic is enabled.
    * @param n A nullable lift term.
    * @return An ite expression.
@@ -120,11 +121,33 @@ class DatatypesRewriter : public TheoryRewriter
    * - input : (nullable.lift f x1 ... (nullable.null) ... xn))
    *   output: (nullable.null)
    * - input : (nullable.lift f (nullable.some c1) ... (nullable.some cn))
-   *   output: (f c1 ... cn)
+   *   output: (nullable.some (f c1 ... cn))
    */
   RewriteResponse rewriteNullableLift(TNode n);
 
  private:
+  /**
+   * The application of f to args. A lambda is applied by substituting args
+   * for its variables, so that no higher-order application is introduced:
+   *   f = (lambda ((x Int) (y Int)) (+ x y)), args = (1 2)  returns  (+ 1 2)
+   *   f = g, args = (1 2)                                    returns  (g 1 2)
+   * The application (APPLY_UF) is returned instead if substitution could
+   * capture a variable, i.e. if f shadows its variables or binds a free
+   * variable of an argument, e.g. for y bound by a quantifier above:
+   *   f = (lambda ((x Int)) (exists ((y Int)) (> x y))), args = (y)
+   */
+  Node mkApply(const Node& f, const std::vector<Node>& args);
+  /**
+   * The null constant if an argument of the nullable lift term n is null,
+   * see ProofRewriteRule::DT_NULLABLE_LIFT_NULL. Otherwise null.
+   */
+  Node rewriteNullableLiftNull(const Node& n);
+  /**
+   * (nullable.some (f t1 ... tn)) if n is
+   * (nullable.lift f (nullable.some t1) ... (nullable.some tn)), see
+   * ProofRewriteRule::DT_NULLABLE_LIFT_SOME. Otherwise null.
+   */
+  Node rewriteNullableLiftSome(const Node& n);
   /** rewrite constructor term in */
   RewriteResponse rewriteConstructor(TNode in);
   /** rewrite selector term in */

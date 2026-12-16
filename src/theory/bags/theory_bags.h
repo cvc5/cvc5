@@ -15,12 +15,14 @@
 #ifndef CVC5__THEORY__BAGS__THEORY_BAGS_H
 #define CVC5__THEORY__BAGS__THEORY_BAGS_H
 
+#include "proof/eager_proof_generator.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/bags/bag_solver.h"
 #include "theory/bags/bags_rewriter.h"
 #include "theory/bags/bags_statistics.h"
 #include "theory/bags/inference_generator.h"
 #include "theory/bags/inference_manager.h"
+#include "theory/bags/proof_checker.h"
 #include "theory/bags/solver_state.h"
 #include "theory/bags/strategy.h"
 #include "theory/bags/term_registry.h"
@@ -131,6 +133,10 @@ class TheoryBags : public Theory
 
   /** The representation of the strategy */
   Strategy d_strat;
+  /** The proof rule checker for the theory of bags */
+  BagsProofRuleChecker d_checker;
+  /** Proves the reductions of ppRewrite, if proofs are enabled. */
+  std::unique_ptr<EagerProofGenerator> d_epg;
 
   void eqNotifyNewClass(TNode n);
   void eqNotifyMerge(TNode n1, TNode n2);

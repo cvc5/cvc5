@@ -84,19 +84,16 @@ if(NOT GLPK_FOUND_SYSTEM)
   # Newer versions of gcc use C23 as default C standard but GLPK
   # only supports C17. To also support older compiler versions, we fix the
   # standard for GLPK to C99.
-  set(GLPK_CFLAGS "-std=c99")
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  # Setting CFLAGS replaces configure's default flags, so we have to request
+  # optimization explicitly.
+  set(GLPK_CFLAGS "-O2 -std=c99")
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(GLPK_CFLAGS "${GLPK_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
@@ -107,7 +104,7 @@ if(NOT GLPK_FOUND_SYSTEM)
   ExternalProject_Add(
     GLPK-EP
     ${COMMON_EP_CONFIG}
-    URL https://github.com/cvc5/cvc5-deps/blob/main/glpk-${GLPK_VERSION}.tar.gz?raw=true
+    URL https://raw.githubusercontent.com/cvc5/cvc5-deps/main/glpk-${GLPK_VERSION}.tar.gz
     URL_HASH SHA256=4a1013eebb50f728fc601bdd833b0b2870333c3b3e5a816eeba921d95bec6f15
     PATCH_COMMAND ${Patch_EXECUTABLE} -p1 -d <SOURCE_DIR>
         -i ${CMAKE_CURRENT_LIST_DIR}/deps-utils/glpk-cut-log.patch

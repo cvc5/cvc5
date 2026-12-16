@@ -79,7 +79,7 @@ namespace cvc5 {
  * (2) :cpp:enumerator:`SCOPE <cvc5::ProofRule::SCOPE>`, which encloses a scope
  * (a subproof) with a set of scoped assumptions.
  * The core rules additionally correspond to generic operations that are done
- * internally on nodes, e.g., calling `Rewriter::rewrite()`.
+ * internally on nodes, e.g., calling ``Rewriter::rewrite()``.
  *
  * Rules with prefix ``MACRO_`` are those that can be defined in terms of other
  * rules. These exist for convenience and can be replaced by their definition
@@ -140,8 +140,8 @@ enum ENUM(ProofRule)
    * where :math:`\sigma_{ids}(F_i)` are substitutions. The optional MethodId
    * identifier :math:`ids` determines how to convert the formulas
    * :math:`F_1 \dots F_n` into substitutions. It defaults to ``SB_DEFAULT``,
-   * where the premises are equalities of the form `(= x y)` and converted into
-   * substitutions :math:`x\mapsto y`.
+   * where the premises are equalities of the form ``(= x y)`` and converted
+   * into substitutions :math:`x\mapsto y`.
    *
    * The optional MethodId identifier :math:`ida` determines how
    * :math:`\texttt{apply}_{ida}` applies these substitutions to :math:`t`.
@@ -211,7 +211,7 @@ enum ENUM(ProofRule)
   EVALUE(DISTINCT_VALUES),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Builtin theory -- associative/commutative/idempotency/identity \
+   * **Builtin theory -- associative/commutative/idempotency/identity
    * normalization**
    *
    * .. math::
@@ -382,9 +382,9 @@ enum ENUM(ProofRule)
    *
    *   \inferrule{F_1 \dots F_n \mid id t_1 \dots t_n}{F}
    *
-   * where `id` is a :cpp:enum:`ProofRewriteRule` whose definition in the
-   * RARE DSL is
-   * :math:`\forall x_1 \dots x_n. (G_1 \wedge \cdots \wedge G_n) \Rightarrow G`
+   * where :math:`id` is a :cpp:enum:`ProofRewriteRule` whose definition in
+   * the RARE DSL is
+   * :math:`\forall x_1 \dots x_n.\> (G_1 \wedge \cdots \wedge G_n) \Rightarrow G`
    * where for :math:`i=1, \dots n`, we have that :math:`F_i = \sigma(G_i)`
    * and :math:`F = \sigma(G)` where :math:`\sigma` is the substitution
    * :math:`\{x_1\mapsto t_1,\dots,x_n\mapsto t_n\}`.
@@ -407,8 +407,8 @@ enum ENUM(ProofRule)
    *
    *   \inferrule{- \mid id, t = t'}{t = t'}
    *
-   * where `id` is the :cpp:enum:`ProofRewriteRule` of the theory rewrite
-   * rule which transforms :math:`t` to :math:`t'`.
+   * where :math:`id` is the :cpp:enum:`ProofRewriteRule` of the theory
+   * rewrite rule which transforms :math:`t` to :math:`t'`.
    *
    * In contrast to :cpp:enumerator:`DSL_REWRITE`, theory rewrite rules used by
    * this proof rule are not necessarily expressible in RARE. Each rule that can
@@ -435,7 +435,7 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferrule{F_1 \dots F_n \mid tid, F, ...}{F}
+   *   \inferrule{F_1 \dots F_n \mid tid, F, \dots}{F}
    *
    * where :math:`tid` is an identifier and :math:`F` is a formula. This rule
    * is used when a formal justification of an inference step cannot be provided.
@@ -444,6 +444,24 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(TRUST),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Annotation**
+   *
+   * .. math::
+   *
+   *   \inferrule{F \mid aid, A_1, \dots, A_n}{F}
+   *
+   * where :math:`aid` is an annotation identifier, given by the
+   * :cpp:enum:`AnnotationId <cvc5::AnnotationId>` enumeration. This rule is
+   * used for carrying metadata on a proof step without changing its
+   * conclusion.
+   *
+   * .. warning:: This proof rule is experimental and may change in future
+   *              versions.
+   * \endverbatim
+   */
+  EVALUE(ANNOTATE),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Trusted rules -- Theory rewrite**
@@ -485,8 +503,8 @@ enum ENUM(ProofRule)
    *   \inferrule{F_1 \dots F_n \mid D, P}{\bot}
    *
    * where :math:`F_1 \dots F_n` correspond to the clauses in the
-   * DIMACS file given by filename `D` and `P` is a filename of a file storing
-   * a DRAT proof.
+   * DIMACS file given by filename :math:`D` and :math:`P` is a filename of a
+   * file storing a DRAT proof.
    * \endverbatim
    */
   EVALUE(DRAT_REFUTATION),
@@ -499,7 +517,7 @@ enum ENUM(ProofRule)
    *   \inferrule{F_1 \dots F_n \mid D}{\bot}
    *
    * where :math:`F_1 \dots F_n` correspond to the input clauses in the
-   * DIMACS file `D`.
+   * DIMACS file :math:`D`.
    * \endverbatim
    */
   EVALUE(SAT_EXTERNAL_PROVE),
@@ -1274,7 +1292,8 @@ enum ENUM(ProofRule)
    *
    *   \inferrule{-\mid t}{t=t'}
    *
-   * where `t'` is the higher-order application that is equivalent to `t`,
+   * where :math:`t'` is the higher-order application that is equivalent to
+   * :math:`t`,
    * as implemented by ``uf::TheoryUfRewriter::getHoApplyForApplyUf``.
    * For details see :cvc5src:`theory/uf/theory_uf_rewriter.h`
    *
@@ -1303,6 +1322,19 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(HO_CONG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **UF -- Unsigned bit-vector to integer range**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathtt{ubv\_to\_int}(x)}{0 \leq
+   *   \mathtt{ubv\_to\_int}(x) \wedge \mathtt{ubv\_to\_int}(x) < 2^n}
+   *
+   * where :math:`n` is the bitwidth of :math:`x`.
+   * \endverbatim
+   */
+  EVALUE(UBV_TO_INT_RANGE),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Arrays -- Read over write**
@@ -1348,7 +1380,8 @@ enum ENUM(ProofRule)
    *   \inferrule{a \neq b\mid -}
    *   {\mathit{select}(a,k)\neq\mathit{select}(b,k)}
    *
-   * where :math:`k` is the :math:`\texttt{ARRAY_DEQ_DIFF}` skolem for `(a, b)`.
+   * where :math:`k` is the :math:`\mathtt{ARRAY\_DEQ\_DIFF}` skolem for
+   * :math:`(a, b)`.
    * \endverbatim
    */
   EVALUE(ARRAYS_EXT),
@@ -1421,8 +1454,8 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *  \inferrule{c_x \cdot (x_1 - x_2) = c_y \cdot (y_1 - y_2) \mid (x_1 = x_2) = (y_1 = y_2)}
-   *            {(x_1 = x_2) = (y_1 = y_2)}
+   *   \inferrule{c_x \cdot (x_1 - x_2) = c_y \cdot (y_1 - y_2) \mid (x_1 = x_2) = (y_1 = y_2)}
+   *   {(x_1 = x_2) = (y_1 = y_2)}
    *
    * :math:`c_x` and :math:`c_y` are scaling factors, required to be odd.
    * \endverbatim
@@ -1440,6 +1473,36 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(DT_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- Instantiation**
+   *
+   * .. math::
+   *
+   *   \inferrule{- \mid F}{F}
+   *
+   * where :math:`F` is
+   *
+   * .. math::
+   *
+   *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`.
+   *
+   * If :math:`t` is a tuple, :math:`F` is instead
+   *
+   * .. math::
+   *
+   *    \top = (t = \mathit{tuple}(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
+   *
+   * Since tuples have a single constructor, their tester is trivially true.
+   * cvc5 does not use tuple testers in terms or proofs.
+   * \endverbatim
+   */
+  EVALUE(DT_INST),
 
   /**
    * \verbatim embed:rst:leading-asterisk
@@ -1556,7 +1619,8 @@ enum ENUM(ProofRule)
    *   \inferrule{a \neq b\mid -}
    *   {\mathit{set.member}(k,a)\neq\mathit{set.member}(k,b)}
    *
-   * where :math:`k` is the :math:`\texttt{SETS_DEQ_DIFF}` skolem for `(a, b)`.
+   * where :math:`k` is the :math:`\mathtt{SETS\_DEQ\_DIFF}` skolem for
+   * :math:`(a, b)`.
    * \endverbatim
    */
   EVALUE(SETS_EXT),
@@ -1596,6 +1660,156 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(SETS_FILTER_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Non-negative multiplicity**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,a)}
+   *   {\mathit{bag.count}(e,a) \geq 0}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_NON_NEG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Multiplicity of an element in a bag operator**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,t)}
+   *   {\mathit{bag.count}(e,t) = r}
+   *
+   * where :math:`r` is the multiplicity of :math:`e` in :math:`t`, given in
+   * terms of the multiplicities of :math:`e` in the arguments of :math:`t`.
+   * Writing :math:`a_e` for :math:`\mathit{bag.count}(e,a)`:
+   *
+   * - :math:`t = \mathit{bag.empty}`: :math:`r = 0`,
+   * - :math:`t = \mathit{bag}(x,c)`:
+   *   :math:`r = \mathit{ite}(e = x \wedge c \geq 1, c, 0)`,
+   * - :math:`t = \mathit{bag.union\_disjoint}(a,b)`: :math:`r = a_e + b_e`,
+   * - :math:`t = \mathit{bag.union\_max}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e > b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.inter\_min}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e < b_e, a_e, b_e)`,
+   * - :math:`t = \mathit{bag.difference\_subtract}(a,b)`:
+   *   :math:`r = \mathit{ite}(a_e \geq b_e, a_e - b_e, 0)`,
+   * - :math:`t = \mathit{bag.difference\_remove}(a,b)`:
+   *   :math:`r = \mathit{ite}(b_e \leq 0, a_e, 0)`,
+   * - :math:`t = \mathit{bag.setof}(a)`:
+   *   :math:`r = \mathit{ite}(a_e \geq 1, 1, 0)`.
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_COUNT_DEF),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Emptiness of a bag constructor**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag}(x,c)}
+   *   {(\neg c \geq 1 \wedge \mathit{bag}(x,c) = \mathit{bag.empty}) \vee
+   *    (c \geq 1 \wedge \mathit{bag}(x,c) \neq \mathit{bag.empty})}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAKE_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags extensionality**
+   *
+   * .. math::
+   *
+   *   \inferrule{a \neq b\mid -}
+   *   {\mathit{bag.count}(k,a)\neq\mathit{bag.count}(k,b)}
+   *
+   * where :math:`k` is the :math:`\texttt{BAGS_DEQ_DIFF}` skolem for `(a, b)`.
+   * \endverbatim
+   */
+  EVALUE(BAGS_EXT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.count}(e,\mathit{bag.filter}(P, a))}
+   *   {(P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *     \mathit{bag.count}(e,a)) \vee
+   *    (\neg P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) = 0)}
+   *
+   * where :math:`P(e)` is the body of :math:`P` with :math:`e` substituted for
+   * its variable if :math:`P` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags filter down**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.count}(e,\mathit{bag.filter}(P, a)) \geq 1\mid -}
+   *   {P(e) \wedge \mathit{bag.count}(e,\mathit{bag.filter}(P, a)) =
+   *    \mathit{bag.count}(e,a)}
+   *
+   * where :math:`P(e)` is as in BAGS_FILTER_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_FILTER_DOWN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up**
+   *
+   * .. math::
+   *
+   *   \inferrule{-\mid \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) \leq
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is the body of :math:`f` with :math:`x` substituted for
+   * its variable if :math:`f` is a lambda, so that the conclusion is
+   * first-order.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map up, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), x}
+   *   {\mathit{bag.count}(x,a) =
+   *    \mathit{bag.count}(f(x),\mathit{bag.map}(f, a))}
+   *
+   * where :math:`f(x)` is as in BAGS_MAP_UP. The premise, the injectivity of
+   * :math:`f`, is proven by a subsolver.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_UP_INJECTIVE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Bags map down, injective**
+   *
+   * .. math::
+   *
+   *   \inferrule{\forall x, y.\, (f(x) = f(y) \Rightarrow x = y)\mid
+   *   \mathit{bag.map}(f, a), y}
+   *   {\mathit{bag.count}(y,\mathit{bag.map}(f, a)) =
+   *    \mathit{ite}(y = f(k), \mathit{bag.count}(k,a), 0)}
+   *
+   * where :math:`k` is the skolem
+   * :cpp:enumerator:`BAGS_MAP_PREIMAGE_INJECTIVE
+   * <cvc5::SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE>` for :math:`f`, :math:`a`
+   * and :math:`y`, and :math:`f(x)` is as in BAGS_MAP_UP.
+   * \endverbatim
+   */
+  EVALUE(BAGS_MAP_DOWN_INJECTIVE),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Strings -- Core rules -- Concatenation equality**
@@ -1642,7 +1856,7 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferruleSC{(t_1 \cdot \ldots \cdot t_n) = (s_1 \cdot \ldots \cdot s_m),\,
+   *   \inferrule{(t_1 \cdot \ldots \cdot t_n) = (s_1 \cdot \ldots \cdot s_m),\,
    *   \mathit{len}(t_1) \neq \mathit{len}(s_1)\mid \bot}{((t_1 = s_1\cdot r)
    *   \vee (s_1 = t_1\cdot r)) \wedge r \neq \epsilon \wedge \mathit{len}(r)>0}
    *
@@ -1655,7 +1869,7 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferruleSC{(t_1 \cdot \ldots \cdot t_n) = (s_1 \cdot \ldots \cdot s_m),\,
+   *   \inferrule{(t_1 \cdot \ldots \cdot t_n) = (s_1 \cdot \ldots \cdot s_m),\,
    *   \mathit{len}(t_n) \neq \mathit{len}(s_m)\mid \top}{((t_n = r \cdot s_m)
    *   \vee (s_m = r \cdot t_n)) \wedge r \neq \epsilon \wedge \mathit{len}(r)>0}
    *
@@ -1885,16 +2099,16 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *   \inferrule{t \not \in \mathit{re}.\text{*}(R) \mid -}{t \neq \ \epsilon \ \wedge \forall L. L \leq 0 \vee \mathit{str.len}(t) < L \vee \mathit{pre}(t, L) \not \in R \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{*}(R)}
+   *   \inferrule{t \not \in \mathit{re}.\text{*}(R) \mid -}{t \neq \ \epsilon \ \wedge \forall L.\> L \leq 0 \vee \mathit{str.len}(t) < L \vee \mathit{pre}(t, L) \not \in R \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{*}(R)}
    *
    * Or alternatively for regular expression concatenation:
    *
    * .. math::
    *
-   *   \inferrule{t \not \in \mathit{re}.\text{++}(R_1, \ldots, R_n)\mid -}{\forall L. L < 0 \vee \mathit{str.len}(t) < L \vee \mathit{pre}(t, L) \not \in R_1 \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{++}(R_2, \ldots, R_n)}
+   *   \inferrule{t \not \in \mathit{re}.\text{++}(R_1, \ldots, R_n)\mid -}{\forall L.\> L < 0 \vee \mathit{str.len}(t) < L \vee \mathit{pre}(t, L) \not \in R_1 \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{++}(R_2, \ldots, R_n)}
    *
    * Note that in either case the variable :math:`L` has type :math:`Int` and
-   * name `"@var.str_index"`.
+   * name ``"@var.str_index"``.
    *
    * \endverbatim
    */
@@ -1906,7 +2120,7 @@ enum ENUM(ProofRule)
    * .. math::
    *
    *   \inferrule{t\not\in \mathit{re}.\text{++}(r_1, \ldots, r_n) \mid \bot}{
-   *  \mathit{pre}(t, L) \not \in r_1 \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{++}(r_2, \ldots, r_n)}
+   *   \mathit{pre}(t, L) \not \in r_1 \vee \mathit{suf}(t, L) \not \in \mathit{re}.\text{++}(r_2, \ldots, r_n)}
    *
    * where :math:`r_1` has fixed length :math:`L`.
    *
@@ -1958,7 +2172,7 @@ enum ENUM(ProofRule)
    *   {\mathit{seq.len}(s) \neq \mathit{seq.len}(t) \vee (\mathit{seq.nth}(s,k)\neq\mathit{seq.nth}(t,k) \wedge 0 \leq k \wedge k < \mathit{seq.len}(s))}
    *
    * where :math:`s,t` are string-like terms, :math:`k` is the
-   * :math:`\texttt{STRINGS_DEQ_DIFF}` skolem for :math:`s,t`. If :math:`s,t`
+   * :math:`\mathtt{STRINGS\_DEQ\_DIFF}` skolem for :math:`s,t`. If :math:`s,t`
    * are terms of string type, we use :math:`\mathit{str.substr}(s,k,1)`
    * instead of :math:`\mathit{seq.nth}(s,k)` and similarly for :math:`t`.
    *
@@ -2119,8 +2333,8 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *  \inferrule{c_x \cdot (x_1 - x_2) = c_y \cdot (y_1 - y_2) \mid (x_1 \diamond x_2) = (y_1 \diamond y_2)}
-   *            {(x_1 \diamond x_2) = (y_1 \diamond y_2)}
+   *   \inferrule{c_x \cdot (x_1 - x_2) = c_y \cdot (y_1 - y_2) \mid (x_1 \diamond x_2) = (y_1 \diamond y_2)}
+   *   {(x_1 \diamond x_2) = (y_1 \diamond y_2)}
    *
    * where :math:`\diamond \in \{<, \leq, =, \geq, >\}`. :math:`c_x` and
    * :math:`c_y` are non-zero scaling factors. For :math:`<, \leq, \geq, >`, the scaling
@@ -2128,7 +2342,7 @@ enum ENUM(ProofRule)
    *
    * If :math:`c_x` has type :math:`Real` and :math:`x_1, x_2` are of type
    * :math:`Int`, then :math:`(x_1 - x_2)` is wrapped in an application of
-   * `to_real`, similarly for :math:`(y_1 - y_2)`.
+   * ``to_real``, similarly for :math:`(y_1 - y_2)`.
    * \endverbatim
    */
   EVALUE(ARITH_POLY_NORM_REL),
@@ -2308,7 +2522,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_EXP_ZERO),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Exp is approximated from above for \
+   * **Arithmetic -- Transcendentals -- Exp is approximated from above for
    * negative values**
    *
    * .. math::
@@ -2335,7 +2549,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_EXP_APPROX_ABOVE_NEG),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Exp is approximated from above for \
+   * **Arithmetic -- Transcendentals -- Exp is approximated from above for
    * positive values**
    *
    * .. math::
@@ -2427,7 +2641,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_SINE_SHIFT),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Sine is symmetric with respect to \
+   * **Arithmetic -- Transcendentals -- Sine is symmetric with respect to
    * negation of the argument**
    *
    * .. math::
@@ -2463,7 +2677,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_SINE_TANGENT_PI),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Sine is approximated from above for\
+   * **Arithmetic -- Transcendentals -- Sine is approximated from above for
    * negative values**
    *
    * .. math::
@@ -2492,7 +2706,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_SINE_APPROX_ABOVE_NEG),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Sine is approximated from above for \
+   * **Arithmetic -- Transcendentals -- Sine is approximated from above for
    * positive values**
    *
    * .. math::
@@ -2513,7 +2727,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_SINE_APPROX_ABOVE_POS),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Sine is approximated from below for \
+   * **Arithmetic -- Transcendentals -- Sine is approximated from below for
    * negative values**
    *
    * .. math::
@@ -2534,7 +2748,7 @@ enum ENUM(ProofRule)
   EVALUE(ARITH_TRANS_SINE_APPROX_BELOW_NEG),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Arithmetic -- Transcendentals -- Sine is approximated from below for \
+   * **Arithmetic -- Transcendentals -- Sine is approximated from below for
    * positive values**
    *
    * .. math::
@@ -2580,8 +2794,8 @@ enum ENUM(ProofRule)
    *
    * .. math::
    *
-   *  \inferrule{c_x \cdot (x_1 + -x_2) = c_y \cdot (y_1 + -y_2) \mid (x_1 = x_2) = (y_1 = y_2)}
-   *            {(x_1 = x_2) = (y_1 = y_2)}
+   *   \inferrule{c_x \cdot (x_1 + -x_2) = c_y \cdot (y_1 + -y_2) \mid (x_1 = x_2) = (y_1 = y_2)}
+   *   {(x_1 = x_2) = (y_1 = y_2)}
    *
    * where :math:`c_x` and :math:`c_y` are scaling factors.
    * \endverbatim
@@ -2671,7 +2885,7 @@ enum ENUM(ProofRule)
    *   \inferrule{- \mid l, r, k}
    *   {l \neq r = ((l + -r) * k + -1 = 0)}
    *
-   * where :math:`k` is the :math:`\texttt{FF_DISEQ_WITNESS}` skolem for
+   * where :math:`k` is the :math:`\mathtt{FF\_DISEQ\_WITNESS}` skolem for
    * :math:`(l, r)`, representing the multiplicative inverse :math:`(l - r)^{-1}`
    * that witnesses the disequality :math:`l \neq r`.
    * \endverbatim
@@ -2725,23 +2939,6 @@ enum ENUM(ProofRule)
    * \endverbatim
    */
   EVALUE(FF_ONE_UNSAT),
-  /**
-   * \verbatim embed:rst:leading-asterisk
-   * **External -- Alethe**
-   *
-   * Place holder for Alethe rules.
-   *
-   * .. math::
-   *
-   *   \inferrule{P_1, \dots, P_n\mid \texttt{id}, Q, Q', A_1,\dots, A_m}{Q}
-   *
-   * Note that the premises and arguments are arbitrary. It's expected that
-   * :math:`\texttt{id}` refer to a proof rule in the external Alethe calculus,
-   * and that :math:`Q'` be the representation of Q to be printed by the Alethe
-   * printer.
-   * \endverbatim
-   */
-  EVALUE(ALETHE_RULE),
 
   //================================================= Unknown rule
   EVALUE(UNKNOWN),
@@ -2809,7 +3006,7 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *   \texttt{ubv_to_int}(t) = t_1 + \ldots + t_n
+   *   \mathtt{ubv\_to\_int}(t) = t_1 + \ldots + t_n
    *
    * where for :math:`i=1, \ldots, n`, :math:`t_i` is
    * :math:`\texttt{ite}(x[i-1, i-1] = 1, 2^i, 0)`.
@@ -3025,8 +3222,8 @@ enum ENUM(ProofRewriteRule)
    *   ((\lambda x_1 \ldots x_n.\> t) \ t_1) = (\lambda x_2 \ldots x_n.\> t)\{x_1 \mapsto t_1\}
    *
    * In the former case, the left hand side may either be a term of kind
-   * `cvc5::Kind::APPLY_UF` or `cvc5::Kind::HO_APPLY`. The latter case is used
-   * only if the term has kind `cvc5::Kind::HO_APPLY`.
+   * ``cvc5::Kind::APPLY_UF`` or ``cvc5::Kind::HO_APPLY``. The latter case is
+   * used only if the term has kind ``cvc5::Kind::HO_APPLY``.
    *
    * In either case, the right hand side of the equality in the conclusion is
    * computed using standard substitution via ``Node::substitute``.
@@ -3053,8 +3250,8 @@ enum ENUM(ProofRewriteRule)
    *
    *   ((\lambda x_1 \ldots x_n.\> t) \ t_1 \ldots t_n) = ((\lambda y_1 \ldots y_n.\> t') \ t_1 \ldots t_n)
    *
-   * The terms may either be of kind
-   * `cvc5::Kind::APPLY_UF` or `cvc5::Kind::HO_APPLY`.
+   * The terms may either be of kind ``cvc5::Kind::APPLY_UF`` or
+   * ``cvc5::Kind::HO_APPLY``.
    * This rule ensures that the free variables of :math:`y_1, \ldots, y_n, t_1 \ldots t_n`
    * do not occur in binders within :math:`t'`, and
    * :math:`(\lambda x_1 \ldots x_n.\> t)` is alpha-equivalent to
@@ -3106,19 +3303,6 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(MACRO_ARRAYS_NORMALIZE_CONSTANT),
-  /**
-   * \verbatim embed:rst:leading-asterisk
-   * **Arrays -- Expansion of array range equality**
-   *
-   * .. math::
-   *
-   *   \mathit{eqrange}(a,b,i,j)=
-   *   \forall x.\> i \leq x \leq j \rightarrow
-   *   \mathit{select}(a,x)=\mathit{select}(b,x)
-   *
-   * \endverbatim
-   */
-  EVALUE(ARRAYS_EQ_RANGE_EXPAND),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Quantifiers -- Exists elimination**
@@ -3182,6 +3366,8 @@ enum ENUM(ProofRewriteRule)
    *   Q X_1.\> \ldots Q X_n.\> F = Q X_1 \ldots X_n.\> F
    *
    * where :math:`Q` is either :math:`\forall` or :math:`\exists` and :math:`X_1 \ldots X_n` are lists of variables.
+   * Instantiation attributes of the outermost quantified formula, if any, are
+   * dropped.
    *
    * \endverbatim
    */
@@ -3263,7 +3449,7 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *   (\forall x Y.\> F) = (\forall X_1 Y. F_1) \vee \cdots \vee (\forall X_n Y. F_n)
+   *   (\forall x Y.\> F) = (\forall X_1 Y.\> F_1) \vee \cdots \vee (\forall X_n Y.\> F_n)
    *
    * where :math:`x` is of a datatype type with constructors
    * :math:`C_1, \ldots, C_n`, where for each :math:`i = 1, \ldots, n`,
@@ -3278,7 +3464,7 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *   (\forall Y x Z.\> F) = (\forall Y X_1 Z. F_1) \vee \cdots \vee (\forall Y X_n Z. F_n)
+   *   (\forall Y x Z.\> F) = (\forall Y X_1 Z.\> F_1) \vee \cdots \vee (\forall Y X_n Z.\> F_n)
    *
    * where :math:`x` is of a datatype type with constructors
    * :math:`C_1, \ldots, C_n`, where for each :math:`i = 1, \ldots, n`,
@@ -3324,13 +3510,13 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *  (\forall x.\> x \neq t \vee F) = F \{ x \mapsto t \}
+   *   (\forall x.\> x \neq t \vee F) = F \{ x \mapsto t \}
    *
    * or alternatively
    *
    * .. math::
    *
-   *  (\forall x.\> x \neq t) = \bot
+   *   (\forall x.\> x \neq t) = \bot
    *
    * \endverbatim
    */
@@ -3367,18 +3553,22 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_REWRITE_BODY),
   /**
    * \verbatim embed:rst:leading-asterisk
-   * **Datatypes -- Instantiation**
+   * **Datatypes -- Macro instantiation**
    *
    * .. math::
    *
    *    \mathit{is}_C(t) = (t = C(\mathit{sel}_1(t),\dots,\mathit{sel}_n(t)))
    *
-   * where :math:`C` is the :math:`n^{\mathit{th}}` constructor of the type of
-   * :math:`t`, and :math:`\mathit{is}_C` is the discriminator (tester) for
-   * :math:`C`.
+   * where :math:`C` is a constructor of the type of :math:`t`,
+   * :math:`\mathit{is}_C` is the discriminator (tester) for :math:`C`, and
+   * :math:`\mathit{sel}_1, \ldots, \mathit{sel}_n` are the selectors of
+   * :math:`C`. The type of :math:`t` is not a tuple.
+   *
+   * This rule is elaborated to an application of
+   * :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
    * \endverbatim
    */
-  EVALUE(DT_INST),
+  EVALUE(MACRO_DT_INST),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- collapse selector**
@@ -3518,9 +3708,60 @@ enum ENUM(ProofRewriteRule)
    *
    * where :math:`s_i` is the :math:`i^{th}` selector for constructor :math:`c`.
    *
+   * If :math:`t` is a tuple, the right hand side is instead
+   * :math:`c(s_0(t), \ldots, s, \ldots s_n(t))`, since cvc5 does not use
+   * tuple testers, see :cpp:enumerator:`DT_INST <cvc5::ProofRule::DT_INST>`.
+   *
    * \endverbatim
    */
   EVALUE(DT_UPDATER_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) =
+   *   ite(t_1 = \mathit{null} \vee \ldots \vee t_n = \mathit{null},
+   *   \mathit{null}, \mathit{some}(f(\mathit{val}(t_1), \ldots,
+   *   \mathit{val}(t_n))))
+   *
+   * where :math:`\mathit{null}`, :math:`\mathit{some}` and
+   * :math:`\mathit{val}` are nullable.null, nullable.some and nullable.val.
+   * If :math:`f` is a lambda, :math:`f(\ldots)` is the result of substituting
+   * its arguments into its body.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of null**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, t_1, \ldots, t_n) = \mathit{null}
+   *
+   * where :math:`t_i` is :math:`\mathit{null}` for some :math:`i`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_NULL),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- nullable lift of some**
+   *
+   * .. math::
+   *
+   *   \mathit{nullable.lift}(f, \mathit{some}(t_1), \ldots,
+   *   \mathit{some}(t_n)) = \mathit{some}(f(t_1, \ldots, t_n))
+   *
+   * where :math:`f(t_1, \ldots, t_n)` is as in
+   * :cpp:enumerator:`DT_NULLABLE_LIFT_ELIM <cvc5::ProofRewriteRule::DT_NULLABLE_LIFT_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_NULLABLE_LIFT_SOME),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Datatypes -- match elimination**
@@ -3536,6 +3777,21 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(DT_MATCH_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Datatypes -- tuple projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{tuple.project}_{i_1, \ldots, i_n}(t) =
+   *   \mathit{tuple}(\mathit{tuple.select}_{i_1}(t), \ldots,
+   *   \mathit{tuple.select}_{i_n}(t))
+   *
+   * where the right hand side is :math:`\mathit{tuple.unit}` if :math:`n = 0`.
+   *
+   * \endverbatim
+   */
+  EVALUE(DT_TUPLE_PROJECT_ELIM),
   /**
    * \verbatim embed:rst:leading-asterisk
    * **Bitvectors -- Macro extract and concat**
@@ -3708,10 +3964,10 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *    bvand(a,\ c) = concat(bvand(a[i_0:j_0],\ c_0) ... bvand(a[i_n:j_n],\ c_n))
+   *    bvand(a,\ c) = concat(bvand(a[i_0:j_0],\ c_0) \ldots bvand(a[i_n:j_n],\ c_n))
    *
-   * where c0,..., cn are maximally continuous substrings of 0 or 1 in the
-   * constant c
+   * where :math:`c_0, \dots, c_n` are maximally continuous substrings of 0 or 1
+   * in the constant :math:`c`.
    * \endverbatim
    */
   EVALUE(BV_BITWISE_SLICING),
@@ -3721,7 +3977,7 @@ enum ENUM(ProofRewriteRule)
    *
    * .. math::
    *
-   *    repeat(n,\ t) = concat(t ... t)
+   *    repeat(n,\ t) = concat(t \ldots t)
    *
    * where :math:`t` is repeated :math:`n` times.
    * \endverbatim
@@ -3902,6 +4158,21 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_STR_COMPONENT_CTN),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- Macro string component non-contains**
+   *
+   * .. math::
+   *
+   *   \mathit{str.contains}(t, \mathit{str.++}(s_1, \ldots, s_n)) = \bot
+   *
+   * where :math:`s_i` is a constant of length greater than one and
+   * :math:`\mathit{str.contains}(t, s_i)` can be inferred to be :math:`\bot`
+   * for some :math:`1 \leq i \leq n`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_COMPONENT_NCTN),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Macro string constant no contains concatenation**
    *
    * .. math::
@@ -4050,9 +4321,9 @@ enum ENUM(ProofRewriteRule)
    *
    *   \mathit{re.inter}(R) = \mathit{re.inter}(\mathit{re.none}, R_0)
    *
-   * where :math:`R` is a list of regular expressions containing `r_1`,
-   * `re.comp(r_2)` and the list :math:`R_0` where `r_2` is a superset of
-   * `r_1`.
+   * where :math:`R` is a list of regular expressions containing :math:`r_1`,
+   * :math:`\mathit{re.comp}(r_2)` and the list :math:`R_0` where :math:`r_2` is
+   * a superset of :math:`r_1`.
    *
    * or alternatively:
    *
@@ -4060,9 +4331,9 @@ enum ENUM(ProofRewriteRule)
    *
    *   \mathit{re.union}(R) = \mathit{re.union}(\mathit{re}.\text{*}(\mathit{re.allchar}),\ R_0)
    *
-   * where :math:`R` is a list of regular expressions containing `r_1`,
-   * `re.comp(r_2)` and the list :math:`R_0`, where `r_1` is a superset of
-   * `r_2`.
+   * where :math:`R` is a list of regular expressions containing :math:`r_1`,
+   * :math:`\mathit{re.comp}(r_2)` and the list :math:`R_0`, where :math:`r_1`
+   * is a superset of :math:`r_2`.
    *
    * \endverbatim
    */
@@ -4181,6 +4452,52 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_SUBSTR_STRIP_SYM_LENGTH),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings indexof strip symbolic length**
+   *
+   * .. math::
+   *
+   *   str.indexof(s, t, n) = str.len(s_1) + str.indexof(s_2, t, n - str.len(s_1))
+   *
+   * where :math:`s` is equivalent to :math:`s_1 \cdot s_2`, the length of
+   * :math:`s_1` is at most :math:`n`, :math:`n` is at most the length of
+   * :math:`s`, and :math:`t` is contained in the suffix of :math:`s` starting
+   * at :math:`n`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_INDEXOF_STRIP_SYM_LENGTH),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings indexof strip constant prefix**
+   *
+   * .. math::
+   *
+   *   str.indexof(c \cdot s, t, 0) = str.len(c_1) + str.indexof(c_2 \cdot s, t, 0)
+   *
+   * where :math:`c` is a constant that is equivalent to :math:`c_1 \cdot c_2`,
+   * :math:`c \cdot s` contains :math:`t`, and :math:`t` does not occur
+   * in :math:`c \cdot s` starting at any of the first :math:`|c_1|`
+   * positions.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_INDEXOF_STRIP_CONST_PREFIX),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Strings -- strings contains split constant**
+   *
+   * .. math::
+   *
+   *   str.contains(c, t) = (t = \epsilon \vee t = c_1 \vee \ldots \vee t = c_n)
+   *
+   * where :math:`c` is a constant consisting of the characters
+   * :math:`c_1, \ldots, c_n`, and the length of :math:`t` is at most one.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_STR_CTN_CONST_SPLIT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Sets -- sets evaluate operator**
    *
    * .. math::
@@ -4197,6 +4514,19 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(SETS_EVAL_OP),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- table projection elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{table.project}_{i_1, \ldots, i_n}(A) =
+   *   \mathit{bag.map}(\lambda t.\, \mathit{tuple.project}_{i_1, \ldots,
+   *   i_n}(t), A)
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_TABLE_PROJECT_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */
@@ -4219,6 +4549,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_INT_MOD_TOTAL_ZERO),
   /** Auto-generated from RARE rule arith-int-mod-total-neg */
   EVALUE(ARITH_INT_MOD_TOTAL_NEG),
+  /** Auto-generated from RARE rule arith-int-div-total-over-mod */
+  EVALUE(ARITH_INT_DIV_TOTAL_OVER_MOD),
   /** Auto-generated from RARE rule arith-elim-gt */
   EVALUE(ARITH_ELIM_GT),
   /** Auto-generated from RARE rule arith-elim-lt */
@@ -4243,6 +4575,12 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_EQ_ELIM_INT),
   /** Auto-generated from RARE rule arith-to-int-elim-to-real */
   EVALUE(ARITH_TO_INT_ELIM_TO_REAL),
+  /** Auto-generated from RARE rule arith-is-int-elim-to-real */
+  EVALUE(ARITH_IS_INT_ELIM_TO_REAL),
+  /** Auto-generated from RARE rule arith-div-int-to-real */
+  EVALUE(ARITH_DIV_INT_TO_REAL),
+  /** Auto-generated from RARE rule arith-div-total-int-to-real */
+  EVALUE(ARITH_DIV_TOTAL_INT_TO_REAL),
   /** Auto-generated from RARE rule arith-mod-over-mod-1 */
   EVALUE(ARITH_MOD_OVER_MOD_1),
   /** Auto-generated from RARE rule arith-mod-over-mod */
@@ -4513,6 +4851,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BV_NEGO_ELIMINATE),
   /** Auto-generated from RARE rule bv-ite-equal-children */
   EVALUE(BV_ITE_EQUAL_CHILDREN),
+  /** Auto-generated from RARE rule bv-ite-const-cond-1 */
+  EVALUE(BV_ITE_CONST_COND_1),
+  /** Auto-generated from RARE rule bv-ite-const-cond-2 */
+  EVALUE(BV_ITE_CONST_COND_2),
   /** Auto-generated from RARE rule bv-ite-const-children-1 */
   EVALUE(BV_ITE_CONST_CHILDREN_1),
   /** Auto-generated from RARE rule bv-ite-const-children-2 */
@@ -4633,10 +4975,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_1),
   /** Auto-generated from RARE rule bv-sign-extend-eq-const-2 */
   EVALUE(BV_SIGN_EXTEND_EQ_CONST_2),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-1 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_1),
-  /** Auto-generated from RARE rule bv-zero-extend-eq-const-2 */
-  EVALUE(BV_ZERO_EXTEND_EQ_CONST_2),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-1 */
   EVALUE(BV_ZERO_EXTEND_ULT_CONST_1),
   /** Auto-generated from RARE rule bv-zero-extend-ult-const-2 */
@@ -4685,6 +5023,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(SETS_CHOOSE_SINGLETON),
   /** Auto-generated from RARE rule sets-minus-self */
   EVALUE(SETS_MINUS_SELF),
+  /** Auto-generated from RARE rule sets-union-self */
+  EVALUE(SETS_UNION_SELF),
+  /** Auto-generated from RARE rule sets-inter-self */
+  EVALUE(SETS_INTER_SELF),
   /** Auto-generated from RARE rule sets-is-empty-elim */
   EVALUE(SETS_IS_EMPTY_ELIM),
   /** Auto-generated from RARE rule sets-is-singleton-elim */
@@ -4791,6 +5133,18 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_LEQ_LEN_EQ),
   /** Auto-generated from RARE rule str-contains-emp */
   EVALUE(STR_CONTAINS_EMP),
+  /** Auto-generated from RARE rule str-contains-cnst-split-leq-one */
+  EVALUE(STR_CONTAINS_CNST_SPLIT_LEQ_ONE),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-pre */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_PRE),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-post */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_POST),
+  /** Auto-generated from RARE rule str-contains-strip-from-int-post-char */
+  EVALUE(STR_CONTAINS_STRIP_FROM_INT_POST_CHAR),
+  /** Auto-generated from RARE rule str-contains-strip-char-pre */
+  EVALUE(STR_CONTAINS_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-contains-strip-char-post */
+  EVALUE(STR_CONTAINS_STRIP_CHAR_POST),
   /** Auto-generated from RARE rule str-contains-char */
   EVALUE(STR_CONTAINS_CHAR),
   /** Auto-generated from RARE rule str-at-elim */
@@ -4803,6 +5157,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_PREFIX),
   /** Auto-generated from RARE rule str-replace-prefix-concat */
   EVALUE(STR_REPLACE_PREFIX_CONCAT),
+  /** Auto-generated from RARE rule str-replace-strip-char-pre */
+  EVALUE(STR_REPLACE_STRIP_CHAR_PRE),
   /** Auto-generated from RARE rule str-replace-no-contains */
   EVALUE(STR_REPLACE_NO_CONTAINS),
   /** Auto-generated from RARE rule str-replace-find-base */
@@ -4811,6 +5167,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_FIND_FIRST_CONCAT),
   /** Auto-generated from RARE rule str-replace-empty */
   EVALUE(STR_REPLACE_EMPTY),
+  /** Auto-generated from RARE rule str-replace-substr-idx */
+  EVALUE(STR_REPLACE_SUBSTR_IDX),
+  /** Auto-generated from RARE rule str-replace-substr-idx-single */
+  EVALUE(STR_REPLACE_SUBSTR_IDX_SINGLE),
   /** Auto-generated from RARE rule str-replace-one-pre */
   EVALUE(STR_REPLACE_ONE_PRE),
   /** Auto-generated from RARE rule str-replace-find-pre */
@@ -4845,6 +5205,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_OOB),
   /** Auto-generated from RARE rule str-indexof-oob2 */
   EVALUE(STR_INDEXOF_OOB2),
+  /** Auto-generated from RARE rule str-indexof-len */
+  EVALUE(STR_INDEXOF_LEN),
+  /** Auto-generated from RARE rule str-indexof-strip-char-pre */
+  EVALUE(STR_INDEXOF_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-indexof-strip-prefix-len */
+  EVALUE(STR_INDEXOF_STRIP_PREFIX_LEN),
+  /** Auto-generated from RARE rule str-indexof-strip-sym-len */
+  EVALUE(STR_INDEXOF_STRIP_SYM_LEN),
   /** Auto-generated from RARE rule str-indexof-contains-pre */
   EVALUE(STR_INDEXOF_CONTAINS_PRE),
   /** Auto-generated from RARE rule str-indexof-contains-concat-pre */
@@ -4859,6 +5227,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_INDEXOF_FIND_EMP),
   /** Auto-generated from RARE rule str-indexof-eq-irr */
   EVALUE(STR_INDEXOF_EQ_IRR),
+  /** Auto-generated from RARE rule str-indexof-re-oob */
+  EVALUE(STR_INDEXOF_RE_OOB),
+  /** Auto-generated from RARE rule str-indexof-re-oob2 */
+  EVALUE(STR_INDEXOF_RE_OOB2),
   /** Auto-generated from RARE rule str-indexof-re-none */
   EVALUE(STR_INDEXOF_RE_NONE),
   /** Auto-generated from RARE rule str-indexof-re-emp-re */
@@ -4891,6 +5263,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_LEQ_EMPTY),
   /** Auto-generated from RARE rule str-leq-empty-eq */
   EVALUE(STR_LEQ_EMPTY_EQ),
+  /** Auto-generated from RARE rule str-leq-id */
+  EVALUE(STR_LEQ_ID),
   /** Auto-generated from RARE rule str-leq-concat-false */
   EVALUE(STR_LEQ_CONCAT_FALSE),
   /** Auto-generated from RARE rule str-leq-concat-true */
@@ -4921,6 +5295,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_REPL_CHAR),
   /** Auto-generated from RARE rule str-contains-repl-self-tgt-char */
   EVALUE(STR_CONTAINS_REPL_SELF_TGT_CHAR),
+  /** Auto-generated from RARE rule str-contains-repl-self-tgt-leq-one */
+  EVALUE(STR_CONTAINS_REPL_SELF_TGT_LEQ_ONE),
   /** Auto-generated from RARE rule str-contains-repl-self */
   EVALUE(STR_CONTAINS_REPL_SELF),
   /** Auto-generated from RARE rule str-contains-repl-tgt */
@@ -4973,6 +5349,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(RE_UNION_ALL),
   /** Auto-generated from RARE rule re-union-const-elim */
   EVALUE(RE_UNION_CONST_ELIM),
+  /** Auto-generated from RARE rule re-inter-const-elim */
+  EVALUE(RE_INTER_CONST_ELIM),
   /** Auto-generated from RARE rule re-inter-all */
   EVALUE(RE_INTER_ALL),
   /** Auto-generated from RARE rule re-star-none */
@@ -5001,6 +5379,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(RE_INTER_CSTRING),
   /** Auto-generated from RARE rule re-inter-cstring-neg */
   EVALUE(RE_INTER_CSTRING_NEG),
+  /** Auto-generated from RARE rule re-inter-const-const-conflict */
+  EVALUE(RE_INTER_CONST_CONST_CONFLICT),
   /** Auto-generated from RARE rule str-substr-len-include */
   EVALUE(STR_SUBSTR_LEN_INCLUDE),
   /** Auto-generated from RARE rule str-substr-len-include-pre */
@@ -5059,6 +5439,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_IN_RE_FROM_INT_NEMP_DIG_RANGE),
   /** Auto-generated from RARE rule str-in-re-from-int-dig-range */
   EVALUE(STR_IN_RE_FROM_INT_DIG_RANGE),
+  /** Auto-generated from RARE rule re-char-in-str-star */
+  EVALUE(RE_CHAR_IN_STR_STAR),
   /** Auto-generated from RARE rule eq-refl */
   EVALUE(EQ_REFL),
   /** Auto-generated from RARE rule eq-symm */
@@ -5109,6 +5491,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(SETS_CARD_MINUS),
   /** Auto-generated from RARE rule sets-card-emp */
   EVALUE(SETS_CARD_EMP),
+  /** Auto-generated from RARE rule bags-member-elim */
+  EVALUE(BAGS_MEMBER_ELIM),
+  /** Auto-generated from RARE rule bags-count-empty */
+  EVALUE(BAGS_COUNT_EMPTY),
+  /** Auto-generated from RARE rule bags-count-bag-make */
+  EVALUE(BAGS_COUNT_BAG_MAKE),
+  /** Auto-generated from RARE rule bags-subbag-elim */
+  EVALUE(BAGS_SUBBAG_ELIM),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry
@@ -5118,9 +5508,44 @@ enum ENUM(ProofRewriteRule)
 // clang-format on
 
 #ifdef CVC5_API_USE_C_ENUMS
+#undef EVALUE
+#define EVALUE(name) CVC5_ANNOTATION_ID_##name
+#endif
+
+/**
+ * \verbatim embed:rst:leading-asterisk
+ * This enumeration represents the kinds of annotations that may appear in
+ * proofs. This enumeration is used as the first argument to the
+ * :cpp:enumerator:`ANNOTATE <cvc5::ProofRule::ANNOTATE>` proof rule.
+ *
+ * .. warning:: This enumeration is experimental and may change in future
+ *              versions.
+ * \endverbatim
+ */
+enum ENUM(AnnotationId)
+{
+  EVALUE(NONE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Theory lemma**
+   *
+   * Annotates the proof of a lemma sent by a theory. The second argument of
+   * the :cpp:enumerator:`ANNOTATE <cvc5::ProofRule::ANNOTATE>` step is an
+   * identifier of the theory that sent the lemma.
+   * \endverbatim
+   */
+  EVALUE(THEORY_LEMMA),
+#ifdef CVC5_API_USE_C_ENUMS
+  // must be last entry
+  EVALUE(LAST)
+#endif
+};
+
+#ifdef CVC5_API_USE_C_ENUMS
 #ifndef DOXYGEN_SKIP
 typedef enum ENUM(ProofRule) ENUM(ProofRule);
 typedef enum ENUM(ProofRewriteRule) ENUM(ProofRewriteRule);
+typedef enum ENUM(AnnotationId) ENUM(AnnotationId);
 #endif
 #endif
 
@@ -5154,6 +5579,20 @@ CVC5_EXPORT const char* cvc5_proof_rewrite_rule_to_string(
  * @return The hash value.
  */
 CVC5_EXPORT size_t cvc5_proof_rewrite_rule_hash(Cvc5ProofRewriteRule rule);
+
+/**
+ * Get a string representation of a Cvc5AnnotationId.
+ * @param id The annotation identifier.
+ * @return The string representation.
+ */
+CVC5_EXPORT const char* cvc5_annotation_id_to_string(Cvc5AnnotationId id);
+
+/**
+ * Hash function for Cvc5AnnotationId.
+ * @param id The annotation identifier.
+ * @return The hash value.
+ */
+CVC5_EXPORT size_t cvc5_annotation_id_hash(Cvc5AnnotationId id);
 
 #else
 
@@ -5196,6 +5635,26 @@ CVC5_EXPORT const char* toString(ProofRewriteRule rule);
  * @return The stream
  */
 CVC5_EXPORT std::ostream& operator<<(std::ostream& out, ProofRewriteRule rule);
+
+/**
+ * Converts an annotation identifier to a string. Note: This function is also
+ * used in `safe_print()`. Changing this function name or signature will result
+ * in `safe_print()` printing "<unsupported>" instead of the proper strings for
+ * the enum values.
+ *
+ * @param id The annotation identifier
+ * @return The name of the annotation identifier
+ */
+CVC5_EXPORT const char* toString(AnnotationId id);
+
+/**
+ * Writes an annotation identifier name to a stream.
+ *
+ * @param out The stream to write to
+ * @param id The annotation identifier to write to the stream
+ * @return The stream
+ */
+CVC5_EXPORT std::ostream& operator<<(std::ostream& out, AnnotationId id);
 
 }  // namespace cvc5
 
@@ -5244,6 +5703,28 @@ struct CVC5_EXPORT hash<cvc5::ProofRewriteRule>
  * @return The name of the proof rewrite rule
  */
 CVC5_EXPORT std::string to_string(cvc5::ProofRewriteRule rule);
+
+/**
+ * Hash function for AnnotationIds.
+ */
+template <>
+struct CVC5_EXPORT hash<cvc5::AnnotationId>
+{
+  /**
+   * Hashes an AnnotationId to a size_t.
+   * @param id The annotation identifier.
+   * @return The hash value.
+   */
+  size_t operator()(cvc5::AnnotationId id) const;
+};
+
+/**
+ * Converts an annotation identifier to a string.
+ *
+ * @param id The annotation identifier
+ * @return The name of the annotation identifier
+ */
+CVC5_EXPORT std::string to_string(cvc5::AnnotationId id);
 
 }  // namespace std
 

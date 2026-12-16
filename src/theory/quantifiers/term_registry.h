@@ -51,8 +51,6 @@ class TermRegistry : protected EnvObj
   void addQuantifierBody(TNode n);
   /** notification when master equality engine is updated */
   void eqNotifyNewClass(TNode t);
-  /** notification when master equality engine merges two classes*/
-  void eqNotifyMerge(TNode t1, TNode t2);
 
   /** get term for type
    *

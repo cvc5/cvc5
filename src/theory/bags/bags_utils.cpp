@@ -11,9 +11,11 @@
  */
 #include "bags_utils.h"
 
+#include "expr/bound_var_manager.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
 #include "expr/emptybag.h"
+#include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/datatypes/project_op.h"
@@ -22,6 +24,7 @@
 #include "theory/sets/normal_form.h"
 #include "theory/type_enumerator.h"
 #include "theory/uf/equality_engine.h"
+#include "theory/uf/function_const.h"
 #include "util/rational.h"
 
 using namespace cvc5::internal::kind;
@@ -138,7 +141,11 @@ Node BagsUtils::evaluate(Rewriter* rewriter, TNode n)
     case Kind::BAG_CARD: return evaluateCard(n);
     case Kind::BAG_MAP: return evaluateBagMap(n);
     case Kind::BAG_FILTER: return evaluateBagFilter(n);
+    case Kind::BAG_ALL: return evaluateBagAll(n);
+    case Kind::BAG_SOME: return evaluateBagSome(n);
     case Kind::BAG_FOLD: return evaluateBagFold(n);
+    case Kind::BAG_PARTITION: return evaluateBagPartition(rewriter, n);
+    case Kind::TABLE_AGGREGATE: return evaluateTableAggregate(n);
     case Kind::TABLE_PRODUCT: return evaluateProduct(n);
     case Kind::TABLE_JOIN: return evaluateJoin(rewriter, n);
     case Kind::TABLE_GROUP: return evaluateGroup(n);
@@ -692,6 +699,29 @@ Node BagsUtils::evaluateBagFilter(TNode n)
   return ret;
 }
 
+Node BagsUtils::evaluateBagAll(TNode n)
+{
+  Assert(n.getKind() == Kind::BAG_ALL);
+  // (bag.all p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+  // = (= (bag.filter p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+  //      (bag.union_disjoint (bag 1 2) (bag 3 1)))
+  NodeManager* nm = n.getNodeManager();
+  Node filter = nm->mkNode(Kind::BAG_FILTER, n[0], n[1]);
+  return filter.eqNode(n[1]);
+}
+
+Node BagsUtils::evaluateBagSome(TNode n)
+{
+  Assert(n.getKind() == Kind::BAG_SOME);
+  // (bag.some p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+  // = (not (= (bag.filter p (bag.union_disjoint (bag 1 2) (bag 3 1)))
+  //           (as bag.empty (Bag Int))))
+  NodeManager* nm = n.getNodeManager();
+  Node filter = nm->mkNode(Kind::BAG_FILTER, n[0], n[1]);
+  Node empty = nm->mkConst(EmptyBag(n[1].getType()));
+  return filter.eqNode(empty).notNode();
+}
+
 Node BagsUtils::evaluateBagFold(TNode n)
 {
   Assert(n.getKind() == Kind::BAG_FOLD);
@@ -981,12 +1011,7 @@ Node BagsUtils::evaluateGroup(TNode n)
     // each part in the partitions has multiplicity one
     parts[part] = Rational(1);
   }
-  if (parts.empty())
-  {
-    // add an empty part
-    Node emptyPart = nm->mkConst(EmptyBag(bagType));
-    parts[emptyPart] = Rational(1);
-  }
+  // an empty table has no parts
   Node ret = constructConstantBagFromElements(partitionType, parts);
   Trace("bags-group") << "ret: " << ret << std::endl;
   return ret;
@@ -1016,6 +1041,178 @@ BagsUtils::splitTableJoinIndices(Node n)
     indices2[index] = indices[i + 1];
   }
   return std::make_pair(indices1, indices2);
+}
+
+Node BagsUtils::mkCountDef(NodeManager* nm, const Node& count)
+{
+  if (count.getKind() != Kind::BAG_COUNT)
+  {
+    return Node::null();
+  }
+  Node e = count[0];
+  Node t = count[1];
+  Node zero = nm->mkConstInt(Rational(0));
+  Node one = nm->mkConstInt(Rational(1));
+  Kind k = t.getKind();
+  switch (k)
+  {
+    // (bag.count e bag.empty) = 0
+    case Kind::BAG_EMPTY: return zero;
+    // (bag.count e (bag x c)) = (ite (and (= e x) (>= c 1)) c 0)
+    case Kind::BAG_MAKE:
+    {
+      Node same = nm->mkNode(Kind::EQUAL, e, t[0]);
+      Node geq = nm->mkNode(Kind::GEQ, t[1], one);
+      return nm->mkNode(Kind::ITE, same.andNode(geq), t[1], zero);
+    }
+    // (bag.count e (bag.setof A)) = (ite (>= (bag.count e A) 1) 1 0)
+    case Kind::BAG_SETOF:
+    {
+      Node countA = nm->mkNode(Kind::BAG_COUNT, e, t[0]);
+      Node geq = nm->mkNode(Kind::GEQ, countA, one);
+      return nm->mkNode(Kind::ITE, geq, one, zero);
+    }
+    case Kind::BAG_UNION_DISJOINT:
+    case Kind::BAG_UNION_MAX:
+    case Kind::BAG_INTER_MIN:
+    case Kind::BAG_DIFFERENCE_SUBTRACT:
+    case Kind::BAG_DIFFERENCE_REMOVE:
+    {
+      Node countA = nm->mkNode(Kind::BAG_COUNT, e, t[0]);
+      Node countB = nm->mkNode(Kind::BAG_COUNT, e, t[1]);
+      switch (k)
+      {
+        // (+ countA countB)
+        case Kind::BAG_UNION_DISJOINT:
+          return nm->mkNode(Kind::ADD, countA, countB);
+        // (ite (> countA countB) countA countB)
+        case Kind::BAG_UNION_MAX:
+          return nm->mkNode(
+              Kind::ITE, nm->mkNode(Kind::GT, countA, countB), countA, countB);
+        // (ite (< countA countB) countA countB)
+        case Kind::BAG_INTER_MIN:
+          return nm->mkNode(
+              Kind::ITE, nm->mkNode(Kind::LT, countA, countB), countA, countB);
+        // (ite (>= countA countB) (- countA countB) 0)
+        case Kind::BAG_DIFFERENCE_SUBTRACT:
+          return nm->mkNode(Kind::ITE,
+                            {nm->mkNode(Kind::GEQ, countA, countB),
+                             nm->mkNode(Kind::SUB, countA, countB),
+                             zero});
+        // (ite (<= countB 0) countA 0)
+        default:
+          Assert(k == Kind::BAG_DIFFERENCE_REMOVE);
+          return nm->mkNode(
+              Kind::ITE, nm->mkNode(Kind::LEQ, countB, zero), countA, zero);
+      }
+    }
+    default: break;
+  }
+  return Node::null();
+}
+
+Node BagsUtils::mkBagMakeSplit(NodeManager* nm, const Node& n)
+{
+  Assert(n.getKind() == Kind::BAG_MAKE);
+  Node empty = nm->mkConst(EmptyBag(n.getType()));
+  Node equal = nm->mkNode(Kind::EQUAL, n, empty);
+  Node geq = nm->mkNode(Kind::GEQ, n[1], nm->mkConstInt(Rational(1)));
+  Node isEmpty = geq.notNode().andNode(equal);
+  Node isNotEmpty = geq.andNode(equal.notNode());
+  return isEmpty.orNode(isNotEmpty);
+}
+
+Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
+{
+  // A constant function, e.g. (lambda ((y Int)) false), is not a LAMBDA node
+  // but is printed as one, so it is converted the same way here.
+  Node lambda = uf::FunctionConst::toLambda(f);
+  if (!lambda.isNull() && lambda[0].getNumChildren() == 1)
+  {
+    return lambda[1].substitute(TNode(lambda[0][0]), TNode(x));
+  }
+  return nm->mkNode(Kind::APPLY_UF, f, x);
+}
+
+Node BagsUtils::mkFilterUp(NodeManager* nm, const Node& count)
+{
+  if (count.getKind() != Kind::BAG_COUNT
+      || count[1].getKind() != Kind::BAG_FILTER)
+  {
+    return Node::null();
+  }
+  Node e = count[0];
+  Node p = count[1][0];
+  Node countA = nm->mkNode(Kind::BAG_COUNT, e, count[1][1]);
+  Node pOfe = mkApply(nm, p, e);
+  Node included = pOfe.andNode(count.eqNode(countA));
+  Node excluded =
+      pOfe.notNode().andNode(count.eqNode(nm->mkConstInt(Rational(0))));
+  return included.orNode(excluded);
+}
+
+Node BagsUtils::mkFilterDown(NodeManager* nm, const Node& count)
+{
+  if (count.getKind() != Kind::BAG_COUNT
+      || count[1].getKind() != Kind::BAG_FILTER)
+  {
+    return Node::null();
+  }
+  Node e = count[0];
+  Node p = count[1][0];
+  Node countA = nm->mkNode(Kind::BAG_COUNT, e, count[1][1]);
+  Node pOfe = mkApply(nm, p, e);
+  return pOfe.andNode(count.eqNode(countA));
+}
+
+Node BagsUtils::mkInjectivity(NodeManager* nm, const Node& f)
+{
+  TypeNode domainType = f.getType().getArgTypes()[0];
+  BoundVarManager* bvm = nm->getBoundVarManager();
+  Node x =
+      bvm->mkBoundVar(BoundVarId::BAGS_INJECTIVE_FIRST, f, "x", domainType);
+  Node y =
+      bvm->mkBoundVar(BoundVarId::BAGS_INJECTIVE_SECOND, f, "y", domainType);
+  Node fx = mkApply(nm, f, x);
+  Node fy = mkApply(nm, f, y);
+  Node sameImage = fx.eqNode(fy);
+  Node same = x.eqNode(y);
+  Node body = sameImage.impNode(same);
+  Node vars = nm->mkNode(Kind::BOUND_VAR_LIST, x, y);
+  return nm->mkNode(Kind::FORALL, vars, body);
+}
+
+Node BagsUtils::mkMapUpInjective(NodeManager* nm, const Node& n, const Node& x)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node countA = nm->mkNode(Kind::BAG_COUNT, x, n[1]);
+  Node countN = nm->mkNode(Kind::BAG_COUNT, mkApply(nm, n[0], x), n);
+  return countA.eqNode(countN);
+}
+
+Node BagsUtils::mkMapDownInjective(NodeManager* nm,
+                                   const Node& n,
+                                   const Node& y)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node k = nm->getSkolemManager()->mkSkolemFunction(
+      SkolemId::BAGS_MAP_PREIMAGE_INJECTIVE, {n[0], n[1], y});
+  Node countY = nm->mkNode(Kind::BAG_COUNT, y, n);
+  Node countK = nm->mkNode(Kind::BAG_COUNT, k, n[1]);
+  Node fk = mkApply(nm, n[0], k);
+  Node isPreimage = y.eqNode(fk);
+  Node zero = nm->mkConstInt(Rational(0));
+  Node ite = nm->mkNode(Kind::ITE, isPreimage, countK, zero);
+  return countY.eqNode(ite);
+}
+
+Node BagsUtils::mkMapUp(NodeManager* nm, const Node& n, const Node& x)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node countA = nm->mkNode(Kind::BAG_COUNT, x, n[1]);
+  Node fx = mkApply(nm, n[0], x);
+  Node countN = nm->mkNode(Kind::BAG_COUNT, fx, n);
+  return nm->mkNode(Kind::LEQ, countA, countN);
 }
 
 }  // namespace bags

@@ -1,0 +1,15 @@
+; COMMAND-LINE: -o theory-events
+; SCRUBBER: grep -E '^\((assert|check|explain) '
+; EXPECT: (assert 1 THEORY_UF (= b (f (f b))))
+; EXPECT: (assert 1 THEORY_UF (let ((_let_1 (f b))) (not (= _let_1 (f (f _let_1))))))
+; EXPECT: (check 1 THEORY_UF EFFORT_STANDARD)
+; EXPECT: (explain 1 (let ((_let_1 (f b))) (= _let_1 (f (f _let_1)))) (= b (f (f b))))
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-fun f (U) U)
+(declare-fun a () U)
+(declare-fun b () U)
+(assert (= a (f b)))
+(assert (= b (f a)))
+(assert (not (= (f (f a)) a)))
+(check-sat)

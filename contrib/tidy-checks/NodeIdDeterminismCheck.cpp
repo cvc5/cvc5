@@ -26,7 +26,6 @@ namespace clang::tidy::cvc5 {
 
 NodeIdDeterminismCheck::NodeIdDeterminismCheck(StringRef Name, ClangTidyContext *Context)
     : ClangTidyCheck(Name, Context),
-      NodeIdDependencyListPath(Options.get("NodeIdDependencyListPath", "")),
       NodeIdDependencyIdListPath(Options.get("NodeIdDependencyIdListPath", "")),
       DumpDir(Options.get("DumpDir", "")),
       SourceRoot(Options.get("SourceRoot", "")),
@@ -35,41 +34,16 @@ NodeIdDeterminismCheck::NodeIdDeterminismCheck(StringRef Name, ClangTidyContext 
   if (DumpMode) return;
   if (IdMode) {
     loadNodeIdDependencyIdList();
-  } else if (NodeIdDependencyListPath.empty()) {
-    llvm::errs() << "Warning: NodeIdDependencyListPath not set.\n";
   } else {
-    loadNodeIdDependencyList();
+    llvm::errs() << "Warning: neither DumpDir nor NodeIdDependencyIdListPath "
+                    "is set.\n";
   }
 }
 
 void NodeIdDeterminismCheck::storeOptions(ClangTidyOptions::OptionMap &Opts) {
-  Options.store(Opts, "NodeIdDependencyListPath", NodeIdDependencyListPath);
   Options.store(Opts, "NodeIdDependencyIdListPath", NodeIdDependencyIdListPath);
   Options.store(Opts, "DumpDir", DumpDir);
   Options.store(Opts, "SourceRoot", SourceRoot);
-}
-
-void NodeIdDeterminismCheck::loadNodeIdDependencyList() {
-  std::ifstream File(NodeIdDependencyListPath);
-  if (!File.is_open()) {
-    llvm::errs() << "Error: Could not open NodeId dependency list at "
-                 << NodeIdDependencyListPath << "\n";
-    return;
-  }
-
-  std::string Line;
-  while (std::getline(File, Line)) {
-    // Discard column name and strip CSV quotes
-    if (Line == "col0" || Line.empty()) continue;
-    if (Line.size() >= 2 && Line.front() == '"' && Line.back() == '"') {
-      Line = Line.substr(1, Line.size() - 2);
-    }
-    // C++17 sequences operator<< and operator>>, so these are safe.
-    if (Line.find("operator<<") == std::string::npos && 
-        Line.find("operator>>") == std::string::npos) {
-      NodeIdDependentFunctions.insert(Line);
-    }
-  }
 }
 
 void NodeIdDeterminismCheck::loadNodeIdDependencyIdList() {
@@ -254,9 +228,7 @@ const CallExpr* NodeIdDeterminismCheck::findNestedNodeIdDependentCall(const Stmt
 
   if (const auto *CE = dyn_cast<CallExpr>(S)) {
     if (const auto *FD = CE->getDirectCallee()) {
-      if (IdMode ? NodeIdDependentIds.count(idOf(FD)) > 0
-                 : NodeIdDependentFunctions.count(FD->getQualifiedNameAsString()) > 0)
-        return CE;
+      if (IdMode && NodeIdDependentIds.count(idOf(FD)) > 0) return CE;
     }
   }
 

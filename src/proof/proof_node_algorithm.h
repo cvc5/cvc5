@@ -162,7 +162,8 @@ Node proveCong(Env& env,
  * This utility is intended for equalities that can be justified by a
  * combination of:
  * - reflexivity,
- * - ACI normalization,
+ * - ACI normalization, or symmetry of equality and commutativity of XOR when
+ *   orderChildren is provided,
  * - arithmetic / bit-vector polynomial normalization,
  * - rewriting the equality directly to true, and
  * - recursively proving equalities between corresponding children and lifting

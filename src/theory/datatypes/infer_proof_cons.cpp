@@ -121,19 +121,36 @@ void InferProofCons::convert(InferenceId infer,
       Node tst;
       if (expv.empty())
       {
-        // In rare cases, this rule is applied to a constructor without an
-        // explanation and introduces purification variables. In this case, it
-        // can be shown by MACRO_SR_PRED_INTRO. An example of this would be:
-        //   C(a) = C(s(@purify(C(a))))
-        // which requires converting to original form and rewriting.
-        ProofChecker* pc = d_env.getProofNodeManager()->getChecker();
-        Node concc =
-            pc->checkDebug(ProofRule::MACRO_SR_PRED_INTRO, {}, {conc}, conc);
-        if (concc == conc)
+        // Tuples have no explanation (see TheoryDatatypes::instantiate). We
+        // use the tuple form of DT_INST, followed by SYMM and TRUE_ELIM.
+        Node truen = nm->mkConst(true);
+        Node eq = utils::mkDtInst(truen, conc[0]);
+        if (!eq.isNull() && eq[1] == conc)
         {
-          cdp->addStep(conc, ProofRule::MACRO_SR_PRED_INTRO, {}, {conc});
+          cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
+          Node eqs = conc.eqNode(truen);
+          cdp->addStep(eqs, ProofRule::SYMM, {eq}, {});
+          cdp->addStep(conc, ProofRule::TRUE_ELIM, {eqs}, {});
           success = true;
         }
+        else if (conc[0].getKind() == Kind::APPLY_CONSTRUCTOR)
+        {
+          // In rare cases, this rule is applied to a constructor without an
+          // explanation and introduces purification variables. In this case, it
+          // can be shown by MACRO_SR_PRED_INTRO. An example of this would be:
+          //   C(a) = C(s(@purify(C(a))))
+          // which requires converting to original form and rewriting.
+          ProofChecker* pc = d_env.getProofNodeManager()->getChecker();
+          Node concc =
+              pc->checkDebug(ProofRule::MACRO_SR_PRED_INTRO, {}, {conc}, conc);
+          if (concc == conc)
+          {
+            cdp->addStep(conc, ProofRule::MACRO_SR_PRED_INTRO, {}, {conc});
+            success = true;
+          }
+        }
+        // Otherwise (e.g. tuples with shared selectors), we use a trusted
+        // step below.
       }
       else if (expv.size() == 1)
       {
@@ -145,8 +162,15 @@ void InferProofCons::convert(InferenceId infer,
         if (n >= 0)
         {
           Node eq = tst.eqNode(conc);
-          // ensure the theory rewrite below is correct
-          tryRewriteRule(tst, conc, ProofRewriteRule::DT_INST, cdp);
+          if (utils::mkDtInst(tst, tst[0]) == eq)
+          {
+            cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
+          }
+          else
+          {
+            cdp->addTrustedStep(
+                eq, TrustId::THEORY_INFERENCE_DATATYPES, {}, {});
+          }
           cdp->addStep(conc, ProofRule::EQ_RESOLVE, {tst, eq}, {});
           success = true;
         }
@@ -284,16 +308,14 @@ void InferProofCons::convert(InferenceId infer,
           // this is a conflict between testers is-C1(x) and is-C2(x). Hence
           // the equality C1(...) = C2(...) rewrites to false by the
           // (non-macro) DT_CONS_EQ_CLASH rule.
-          Rewriter* rr = d_env.getRewriter();
           std::vector<Node> insts;
           for (size_t i = 0; i < 2; i++)
           {
             Node t = i == 0 ? tester1 : tester1c;
-            Node inst = rr->rewriteViaRule(ProofRewriteRule::DT_INST, t);
-            Assert(!inst.isNull());
-            Assert(inst.getKind() == Kind::EQUAL);
-            Node eq = t.eqNode(inst);
-            cdp->addTheoryRewriteStep(eq, ProofRewriteRule::DT_INST);
+            Node eq = utils::mkDtInst(t, t[0]);
+            Assert(!eq.isNull());
+            Node inst = eq[1];
+            cdp->addStep(eq, ProofRule::DT_INST, {}, {eq});
             cdp->addStep(inst, ProofRule::EQ_RESOLVE, {t, eq}, {});
             if (i == 0)
             {
@@ -390,19 +412,26 @@ void InferProofCons::convert(InferenceId infer,
             }
             else
             {
-              // otherwise maybe provable modulo equality?
-              // This is to handle e.g.
-              // (and (not (is-cons x)) (= x y)) => (is-nil y)
-              expvs[0] = itt->second;
+              // Otherwise it is provable modulo equality, to handle e.g.
+              // (and (not (is-cons x)) (= x y)) => (is-nil y).
+              // The explanation has the equality of the argument of each
+              // tester with the argument of the conclusion, from which we
+              // prove it by congruence.
               Trace("dt-ipc") << "exh-label: " << itt->second << " vs " << en
-                              << ", substitution " << expvs << std::endl;
-              Node res = pc->checkDebug(
-                  ProofRule::MACRO_SR_PRED_TRANSFORM, expvs, {en});
-              if (res == en)
+                              << ", equalities " << expvs << std::endl;
+              successLit = proveTesterModuloEq(itt->second, en, expvs, cdp);
+              if (!successLit)
               {
-                cdp->addStep(
-                    res, ProofRule::MACRO_SR_PRED_TRANSFORM, expvs, {en});
-                successLit = true;
+                // otherwise, by substitution
+                expvs[0] = itt->second;
+                Node res = pc->checkDebug(
+                    ProofRule::MACRO_SR_PRED_TRANSFORM, expvs, {en});
+                if (res == en)
+                {
+                  cdp->addStep(
+                      res, ProofRule::MACRO_SR_PRED_TRANSFORM, expvs, {en});
+                  successLit = true;
+                }
               }
             }
           }
@@ -504,6 +533,44 @@ void InferProofCons::convert(InferenceId infer,
   {
     Trace("dt-ipc") << "...success" << std::endl;
   }
+}
+
+bool InferProofCons::proveTesterModuloEq(const Node& lit,
+                                         const Node& target,
+                                         const std::vector<Node>& eqs,
+                                         CDProof* cdp)
+{
+  Assert(lit.getKind() == Kind::NOT && lit[0].getKind() == Kind::APPLY_TESTER);
+  Assert(target.getKind() == Kind::NOT
+         && target[0].getKind() == Kind::APPLY_TESTER);
+  Node s = lit[0][0];
+  Node t = target[0][0];
+  Node eqst = s.eqNode(t);
+  Node eqts = t.eqNode(s);
+  for (const Node& eq : eqs)
+  {
+    if (eq != eqst && eq != eqts)
+    {
+      continue;
+    }
+    if (eq == eqts)
+    {
+      cdp->addStep(eqst, ProofRule::SYMM, {eq}, {});
+    }
+    //  (= s t)
+    // --------------------------------- CONG
+    // (= (is-C s) (is-C t))
+    // --------------------------------- CONG
+    // (= (not (is-C s)) (not (is-C t)))    (not (is-C s))
+    // --------------------------------------------------- EQ_RESOLVE
+    // (not (is-C t))
+    Node teq = expr::proveCong(d_env, cdp, lit[0], {eqst});
+    Node neq = expr::proveCong(d_env, cdp, lit, {teq});
+    Assert(neq == lit.eqNode(target));
+    cdp->addStep(target, ProofRule::EQ_RESOLVE, {lit, neq}, {});
+    return true;
+  }
+  return false;
 }
 
 void InferProofCons::tryRewriteRule(TNode a,

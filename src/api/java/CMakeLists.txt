@@ -99,7 +99,7 @@ add_custom_command(
 add_custom_target(generate-java-types DEPENDS ${JAVA_TYPES_FILES})
 
 # find java
-find_package(Java 1.8 COMPONENTS Development REQUIRED)
+find_package(Java 11 COMPONENTS Development REQUIRED)
 include(UseJava)
 
 # specify java source files
@@ -107,7 +107,6 @@ set(JAVA_FILES
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/AbstractPointer.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/AbstractPlugin.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/Command.java
-  ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/Context.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/CVC5ApiException.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/CVC5ApiOptionException.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/CVC5ApiRecoverableException.java
@@ -121,6 +120,7 @@ set(JAVA_FILES
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/InputParser.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/IOracle.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/IPointer.java
+  ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/ITerminator.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/NativeContext.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/Op.java
   ${CMAKE_CURRENT_LIST_DIR}/io/github/cvc5/OptionInfo.java
@@ -212,19 +212,13 @@ endif()
 if(DEFINED JNI_HOME)
   message(STATUS "JNI_HOME: ${JNI_HOME}")
   set(JAVA_HOME "${JNI_HOME}") # FindJNI uses JAVA_HOME
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     # If cross-compiling, we need to set the JNI variables manually
     if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
       set(JAVA_AWT_LIBRARY "${JAVA_HOME}/lib/jawt.lib")
       set(JAVA_JVM_LIBRARY "${JAVA_HOME}/lib/server/jvm.lib")
       set(JAVA_INCLUDE_PATH "${JAVA_HOME}/include/")
       set(JAVA_INCLUDE_PATH2 "${JAVA_HOME}/include/win32")
-      set(JAVA_AWT_INCLUDE_PATH "${JAVA_HOME}/include")
-    elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-      set(JAVA_AWT_LIBRARY "${JAVA_HOME}/lib/libjawt.dylib")
-      set(JAVA_JVM_LIBRARY "${JAVA_HOME}/lib/server/libjvm.dylib")
-      set(JAVA_INCLUDE_PATH "${JAVA_HOME}/include/")
-      set(JAVA_INCLUDE_PATH2 "${JAVA_HOME}/include/darwin")
       set(JAVA_AWT_INCLUDE_PATH "${JAVA_HOME}/include")
     else()
       set(JAVA_AWT_LIBRARY "${JAVA_HOME}/lib/libjawt.so")
@@ -271,6 +265,8 @@ set(jni_files
   jni/api_plugin.h
   jni/api_solver.cpp
   jni/api_solver.h
+  jni/api_terminator.cpp
+  jni/api_terminator.h
   jni/api_utilities.cpp
   jni/datatype.cpp
   jni/command.cpp

@@ -287,6 +287,20 @@ struct TableGroupTypeRule
                               std::ostream* errOut);
 }; /* struct TableGroupTypeRule */
 
+/**
+ * Type rule for (@bag.empty_of_type (@type_of A)), the empty bag of the type
+ * of A, which is used in RARE rewrite rules.
+ */
+struct BagEmptyOfTypeTypeRule
+{
+  static TypeNode preComputeType(NodeManager* nm, TNode n);
+
+  static TypeNode computeType(NodeManager* nodeManager,
+                              TNode n,
+                              bool check,
+                              std::ostream* errOut);
+};
+
 struct BagsProperties
 {
   static Cardinality computeCardinality(TypeNode type);

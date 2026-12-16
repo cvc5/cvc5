@@ -407,7 +407,7 @@ void State::notifyQuant(TNode q, TNode p, TNode val)
   Assert(d_numActiveQuant.get() > 0);
   // check whether we should set inactive
   bool setInactive = false;
-  std::stringstream inactiveReason;
+  const char* inactiveReason = "";
   if (isNone(val))
   {
     // a top-level constraint is "none", i.e. this instantiation will generate
@@ -417,10 +417,7 @@ void State::notifyQuant(TNode q, TNode p, TNode val)
     {
       // if we are looking for conflicts and propagations only, we are now
       // inactive
-      if (TraceIsOn("ieval"))
-      {
-        inactiveReason << "none, req conflict/prop";
-      }
+      inactiveReason = "none, req conflict/prop";
       setInactive = true;
     }
     else
@@ -435,10 +432,7 @@ void State::notifyQuant(TNode q, TNode p, TNode val)
     if (d_tevMode == TermEvaluatorMode::CONFLICT)
     {
       // if we require conflicts, we are inactive now
-      if (TraceIsOn("ieval"))
-      {
-        inactiveReason << "some, req conflict";
-      }
+      inactiveReason = "some, req conflict";
       setInactive = true;
     }
     else
@@ -455,10 +449,7 @@ void State::notifyQuant(TNode q, TNode p, TNode val)
     if (val.getConst<bool>() != itm->second)
     {
       setInactive = true;
-      if (TraceIsOn("ieval"))
-      {
-        inactiveReason << "constraint-true";
-      }
+      inactiveReason = "constraint-true";
     }
     else
     {
@@ -471,8 +462,8 @@ void State::notifyQuant(TNode q, TNode p, TNode val)
   {
     qi.setFailureConstraint(p);
     setQuantInactive(qi);
-    Trace("ieval") << "  -> " << q << " inactive due to "
-                   << inactiveReason.str() << ", from " << p << std::endl;
+    Trace("ieval") << "  -> " << q << " inactive due to " << inactiveReason
+                   << ", from " << p << std::endl;
   }
   else
   {

@@ -27,7 +27,7 @@ import java.util.*;
  *
  * The symbol manager's interface is otherwise not publicly available.
  */
-public class SymbolManager extends AbstractPointer
+public class SymbolManager extends AbstractPointer implements AutoCloseable
 {
   /**
    * Create symbol manager instance.
@@ -38,21 +38,7 @@ public class SymbolManager extends AbstractPointer
     super(tm.ctx, newSymbolManager(tm.getPointer()), SymbolManager::deletePointer);
   }
 
-  /**
-   * Create symbol manager instance.
-   * @param solver The associated solver.
-   * @deprecated
-   * This function is deprecated and replaced by
-   * {@link Solver#Solver(TermManager)}.
-   * It will be removed in a future release.
-   */
-  @Deprecated
-  public SymbolManager(Solver solver)
-  {
-    this(solver.getTermManager());
-  }
-
-  private static native long newSymbolManager(long solverPointer);
+  private static native long newSymbolManager(long tmPointer);
 
   protected String toString(long pointer)
   {
@@ -60,6 +46,15 @@ public class SymbolManager extends AbstractPointer
         "SymbolManager.toString() is not supported in the cpp api");
   }
   private static native void deletePointer(long pointer);
+
+  /**
+   * Free the native symbol manager, see {@code deletePointer()}.
+   */
+  @Override
+  public void close()
+  {
+    deletePointer();
+  }
 
   @Override
   public boolean equals(Object s)
@@ -92,7 +87,7 @@ public class SymbolManager extends AbstractPointer
   @Override
   public int hashCode()
   {
-    return Long.hashCode(pointer);
+    return Long.hashCode(getPointer());
   }
 
   /**
@@ -102,7 +97,7 @@ public class SymbolManager extends AbstractPointer
    */
   public boolean isLogicSet()
   {
-    return isLogicSet(pointer);
+    return isLogicSet(getPointer());
   }
 
   private native boolean isLogicSet(long pointer);
@@ -115,7 +110,7 @@ public class SymbolManager extends AbstractPointer
    */
   public String getLogic()
   {
-    return getLogic(pointer);
+    return getLogic(getPointer());
   }
 
   private native String getLogic(long pointer);
@@ -129,7 +124,7 @@ public class SymbolManager extends AbstractPointer
    */
   public Sort[] getDeclaredSorts()
   {
-    long[] pointers = getDeclaredSorts(pointer);
+    long[] pointers = getDeclaredSorts(getPointer());
     return Utils.getSorts(ctx, pointers);
   }
 
@@ -144,7 +139,7 @@ public class SymbolManager extends AbstractPointer
    */
   public Term[] getDeclaredTerms()
   {
-    long[] retPointers = getDeclaredTerms(pointer);
+    long[] retPointers = getDeclaredTerms(getPointer());
     return Utils.getTerms(ctx, retPointers);
   }
 
@@ -158,7 +153,7 @@ public class SymbolManager extends AbstractPointer
    */
   public Map<Term, String> getNamedTerms()
   {
-    Map<Long, String> map = getNamedTerms(pointer);
+    Map<Long, String> map = getNamedTerms(getPointer());
     Map<Term, String> ret = new HashMap<>();
     for (Map.Entry<Long, String> entry : map.entrySet())
     {

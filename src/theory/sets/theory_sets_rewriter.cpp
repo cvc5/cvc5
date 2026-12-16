@@ -362,16 +362,10 @@ RewriteResponse TheorySetsRewriter::postRewrite(TNode node)
     }  // Kind::SET_CHOOSE
     case Kind::SET_IS_EMPTY:
     {
-      if (node[0].isConst())
-      {
-        // (set.is_empty c) ---> true if c is emptyset
-        // (set.is_empty c) ---> false if c is a constant that is not the
-        // emptyset
-        return RewriteResponse(
-            REWRITE_DONE,
-            nodeManager()->mkConst(node[0].getKind() == Kind::SET_EMPTY));
-      }
       // (set.is_empty x) ----> (= x (as set.empty (Set T))).
+      // Note that if x is a constant, the equality will be further rewritten
+      // to true or false. We do not shortcut this here, since the two-step
+      // rewrite is the one that has proof support.
       Node eq = nodeManager()->mkNode(
           Kind::EQUAL,
           node[0],
@@ -1052,14 +1046,19 @@ RewriteResponse TheorySetsRewriter::postRewriteGroup(TNode n)
   Assert(n.getKind() == Kind::RELATION_GROUP);
   Node A = n[0];
   Kind k = A.getKind();
-  if (k == Kind::SET_EMPTY || k == Kind::SET_SINGLETON)
+  if (k == Kind::SET_EMPTY)
   {
-    NodeManager* nm = nodeManager();
-    // - ((_ rel.group n1 ... nk) (as set.empty (Relation T))) =
-    //    (rel.singleton (as set.empty (Relation T) ))
-    // - ((_ rel.group n1 ... nk) (set.singleton x)) =
-    //      (set.singleton (set.singleton x))
-    Node singleton = nm->mkNode(Kind::SET_SINGLETON, A);
+    // ((_ rel.group n1 ... nk) (as set.empty (Relation T))) =
+    //   (as set.empty (Set (Relation T))), since an empty relation has no
+    //   parts
+    return RewriteResponse(REWRITE_AGAIN_FULL,
+                           nodeManager()->mkConst(EmptySet(n.getType())));
+  }
+  if (k == Kind::SET_SINGLETON)
+  {
+    // ((_ rel.group n1 ... nk) (set.singleton x)) =
+    //   (set.singleton (set.singleton x))
+    Node singleton = nodeManager()->mkNode(Kind::SET_SINGLETON, A);
     return RewriteResponse(REWRITE_AGAIN_FULL, singleton);
   }
   if (A.isConst())

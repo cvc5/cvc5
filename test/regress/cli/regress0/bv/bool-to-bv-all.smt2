@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --bool-to-bv=all
 ; EXPECT: sat
 (set-logic QF_BV)

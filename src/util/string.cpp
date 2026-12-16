@@ -21,25 +21,13 @@
 #include "base/check.h"
 #include "base/exception.h"
 #include "util/hash.h"
+#include "util/rational.h"
 
 using namespace std;
 
 namespace cvc5::internal {
 
 static_assert(UCHAR_MAX == 255, "Unsigned char is assumed to have 256 values.");
-
-String::String(const std::wstring& s)
-{
-  d_str.resize(s.size());
-  for (size_t i = 0, n = s.size(); i < n; ++i)
-  {
-    unsigned u = static_cast<unsigned>(s[i]);
-#ifdef CVC5_ASSERTIONS
-    Assert(u < num_codes());
-#endif
-    d_str[i] = u;
-  }
-}
 
 String::String(const std::u32string& s)
 {
@@ -145,9 +133,22 @@ void String::addCharToInternal(unsigned char ch, std::vector<unsigned>& str)
   }
 }
 
-std::vector<unsigned> String::toInternal(const std::string& s,
-                                         bool useEscSequences)
+std::u32string String::decodeEscapes(const std::string& s,
+                                     uint32_t maxCodePoint)
 {
+  Assert(maxCodePoint >= smtlibNumCodes() - 1 && maxCodePoint < num_codes());
+  std::vector<unsigned> vec = toInternal(s, true, maxCodePoint);
+  return std::u32string(vec.begin(), vec.end());
+}
+
+std::vector<unsigned> String::toInternal(const std::string& s,
+                                         bool useEscSequences,
+                                         uint32_t maxCodePoint)
+{
+  // the maximum number of digits of an escape sequence enclosed in braces,
+  // which is 5 as specified by SMT-LIB, or 6 if the maximum code point
+  // requires it.
+  size_t maxDigits = maxCodePoint > 0xFFFFF ? 6 : 5;
   std::vector<unsigned> str;
   unsigned i = 0;
   while (i < s.size())
@@ -222,7 +223,7 @@ std::vector<unsigned> String::toInternal(const std::string& s,
           isEnd = true;
           break;
         }
-        else if (hasBrace && hexString.str().size() > 5)
+        else if (hasBrace && hexString.str().size() > maxDigits)
         {
           // too many digits enclosed in brace, not an escape sequence
           isEscapeSequence = false;
@@ -238,16 +239,17 @@ std::vector<unsigned> String::toInternal(const std::string& s,
     }
     if (isEscapeSequence)
     {
-      Assert(!hexString.str().empty() && hexString.str().size() <= 5);
+      Assert(!hexString.str().empty() && hexString.str().size() <= maxDigits);
       // Otherwise, we add the escaped character.
       // This is guaranteed not to overflow due to the length of hstr.
       uint32_t val;
       hexString >> std::hex >> val;
-      if (val >= num_codes())
+      if (val > maxCodePoint)
       {
-        // Failed due to being out of range. This can happen for strings of
-        // the form \ u { d_4 d_3 d_2 d_1 d_0 } where d_4 is a hexadecimal not
-        // in the range [0-2], or the code point is exactly num_codes().
+        // Failed due to being out of range. For the default maximum code
+        // point, this can happen for strings of the form
+        // \ u { d_4 d_3 d_2 d_1 d_0 } where d_4 is a hexadecimal not in the
+        // range [0-2].
         isEscapeSequence = false;
       }
       else
@@ -335,16 +337,6 @@ std::string String::toString(bool useEscSequences) const
   return str.str();
 }
 
-std::wstring String::toWString() const
-{
-  std::wstring res(size(), static_cast<wchar_t>(0));
-  for (std::size_t i = 0; i < size(); ++i)
-  {
-    res[i] = static_cast<wchar_t>(d_str[i]);
-  }
-  return res;
-}
-
 std::u32string String::toU32String() const
 {
   std::u32string res(size(), static_cast<char32_t>(0));
@@ -408,13 +400,59 @@ bool String::tailcmp(const String& y, int& c) const
   return true;
 }
 
+namespace {
+
+/**
+ * Returns the first position in [first, last) where [pfirst, plast) occurs, or
+ * last if there is none. Unlike std::search, which takes quadratic time in the
+ * worst case (e.g. when looking for a^m b in a^n), this takes linear time for
+ * long patterns, using the Knuth-Morris-Pratt algorithm.
+ */
+template <class It>
+It searchLinear(It first, It last, It pfirst, It plast)
+{
+  size_t m = plast - pfirst;
+  if (m <= 16)
+  {
+    return std::search(first, last, pfirst, plast);
+  }
+  // border[i] is the length of the longest proper border of pattern[0..i]
+  std::vector<size_t> border(m, 0);
+  for (size_t i = 1, k = 0; i < m; i++)
+  {
+    while (k > 0 && pfirst[i] != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (pfirst[i] == pfirst[k])
+    {
+      k++;
+    }
+    border[i] = k;
+  }
+  for (size_t k = 0; first != last; ++first)
+  {
+    while (k > 0 && *first != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (*first == pfirst[k] && ++k == m)
+    {
+      return first - (m - 1);
+    }
+  }
+  return last;
+}
+
+}  // namespace
+
 std::size_t String::find(const String& y, const std::size_t start) const
 {
   if (size() < y.size() + start) return std::string::npos;
   if (y.empty()) return start;
   if (empty()) return std::string::npos;
 
-  std::vector<unsigned>::const_iterator itr = std::search(
+  std::vector<unsigned>::const_iterator itr = searchLinear(
       d_str.begin() + start, d_str.end(), y.d_str.begin(), y.d_str.end());
   if (itr != d_str.end())
   {
@@ -429,7 +467,7 @@ std::size_t String::rfind(const String& y, const std::size_t start) const
   if (y.empty()) return start;
   if (empty()) return std::string::npos;
 
-  std::vector<unsigned>::const_reverse_iterator itr = std::search(
+  std::vector<unsigned>::const_reverse_iterator itr = searchLinear(
       d_str.rbegin() + start, d_str.rend(), y.d_str.rbegin(), y.d_str.rend());
   if (itr != d_str.rend())
   {

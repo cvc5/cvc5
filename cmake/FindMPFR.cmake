@@ -53,7 +53,9 @@ if(NOT MPFR_FOUND_SYSTEM)
 
   set(MPFR_INCLUDE_DIR "${DEPS_BASE}/include/")
 
-  set(MPFR_CFLAGS "")
+  # Setting CFLAGS replaces configure's default flags, so we have to request
+  # optimization explicitly.
+  set(MPFR_CFLAGS "-O2")
 
   if(BUILD_SHARED_LIBS)
     set(LINK_OPTS --enable-shared --disable-static)
@@ -84,19 +86,13 @@ if(NOT MPFR_FOUND_SYSTEM)
   # (see FindGMP.cmake for details).
   set(CONFIGURE_ENV env "MAKEINFO=true")
 
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV
-        ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(MPFR_CFLAGS "${MPFR_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
@@ -105,7 +101,7 @@ if(NOT MPFR_FOUND_SYSTEM)
   ExternalProject_Add(
     MPFR-EP
     ${COMMON_EP_CONFIG}
-    URL https://github.com/cvc5/cvc5-deps/blob/main/mpfr-${MPFR_VERSION}.tar.xz?raw=true
+    URL https://raw.githubusercontent.com/cvc5/cvc5-deps/main/mpfr-${MPFR_VERSION}.tar.xz
     URL_HASH SHA256=b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01
     BUILD_IN_SOURCE ON
     CONFIGURE_COMMAND

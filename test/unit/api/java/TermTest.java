@@ -13,6 +13,7 @@
 package tests;
 import static io.github.cvc5.Kind.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import io.github.cvc5.*;
 import java.math.BigInteger;
@@ -42,7 +43,8 @@ class TermTest
   @AfterEach
   void tearDown()
   {
-    Context.deletePointers();
+    d_solver.close();
+    d_tm.close();
   }
 
   @Test
@@ -1061,15 +1063,25 @@ class TermTest
   void getRealAlgebraicNumber() throws CVC5ApiException
   {
     d_solver.setOption("produce-models", "true");
+    d_solver.setOption("nl-cov", "true");
     d_solver.setLogic("QF_NRA");
     Sort realsort = d_tm.getRealSort();
     Term x = d_tm.mkConst(realsort, "x");
     Term x2 = d_tm.mkTerm(MULT, x, x);
     Term two = d_tm.mkReal(2, 1);
     Term eq = d_tm.mkTerm(EQUAL, x2, two);
-    d_solver.assertFormula(eq);
     // Note that check-sat should only return "sat" if libpoly is enabled.
-    // Otherwise, we do not test the following functionality.
+    // Without libpoly, check-sat does not terminate on this input. We request
+    // the coverings solver above, which raises an error here in such builds,
+    // and do not test the following functionality then.
+    try
+    {
+      d_solver.assertFormula(eq);
+    }
+    catch (CVC5ApiException e)
+    {
+      assumeTrue(false, "requires libpoly");
+    }
     if (d_solver.checkSat().isSat())
     {
       // We find a model for (x*x = 2), where x should be a real algebraic number.
@@ -1094,7 +1106,7 @@ class TermTest
   void getSkolem() throws CVC5ApiException
   {
     // ordinary variables are not skolems
-    Term x = d_solver.mkConst(d_solver.getIntegerSort(), "x");
+    Term x = d_tm.mkConst(d_tm.getIntegerSort(), "x");
     assertFalse(x.isSkolem());
     assertThrows(CVC5ApiException.class, () -> x.getSkolemId());
     assertThrows(CVC5ApiException.class, () -> x.getSkolemIndices());
@@ -1103,11 +1115,11 @@ class TermTest
   @Test
   void testMkSkolem() throws CVC5ApiException
   {
-    Sort integer = d_solver.getIntegerSort();
-    Sort arraySort = d_solver.mkArraySort(integer, integer);
+    Sort integer = d_tm.getIntegerSort();
+    Sort arraySort = d_tm.mkArraySort(integer, integer);
 
-    Term a = d_solver.mkConst(arraySort, "a");
-    Term b = d_solver.mkConst(arraySort, "b");
+    Term a = d_tm.mkConst(arraySort, "a");
+    Term b = d_tm.mkConst(arraySort, "b");
 
     Term sk = d_tm.mkSkolem(SkolemId.ARRAY_DEQ_DIFF, new Term[] {a, b});
     Term sk2 = d_tm.mkSkolem(SkolemId.ARRAY_DEQ_DIFF, new Term[] {b, a});

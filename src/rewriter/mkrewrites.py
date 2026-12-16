@@ -48,6 +48,8 @@ def gen_mk_skolem(name, sort):
         sort_code = 'nm->mkAbstractType(Kind::SEQUENCE_TYPE)'
     elif sort.base == BaseSort.AbsSet:
         sort_code = 'nm->mkAbstractType(Kind::SET_TYPE)'
+    elif sort.base == BaseSort.AbsBag:
+        sort_code = 'nm->mkAbstractType(Kind::BAG_TYPE)'
     elif sort.base == BaseSort.AbsAbs:
         sort_code = 'nm->mkAbstractType(Kind::ABSTRACT_TYPE)'
     elif sort.base == BaseSort.BitVec:

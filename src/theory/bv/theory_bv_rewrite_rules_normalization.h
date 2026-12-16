@@ -896,39 +896,6 @@ inline Node RewriteRule<BitwiseEq>::apply(TNode node)
   Unreachable();
 }
 
-/**
- * -(c * expr) ==> (-c * expr)
- * where c is a constant
- */
-template <>
-inline bool RewriteRule<NegMult>::applies(TNode node)
-{
-  if (node.getKind() != Kind::BITVECTOR_NEG
-      || node[0].getKind() != Kind::BITVECTOR_MULT)
-  {
-    return false;
-  }
-  return node[node.getNumChildren() - 1].isConst();
-}
-
-template <>
-inline Node RewriteRule<NegMult>::apply(TNode node)
-{
-  Trace("bv-rewrite") << "RewriteRule<NegMult>(" << node << ")" << std::endl;
-  TNode mult = node[0];
-  NodeBuilder nb(node.getNodeManager(), Kind::BITVECTOR_MULT);
-  BitVector bv(utils::getSize(node), (unsigned)1);
-  TNode::iterator child_it = mult.begin();
-  for (; (child_it + 1) != mult.end(); ++child_it)
-  {
-    nb << (*child_it);
-  }
-  Assert((*child_it).isConst());
-  bv = (*child_it).getConst<BitVector>();
-  nb << utils::mkConst(node.getNodeManager(), -bv);
-  return Node(nb);
-}
-
 template <>
 inline bool RewriteRule<NegSub>::applies(TNode node)
 {

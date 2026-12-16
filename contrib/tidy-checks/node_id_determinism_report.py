@@ -50,12 +50,6 @@ def main():
         f"(default: {', '.join(MINTING_POINTS)})",
     )
     ap.add_argument(
-        "--write-dependency-list",
-        metavar="FILE",
-        help="also write the qualified names of all NodeId-dependent "
-        "functions to FILE (usable as NodeIdDependencyListPath)",
-    )
-    ap.add_argument(
         "--write-dependency-ids",
         metavar="FILE",
         help="also write the ids of all NodeId-dependent functions to FILE "
@@ -126,11 +120,6 @@ def main():
             if caller not in dependent:
                 dependent.add(caller)
                 work.append(caller)
-
-    if args.write_dependency_list:
-        with open(args.write_dependency_list, "w", encoding="utf-8") as out:
-            for name in sorted({names[fid] for fid in dependent}):
-                out.write(f'"{name}"\n')
 
     # Report sites with two or more operands calling dependent functions.
     def sort_key(item):

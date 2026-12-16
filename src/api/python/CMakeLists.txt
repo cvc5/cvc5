@@ -111,6 +111,8 @@ copy_file_from_src(cvc5.pxd)
 copy_file_from_src(cvc5_python_base.pyx)
 copy_file_from_src(py_plugin.h)
 copy_file_from_src(py_plugin.cpp)
+copy_file_from_src(py_terminator.h)
+copy_file_from_src(py_terminator.cpp)
 copy_file_from_src(pyproject.toml)
 
 # Get python extension filename
@@ -133,11 +135,6 @@ else()
   set(SETUP_RPATH "rpath=${PROJECT_BINARY_DIR}/src:${PROJECT_BINARY_DIR}/src/parser")
 endif()
 
-# Set MACOS_ARCH variable that is used in setup.py.in
-if (CMAKE_CROSSCOMPILING_MACOS)
-  set(MACOS_ARCH "arm64")
-endif()
-
 configure_file(setup.py.in setup.py)
 configure_file(setup.cfg.in setup.cfg)
 configure_file(__init__.py.in cvc5/__init__.py)
@@ -149,6 +146,8 @@ set(PYTHON_EXT_SRC_FILES
   ${CMAKE_CURRENT_BINARY_DIR}/cvc5_python_base.pyx
   ${CMAKE_CURRENT_BINARY_DIR}/py_plugin.h
   ${CMAKE_CURRENT_BINARY_DIR}/py_plugin.cpp
+  ${CMAKE_CURRENT_BINARY_DIR}/py_terminator.h
+  ${CMAKE_CURRENT_BINARY_DIR}/py_terminator.cpp
   ${CMAKE_CURRENT_BINARY_DIR}/pyproject.toml
   ${CMAKE_CURRENT_BINARY_DIR}/setup.cfg
   ${CMAKE_CURRENT_BINARY_DIR}/setup.py

@@ -31,6 +31,14 @@ name   = "Proof"
   help       = "Print conclusion of proof steps when printing AST"
 
 [[option]]
+  name       = "proofAnnotateTheoryLemmas"
+  category   = "expert"
+  long       = "proof-annotate-theory-lemmas"
+  type       = "bool"
+  default    = "false"
+  help       = "Wrap asserted theory lemma proofs in ANNOTATE steps"
+
+[[option]]
   name       = "proofDagGlobal"
   category   = "expert"
   long       = "proof-dag-global"
@@ -118,7 +126,7 @@ name   = "Proof"
 
 [[option]]
   name       = "proofRewriteRconsRecLimit"
-  category   = "regular"
+  category   = "expert"
   long       = "proof-rewrite-rcons-rec-limit=N"
   type       = "uint64_t"
   default    = "5"
@@ -134,7 +142,7 @@ name   = "Proof"
 
 [[option]]
   name       = "proofRewriteRconsStepLimit"
-  category   = "regular"
+  category   = "expert"
   long       = "proof-rewrite-rcons-step-limit=N"
   type       = "uint64_t"
   default    = "1000"
@@ -203,6 +211,14 @@ name   = "Proof"
   type       = "bool"
   default    = "false"
   help       = "Check proof steps for satisfiability, for refutation soundness testing. Note this checks only steps for non-core proof rules"
+
+[[option]]
+  name       = "proofDefineFunQuant"
+  category   = "expert"
+  long       = "proof-define-fun-quant"
+  type       = "bool"
+  default    = "true"
+  help       = "In proofs for logics that are not higher-order, justify function definitions (define-fun) by the quantified formula forall x. (f x) = t, whose instances justify expanding applications of f"
 
 [[option]]
   name       = "proofPrintReference"

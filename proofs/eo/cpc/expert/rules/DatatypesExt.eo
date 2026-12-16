@@ -1,0 +1,35 @@
+(include "../theories/DatatypesExt.eo")
+
+;;;;; ProofRewriteRule::DT_TUPLE_PROJECT_ELIM
+
+; program: $tuple_project_elim_rhs
+; args:
+; - L @List: A list of indices, e.g. (@list 2 0).
+; - t T: A tuple.
+; return: >
+;   The tuple of the components of t at the indices in L, in order, e.g.
+;   (tuple (tuple.select 2 t) (tuple.select 0 t)), and tuple.unit for
+;   @list.nil.
+(program $tuple_project_elim_rhs
+  ((T Type) (i Int) (is @List :list) (L @List) (t T))
+  :signature ((eo::quote L) T) ($tuple_project_type L T)
+  (
+  (($tuple_project_elim_rhs (@list i is) t)
+    (_ tuple (tuple.select i t) ($tuple_project_elim_rhs is t)))
+  (($tuple_project_elim_rhs @list.nil t) tuple.unit)
+  )
+)
+
+; rule: dt-tuple-project-elim
+; implements: ProofRewriteRule::DT_TUPLE_PROJECT_ELIM
+; args:
+; - eq Bool: The equality to prove, between a tuple.project term and the tuple
+;   of the components it selects.
+; requires: The right hand side is that tuple.
+; conclusion: The given equality.
+(declare-rule dt-tuple-project-elim
+  ((T Type) (U Type) (L @List) (t T) (rhs U))
+  :args ((= (tuple.project L t) rhs))
+  :requires ((($tuple_project_elim_rhs L t) rhs))
+  :conclusion (= (tuple.project L t) rhs)
+)

@@ -247,17 +247,12 @@ TrustNode TheoryBV::ppStaticRewrite(TNode atom)
       }
     }
     // Useful for BV/2017-Preiner-scholl-smt08, but not for QF_BV
-    if (options().bv.rwExtendEq)
+    // Note that zero_extend is always eliminated by the rewriter, hence we
+    // only consider sign_extend here.
+    if (options().bv.rwExtendEq
+        && RewriteRule<SignExtendEqConst>::applies(atom))
     {
-      Node res;
-      if (RewriteRule<SignExtendEqConst>::applies(atom))
-      {
-        res = RewriteRule<SignExtendEqConst>::run<false>(atom);
-      }
-      else if (RewriteRule<ZeroExtendEqConst>::applies(atom))
-      {
-        res = RewriteRule<ZeroExtendEqConst>::run<false>(atom);
-      }
+      Node res = RewriteRule<SignExtendEqConst>::run<false>(atom);
       if (res != atom)
       {
         return TrustNode::mkTrustRewrite(atom, res);
@@ -300,7 +295,9 @@ void TheoryBV::notifySharedTerm(TNode t) { d_internal->notifySharedTerm(t); }
 
 void TheoryBV::ppStaticLearn(TNode in, std::vector<TrustNode>& learned)
 {
-  if (in.getKind() == Kind::EQUAL)
+  // This lemma does not have proof support, hence it is guarded by an expert
+  // option.
+  if (options().bv.bvStaticLearnPow2 && in.getKind() == Kind::EQUAL)
   {
     // Only useful in combination with --bv-intro-pow2 on
     // QF_BV/pspace/power2sum benchmarks.
