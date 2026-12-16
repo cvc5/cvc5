@@ -2250,6 +2250,12 @@ set(regress_0_tests
   regress0/sep/skolem_emp.smt2
   regress0/sep/trees-1.smt2
   regress0/sep/wand-crash.smt2
+  regress0/seq/const-seq-ctn-len-ineq-proof.smt2
+  regress0/seq/const-seq-eq-len-proof.smt2
+  regress0/seq/const-seq-eq-prefix-proof.smt2
+  regress0/seq/const-seq-indexof-find-proof.smt2
+  regress0/seq/const-seq-len-concat-proof.smt2
+  regress0/seq/const-seq-replace-find-proof.smt2
   regress0/seq/err1.smt2
   regress0/seq/i-cycle-proof.smt2
   regress0/seq/intseq.smt2
