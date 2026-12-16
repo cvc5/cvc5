@@ -126,7 +126,7 @@ name   = "Proof"
 
 [[option]]
   name       = "proofRewriteRconsRecLimit"
-  category   = "regular"
+  category   = "expert"
   long       = "proof-rewrite-rcons-rec-limit=N"
   type       = "uint64_t"
   default    = "5"
@@ -142,7 +142,7 @@ name   = "Proof"
 
 [[option]]
   name       = "proofRewriteRconsStepLimit"
-  category   = "regular"
+  category   = "expert"
   long       = "proof-rewrite-rcons-step-limit=N"
   type       = "uint64_t"
   default    = "1000"

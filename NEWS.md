@@ -1,5 +1,30 @@
 This file contains a summary of important user-visible changes.
 
+cvc5 1.5.1 prerelease
+=====================
+
+- **Platforms**: Dropped official support for macOS on Intel (x86_64).
+  Binaries, Python wheels and Java JARs are no longer built for this
+  platform, and it is no longer tested in CI. Only macOS on Apple silicon
+  (arm64) is officially supported. Support for cross-compiling an ARM64
+  binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
+  `--arm64` now only supports Linux hosts.
+
+- **API**: Added `Datatype::hasNestedRecursion()`
+  (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,
+  which determines if a datatype has nested recursion, e.g., a datatype `D`
+  with a selector of sort `(Array Int D)`.
+
+- **Parser**: With `--strict-parsing`, datatype definitions with nested
+  recursion are now rejected at parsing time. Previously, they were only
+  rejected once a constraint involving them was solved. (#11997)
+
+- **Proofs**: Added support for checking CPC proofs with **Kairos**, a fast
+  proof checker written in Lean that is proven to accept only the proofs
+  that Logos accepts. Kairos can be installed with
+  `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
+  replaced by `cpc-kairos`.
+
 cvc5 1.5.0
 ==========
 

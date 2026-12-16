@@ -528,7 +528,9 @@ Sort SymbolTable::Implementation::lookupType(const string& name,
     Assert(p.second.isUninterpretedSort());
     return p.second;
   }
-  if (p.second.isDatatype())
+  // Only instantiate the datatype's own declaration. A define-sort body such
+  // as (Pair Y X) already has arguments and needs substitution below.
+  if (p.second.isDatatype() && !p.second.isInstantiated())
   {
     Assert(p.second.getDatatype().isParametric())
         << "expected parametric datatype";

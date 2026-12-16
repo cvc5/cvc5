@@ -1,0 +1,24 @@
+; REQUIRES: no-safe-mode
+; cegqi-bv, which safe mode disables, is needed to verify the solution
+; COMMAND-LINE: --sygus-out=status
+; EXPECT: feasible
+(set-logic BV)
+
+(synth-fun gen_y ((nd (_ BitVec 4)) (x (_ BitVec 4))) (_ BitVec 4)
+  ((E (_ BitVec 4)))
+  ((E (_ BitVec 4) ((bvor nd x)))))
+
+; check whether y covers x
+(define-fun checker ((x (_ BitVec 4)) (y (_ BitVec 4))) Bool
+  (= (bvand x y) x))
+
+(declare-var x (_ BitVec 4))
+(declare-var y (_ BitVec 4))
+
+; constraint: (checker(x, y)) <==>  (\exists nd. y == f(nd, x))
+(constraint
+  (= (exists ((nd (_ BitVec 4)))
+       (= y (gen_y nd x)))
+     (checker x y)))
+
+(check-synth)

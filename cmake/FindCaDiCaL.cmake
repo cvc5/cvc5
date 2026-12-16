@@ -99,9 +99,6 @@ if(NOT CaDiCaL_FOUND_SYSTEM)
   if(NOT ENABLE_ASSERTIONS)
     string(APPEND CaDiCaL_CXXFLAGS " -DNDEBUG")
   endif()
-  if(CMAKE_CROSSCOMPILING_MACOS)
-    set(CaDiCaL_CXXFLAGS "${CaDiCaL_CXXFLAGS} -arch ${CMAKE_OSX_ARCHITECTURES}")
-  endif()
 
   # check for getc_unlocked
   check_symbol_exists("getc_unlocked" "cstdio" HAVE_UNLOCKED_IO)
