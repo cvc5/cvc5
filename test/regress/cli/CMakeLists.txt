@@ -1839,6 +1839,7 @@ set(regress_0_tests
   regress0/proofs/lfsc-test-1.smt2
   regress0/proofs/macro-eq-const-eq.smt2
   regress0/proofs/macro-quant-prenex-simple.smt2
+  regress0/proofs/mbqi-purify-uninterpreted-value.smt2
   regress0/proofs/mod-total-256.smt2
   regress0/proofs/mod-total-mult.smt2
   regress0/proofs/nomerge-alethe-pf.smt2
