@@ -66,7 +66,11 @@ runs:
         ccache --set-config=cache_dir="${{ github.workspace }}/ccache-dir"
         ccache --set-config=compression=true
         ccache --set-config=compression_level=6
-        ccache -M 500M
+        # The maximum size must fit the entries of a whole job (shared and
+        # static build), or ccache evicts entries before the next run can hit
+        # them. Builds with GCC and LTO (--ipo) need more than 500M. Caches do
+        # not grow to this size since save-cache removes unused entries.
+        ccache -M 2G
         ccache -z
         echo "restore-time=$(date +%s)" >> $GITHUB_OUTPUT
 
