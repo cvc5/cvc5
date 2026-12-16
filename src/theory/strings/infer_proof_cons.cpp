@@ -295,8 +295,17 @@ bool InferProofCons::convert(Env& env,
           << std::endl;
       // apply the substitution using the proper contextual information
       // using the utility method
-      std::vector<Node> expe(ps.d_children.begin(),
-                             ps.d_children.begin() + startExpIndex.back());
+      // A repeated equality can also be a substitution for a subterm.
+      // A repeated Boolean predicate (e.g. str.in_re) cannot.
+      std::vector<Node> expe;
+      for (size_t i = 0; i < startExpIndex.back(); ++i)
+      {
+        const Node& e = ps.d_children[i];
+        if (e != src || e.getKind() == Kind::EQUAL)
+        {
+          expe.push_back(e);
+        }
+      }
       Node mainEqSRew = convertCoreSubs(env, pf, psb, src, expe, 1, 1);
       Trace("strings-ipc-core") << "...after subs: " << mainEqSRew << std::endl;
       mainEqSRew = psb.applyPredElim(mainEqSRew, {});
