@@ -94,7 +94,7 @@
         t1
         u
         (eo::requires
-          ($str_check_length_one s1)
+          (eo::is_eq ($str_value_len s1) 1)
           true ; checks if char
           (=
             u
@@ -183,13 +183,11 @@
     (eo::define ((t1 ($str_head tn)))
     (eo::define ((t2 (eo::list_nth str.++ tn 1))) ; get the second component
     (eo::define ((s1 ($str_head ($str_to_nary_form s rev))))
-    (eo::define ((s1len (eo::len s1)))
-    (eo::define ((s1s
-          (eo::ite rev
-            (eo::extract s1 0 (eo::add s1len -2))
-            (eo::extract s1 1 s1len)))) ; remove one character from s1
-    ; get the overlap, plus one
-    (eo::define ((v (eo::add 1 ($str_overlap s1s t2 rev))))
+    ; Drop the first character in the direction of the split. Working on
+    ; flat lists also handles sequence values represented by seq.unit.
+    (eo::requires (eo::gt ($str_value_len s1) 0) true
+    (eo::define ((s1s ($str_tail ($str_to_flat_form s1 rev))))
+    (eo::define ((v (eo::add 1 ($str_overlap_rec s1s ($str_to_flat_form t2 rev)))))
       (eo::requires
         t1
         tc
