@@ -1916,6 +1916,7 @@ set(regress_0_tests
   regress0/proofs/str-leq-id.smt2
   regress0/proofs/str-repl-char-ncontrib-find-nonconst-char.smt2
   regress0/proofs/str-repl-char-ncontrib-find-substr.smt2
+  regress0/proofs/str-replace-one-pre.smt2
   regress0/proofs/str-replace-re-emp-re.smt2
   regress0/proofs/str-rpl-nctn-strip-mset-nss.smt2
   regress0/proofs/str-strip-endpoints-ctn-suffix-symbolic-pattern.smt2

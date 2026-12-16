@@ -256,11 +256,6 @@
   (str.contains (str.++ x y z) w)
   (or (str.contains x w) (str.contains (str.++ y z) w)))
 
-(define-cond-rule str-contains-len-gt ((x ?Seq) (y ?Seq))
-  (> (str.len y) (str.len x))
-  (str.contains x y)
-  false)
-
 (define-cond-rule str-contains-leq-len-eq ((x ?Seq) (y ?Seq))
   (>= (str.len y) (str.len x))
   (str.contains x y)
@@ -347,10 +342,12 @@
   (str.replace (str.++ t c) s r)
   (str.++ (str.replace t s r) c))
 
-(define-cond-rule str-replace-strip-from-int-pre ((n Int) (t String) (s String) (r String))
-  (and (> (str.len s) 0) (not (str.is_digit (str.substr s 0 1))))
-  (str.replace (str.++ (str.from_int n) t) s r)
-  (str.++ (str.from_int n) (str.replace t s r)))
+; No match can start in p if it does not contain the first element of s.
+; For empty s the condition is false, since p contains the empty sequence.
+(define-cond-rule str-replace-strip-prefix ((p ?Seq) (t ?Seq) (s ?Seq) (r ?Seq))
+  (not (str.contains p (str.substr s 0 1)))
+  (str.replace (str.++ p t) s r)
+  (str.++ p (str.replace t s r)))
 
 (define-cond-rule str-replace-no-contains ((t ?Seq) (s ?Seq) (r ?Seq)) 
   (not (str.contains t s))
@@ -389,16 +386,12 @@
   (str.replace x (str.substr y i j) z)
   (str.replace x (str.substr y i (+ (str.len x) 1)) z))
 
-; A match of length at most one in the suffix is already present in t.
-(define-cond-rule str-replace-contains-pre ((t ?Seq) (u ?Seq) (s ?Seq) (r ?Seq))
+; A match of length at most one cannot straddle the boundary before u.
+; Any such match in u already occurs in t, including when t and u are equal.
+(define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list) (u ?Seq))
   (and (<= (str.len s) 1) (str.contains t u))
-  (str.replace (str.++ t u) s r)
-  (str.++ (str.replace t s r) u))
-
-(define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
-  (= (str.len s) 1)
-  (str.replace (str.++ ts t ss t) s r)
-  (str.++ (str.replace (str.++ ts t ss) s r) t))
+  (str.replace (str.++ ts t ss u) s r)
+  (str.++ (str.replace (str.++ ts t ss) s r) u))
 
 (define-rule str-replace-find-pre ((t ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
   (str.replace (str.++ ts t ss) t r)
