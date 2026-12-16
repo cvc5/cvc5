@@ -215,6 +215,15 @@ bool ArithProofRCons::solveEquality(CDProof& cdp,
     // (= 0 (+ (* 2 x) (* (- 1) (str.len a)))), in which case we would fail to
     // solve for it.
     asr = rewriter::normalizeEquality(nodeManager(), asr);
+    // Normalization preserves the operand type, even for an equality
+    // between two integers embedded in the reals. Solve for the integer
+    // itself so the substitution applies both under and outside to_real.
+    // The polynomial normalization proof below justifies dropping the casts.
+    if (asr.getKind() == Kind::EQUAL && asr[0].getKind() == Kind::TO_REAL
+        && asr[1].getKind() == Kind::TO_REAL)
+    {
+      asr = asr[0][0].eqNode(asr[1][0]);
+    }
   }
   Trace("arith-proof-rcons") << "...under subs+rewrite: " << asr << std::endl;
   // see if there is a variable to solve for
