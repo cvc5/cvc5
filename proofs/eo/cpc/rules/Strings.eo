@@ -183,9 +183,16 @@
     (eo::define ((t1 ($str_head tn)))
     (eo::define ((t2 (eo::list_nth str.++ tn 1))) ; get the second component
     (eo::define ((s1 ($str_head ($str_to_nary_form s rev))))
-    ; Drop the first character in the direction of the split. Working on
-    ; flat lists also handles sequence values represented by seq.unit.
     (eo::requires (eo::gt ($str_value_len s1) 0) true
+    ; For a multi-element sequence, t2 must be a sequence value. Otherwise
+    ; a nested empty component in t2 can be mistaken for a mismatching unit
+    ; and make us propagate too many elements. A single unit leaves no
+    ; overlap to check, and string flattening already drops empty literals.
+    (eo::requires
+      (eo::or (eo::is_str s1)
+        (eo::or (eo::is_eq ($str_value_len s1) 1) (eo::is_z ($str_value_len t2))))
+      true
+    ; Drop the first element in the direction of the split.
     (eo::define ((s1s ($str_tail ($str_to_flat_form s1 rev))))
     (eo::define ((v (eo::add 1 ($str_overlap_rec s1s ($str_to_flat_form t2 rev)))))
       (eo::requires
@@ -201,7 +208,7 @@
                     ($arith_mk_binary_minus (str.len tc) (str.len oc))))
                 oc))
             (eo::define ((oc ($str_prefix s1 v)))
-              (str.++ oc (@purify ($str_suffix_rem tc (str.len oc)))))))))))))))
+              (str.++ oc (@purify ($str_suffix_rem tc (str.len oc))))))))))))))))
 )
 
 ; rule: string_decompose
