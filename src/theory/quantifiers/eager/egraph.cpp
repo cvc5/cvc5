@@ -450,8 +450,28 @@ void EGraph::undoMergeCgcGenerations(ENode* e1,
                                      ENode* e2,
                                      uint32_t e2Generation)
 {
-  setGeneration(e1, e1Generation);
-  setGeneration(e2, e2Generation);
+  if (e1->isEq())
+  {
+    return;
+  }
+  Assert(e2->isCgr());
+  // undoAddEq has already split the classes. Reapply each reduction to
+  // the class that now contains the enode that caused it.
+  for (const auto& [e, generation] : d_stickyGenerationUpdates)
+  {
+    if (generation < e1Generation && congruent(e, e1))
+    {
+      e1Generation = generation;
+    }
+    // For a merge at mkENode, e1 is still congruent to e2 but is about
+    // to be deleted. Its reduction must not carry over to e2.
+    if (e != e1 && generation < e2Generation && congruent(e, e2))
+    {
+      e2Generation = generation;
+    }
+  }
+  e1->d_generation = e1Generation;
+  e2->d_generation = e2Generation;
 }
 
 ENode* EGraph::getENodeEqTo(TNode decl,
@@ -471,9 +491,12 @@ void EGraph::setGeneration(ENode* e, uint32_t generation)
   {
     return;
   }
-  // The class generation lives in the congruence root's generation field.
-  ENode* cgr = getCgRoot(e);
-  cgr->d_generation = generation;
+  Assert(generation < getGeneration(e));
+  getCgRoot(e)->d_generation = generation;
+  if (e->usesCgTable())
+  {
+    d_stickyGenerationUpdates[e] = generation;
+  }
 }
 
 bool EGraph::propagateEqs()
@@ -489,7 +512,9 @@ bool EGraph::propagateEqs()
       return false;
     }
   }
-  d_eqPropagationQueue.clear();
+  // On cancellation, leave the unprocessed equalities for the next check.
+  d_eqPropagationQueue.erase(d_eqPropagationQueue.begin(),
+                             d_eqPropagationQueue.begin() + i);
   return true;
 }
 
@@ -554,6 +579,7 @@ void EGraph::undoMkENode()
   size_t nId = n.getId();
   ENode* e = d_app2ENode[nId];
   d_app2ENode[nId] = nullptr;
+  d_stickyGenerationUpdates.erase(e);
   if (e->isCgr() && e->usesCgTable())
   {
     Assert(d_cgTable.containsPtr(e));
@@ -629,11 +655,14 @@ void EGraph::applyMasterMerges()
   for (size_t i = std::min(d_masterIdx.get(), n); i < n; ++i)
   {
     TNode t = getEInternalized(i);
-    if (t.getType().isBoolean() || !d_masterEe->hasTerm(t))
+    if (t.getType().isBoolean())
     {
       continue;
     }
-    Node r = d_masterEe->getRepresentative(t);
+    // A term not yet in the master equality engine starts in a singleton
+    // class when added. Record it now so that its first merge, which names
+    // t as one of the two representatives, finds it in d_masterTerm.
+    TNode r = d_masterEe->hasTerm(t) ? d_masterEe->getRepresentative(t) : t;
     Node c = masterTermOf(r);
     if (c.isNull())
     {
