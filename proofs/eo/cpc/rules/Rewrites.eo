@@ -582,7 +582,7 @@
 (declare-rule bv-extract-concat-1
   ((@n0 Int) (@n1 Int) (@n2 Int) (x1 (BitVec @n0)) (xs1 (BitVec @n1) :list)
     (y1 (BitVec @n2)) (i1 Int) (j1 Int))
-  :premises ((= (<= j1 (@bvsize x1)) true))
+  :premises ((= (< j1 (@bvsize x1)) true))
   :args (x1 xs1 y1 i1 j1)
   :conclusion (= (extract j1 i1 (concat xs1 y1 x1)) (extract j1 i1 x1))
 )
@@ -1273,7 +1273,9 @@
 
 (declare-rule bv-ashr-by-const-1
   ((@n0 Int) (x1 (BitVec @n0)) (amount1 Int) (sz1 Int) (nm1 Int))
-  :premises ((= (< amount1 (@bvsize x1)) true) (= nm1 (- (@bvsize x1) 1)))
+  :premises
+    ((= (> amount1 0) true) (= (< amount1 (@bvsize x1)) true)
+      (= nm1 (- (@bvsize x1) 1)))
   :args (x1 amount1 sz1 nm1)
   :conclusion
     (= (bvashr x1 (@bv amount1 sz1))
@@ -1558,7 +1560,7 @@
     (ys1 (BitVec @n1) :list) (z1 (BitVec @n2)) (size1 Int) (n1 Int)
     (exponent1 Int) (u1 Int))
   :premises
-    ((= (int.ispow2 (- (int.pow2 size1) n1)) true)
+    ((= (> n1 0) true) (= (int.ispow2 (- (int.pow2 size1) n1)) true)
       (= exponent1 (int.log2 (- (int.pow2 size1) n1)))
       (= u1 (- (- size1 (int.log2 (- (int.pow2 size1) n1))) 1)))
   :args (xs1 ys1 z1 size1 n1 exponent1 u1)
@@ -1574,7 +1576,7 @@
 (declare-rule bv-mult-pow2-2b
   ((@n0 Int) (z1 (BitVec @n0)) (size1 Int) (n1 Int) (exponent1 Int) (u1 Int))
   :premises
-    ((= (int.ispow2 (- (int.pow2 size1) n1)) true)
+    ((= (> n1 0) true) (= (int.ispow2 (- (int.pow2 size1) n1)) true)
       (= exponent1 (int.log2 (- (int.pow2 size1) n1)))
       (= u1 (- (- size1 (int.log2 (- (int.pow2 size1) n1))) 1)))
   :args (z1 size1 n1 exponent1 u1)
