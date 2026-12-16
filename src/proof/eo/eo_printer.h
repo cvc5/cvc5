@@ -101,7 +101,7 @@ class EoPrinter : protected EnvObj
    * signature refers to the maximum code point of Ethos (eo::max_code_point)
    * for reasoning about str.to_code and str.from_code. Ethos is expected to
    * be invoked with --max-code-point=N-1, where N is the value of
-   * --strings-alpha-card, which is required to be at least 128.
+   * --strings-alpha-card, which must be positive.
    */
   static bool isAlphaCardSupported(const Options& opts);
   /** Return if the equality is handled as a bitblast step */

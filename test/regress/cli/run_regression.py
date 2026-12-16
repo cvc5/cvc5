@@ -320,9 +320,7 @@ def get_ethos_max_code_point_args(benchmark_info):
     """Returns the options to pass to Ethos so that its maximum code point
     corresponds to the alphabet given by strings-alpha-card=N, if it is set on
     the command line or by a set-option command in the benchmark. The CPC
-    signature relies on eo::max_code_point being N-1. Ethos requires the
-    maximum code point to be at least 127; for smaller alphabets, cvc5 does not
-    print the proof steps that depend on it."""
+    signature relies on eo::max_code_point being N-1."""
     cvc5_args = benchmark_info.command_line_args
     card = None
     for i, arg in enumerate(cvc5_args):
@@ -340,7 +338,7 @@ def get_ethos_max_code_point_args(benchmark_info):
     if card is None or not card.isdigit():
         return []
     card = int(card)
-    if card < 128 or card == 196608:
+    if card < 1 or card == 196608:
         return []
     return ["--max-code-point=" + str(card - 1)]
 
