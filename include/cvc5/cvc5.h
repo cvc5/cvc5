@@ -6182,6 +6182,17 @@ class CVC5_EXPORT Solver
   void ensureWellFormedTerm(const Term& t) const;
   /** Vector version of above. */
   void ensureWellFormedTerms(const std::vector<Term>& ts) const;
+  /**
+   * Check that the given term is a valid body of a function definition whose
+   * formal arguments are the given bound variables, that is, that every free
+   * variable of the body is one of these bound variables, a declared sygus
+   * variable or a function to synthesize.
+   *
+   * @param bound_vars The formal arguments of the function.
+   * @param body The body of the function.
+   */
+  void ensureWellFormedFunctionBody(const std::vector<Term>& bound_vars,
+                                    const Term& body) const;
 
   /** The associated term manager. */
   mutable TermManager d_tm;

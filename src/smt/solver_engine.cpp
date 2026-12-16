@@ -1040,6 +1040,12 @@ std::vector<Node> SolverEngine::getSygusAssumptions()
   return d_sygusSolver->getSygusAssumptions();
 }
 
+std::vector<Node> SolverEngine::getSygusSymbols()
+{
+  beginCall();
+  return d_sygusSolver->getSygusSymbols();
+}
+
 void SolverEngine::assertSygusInvConstraint(Node inv,
                                             Node pre,
                                             Node trans,
