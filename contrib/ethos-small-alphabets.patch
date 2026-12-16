@@ -1,0 +1,75 @@
+diff --git a/src/expr_parser.cpp b/src/expr_parser.cpp
+index f1c41ca1..fef57f54 100644
+--- a/src/expr_parser.cpp
++++ b/src/expr_parser.cpp
+@@ -523,2 +523,14 @@ Expr ExprParser::parseExpr()
+         String str(s, true);
++        // Signatures can use ASCII for their own purposes (e.g. names),
++        // even when the object language has a smaller alphabet.
++        if (!d_isSignature && String::maxCodePoint() < 0x7F)
++        {
++          for (unsigned u : str.getVec())
++          {
++            if (u > String::maxCodePoint())
++            {
++              d_lex.parseError("String character exceeds --max-code-point");
++            }
++          }
++        }
+         ret = d_state.mkLiteral(Kind::STRING, str.toString());
+diff --git a/src/state.cpp b/src/state.cpp
+index 6418b541..f0096444 100644
+--- a/src/state.cpp
++++ b/src/state.cpp
+@@ -56,4 +56,3 @@ bool Options::setMaxCodePoint(const std::string& val)
+   }
+-  if (pos != digits.size() || m < String::minMaxCodePoint()
+-      || m > String::maxMaxCodePoint())
++  if (pos != digits.size() || m > String::maxMaxCodePoint())
+   {
+diff --git a/src/util/string.cpp b/src/util/string.cpp
+index 10252432..17b086ba 100644
+--- a/src/util/string.cpp
++++ b/src/util/string.cpp
+@@ -25,3 +25,3 @@ bool String::setMaxCodePoint(unsigned m)
+ {
+-  if (m < minMaxCodePoint() || m > maxMaxCodePoint())
++  if (m > maxMaxCodePoint())
+   {
+@@ -50,3 +50,3 @@ String::String(const std::vector<unsigned> &s) : d_str(s)
+   {
+-    Assert(u < num_codes());
++    Assert(u <= 0x7F || u < num_codes());
+   }
+@@ -184,3 +184,3 @@ std::vector<unsigned> String::toInternal(const std::string& s,
+       hexString >> std::hex >> val;
+-      if (val >= num_codes())
++      if (val > 0x7F && val >= num_codes())
+       {
+@@ -208,3 +208,3 @@ std::vector<unsigned> String::toInternal(const std::string& s,
+   {
+-    Assert(u < num_codes());
++    Assert(u <= 0x7F || u < num_codes());
+   }
+diff --git a/src/util/string.h b/src/util/string.h
+index 53f829fd..b3e9fa39 100644
+--- a/src/util/string.h
++++ b/src/util/string.h
+@@ -27,4 +27,4 @@ class String
+   /**
+-   * This is the cardinality of the alphabet that is representable by this
+-   * class, i.e. the code points of characters are 0, ..., num_codes()-1.
++   * The cardinality of the object language alphabet. Internally we also
++   * represent ASCII characters in identifiers and signatures.
+    *
+@@ -44,8 +44,4 @@ class String
+   static constexpr unsigned maxMaxCodePoint() { return 0x10FFFF; }
+-  /**
+-   * The smallest value that may be given to setMaxCodePoint. All 7-bit ASCII
+-   * characters must be representable, since printable characters appear
+-   * unescaped in string literals.
+-   */
+-  static constexpr unsigned minMaxCodePoint() { return 0x7F; }
++  /** The smallest alphabet consists of the single code point zero. */
++  static constexpr unsigned minMaxCodePoint() { return 0; }
+   /**
