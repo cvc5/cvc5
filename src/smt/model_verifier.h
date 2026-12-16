@@ -80,6 +80,16 @@ class ModelVerifier : protected EnvObj
                       const Node& n,
                       Subs& mvs,
                       std::unordered_set<Node>& processed);
+  /**
+   * Get the symbols occurring in n whose values are taken from the model.
+   * These are the symbols of n, excluding datatype constructors, selectors,
+   * testers and updaters (including those of tuples), which are interpreted
+   * by the rewriter and thus do not need values from the model.
+   *
+   * @param n The term whose symbols we collect.
+   * @return The symbols of n whose values are taken from the model.
+   */
+  static std::unordered_set<Node> getModelSymbols(TNode n);
   /** Time spent in calls to verify */
   TimerStat d_verifyTime;
 };

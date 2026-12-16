@@ -84,14 +84,34 @@ bool ModelVerifier::verify(TheoryModel* m, const context::CDList<Node>& al)
   return true;
 }
 
+std::unordered_set<Node> ModelVerifier::getModelSymbols(TNode n)
+{
+  std::unordered_set<Node> syms;
+  expr::getSymbols(n, syms);
+  for (auto it = syms.begin(); it != syms.end();)
+  {
+    // Datatype operators, including tuple constructors, are interpreted by
+    // the rewriter and do not need values from the model.
+    TypeNode type = it->getType();
+    if (type.isDatatypeConstructor() || type.isDatatypeSelector()
+        || type.isDatatypeTester() || type.isDatatypeUpdater())
+    {
+      it = syms.erase(it);
+    }
+    else
+    {
+      ++it;
+    }
+  }
+  return syms;
+}
+
 bool ModelVerifier::addModelValues(TheoryModel* m,
                                    const Node& n,
                                    Subs& mvs,
                                    std::unordered_set<Node>& processed)
 {
-  std::unordered_set<Node> syms;
-  expr::getSymbols(n, syms);
-  for (const Node& s : syms)
+  for (const Node& s : getModelSymbols(n))
   {
     if (!processed.insert(s).second)
     {
@@ -110,9 +130,7 @@ bool ModelVerifier::addModelValues(TheoryModel* m,
     // It furthermore must be closed, so that the substitution below is
     // guaranteed to eliminate all symbols, and so that the value does not
     // depend on the context it is substituted into.
-    std::unordered_set<Node> vsyms;
-    expr::getSymbols(v, vsyms);
-    if (!vsyms.empty() || expr::hasFreeVar(v))
+    if (!getModelSymbols(v).empty() || expr::hasFreeVar(v))
     {
       Trace("model-verify") << "...fail: model value " << v << " for " << s
                             << " is not closed" << std::endl;

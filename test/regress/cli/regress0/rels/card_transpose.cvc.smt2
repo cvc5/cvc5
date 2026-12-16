@@ -1,5 +1,6 @@
 ; REQUIRES: unrestricted-mode
-; EXPECT: unknown
+; COMMAND-LINE: --produce-models
+; EXPECT: sat
 (set-option :incremental false)
 (set-logic ALL)
 

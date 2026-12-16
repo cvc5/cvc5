@@ -1,6 +1,6 @@
 ; REQUIRES: unrestricted-mode
-; COMMAND-LINE: --seq-array=lazy
-; EXPECT: unknown
+; COMMAND-LINE: --seq-array=lazy --produce-models
+; EXPECT: sat
 (set-logic ALL)
 (declare-sort T@$ 0)
 (declare-sort |T@[| 0)

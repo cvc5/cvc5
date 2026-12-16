@@ -353,6 +353,13 @@ class TheoryEngine : protected EnvObj
    */
   theory::TheoryModel* getModel();
   /**
+   * Get the model prepared for verification in the last full effort check,
+   * which is built only if a theory reported that the model may be unsound
+   * and model verification is enabled. Returns the null pointer if no model
+   * was prepared.
+   */
+  theory::TheoryModel* getModelForVerification() const;
+  /**
    * Get the current model for the current set of assertions. This method
    * should only be called immediately after a satisfiable response to a
    * check-sat call, and only if produceModels is true.
@@ -583,6 +590,9 @@ class TheoryEngine : protected EnvObj
   //--------------------------------- end proofs
   /** The combination manager we are using */
   std::unique_ptr<theory::CombinationEngine> d_tc;
+  /** Non-owning pointer to the candidate model prepared in the current check.
+   */
+  theory::TheoryModel* d_modelForVerification = nullptr;
   /** The shared solver of the above combination engine. */
   theory::SharedSolver* d_sharedSolver;
   /** The quantifiers engine, which is owned by the quantifiers theory */

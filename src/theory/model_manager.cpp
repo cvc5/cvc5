@@ -89,24 +89,39 @@ bool ModelManager::buildModel()
   d_modelBuilt = true;
   d_modelBuiltSuccess = false;
 
-  // prepare the model, which is specific to the manager
-  if (!prepareModel())
+  try
   {
-    Trace("model-builder") << "ModelManager: fail prepare model" << std::endl;
-  }
-  else
-  {
-    // now, finish building the model
-    d_modelBuiltSuccess = finishBuildModel();
-
-    if (TraceIsOn("model-final"))
+    // prepare the model, which is specific to the manager
+    if (!prepareModel())
     {
-      Trace("model-final") << "Final model:" << std::endl;
-      Trace("model-final") << d_model->debugPrintModelEqc() << std::endl;
+      Trace("model-builder") << "ModelManager: fail prepare model" << std::endl;
     }
+    else
+    {
+      // now, finish building the model
+      d_modelBuiltSuccess = finishBuildModel();
 
-    Trace("model-builder") << "ModelManager: model built success is "
-                           << d_modelBuiltSuccess << std::endl;
+      if (TraceIsOn("model-final"))
+      {
+        Trace("model-final") << "Final model:" << std::endl;
+        Trace("model-final") << d_model->debugPrintModelEqc() << std::endl;
+      }
+
+      Trace("model-builder") << "ModelManager: model built success is "
+                             << d_modelBuiltSuccess << std::endl;
+    }
+  }
+  catch (...)
+  {
+    // A theory may throw an exception while building the model, e.g. if a
+    // model value it requires is not supported. Discard the partially built
+    // model, including the contents of its equality engine, so that it is as
+    // if the model was not built, and enable resource management again.
+    resetModel();
+    d_modelEeContext.pop();
+    d_modelEeContext.push();
+    rm->setEnabled(true);
+    throw;
   }
 
   // Enable resource management again.
