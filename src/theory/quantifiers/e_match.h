@@ -26,7 +26,7 @@
 #include "expr/subs.h"
 #include "theory/uf/equality_engine.h"
 
-namespace cvc5::internal {
+namespace cvc5::internal::theory::quantifiers {
 
 /**
  * Decides which members of an equivalence class EMatch may use as candidates
@@ -163,24 +163,53 @@ class CandidateCallback
 class EMatch
 {
  public:
+  using MaybeSubs = std::optional<Subs>;
+
+  /**
+   * We require (1) ee and callback must not be null,
+   * (2) ee and callback must outlive the EMatch object,
+   * (3) every operator that occurs in pat must have been added as a function
+   * kind in ee.
+   * Requirement (3) ensures that for any candidate term with the same operator
+   * as some subterm of pat all immediate children of the candiate will be known
+   * to the equality engine.
+   */
+  EMatch(const TNode pat, CandidateCallback* callback, theory::eq::EqualityEngine* ee);
+  /**
+   * Sets up this object to match d_pat with eqc.
+   * We require that eqc is the representative of its equivalence class in d_ee.
+   * We also require that d_ee is consistent when reset() is called.
+   */
+  void reset(const TNode eqc);
+  /**
+   * Returns an empty optional if this utility cannot find a substitution that
+   * makes d_pat equivalent to d_eqc .
+   * Otherwise returns an optional that contains a substitution sigma such
+   * that sigma applied to d_pat is equivalent to d_eqc.
+   * We require that d_ee does not change while the output of
+   * next() is being read.
+   * When d_pat is not a pattern, in other words when it doesn't contain any
+   * pattern variables, next() might yield an empty substitution which indicates
+   * d_pat is equivalent to the representative passed in the most recent call to
+   * reset().
+   * Given a particular d_pat and equivalence class, next() might produce the
+   * same substitution more than once. next() might also produce equivalent
+   * substitutions.  For example, when asked to match the pattern variable x
+   * with the equivalence class representative d whose class contains another
+   * term e, next() currently outputs the substitution {x -> d} as well as the
+   * substitution {x -> e}.
+   */
+  MaybeSubs next();
+
+ private:
+  class Pattern;
+
   using Positions = std::vector<size_t>;
   using Job = std::pair<size_t, Node>;
   using Jobs = std::vector<Job>;
   using MaybeJobs = std::optional<Jobs>;
   using PositionToNode = std::unordered_map<size_t, Node>;
   using MaybePositionToNode = std::optional<PositionToNode>;
-  using MaybeSubs = std::optional<Subs>;
-
-  EMatch(Node pat, CandidateCallback* callback, theory::eq::EqualityEngine* ee);
-
-  /**
-   * Sets up this object to match d_pat with eqc.
-   */
-  void reset(Node eqc);
-
- private:
-  class Pattern;
-
   using ostream = std::ostream;
   using EqualityEngine = theory::eq::EqualityEngine;
   using EqClassIterator = theory::eq::EqClassIterator;
@@ -189,119 +218,19 @@ class EMatch
   using Patterns = std::vector<std::unique_ptr<Pattern>>;
   using PositionToIndex = std::vector<size_t>;
 
-  class Pattern
-  {
-   public:
-    explicit Pattern(Node pat);
-    void addChildren(Patterns& subPats);
-    void reset(const Node eqc, CandidateCallback* callback, EqualityEngine* ee);
-    MaybeJobs next(Subs& subs, EqualityEngine* ee);
-    void backtrack(Subs& subs);
-
-    /**
-     * We want to find matches for this d_pat.  We assume that d_pat.getKind()
-     * is an atomic trigger kind.  See TriggerTermInfo::isAtomicTriggerKind() to
-     * learn what this means.
-     */
-    Node d_pat;
-
-    /**
-     * We want to try matching d_pat against all these terms.
-     */
-    Nodes d_cands;
-
-    /**
-     * When next() is called we will try to match d_pat with
-     * d_cands[d_nextCandPosn].
-     */
-    size_t d_nextCandPosn;
-
-   private:
-    void populateSubPatVarGroundPosns();
-
-    void populateCands(const Node eqc,
-                       CandidateCallback* callback,
-                       EqualityEngine* ee);
-
-    bool checkGroundPosns(const Node term, EqualityEngine* ee);
-
-    MaybePositionToNode getMappings(const Node cand,
-                                    Subs& subs,
-                                    EqualityEngine* ee);
-
-    void commitMappings(const PositionToNode& mappings, Subs& subs);
-
-    Jobs getNewJobs(const Node cand, EqualityEngine* ee);
-
-    static void debugPrintPosns(const Positions& posns,
-                                const TNode& term,
-                                ostream& out);
-
-    /**
-     * i is in d_subPatPosns if and only if d_pat[i] has a matchable variable as
-     * a proper subterm.
-     */
-    Positions d_subPatPosns;
-
-    /**
-     * i is in d_varPosns if and only if d_pat[i] is a matchable variable.
-     */
-    Positions d_varPosns;
-
-    /**
-     * i is in d_groundPosns if and only if d_pat[i] is not a matchable variable
-     * and does not contain a matchable variable as a proper subterm.
-     */
-    Positions d_groundPosns;
-
-    /**
-     * i is in d_boundPosns if and only if this Pattern object has added a
-     * mapping for d_pat[i] to its owner's d_subs.
-     */
-    Positions d_boundPosns;
-
-    /**
-     * Let `ematch` denote the EMatch object that owns this Pattern object.
-     *
-     * For all values of i between 0 and (d_subPatPosns.size() - 1), inclusive,
-     * we require that ematch.d_subPats[d_subPatIdxs[i]] is a pointer to
-     * the Pattern object for d_pat[d_subPatPosns[i]].
-     */
-    Indices d_subPatIdxs;
-  };
-
   /**
-   * Returns an empty optional if this utility cannot find a substitution that
-   * makes `d_pat` equivalent to `d_eqc`.
-   *
-   * Otherwise returns an optional
-   * that contains a substitution `sigma` such that `sigma` applied to `d_pat`
-   * is equivalent to `d_eqc`.
-   */
-  MaybeSubs next();
-
-  void debugPrintState(ostream& out);
-
-  void debugPrintCandidate(const size_t patternPosition, ostream& out);
-
-  void populateSubPats();
-
-  /**
-   * We want to produce substitutions `sigma` such that `sigma` applied to
-   * `d_pat` is equivalent to `d_eqc`.  The image of `d_pat` under `sigma`
-   * is not guaranteed to be in the equality engine.
+   * We want to produce substitutions sigma such that sigma applied to
+   * d_pat will be equivalent to a term eventually provided to reset().
+   * The image of d_pat under sigma is not guaranteed to be in the equality
+   * engine.
    */
   Node d_pat;
-  Node d_eqc;
-
   /**
    * We will not use members of `d_eqc` for which d_callback.consider()
    * returns false.
    */
   CandidateCallback* d_callback;
-
   EqualityEngine* d_ee;
-
   /**
    * The sub-patterns of `d_pat`.
    *
@@ -311,20 +240,89 @@ class EMatch
    * d_pat == d_subPats.at(0)
    */
   Patterns d_subPats;
-
   /**
    * d_cursor starts at 0 and is incremented when the matching task at
    * d_subPats[d_cursor] is successful.  When d_cursor equals d_subPats.size()
    * it means our e-matching attempt has succeeded.
    */
   size_t d_cursor;
-
   /**
    * The current substitution.
    */
   Subs d_subs;
+
+  void debugPrintState(ostream& out);
+  void debugPrintCandidate(const size_t patternPosition, ostream& out);
+  void populateSubPats();
+
+  class Pattern
+  {
+   public:
+    /**
+     * We want to find matches for this d_pat.
+     */
+    Node d_pat;
+    /**
+     * We want to try matching d_pat against all these terms.
+     */
+    Nodes d_cands;
+    /**
+     * When next() is called we will try to match d_pat with
+     * d_cands[d_nextCandPosn].
+     */
+    size_t d_nextCandPosn;
+
+    explicit Pattern(const TNode pat);
+    void addChildren(Patterns& subPats);
+    void reset(const TNode eqc, CandidateCallback* callback, EqualityEngine* ee);
+    MaybeJobs next(Subs& subs, EqualityEngine* ee);
+    void backtrack(Subs& subs);
+
+   private:
+    /**
+     * i is in d_subPatPosns if and only if d_pat[i] has a matchable variable as
+     * a proper subterm.
+     */
+    Positions d_subPatPosns;
+    /**
+     * i is in d_varPosns if and only if d_pat[i] is a matchable variable.
+     */
+    Positions d_varPosns;
+    /**
+     * i is in d_groundPosns if and only if d_pat[i] is not a matchable variable
+     * and does not contain a matchable variable as a proper subterm.
+     */
+    Positions d_groundPosns;
+    /**
+     * i is in d_boundPosns if and only if this Pattern object has added a
+     * mapping for d_pat[i] to its owner's d_subs.
+     */
+    Positions d_boundPosns;
+    /**
+     * Let `ematch` denote the EMatch object that owns this Pattern object.
+     *
+     * For all values of i between 0 and (d_subPatPosns.size() - 1), inclusive,
+     * we require that ematch.d_subPats[d_subPatIdxs[i]] is a pointer to
+     * the Pattern object for d_pat[d_subPatPosns[i]].
+     */
+    Indices d_subPatIdxs;
+
+    void populateSubPatVarGroundPosns();
+    void populateCands(const TNode eqc,
+                       CandidateCallback* callback,
+                       EqualityEngine* ee);
+    bool checkGroundPosns(const TNode term, EqualityEngine* ee);
+    MaybePositionToNode getMappings(const TNode cand,
+                                    Subs& subs,
+                                    EqualityEngine* ee);
+    void commitMappings(const PositionToNode& mappings, Subs& subs);
+    Jobs getNewJobs(const TNode cand, EqualityEngine* ee);
+    static void debugPrintPosns(const Positions& posns,
+                                const TNode term,
+                                ostream& out);
+  };
 };
 
-}  // namespace cvc5::internal
+}  // namespace cvc5::internal::theory::quantifiers
 
 #endif /* CVC5__THEORY__QUANTIFIERS__E_MATCH_H */

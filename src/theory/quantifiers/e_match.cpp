@@ -18,20 +18,9 @@
 
 #include "expr/node_algorithm.h"
 
-namespace cvc5::internal {
+namespace cvc5::internal::theory::quantifiers {
 
-std::ostream& operator<<(std::ostream& out, const EMatch::Positions& st)
-{
-  out << "{";
-  for (const size_t elem : st)
-  {
-    out << " " << elem;
-  }
-  out << " }";
-  return out;
-}
-
-EMatch::Pattern::Pattern(Node pat)
+EMatch::Pattern::Pattern(const TNode pat)
     : d_pat(pat),
       d_cands(),
       d_nextCandPosn(0),
@@ -65,18 +54,16 @@ void EMatch::Pattern::populateSubPatVarGroundPosns()
   }
 }
 
-void EMatch::Pattern::reset(const Node eqc,
+void EMatch::Pattern::reset(const TNode eqc,
                             CandidateCallback* callback,
                             EqualityEngine* ee)
 {
   populateCands(eqc, callback, ee);
-
   d_nextCandPosn = 0;
-
   d_boundPosns.clear();
 }
 
-void EMatch::Pattern::populateCands(const Node eqc,
+void EMatch::Pattern::populateCands(const TNode eqc,
                                     CandidateCallback* callback,
                                     EqualityEngine* ee)
 {
@@ -105,7 +92,7 @@ void EMatch::Pattern::populateCands(const Node eqc,
         }
       }
     }
-    else if (d_pat.getKind() == Kind::BOUND_VARIABLE)
+    else if (d_pat.getKind() == Kind::BOUND_VARIABLE || (ee->hasTerm(d_pat) && ee->areEqual(d_pat, eqc)))
     {
       for (EqClassIterator termI = EqClassIterator(eqc, ee);
            !termI.isFinished();
@@ -119,16 +106,10 @@ void EMatch::Pattern::populateCands(const Node eqc,
         }
       }
     }
-    else if (ee->hasTerm(d_pat) && ee->areEqual(d_pat, eqc))
-    {
-      // I am making a conscious choice to ignore the callback in this case.
-
-      d_cands.push_back(eqc);
-    }
   }
 }
 
-bool EMatch::Pattern::checkGroundPosns(const Node term, EqualityEngine* ee)
+bool EMatch::Pattern::checkGroundPosns(const TNode term, EqualityEngine* ee)
 {
   for (Positions::const_iterator posnI = d_groundPosns.cbegin();
        posnI != d_groundPosns.cend();
@@ -137,7 +118,6 @@ bool EMatch::Pattern::checkGroundPosns(const Node term, EqualityEngine* ee)
     const size_t posn = *posnI;
     const Node termChild = term[posn];
     const Node patChild = d_pat[posn];
-
     if (ee->hasTerm(patChild) && ee->hasTerm(termChild)
         && ee->areEqual(patChild, termChild))
     {
@@ -169,26 +149,20 @@ EMatch::MaybeJobs EMatch::Pattern::next(Subs& subs, EqualityEngine* ee)
       if (mappings)
       {
         commitMappings(*mappings, subs);
-
         Jobs newJobs = getNewJobs(cand, ee);
-
         ++d_nextCandPosn;
-
         return MaybeJobs(newJobs);
       }
     }
     else if (d_pat.getKind() == Kind::BOUND_VARIABLE)
     {
       subs.add(d_pat, cand);
-
       ++d_nextCandPosn;
-
       return MaybeJobs(std::vector<Job>());
     }
     else
     {
       ++d_nextCandPosn;
-
       return MaybeJobs(std::vector<Job>());
     }
   }
@@ -196,12 +170,11 @@ EMatch::MaybeJobs EMatch::Pattern::next(Subs& subs, EqualityEngine* ee)
   return MaybeJobs();
 }
 
-EMatch::MaybePositionToNode EMatch::Pattern::getMappings(const Node cand,
+EMatch::MaybePositionToNode EMatch::Pattern::getMappings(const TNode cand,
                                                          Subs& subs,
                                                          EqualityEngine* ee)
 {
   using PositionToPair = std::unordered_map<size_t, std::pair<Node, Node>>;
-
   PositionToPair mappings;
 
   for (Positions::const_iterator posnI = d_varPosns.begin();
@@ -209,10 +182,8 @@ EMatch::MaybePositionToNode EMatch::Pattern::getMappings(const Node cand,
        ++posnI)
   {
     const size_t posn = *posnI;
-
     const Node var = d_pat[posn];
     const Node img = cand[posn];
-
     const bool varInSubs = subs.contains(var);
     const PositionToPair::const_iterator prevEntry = std::find_if(
         mappings.cbegin(), mappings.cend(), [var](const auto& entry) {
@@ -257,14 +228,12 @@ void EMatch::Pattern::commitMappings(const PositionToNode& mappings, Subs& subs)
   {
     const size_t boundPosn = std::get<0>(*entry);
     const Node img = std::get<1>(*entry);
-
     subs.add(d_pat[boundPosn], img);
-
     d_boundPosns.push_back(boundPosn);
   }
 }
 
-EMatch::Jobs EMatch::Pattern::getNewJobs(const Node cand, EqualityEngine* ee)
+EMatch::Jobs EMatch::Pattern::getNewJobs(const TNode cand, EqualityEngine* ee)
 {
   Jobs result;
 
@@ -287,7 +256,7 @@ void EMatch::Pattern::addChildren(Patterns& subPats)
     const size_t posn = *posnI;
     const Node subPat = d_pat[posn];
     d_subPatIdxs.push_back(subPats.size());
-    subPats.emplace_back(new Pattern(subPat));
+    subPats.emplace_back(std::make_unique<Pattern>(subPat));
   }
 }
 
@@ -310,29 +279,8 @@ void EMatch::Pattern::backtrack(Subs& subs)
   d_boundPosns.clear();
 }
 
-void EMatch::Pattern::debugPrintPosns(const Positions& posns,
-                                      const TNode& term,
-                                      ostream& out)
-{
-  out << "{";
-  Positions::const_iterator posnI = posns.cbegin();
-  if (posnI != posns.cend())
-  {
-    const size_t posn = *posnI;
-    out << posn << " = " << term[posn];
-    ++posnI;
-  }
-  for (; posnI != posns.cend(); ++posnI)
-  {
-    const size_t posn = *posnI;
-    out << ", " << posn << " = " << term[posn];
-  }
-  out << "}";
-}
-
-EMatch::EMatch(Node pat, CandidateCallback* callback, EqualityEngine* ee)
+EMatch::EMatch(const TNode pat, CandidateCallback* callback, EqualityEngine* ee)
     : d_pat(pat),
-      d_eqc(Node::null()),
       d_callback(callback),
       d_ee(ee),
       d_cursor(0)
@@ -342,26 +290,20 @@ EMatch::EMatch(Node pat, CandidateCallback* callback, EqualityEngine* ee)
 
 void EMatch::populateSubPats()
 {
-  d_subPats.emplace_back(new Pattern(d_pat));
+  d_subPats.emplace_back(std::make_unique<Pattern>(d_pat));
 
-  size_t i = 0;
-
-  while (i < d_subPats.size())
+  for (size_t i = 0; i < d_subPats.size(); ++i)
   {
     d_subPats.at(i)->addChildren(d_subPats);
-
-    ++i;
   }
 }
 
-void EMatch::reset(Node eqc)
+void EMatch::reset(const TNode eqc)
 {
-  d_eqc = eqc;
-
-  d_subPats.at(0)->reset(eqc, d_callback, d_ee);
+  Assert(d_ee->hasTerm(eqc) && d_ee->getRepresentative(eqc) == eqc);
 
   d_cursor = 0;
-
+  d_subPats.at(0)->reset(eqc, d_callback, d_ee);
   d_subs.clear();
 }
 
@@ -408,13 +350,10 @@ EMatch::MaybeSubs EMatch::next()
   }
 
   MaybeSubs result;
-
   if (d_cursor > 0)
   {
     result = MaybeSubs(d_subs);
-
     --d_cursor;
-
     d_subPats.at(d_cursor)->backtrack(d_subs);
   }
 
@@ -469,4 +408,4 @@ void EMatch::debugPrintState(ostream& out)
   out << "}" << std::endl;
 }
 
-}  // namespace cvc5::internal
+}  // namespace cvc5::internal::theory::quantifiers

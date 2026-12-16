@@ -24,6 +24,9 @@
 namespace cvc5::internal {
 namespace test {
 
+using CandidateCallback = theory::quantifiers::CandidateCallback;
+using EMatch = theory::quantifiers::EMatch;
+
 class TrivialCallback : public CandidateCallback
 {
  public:
@@ -33,8 +36,8 @@ class TrivialCallback : public CandidateCallback
 class TestEMatchWhite : public TestInternal
 {
  protected:
-  using MaybeSubs = EMatch::MaybeSubs;
-  using EqualityEngine = EMatch::EqualityEngine;
+  using MaybeSubs = theory::quantifiers::EMatch::MaybeSubs;
+  using EqualityEngine = theory::quantifiers::EMatch::EqualityEngine;
 
   std::unique_ptr<NodeManager> d_nodeManager;
   std::unique_ptr<Options> d_options;
@@ -63,15 +66,13 @@ class TestEMatchWhite : public TestInternal
     return d_nodeManager->mkNode(Kind::ADD, arguments);
   }
 
-  std::vector<Subs> matchPatternWithEqcOf(const Node pattern,
-                                          const Node eqcMember)
+  std::vector<Subs> matchPatternWithEqcOf(const TNode pattern,
+                                          const TNode eqcMember)
   {
     EMatch eMatch(pattern, d_trivialCallback.get(), d_ee.get());
-
     eMatch.reset(d_ee->getRepresentative(eqcMember));
 
     std::vector<Subs> results;
-
     for (MaybeSubs subs = eMatch.next(); subs; subs = eMatch.next())
     {
       results.push_back(subs.value());
@@ -96,7 +97,6 @@ class TestEMatchWhite : public TestInternal
         *d_env, d_env->getContext(), "TestEMatchWhite", false);
     d_trivialCallback = std::make_unique<TrivialCallback>();
 
-    // Not sure what this does!
     d_ee->addFunctionKind(Kind::APPLY_UF);
     d_ee->addFunctionKind(Kind::ADD);
 
@@ -171,7 +171,6 @@ class TestEMatchWhite : public TestInternal
                    const TNode zIs)
   {
     bool success = false;
-
     for (auto subs : results)
     {
       const bool localSuccess = d_ee->areEqual(subs.getSubs(d_x), xIs)
@@ -188,9 +187,7 @@ class TestEMatchWhite : public TestInternal
 TEST_F(TestEMatchWhite, next1)
 {
   const Node xZeroPlus = makePlus(d_x, d_zero);
-
   std::vector<Subs> results = matchPatternWithEqcOf(xZeroPlus, d_one);
-
   ASSERT_TRUE(results.size() == 1
               && d_ee->areEqual(results[0].getSubs(d_x), d_one));
 }
@@ -198,23 +195,18 @@ TEST_F(TestEMatchWhite, next1)
 TEST_F(TestEMatchWhite, next2)
 {
   const Node xYZPlusPlus = makePlus(d_x, makePlus(d_y, d_z));
-
   std::vector<Subs> results = matchPatternWithEqcOf(xYZPlusPlus, d_one);
-
   bool success = results.size() == 3
                  && hasSubsWith(results, d_one, d_zero, d_zero)
                  && hasSubsWith(results, d_zero, d_one, d_zero)
                  && hasSubsWith(results, d_zero, d_zero, d_one);
-
   ASSERT_TRUE(success);
 }
 
 TEST_F(TestEMatchWhite, next3)
 {
   const Node xXPlus = makePlus(d_x, d_x);
-
   std::vector<Subs> results = matchPatternWithEqcOf(xXPlus, d_three);
-
   ASSERT_EQ(results.size(), 0)
       << "Found substitution " << results.at(0).toString();
 }
@@ -222,9 +214,7 @@ TEST_F(TestEMatchWhite, next3)
 TEST_F(TestEMatchWhite, next4)
 {
   const Node vWAdd = makeAdd({d_v, d_w});
-
   std::vector<Subs> results = matchPatternWithEqcOf(vWAdd, d_fourSixNineAdd);
-
   ASSERT_EQ(results.size(), 0)
       << "Found substitution " << results.at(0).toString();
 }
