@@ -451,7 +451,8 @@ bool EoPrinter::isHandledBitblastStep(const Node& eq)
 
 bool EoPrinter::isAlphaCardSupported(const Options& opts)
 {
-  return opts.strings.stringsAlphaCard > 0
+  // the minimum maximum code point supported by Ethos is 127
+  return opts.strings.stringsAlphaCard >= 128
          && opts.strings.stringsAlphaCard <= String::num_codes();
 }
 

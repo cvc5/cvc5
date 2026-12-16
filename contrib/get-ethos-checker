@@ -31,10 +31,6 @@ ETHOS_VERSION="74756fb0c4a8be42e0867c4fb718c012172d5507"
 download "https://github.com/cvc5/ethos/archive/$ETHOS_VERSION.tar.gz" $BASE_DIR/tmp/ethos.tgz
 tar --strip 1 -xzf $BASE_DIR/tmp/ethos.tgz -C $EO_DIR
 
-# Keep the checker usable with --strings-alpha-card below 128 until the
-# pinned version of Ethos supports these bounds.
-patch --batch -p1 -d "$EO_DIR" < "$SCRIPT_DIR/ethos-small-alphabets.patch"
-
 # build and install Ethos
 pushd $EO_DIR
 mkdir -p build && cd build
