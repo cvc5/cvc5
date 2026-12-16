@@ -1850,6 +1850,10 @@ set(regress_0_tests
   regress0/proofs/open-pf-rederivation.smt2
   regress0/proofs/other-optResRecons-corner-case.smt2
   regress0/proofs/pfcheck-ufdt-distro.smt2
+  regress0/proofs/printer-bv-indexed-consts.smt2
+  regress0/proofs/printer-expr-depth.smt2
+  regress0/proofs/printer-unquoted-numeral-symbol.smt2
+  regress0/proofs/printer-unquoted-reserved-symbol.smt2
   regress0/proofs/proj-issue536-proof-pedantic.smt2
   regress0/proofs/proj-issue725-nnf-norm-rcons.smt2
   regress0/proofs/project-issue317-inc-sat-conflictlit.smt2
