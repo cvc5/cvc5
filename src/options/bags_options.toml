@@ -8,3 +8,59 @@ name   = "Bags Theory"
   type       = "bool"
   default    = "true"
   help       = "enables the bags solver in applicable logics"
+
+[[option]]
+  name       = "bagsFoldSolver"
+  category   = "expert"
+  long       = "bags-fold-solver"
+  type       = "bool"
+  default    = "true"
+  help       = "solve bag.fold, bag.card and bag.map of non-injective functions without quantifiers, using homomorphism and witness lemmas and a model-based check"
+
+[[option]]
+  name       = "bagsFoldProduct"
+  category   = "expert"
+  long       = "bags-fold-product"
+  type       = "bool"
+  default    = "true"
+  help       = "the fold solver moves union, filter and map of the arguments of table.product and table.join into the sums over them"
+
+[[option]]
+  name       = "bagsFoldWitnessLimit"
+  category   = "expert"
+  long       = "bags-fold-witness-limit=N"
+  type       = "uint64_t"
+  default    = "3"
+  help       = "the number of witness lemmas the fold solver sends in one last call for the sums over bags of one element type"
+
+[[option]]
+  name       = "bagsMapMembers"
+  category   = "expert"
+  long       = "bags-map-members"
+  type       = "bool"
+  default    = "true"
+  help       = "with the fold solver, the rules of bag.map apply to a term only once it is decided that the term occurs in the bag, instead of to every term that has a multiplicity in the bag"
+
+[[option]]
+  name       = "bagsFoldNestedProduct"
+  category   = "expert"
+  long       = "bags-fold-nested-product"
+  type       = "bool"
+  default    = "false"
+  help       = "the fold solver writes a sum over (table.product A B) as a sum over one argument of a sum over the other, instead of reasoning about the rows of the product"
+
+[[option]]
+  name       = "bagsFoldLinear"
+  category   = "expert"
+  long       = "bags-fold-linear"
+  type       = "bool"
+  default    = "true"
+  help       = "the fold solver splits a sum whose weight is a sum or a multiple: the sum of (+ (g x) 1) over A is the sum of (g x) plus the number of elements of A"
+
+[[option]]
+  name       = "bagsFoldReuse"
+  category   = "expert"
+  long       = "bags-fold-reuse"
+  type       = "bool"
+  default    = "true"
+  help       = "before the fold solver asks for a new element of a bag, it tries the known elements that could add to the sum"

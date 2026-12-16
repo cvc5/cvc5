@@ -31,6 +31,7 @@ std::ostream& operator<<(std::ostream& out, Step s)
     case Step::BAGS_CHECK_QUANTIFIED_OPERATIONS:
       out << "BAGS_CHECK_QUANTIFIED_OPERATIONS";
       break;
+    case Step::BAGS_CHECK_FOLD: out << "BAGS_CHECK_FOLD"; break;
     case Step::SETS_CHECK_RESET: out << "SETS_CHECK_RESET"; break;
     case Step::SETS_CHECK_BASIC: out << "SETS_CHECK_BASIC"; break;
     case Step::SETS_CHECK_CARDINALITY: out << "SETS_CHECK_CARDINALITY"; break;

@@ -123,6 +123,13 @@ class SolverState : public TheoryState
    * Check whether we found that n is an injective function
    */
   bool isInjective(Node n) const;
+  /**
+   * Is f injective by its form: the identity, or a lambda over a tuple whose
+   * body is a tuple that has every column of the argument, as in
+   *   (lambda ((x (Tuple Int Int))) (tuple ((_ tuple.select 1) x) 0 ((_
+   * tuple.select 0) x)))
+   */
+  bool isInjectiveByForm(Node f) const;
 
  private:
   /** constants */

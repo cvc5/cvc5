@@ -15,6 +15,7 @@
 #ifndef CVC5__THEORY__BAGS__INFERENCE_GENERATOR_H
 #define CVC5__THEORY__BAGS__INFERENCE_GENERATOR_H
 
+#include "context/cdhashmap.h"
 #include "expr/node.h"
 #include "infer_info.h"
 #include "smt/env_obj.h"
@@ -23,6 +24,7 @@ namespace cvc5::internal {
 namespace theory {
 namespace bags {
 
+class FoldSolver;
 class InferenceManager;
 class SolverState;
 
@@ -34,6 +36,11 @@ class InferenceGenerator : protected EnvObj
 {
  public:
   InferenceGenerator(Env& env, SolverState* state, InferenceManager* im);
+  /**
+   * Set the fold solver, whose skolems replace the bag.fold terms of the
+   * terms this class builds by applying a function to an element.
+   */
+  void setFoldSolver(FoldSolver* fold);
 
   /**
    * @param n a node of the form (bag.count e A)
@@ -293,6 +300,17 @@ class InferenceGenerator : protected EnvObj
   /**
    * @param n is (bag.map f A) where f is a function (-> E T), A a bag of type
    * (Bag E)
+   * @param y is a node of type T
+   * @param sum is the sum over A of (ite (= (f x) y) 1 0), given by the fold
+   * solver
+   * @return an inference that represents the following
+   * (= (bag.count y skolem) sum)
+   * where skolem is a fresh variable equals (bag.map f A)
+   */
+  InferInfo mapCount(Node n, Node y, Node sum);
+  /**
+   * @param n is (bag.map f A) where f is a function (-> E T), A a bag of type
+   * (Bag E)
    * @param x is an element of type E
    * @return an inference that represents the following implication
    * (<=
@@ -410,6 +428,23 @@ class InferenceGenerator : protected EnvObj
    * @return  a count term (bag.count element bag)
    */
   Node getMultiplicityTerm(Node element, Node bag);
+  /**
+   * @param n a term (bag.map f A)
+   * @return the skolem that the inferences for n use for its bag
+   */
+  Node getMapSkolem(Node n);
+  /**
+   * @param f a function of type (-> E T)
+   * @param x a term of type E
+   * @return the application of f to x, beta-reduced if f is defined by a
+   * lambda.
+   *
+   * The terms this class builds are asserted as internal facts and so never go
+   * through preprocessing. We therefore have to perform the beta reduction
+   * that HoExtension::ppRewrite would otherwise have performed, see
+   * FunctionConst::getDefinition.
+   */
+  Node mkApplyFunction(const Node& f, const Node& x);
 
   /**
    * @param n a bag term whose kind is supported by BagsUtils::mkCountDef
@@ -569,24 +604,19 @@ class InferenceGenerator : protected EnvObj
    * generate skolem variable for node n and add pending lemma for the equality
    */
   Node registerAndAssertSkolemLemma(Node& n);
-  /**
-   * @param f a function of type (-> E T)
-   * @param x a term of type E
-   * @return the application of f to x, beta-reduced if f is defined by a
-   * lambda.
-   *
-   * The terms this class builds are asserted as internal facts and so never go
-   * through preprocessing. We therefore have to perform the beta reduction
-   * that HoExtension::ppRewrite would otherwise have performed, see
-   * FunctionConst::getDefinition.
-   */
-  Node mkApplyFunction(const Node& f, const Node& x);
 
   NodeManager* d_nm;
   SkolemManager* d_sm;
   SolverState* d_state;
   /** Pointer to the inference manager */
   InferenceManager* d_im;
+  /** The fold solver, or null */
+  FoldSolver* d_fold;
+  /**
+   * Maps (SEXPR n t), where n is (bag.map f A) for an injective f and t is
+   * the term (f x) that an inference for n built for an element x of A, to x.
+   */
+  context::CDHashMap<Node, Node> d_mapImages;
   /** Commonly used constants */
   Node d_true;
   Node d_zero;
