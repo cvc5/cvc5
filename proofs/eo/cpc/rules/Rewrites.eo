@@ -2372,12 +2372,6 @@
         (seq.contains (eo::list_singleton_elim str.++ (seq.++ y1 z1)) w1)))
 )
 
-(declare-rule str-contains-len-gt ((@T0 Type) (@T1 Type) (x1 (Seq @T0)) (y1 (Seq @T1)))
-  :premises ((= (> (seq.len y1) (seq.len x1)) true))
-  :args (x1 y1)
-  :conclusion (= (seq.contains x1 y1) false)
-)
-
 (declare-rule str-contains-leq-len-eq
   ((@T0 Type) (@T1 Type) (x1 (Seq @T0)) (y1 (Seq @T1)))
   :premises ((= (>= (seq.len y1) (seq.len x1)) true))
@@ -2481,10 +2475,13 @@
   :conclusion (= (str.replace (str.++ t1 c1) s1 r1) (str.++ (str.replace t1 s1 r1) c1))
 )
 
-(declare-rule str-replace-strip-from-int-pre ((n1 Int) (t1 String) (s1 String) (r1 String))
-  :premises ((= (> (str.len s1) 0) true) (= (str.is_digit (str.substr s1 0 1)) false))
-  :args (n1 t1 s1 r1)
-  :conclusion (= (str.replace (str.++ (str.from_int n1) t1) s1 r1) (str.++ (str.from_int n1) (str.replace t1 s1 r1)))
+(declare-rule str-replace-strip-prefix
+  ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type)
+    (p1 (Seq @T0)) (t1 (Seq @T1)) (s1 (Seq @T2)) (r1 (Seq @T3)))
+  :premises ((= (seq.contains p1 (seq.extract s1 0 1)) false))
+  :args (p1 t1 s1 r1)
+  :conclusion
+    (= (seq.replace (seq.++ p1 t1) s1 r1) (seq.++ p1 (seq.replace t1 s1 r1)))
 )
 
 (declare-rule str-replace-no-contains
@@ -2561,23 +2558,18 @@
       (seq.replace x1 (seq.extract y1 i1 (+ (seq.len x1) 1)) z1))
 )
 
-(declare-rule str-replace-contains-pre ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (t1 (Seq @T0)) (u1 (Seq @T1)) (s1 (Seq @T2)) (r1 (Seq @T3)))
-  :premises ((= (<= (seq.len s1) 1) true) (= (seq.contains t1 u1) true))
-  :args (t1 u1 s1 r1)
-  :conclusion (= (seq.replace (seq.++ t1 u1) s1 r1) (seq.++ (seq.replace t1 s1 r1) u1))
-)
-
 (declare-rule str-replace-one-pre
-  ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (@T4 Type) (t1 (Seq @T0))
-    (s1 (Seq @T1)) (r1 (Seq @T2)) (ts1 (Seq @T3) :list) (ss1 (Seq @T4) :list))
-  :premises ((= (seq.len s1) 1))
-  :args (t1 s1 r1 ts1 ss1)
+  ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (@T4 Type) (@T5 Type)
+    (t1 (Seq @T0)) (s1 (Seq @T1)) (r1 (Seq @T2)) (ts1 (Seq @T3) :list)
+    (ss1 (Seq @T4) :list) (u1 (Seq @T5)))
+  :premises ((= (<= (seq.len s1) 1) true) (= (seq.contains t1 u1) true))
+  :args (t1 s1 r1 ts1 ss1 u1)
   :conclusion
     (=
-      (seq.replace (seq.++ ts1 t1 ss1 t1) s1 r1)
+      (seq.replace (seq.++ ts1 t1 ss1 u1) s1 r1)
       (seq.++
         (seq.replace (eo::list_singleton_elim str.++ (seq.++ ts1 t1 ss1)) s1 r1)
-        t1))
+        u1))
 )
 
 (declare-rule str-replace-find-pre

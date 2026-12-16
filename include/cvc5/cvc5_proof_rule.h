@@ -5133,8 +5133,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_CONCAT_FIND_CONTRA),
   /** Auto-generated from RARE rule str-contains-split-char */
   EVALUE(STR_CONTAINS_SPLIT_CHAR),
-  /** Auto-generated from RARE rule str-contains-len-gt */
-  EVALUE(STR_CONTAINS_LEN_GT),
   /** Auto-generated from RARE rule str-contains-leq-len-eq */
   EVALUE(STR_CONTAINS_LEQ_LEN_EQ),
   /** Auto-generated from RARE rule str-contains-emp */
@@ -5167,8 +5165,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_STRIP_CHAR_PRE),
   /** Auto-generated from RARE rule str-replace-strip-char-post */
   EVALUE(STR_REPLACE_STRIP_CHAR_POST),
-  /** Auto-generated from RARE rule str-replace-strip-from-int-pre */
-  EVALUE(STR_REPLACE_STRIP_FROM_INT_PRE),
+  /** Auto-generated from RARE rule str-replace-strip-prefix */
+  EVALUE(STR_REPLACE_STRIP_PREFIX),
   /** Auto-generated from RARE rule str-replace-no-contains */
   EVALUE(STR_REPLACE_NO_CONTAINS),
   /** Auto-generated from RARE rule str-replace-find-base */
@@ -5181,8 +5179,6 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_SUBSTR_IDX),
   /** Auto-generated from RARE rule str-replace-substr-idx-single */
   EVALUE(STR_REPLACE_SUBSTR_IDX_SINGLE),
-  /** Auto-generated from RARE rule str-replace-contains-pre */
-  EVALUE(STR_REPLACE_CONTAINS_PRE),
   /** Auto-generated from RARE rule str-replace-one-pre */
   EVALUE(STR_REPLACE_ONE_PRE),
   /** Auto-generated from RARE rule str-replace-find-pre */
