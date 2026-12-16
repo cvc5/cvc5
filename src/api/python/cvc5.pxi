@@ -3538,16 +3538,24 @@ cdef class Solver:
         """
             Declare a symbolic pool of terms with the given initial value.
 
-            The pool has sort (Set sort), but it is not a set: it may only be
-            used as a pool argument of :py:obj:`Kind.INST_POOL`,
-            :py:obj:`Kind.INST_ADD_TO_POOL` and
-            :py:obj:`Kind.SKOLEM_ADD_TO_POOL` annotations.
-
             SMT-LIB:
 
             .. code-block:: smtlib
 
                 ( declare-pool <symbol> <sort> ( <term>* ) )
+
+            The returned pool has sort (Set S), where S is the given sort, but
+            it can only be used in quantifier annotations: as a child of
+            :py:obj:`Kind.INST_POOL`, or as the second child of
+            :py:obj:`Kind.INST_ADD_TO_POOL` or
+            :py:obj:`Kind.SKOLEM_ADD_TO_POOL`. Using it as a set is an error:
+
+            .. code-block:: smtlib
+
+                (declare-pool L Int (0 1 2))
+                (declare-fun P (Int) Bool)
+                (assert (forall ((x Int)) (! (P x) :pool (L)))) ; ok
+                (assert (set.member 0 L))                       ; error
 
             .. warning::
 

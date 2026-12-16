@@ -5055,16 +5055,26 @@ CVC5_EXPORT Cvc5Term cvc5_get_value_sep_nil(Cvc5* cvc5);
  * For details on how pools are used to specify instructions for quantifier
  * instantiation, see documentation for the #CVC5_KIND_INST_POOL kind.
  *
- * The pool has sort (Set sort), but it is not a set: it may only be used as
- * a pool argument of #CVC5_KIND_INST_POOL, #CVC5_KIND_INST_ADD_TO_POOL and
- * #CVC5_KIND_SKOLEM_ADD_TO_POOL annotations.
- *
  * SMT-LIB:
  *
  * \verbatim embed:rst:leading-asterisk
  * .. code:: smtlib
  *
  *     (declare-pool <symbol> <sort> ( <term>* ))
+ * \endverbatim
+ *
+ * The returned pool has sort (Set S), where S is the given sort, but it can
+ * only be used in quantifier annotations: as a child of #CVC5_KIND_INST_POOL,
+ * or as the second child of #CVC5_KIND_INST_ADD_TO_POOL or
+ * #CVC5_KIND_SKOLEM_ADD_TO_POOL. Using it as a set is an error:
+ *
+ * \verbatim embed:rst:leading-asterisk
+ * .. code:: smtlib
+ *
+ *     (declare-pool L Int (0 1 2))
+ *     (declare-fun P (Int) Bool)
+ *     (assert (forall ((x Int)) (! (P x) :pool (L)))) ; ok
+ *     (assert (set.member 0 L))                       ; error
  * \endverbatim
  *
  * @warning This function is experimental and may change in future versions.
