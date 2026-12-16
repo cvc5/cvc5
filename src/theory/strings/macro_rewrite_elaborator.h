@@ -208,10 +208,10 @@ class MacroRewriteElaborator : protected EnvObj
    * (str.contains (str.++ "a" x) "ab"), or if a component (str.from_int n)
    * was stripped. We strip constants one character at a time, where each step
    * is justified by the RARE rules str-contains-strip-char-pre/post or
-   * str-replace-strip-char-pre, and str.from_int components of str.contains
-   * via the RARE rules str-contains-strip-from-int-pre/post/post-char. We do
-   * not handle stripping constants from the end of str.replace or
-   * str.indexof terms here, nor sequence terms.
+   * str-replace-strip-char-pre/post, and str.from_int components of
+   * str.contains via the RARE rules
+   * str-contains-strip-from-int-pre/post/post-char. We do not handle stripping
+   * constants from the end of str.indexof terms here, nor sequence terms.
    *
    * @param cdp The proof to add to.
    * @param eq The rewrite proven by
@@ -269,6 +269,8 @@ class MacroRewriteElaborator : protected EnvObj
    * rewrites to false, and apply the RARE rule str-contains-concat-find-contra
    * with z := s_i. We do not rely on RARE matching here, since it splits
    * string constants into characters and hence cannot match z to s_i.
+   * For n = 1, strip endpoints of t and prove non-containment in the
+   * remaining components.
    *
    * @param cdp The proof to add to.
    * @param eq The rewrite proven by

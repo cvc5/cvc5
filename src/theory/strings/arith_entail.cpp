@@ -180,7 +180,8 @@ Node ArithEntail::rewriteLengthIntro(const Node& n,
         ret = nm->mkNode(k, children);
       }
       if (k == Kind::STRING_LENGTH
-          && (ret[0].getKind() == Kind::STRING_CONCAT || ret[0].isConst()))
+          && (ret[0].getKind() == Kind::STRING_CONCAT || ret[0].isConst()
+              || ret[0].getKind() == Kind::STRING_REV))
       {
         Node arg = ret[0];
         // First ensure ACI norm, which ensures that we fully flatten
@@ -208,7 +209,12 @@ Node ArithEntail::rewriteLengthIntro(const Node& n,
         std::vector<Node> sum;
         for (const Node& c : cc)
         {
-          if (c.isConst())
+          if (c.getKind() == Kind::STRING_REV)
+          {
+            // seq-len-rev applies before comparing the two lengths.
+            sum.push_back(nm->mkNode(Kind::STRING_LENGTH, c[0]));
+          }
+          else if (c.isConst())
           {
             sum.push_back(nm->mkConstInt(Rational(Word::getLength(c))));
           }

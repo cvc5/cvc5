@@ -1908,19 +1908,24 @@ set(regress_0_tests
   regress0/proofs/str-contains-cnst-split-leq-one.smt2
   regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
   regress0/proofs/str-contains-strip-from-int.smt2
+  regress0/proofs/str-ctn-concat-com-non-ctn-nested-strip.smt2
   regress0/proofs/str-ctn-const-split-macro.smt2
   regress0/proofs/str-indexof-len.smt2
+  regress0/proofs/str-indexof-no-contains-len-conv.smt2
   regress0/proofs/str-indexof-strip-char-pre.smt2
   regress0/proofs/str-indexof-strip-const-prefix-macro.smt2
+  regress0/proofs/str-indexof-strip-const-prefix-multichar.smt2
   regress0/proofs/str-indexof-strip-prefix-len.smt2
   regress0/proofs/str-leq-id.smt2
   regress0/proofs/str-repl-char-ncontrib-find-nonconst-char.smt2
   regress0/proofs/str-repl-char-ncontrib-find-substr.smt2
   regress0/proofs/str-replace-re-emp-re.smt2
+  regress0/proofs/str-rpl-nctn-nested-strip.smt2
   regress0/proofs/str-rpl-nctn-strip-mset-nss.smt2
   regress0/proofs/str-strip-endpoints-ctn-suffix-symbolic-pattern.smt2
   regress0/proofs/str-strip-endpoints-overlap-long-pattern.smt2
   regress0/proofs/str-strip-endpoints-replace-from-int.smt2
+  regress0/proofs/str-strip-endpoints-replace-suffix-overlap.smt2
   regress0/proofs/subtype-elim-1.smt2
   regress0/proofs/subtype-elim-2.smt2
   regress0/proofs/subtype-elim-rare-fail.smt2
