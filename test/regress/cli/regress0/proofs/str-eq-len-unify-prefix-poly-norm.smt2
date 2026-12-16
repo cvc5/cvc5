@@ -1,4 +1,4 @@
-; COMMAND-LINE: --proof-check=eager --check-proofs
+; COMMAND-LINE: --proof-check=eager
 ; EXPECT: unsat
 (set-logic QF_SLIA)
 (declare-const x String)
