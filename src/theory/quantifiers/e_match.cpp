@@ -92,7 +92,8 @@ void EMatch::Pattern::populateCands(const TNode eqc,
         }
       }
     }
-    else if (d_pat.getKind() == Kind::BOUND_VARIABLE || (ee->hasTerm(d_pat) && ee->areEqual(d_pat, eqc)))
+    else if (d_pat.getKind() == Kind::BOUND_VARIABLE
+             || (ee->hasTerm(d_pat) && ee->areEqual(d_pat, eqc)))
     {
       for (EqClassIterator termI = EqClassIterator(eqc, ee);
            !termI.isFinished();
@@ -280,10 +281,7 @@ void EMatch::Pattern::backtrack(Subs& subs)
 }
 
 EMatch::EMatch(const TNode pat, CandidateCallback* callback, EqualityEngine* ee)
-    : d_pat(pat),
-      d_callback(callback),
-      d_ee(ee),
-      d_cursor(0)
+    : d_pat(pat), d_callback(callback), d_ee(ee), d_cursor(0)
 {
   populateSubPats();
 }

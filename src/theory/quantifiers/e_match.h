@@ -174,7 +174,9 @@ class EMatch
    * as some subterm of pat all immediate children of the candiate will be known
    * to the equality engine.
    */
-  EMatch(const TNode pat, CandidateCallback* callback, theory::eq::EqualityEngine* ee);
+  EMatch(const TNode pat,
+         CandidateCallback* callback,
+         theory::eq::EqualityEngine* ee);
   /**
    * Sets up this object to match d_pat with eqc.
    * We require that eqc is the representative of its equivalence class in d_ee.
@@ -274,7 +276,9 @@ class EMatch
 
     explicit Pattern(const TNode pat);
     void addChildren(Patterns& subPats);
-    void reset(const TNode eqc, CandidateCallback* callback, EqualityEngine* ee);
+    void reset(const TNode eqc,
+               CandidateCallback* callback,
+               EqualityEngine* ee);
     MaybeJobs next(Subs& subs, EqualityEngine* ee);
     void backtrack(Subs& subs);
 
