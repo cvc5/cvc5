@@ -461,7 +461,7 @@ class CVC5_EXPORT SolverEngine
   /**
    * Declare pool whose initial value is the terms in initValue. A pool is
    * a constant of type (Set T) that is used in quantifier annotations and
-   * does not occur in constraints, see ensurePoolsOnlyInAnnotations.
+   * does not occur in constraints.
    *
    * @param p The pool to declare, which should be a constant of type (Set T)
    * for some type T.
@@ -1090,22 +1090,6 @@ class CVC5_EXPORT SolverEngine
   /** Vector version of above. */
   void ensureWellFormedTerms(const std::vector<Node>& ns,
                              const std::string& src) const;
-  /**
-   * Check that the given term uses the pools declared by declarePool only as
-   * pool arguments of quantifier annotations, that is, as children of
-   * INST_POOL, or as the second child of INST_ADD_TO_POOL or
-   * SKOLEM_ADD_TO_POOL. A pool is not a set: the solver does not relate it
-   * to its terms. For example, given
-   *   (declare-pool L Int (0 1 2))
-   * the formula (set.member 0 L) is rejected, since its value would not
-   * depend on the terms of L.
-   *
-   * @param n The node to check
-   * @param src The source of the check, which is printed in the exception if
-   * this check fails.
-   */
-  void ensurePoolsOnlyInAnnotations(const Node& n,
-                                    const std::string& src) const;
 
   /**
    * Prints a proof node using a proof format of choice.
@@ -1203,9 +1187,6 @@ class CVC5_EXPORT SolverEngine
 
   /** Whether this is an internal subsolver. */
   bool d_isInternalSubsolver;
-
-  /** Whether a pool was declared, see ensurePoolsOnlyInAnnotations. */
-  bool d_hasPools;
 
   /** The statistics class */
   std::unique_ptr<smt::SolverEngineStatistics> d_stats;

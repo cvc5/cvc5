@@ -22,6 +22,7 @@
 #include "options/sets_options.h"
 #include "theory/datatypes/project_op.h"
 #include "theory/datatypes/tuple_utils.h"
+#include "theory/quantifiers/quantifiers_attributes.h"
 #include "theory/sets/normal_form.h"
 #include "theory/sets/set_reduction.h"
 #include "theory/sets/theory_sets.h"
@@ -1779,7 +1780,17 @@ void TheorySetsPrivate::preRegisterTerm(TNode node)
       d_im.sendAxiomLemma(lem, InferenceId::SETS_CHOOSE_MEMBER);
     }
     break;
-    default: d_equalityEngine->addTerm(node); break;
+    default:
+      if (node.isVar() && node.getAttribute(PoolAttribute()))
+      {
+        std::stringstream ss;
+        ss << "Cannot use the pool " << node
+           << " as a set, pools may only be used in the annotations :pool, "
+              ":inst-add-to-pool and :skolem-add-to-pool";
+        throw LogicException(ss.str());
+      }
+      d_equalityEngine->addTerm(node);
+      break;
   }
 }
 
