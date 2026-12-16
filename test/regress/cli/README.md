@@ -201,9 +201,9 @@ Multiple testers can be disabled using multiple `DISABLE-TESTER` directives. In
 general, each `DISABLE-TESTER` directive disables only the specified tester. The
 exceptions are the `proof` and `cpc` testers. Disabling `proof`, which directs
 cvc5 to check generated proofs internally, also disables testers that check the
-printed versions of those proofs (e.g., `cpc` and `cpc-logos`). Disabling
-`cpc` also disables `cpc-logos`, since both check the CPC proof format. Disabling
-`cpc-logos` alone leaves `cpc` enabled.
+printed versions of those proofs (e.g., `cpc` and `cpc-kairos`). Disabling
+`cpc` also disables `cpc-kairos`, since both check the CPC proof format.
+Disabling `cpc-kairos` alone leaves `cpc` enabled.
 
 The directive additionally accepts `cpc-reference`, which is not a tester itself:
 
@@ -217,4 +217,4 @@ of the benchmark. Use it for benchmarks with valid proofs whose input Ethos cann
 parse as a reference file or that it interprets differently from cvc5, e.g. because
 they use a name introduced by `:named`, mix integer and real arithmetic, or apply
 `and` or `or` to a single argument.
-Other testers, including `cpc-logos`, are not affected.
+Other testers, including `cpc-kairos`, are not affected.
