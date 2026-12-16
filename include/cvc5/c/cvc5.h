@@ -5055,6 +5055,10 @@ CVC5_EXPORT Cvc5Term cvc5_get_value_sep_nil(Cvc5* cvc5);
  * For details on how pools are used to specify instructions for quantifier
  * instantiation, see documentation for the #CVC5_KIND_INST_POOL kind.
  *
+ * The pool has sort (Set sort), but it is not a set: it may only be used as
+ * a pool argument of #CVC5_KIND_INST_POOL, #CVC5_KIND_INST_ADD_TO_POOL and
+ * #CVC5_KIND_SKOLEM_ADD_TO_POOL annotations.
+ *
  * SMT-LIB:
  *
  * \verbatim embed:rst:leading-asterisk

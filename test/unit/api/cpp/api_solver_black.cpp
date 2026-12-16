@@ -1197,6 +1197,23 @@ TEST_F(TestApiBlackSolver, declarePool)
   ASSERT_TRUE(p.getSort() == setSort);
   // pools are global symbols
   ASSERT_EQ(p.getKind(), Kind::CONSTANT);
+  // a pool is not a set, it can only be used in pool annotations
+  Term member = d_tm.mkTerm(Kind::SET_MEMBER, {zero, p});
+  ASSERT_THROW(d_solver->assertFormula(member), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSatAssuming(member), CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFun("f", {}, d_bool, member), CVC5ApiException);
+  Term z = d_tm.mkVar(d_int, "z");
+  Term bvl = d_tm.mkTerm(Kind::VARIABLE_LIST, {z});
+  Term geq = d_tm.mkTerm(Kind::GEQ, {z, zero});
+  Term pool = d_tm.mkTerm(Kind::INST_POOL, {p});
+  Term ipl = d_tm.mkTerm(Kind::INST_PATTERN_LIST, {pool});
+  ASSERT_NO_THROW(
+      d_solver->assertFormula(d_tm.mkTerm(Kind::FORALL, {bvl, geq, ipl})));
+  pool = d_tm.mkTerm(Kind::INST_POOL, {d_tm.mkTerm(Kind::SET_UNION, {p, p})});
+  ipl = d_tm.mkTerm(Kind::INST_PATTERN_LIST, {pool});
+  ASSERT_THROW(
+      d_solver->assertFormula(d_tm.mkTerm(Kind::FORALL, {bvl, geq, ipl})),
+      CVC5ApiException);
   // cannot pass null sort
   Sort nullSort;
   ASSERT_THROW(d_solver->declarePool("i", nullSort, {}), CVC5ApiException);

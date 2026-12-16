@@ -1283,6 +1283,10 @@ public class Solver extends AbstractPointer implements AutoCloseable
   /**
    * Declare a symbolic pool of terms with the given initial value.
    *
+   * The pool has sort (Set sort), but it is not a set: it may only be used as
+   * a pool argument of INST_POOL, INST_ADD_TO_POOL and SKOLEM_ADD_TO_POOL
+   * annotations.
+   *
    * SMT-LIB:
    * {@code
    * ( declare-pool <symbol> <sort> ( <term>* ) )

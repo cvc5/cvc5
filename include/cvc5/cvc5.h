@@ -5433,6 +5433,10 @@ class CVC5_EXPORT Solver
    * For details on how pools are used to specify instructions for quantifier
    * instantiation, see documentation for the #INST_POOL kind.
    *
+   * The pool has sort (Set sort), but it is not a set: it may only be used as
+   * a pool argument of #INST_POOL, #INST_ADD_TO_POOL and #SKOLEM_ADD_TO_POOL
+   * annotations.
+   *
    * SMT-LIB:
    *
    * \verbatim embed:rst:leading-asterisk

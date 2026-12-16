@@ -118,6 +118,7 @@ SolverEngine::SolverEngine(NodeManager* nm, const Options* optr)
       d_safeOptsSetRegularOption(false),
       d_safeOptsSetRegularOptionToDefault(false),
       d_isInternalSubsolver(false),
+      d_hasPools(false),
       d_stats(nullptr)
 {
   // listen to resource out
@@ -557,6 +558,7 @@ void SolverEngine::defineFunction(Node func,
 
   // type check body
   debugCheckFunctionBody(formula, formals, func);
+  ensurePoolsOnlyInAnnotations(formula, "defineFunction");
 
   Node def = formula;
   if (!formals.empty())
@@ -578,6 +580,7 @@ void SolverEngine::defineFunction(Node func, Node lambda, bool global)
   // A define-fun is treated as a (higher-order) assertion. It is provided
   // to the assertions object. It will be added as a top-level substitution
   // within this class, possibly multiple times if global is true.
+  ensurePoolsOnlyInAnnotations(lambda, "defineFunction");
   // eliminate subtypes (mixed arithmetic) if proof producing, see cvc5#12754
   Node feq = eliminateSubtypesForProof(func.eqNode(lambda));
   d_smtSolver->getAssertions().addDefineFunDefinition(feq, global);
@@ -615,6 +618,7 @@ void SolverEngine::defineFunctionsRec(
     debugCheckFormals(formals[i], funcs[i]);
     // type check body
     debugCheckFunctionBody(formulas[i], formals[i], funcs[i]);
+    ensurePoolsOnlyInAnnotations(formulas[i], "defineFunctionsRec");
   }
 
   NodeManager* nm = d_env->getNodeManager();
@@ -1157,8 +1161,16 @@ void SolverEngine::declarePool(const Node& p,
     throw SafeLogicException(
         "Pool declarations are only supported in unrestricted mode.");
   }
+  for (const Node& v : initValue)
+  {
+    ensurePoolsOnlyInAnnotations(v, "declarePool");
+  }
   QuantifiersEngine* qe = getAvailableQuantifiersEngine("declareTermPool");
   qe->declarePool(p, initValue);
+  // mark p as a pool, see ensurePoolsOnlyInAnnotations
+  Node pool = p;
+  pool.setAttribute(PoolAttribute(), true);
+  d_hasPools = true;
 }
 
 void SolverEngine::declareOracleFun(
@@ -1607,16 +1619,63 @@ void SolverEngine::ensureWellFormedTerm(const Node& n,
       throw ModalException(se.str().c_str());
     }
   }
+  ensurePoolsOnlyInAnnotations(n, src);
 }
 
 void SolverEngine::ensureWellFormedTerms(const std::vector<Node>& ns,
                                          const std::string& src) const
 {
-  if (Configuration::isAssertionBuild())
+  for (const Node& n : ns)
   {
-    for (const Node& n : ns)
+    ensureWellFormedTerm(n, src);
+  }
+}
+
+void SolverEngine::ensurePoolsOnlyInAnnotations(const Node& n,
+                                                const std::string& src) const
+{
+  if (!d_hasPools)
+  {
+    return;
+  }
+  PoolAttribute pa;
+  std::unordered_set<TNode> visited;
+  std::vector<TNode> visit{n};
+  while (!visit.empty())
+  {
+    TNode cur = visit.back();
+    visit.pop_back();
+    if (!visited.insert(cur).second)
     {
-      ensureWellFormedTerm(n, src);
+      continue;
+    }
+    if (cur.getAttribute(pa))
+    {
+      std::stringstream ss;
+      ss << "Cannot process term " << n << " in context " << src
+         << ", since it uses the pool " << cur
+         << " outside of the annotations :pool, :inst-add-to-pool and "
+            ":skolem-add-to-pool";
+      throw ModalException(ss.str());
+    }
+    // The children of INST_POOL and the second child of INST_ADD_TO_POOL and
+    // SKOLEM_ADD_TO_POOL are the pool arguments, the only places for pools.
+    Kind k = cur.getKind();
+    size_t firstPoolArg = cur.getNumChildren();
+    if (k == Kind::INST_POOL)
+    {
+      firstPoolArg = 0;
+    }
+    else if (k == Kind::INST_ADD_TO_POOL || k == Kind::SKOLEM_ADD_TO_POOL)
+    {
+      firstPoolArg = 1;
+    }
+    for (size_t i = 0, nchildren = cur.getNumChildren(); i < nchildren; i++)
+    {
+      if (i < firstPoolArg || !cur[i].getAttribute(pa))
+      {
+        visit.push_back(cur[i]);
+      }
     }
   }
 }

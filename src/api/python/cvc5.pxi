@@ -3538,6 +3538,11 @@ cdef class Solver:
         """
             Declare a symbolic pool of terms with the given initial value.
 
+            The pool has sort (Set sort), but it is not a set: it may only be
+            used as a pool argument of :py:obj:`Kind.INST_POOL`,
+            :py:obj:`Kind.INST_ADD_TO_POOL` and
+            :py:obj:`Kind.SKOLEM_ADD_TO_POOL` annotations.
+
             SMT-LIB:
 
             .. code-block:: smtlib
