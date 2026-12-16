@@ -1780,8 +1780,10 @@ void TheorySetsPrivate::preRegisterTerm(TNode node)
       d_im.sendAxiomLemma(lem, InferenceId::SETS_CHOOSE_MEMBER);
     }
     break;
-    default:
-      if (node.isVar() && node.getAttribute(PoolAttribute()))
+    case Kind::VARIABLE:
+    {
+      // pools may only be used in quantifier annotations
+      if (node.getAttribute(PoolAttribute()))
       {
         std::stringstream ss;
         ss << "Cannot use the pool " << node
@@ -1790,7 +1792,9 @@ void TheorySetsPrivate::preRegisterTerm(TNode node)
         throw LogicException(ss.str());
       }
       d_equalityEngine->addTerm(node);
-      break;
+    }
+    break;
+    default: d_equalityEngine->addTerm(node); break;
   }
 }
 
