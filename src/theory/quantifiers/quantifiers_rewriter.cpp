@@ -1802,11 +1802,6 @@ Node QuantifiersRewriter::computeVarElimination(Node body,
     Assert(vars.size() == subs.size());
     // remake with eliminated nodes
     body = body.substitute(vars.begin(), vars.end(), subs.begin(), subs.end());
-    if (!qa.d_ipl.isNull())
-    {
-      qa.d_ipl = qa.d_ipl.substitute(
-          vars.begin(), vars.end(), subs.begin(), subs.end());
-    }
     Trace("var-elim-quant") << "Return " << body << std::endl;
   }
   // Leibniz equality elimination
@@ -2695,28 +2690,56 @@ Node QuantifiersRewriter::computeOperation(Node f,
   }
   Trace("quantifiers-rewrite-debug")
       << "Compute Operation: return " << n << ", " << args.size() << std::endl;
-  if (f[1] == n && args.size() == f[0].getNumChildren())
+  if (args.size() == f[0].getNumChildren())
   {
-    return f;
+    return f[1] == n ? f : mkForAll(args, n, qa);
   }
-  else
+  if (args.empty())
   {
-    if (args.empty())
+    return n;
+  }
+  // If the body still needs a quantifier, keep its user patterns intact.
+  // Substituting into a pattern can make it unusable, e.g. replacing y by
+  // x - 1 in the multi-trigger {f(x), f(y)}.
+  if (computeOption == COMPUTE_VAR_ELIMINATION && qa.d_hasPattern
+      && d_opts.quantifiers.userPatternsQuant != options::UserPatMode::IGNORE
+      && expr::hasSubterm(n, args))
+  {
+    std::unordered_set<Node> remaining(args.begin(), args.end());
+    for (const Node& v : f[0])
     {
-      return n;
-    }
-    else
-    {
-      std::vector<Node> children;
-      children.push_back(nodeManager()->mkNode(Kind::BOUND_VAR_LIST, args));
-      children.push_back(n);
-      if (!qa.d_ipl.isNull() && args.size() == f[0].getNumChildren())
+      if (remaining.find(v) == remaining.end() && expr::hasSubterm(qa.d_ipl, v))
       {
-        children.push_back(qa.d_ipl);
+        // Retry only with variables absent from the entire annotation,
+        // including :no-pattern, as in getVarElimIneq.
+        std::unordered_set<Node> ineligVars;
+        expr::getFreeVariables(qa.d_ipl, ineligVars);
+        std::vector<Node> candidates;
+        for (const Node& a : args)
+        {
+          if (ineligVars.find(a) == ineligVars.end())
+          {
+            candidates.push_back(a);
+          }
+        }
+        if (candidates.empty())
+        {
+          return f;
+        }
+        n = computeVarElimination(f[1], candidates, qa);
+        if (n == f[1])
+        {
+          return f;
+        }
+        args.clear();
+        computeArgVec2({f[0].begin(), f[0].end()}, args, n, qa.d_ipl);
+        break;
       }
-      return nodeManager()->mkNode(Kind::FORALL, children);
     }
+    return mkForAll(args, n, qa);
   }
+  QAttributes empty;
+  return mkForAll(args, n, empty);
 }
 bool QuantifiersRewriter::doMiniscopeConj(const Options& opts)
 {
