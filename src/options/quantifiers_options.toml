@@ -1869,6 +1869,17 @@ name   = "Quantifiers"
   default    = "false"
   help       = "Instantiations are local to the SAT context"
 
+### Eager E-matching options
+
+[[option]]
+  name       = "eagerEMatchingThreshold"
+  category   = "expert"
+  long       = "eager-e-matching-threshold=F"
+  type       = "double"
+  default    = "100.0"
+  minimum    = "0.0"
+  help       = "cost threshold for eager E-matching (currently inactive). Instantiations whose cost (weight plus generation) exceeds this threshold are dropped unless their body is known to be false"
+
 ### SyGuS instantiation options
 
 [[option]]
