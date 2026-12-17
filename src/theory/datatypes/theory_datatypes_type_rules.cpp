@@ -244,6 +244,15 @@ TypeNode DatatypeTesterTypeRule::computeType(NodeManager* nodeManager,
   Assert(n.getKind() == Kind::APPLY_TESTER);
   if (check)
   {
+    TypeNode testType = n.getOperator().getTypeOrNull();
+    if (!testType.isDatatypeTester())
+    {
+      if (errOut)
+      {
+        (*errOut) << "expected tester to apply";
+      }
+      return TypeNode::null();
+    }
     if (n.getNumChildren() != 1)
     {
       if (errOut)
@@ -252,7 +261,6 @@ TypeNode DatatypeTesterTypeRule::computeType(NodeManager* nodeManager,
       }
       return TypeNode::null();
     }
-    TypeNode testType = n.getOperator().getTypeOrNull();
     TypeNode childType = n[0].getTypeOrNull();
     TypeNode t = testType[0];
     Assert(t.isDatatype());

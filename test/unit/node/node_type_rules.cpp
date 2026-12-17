@@ -17,6 +17,8 @@
 #include <string>
 #include <vector>
 
+#include "expr/dtype.h"
+#include "expr/dtype_cons.h"
 #include "expr/node_manager.h"
 #include "expr/type_node.h"
 #include "test_node.h"
@@ -117,6 +119,35 @@ TEST_F(TestNodeTestRules, bv_constant_symbolic)
   checkIllTyped(
       nm->mkNode(Kind::CONST_BITVECTOR_SYMBOLIC, nm->mkConst(true), four),
       "expecting integer argument to symbolic bitvector constant");
+}
+
+TEST_F(TestNodeTestRules, tester_operator)
+{
+  NodeManager* nm = d_nodeManager.get();
+  // D = c(s : Int) | d
+  DType dt("D");
+  std::shared_ptr<DTypeConstructor> c = std::make_shared<DTypeConstructor>("c");
+  c->addArg("s", nm->integerType());
+  dt.addConstructor(c);
+  std::shared_ptr<DTypeConstructor> d = std::make_shared<DTypeConstructor>("d");
+  dt.addConstructor(d);
+  TypeNode dtt = nm->mkDatatypeType(dt);
+  const DType& dtd = dtt.getDType();
+  Node x = d_skolemManager->mkDummySkolem("x", dtt);
+  Node f = d_skolemManager->mkDummySkolem(
+      "f", nm->mkFunctionType(dtt, nm->booleanType()));
+  Node one = nm->mkConstInt(Rational(1));
+  Node tester = nm->mkNode(Kind::APPLY_TESTER, dtd[0].getTester(), x);
+  ASSERT_EQ(tester.getTypeOrNull(true), nm->booleanType());
+  // the operator of a tester application must be a tester
+  checkIllTyped(nm->mkNode(Kind::APPLY_TESTER, f, x),
+                "expected tester to apply");
+  checkIllTyped(nm->mkNode(Kind::APPLY_TESTER, one, x),
+                "expected tester to apply");
+  checkIllTyped(nm->mkNode(Kind::APPLY_TESTER, dtd[0][0].getSelector(), x),
+                "expected tester to apply");
+  checkIllTyped(nm->mkNode(Kind::APPLY_TESTER, dtd[0].getConstructor(), x),
+                "expected tester to apply");
 }
 
 }  // namespace test
