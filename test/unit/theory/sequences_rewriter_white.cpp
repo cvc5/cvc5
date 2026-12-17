@@ -1960,6 +1960,119 @@ TEST_F(TestTheoryWhiteSequencesRewriter, strip_constant_endpoints)
   }
 }
 
+TEST_F(TestTheoryWhiteSequencesRewriter, strip_constant_endpoints_empty)
+{
+  StringsEntail& se = d_seqRewriter->getStringsEntail();
+  TypeNode intType = d_nodeManager->integerType();
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node empty = d_nodeManager->mkConst(String(""));
+  Node a = d_nodeManager->mkConst(String("A"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node n = d_nodeManager->mkVar("n", intType);
+  Node itos = d_nodeManager->mkNode(Kind::STRING_ITOS, n);
+
+  // The empty string has no first or last character, hence we cannot strip
+  // (str.from_int n) when comparing it with the empty string.
+  {
+    // stripConstantEndpoints({ x, (str.from_int n) }, { "" }, {}, {}, -1)
+    // ---> false
+    std::vector<Node> n1 = {x, itos};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, -1);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ (str.from_int n), x }, { "" }, {}, {}, 1)
+    // ---> false
+    std::vector<Node> n1 = {itos, x};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, 1);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ (str.from_int n) }, { "", y }, {}, {}, 0)
+    // ---> false
+    std::vector<Node> n1 = {itos};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty, y};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, 0);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ x, (str.from_int n) }, { "A" }, {}, {}, -1)
+    // ---> true
+    // n1 is updated to { x }
+    // ne is updated to { (str.from_int n) }
+    std::vector<Node> n1 = {x, itos};
+    std::vector<Node> n2 = {a};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    std::vector<Node> n1r = {x};
+    std::vector<Node> ner = {itos};
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, -1);
+    ASSERT_TRUE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_EQ(ne, ner);
+  }
+
+  ProofRewriteRule id = ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS;
+  {
+    // (str.contains (str.++ x (str.from_int n)) "A") --->
+    // (str.contains x "A")
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, itos),
+        a);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    ASSERT_EQ(res, d_nodeManager->mkNode(Kind::STRING_CONTAINS, x, a));
+  }
+
+  {
+    // (str.contains (str.++ x (str.from_int n)) "") is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, itos),
+        empty);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.replace (str.from_int n) (str.++ "" y) "A") is not rewritten, in
+    // particular not to
+    //   (str.++ (str.from_int n) (str.replace "" (str.++ "" y) "A")),
+    // which is "1A" and not "A1" for n = 1 and y = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_REPLACE,
+        itos,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, empty, y),
+        a);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
 TEST_F(TestTheoryWhiteSequencesRewriter, overlap_split_ctn)
 {
   TypeNode intType = d_nodeManager->integerType();
