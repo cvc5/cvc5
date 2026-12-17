@@ -2710,7 +2710,30 @@ Node QuantifiersRewriter::computeOperation(Node f,
     {
       if (remaining.find(v) == remaining.end() && expr::hasSubterm(qa.d_ipl, v))
       {
-        return f;
+        // Retry only with variables absent from the entire annotation,
+        // including :no-pattern, as in getVarElimIneq.
+        std::unordered_set<Node> ineligVars;
+        expr::getFreeVariables(qa.d_ipl, ineligVars);
+        std::vector<Node> candidates;
+        for (const Node& a : args)
+        {
+          if (ineligVars.find(a) == ineligVars.end())
+          {
+            candidates.push_back(a);
+          }
+        }
+        if (candidates.empty())
+        {
+          return f;
+        }
+        n = computeVarElimination(f[1], candidates, qa);
+        if (n == f[1])
+        {
+          return f;
+        }
+        args.clear();
+        computeArgVec2({f[0].begin(), f[0].end()}, args, n, qa.d_ipl);
+        break;
       }
     }
     return mkForAll(args, n, qa);
