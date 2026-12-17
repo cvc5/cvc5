@@ -46,7 +46,7 @@ class QiQueue : protected EnvObj
   /** Make the queue of ctx, which makes the instances. */
   QiQueue(Env& env, SmtContext& ctx);
 
-  /** Read the eager cost threshold from the options. */
+  /** Initialize the eager cost threshold. */
   void setup();
 
   /**

@@ -19,7 +19,6 @@
 #include <algorithm>
 
 #include "base/output.h"
-#include "options/quantifiers_options.h"
 #include "smt/env.h"
 #include "theory/quantifiers/eager/enode.h"
 #include "theory/quantifiers/eager/quantifier_manager.h"
@@ -40,7 +39,8 @@ QiQueue::QiQueue(Env& env, SmtContext& ctx)
 
 void QiQueue::setup()
 {
-  d_eagerCostThreshold = options().quantifiers.eagerEMatchingThreshold;
+  // For now, use the value Verus sets for Z3's smt.qi.eager_threshold.
+  d_eagerCostThreshold = 100.0;
 }
 
 float QiQueue::getCost(uint32_t generation)
