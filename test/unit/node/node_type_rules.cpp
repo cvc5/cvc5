@@ -108,5 +108,16 @@ TEST_F(TestNodeTestRules, pool_annotations)
                 "Expecting a keyword at the head of INST_ATTRIBUTE.");
 }
 
+TEST_F(TestNodeTestRules, bv_constant_symbolic)
+{
+  NodeManager* nm = d_nodeManager.get();
+  Node four = nm->mkConstInt(Rational(4));
+  Node n = nm->mkNode(Kind::CONST_BITVECTOR_SYMBOLIC, four, four);
+  ASSERT_EQ(n.getTypeOrNull(true), nm->mkBitVectorType(4));
+  checkIllTyped(
+      nm->mkNode(Kind::CONST_BITVECTOR_SYMBOLIC, nm->mkConst(true), four),
+      "expecting integer argument to symbolic bitvector constant");
+}
+
 }  // namespace test
 }  // namespace cvc5::internal
