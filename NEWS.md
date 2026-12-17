@@ -19,6 +19,8 @@ cvc5 1.5.1 prerelease
   the logic, e.g., function terms in a logic that is not higher-order, are
   still rejected before anything is processed. The solver remains usable
   after such an error, and queries report it until the assertion is popped.
+  Global definitions cannot be popped and are kept by `reset-assertions`, so
+  queries keep reporting an error in a global definition.
 
 - **API**: Added `Datatype::hasNestedRecursion()`
   (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,

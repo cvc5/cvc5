@@ -159,6 +159,8 @@ Result SmtSolver::checkSatInternal()
   }
   catch (const Exception&)
   {
+    // Other exceptions, e.g. from a user plugin, only interrupt the search,
+    // since the trail is reset before the next call.
     recordFailure();
     throw;
   }
@@ -177,8 +179,10 @@ void SmtSolver::preprocess(preprocessing::AssertionPipeline& ap)
   {
     d_pp.process(ap);
   }
-  catch (const Exception&)
+  catch (...)
   {
+    // The assertions in ap were already taken from the assertion list, so
+    // after any error they would be missing from later queries.
     recordFailure();
     throw;
   }
@@ -209,8 +213,9 @@ void SmtSolver::assertToInternal(preprocessing::AssertionPipeline& ap,
   {
     d_propEngine->assertInputFormulas(assertions, ism, isAssumptions);
   }
-  catch (const Exception&)
+  catch (...)
   {
+    // As in preprocess, the assertions in ap would otherwise be lost.
     recordFailure();
     throw;
   }
