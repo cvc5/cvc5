@@ -3544,6 +3544,19 @@ cdef class Solver:
 
                 ( declare-pool <symbol> <sort> ( <term>* ) )
 
+            The returned pool has sort (Set S), where S is the given sort, but
+            it can only be used in quantifier annotations: as a child of
+            :py:obj:`Kind.INST_POOL`, or as the second child of
+            :py:obj:`Kind.INST_ADD_TO_POOL` or
+            :py:obj:`Kind.SKOLEM_ADD_TO_POOL`. Using it as a set is an error:
+
+            .. code-block:: smtlib
+
+                (declare-pool L Int (0 1 2))
+                (declare-fun P (Int) Bool)
+                (assert (forall ((x Int)) (! (P x) :pool (L)))) ; ok
+                (assert (set.member 0 L))                       ; error
+
             .. warning::
 
                 This function is experimental and may change in future versions.

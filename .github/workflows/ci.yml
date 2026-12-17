@@ -407,6 +407,7 @@ jobs:
       run: python3 -m pip install fastcov
 
     - name: Setup caches
+      id: setup-cache
       uses: ./.github/actions/setup-cache
       with:
         cache-key: ${{ matrix.build.cache-key }}
@@ -421,7 +422,11 @@ jobs:
         configure-config: ${{ matrix.build.config }}
         macos-target: ${{ matrix.build.macos-target }}
         build-shared: ${{ matrix.build.build-shared }}
-        build-static: ${{ matrix.build.build-static }}
+        # Skip the static build on pull requests, except for static-only jobs
+        # (wasm). It still runs in the merge queue (push events), which catches
+        # changes that break the static packages or the Maven JARs before they
+        # reach main.
+        build-static: ${{ matrix.build.build-static || github.event_name != 'pull_request' }}
         strip-bin: ${{ matrix.build.strip-bin }}
         shell: ${{ matrix.build.shell }}
 
@@ -459,7 +464,7 @@ jobs:
         exit $status
 
     - name: Run tests
-      if: matrix.build.run_regression_args
+      if: matrix.build.run_regression_args && steps.configure-and-build.outputs.static-build-dir
       uses: ./.github/actions/run-tests
       with:
         build-dir: ${{ steps.configure-and-build.outputs.static-build-dir }}
@@ -468,6 +473,17 @@ jobs:
         check-python-bindings: false
         regressions-args: ${{ matrix.build.run_regression_args }}
         regressions-exclude: 1-4
+        shell: ${{ matrix.build.shell }}
+
+    # Only save on main (see setup-cache) and if the cache of this commit does
+    # not exist yet (e.g., on nightly runs without new commits). Must come
+    # after all steps that compile.
+    - name: Save caches
+      if: github.ref == 'refs/heads/main' && steps.setup-cache.outputs.ccache-hit != 'true'
+      uses: ./.github/actions/save-cache
+      with:
+        cache-key: ${{ matrix.build.cache-key }}
+        restore-time: ${{ steps.setup-cache.outputs.ccache-restore-time }}
         shell: ${{ matrix.build.shell }}
 
     - name: Build documentation

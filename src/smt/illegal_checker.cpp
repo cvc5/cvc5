@@ -40,7 +40,8 @@ IllegalChecker::IllegalChecker(Env& e)
     : EnvObj(e),
       d_visited(userContext()),
       d_visitedFun(userContext()),
-      d_assertionIndex(userContext(), 0)
+      d_assertionIndex(userContext(), 0),
+      d_illegalAssertionError(userContext())
 {
   // Determine any illegal kinds that are dependent on options that need to be
   // guarded here. Note that nearly all illegal kinds should be properly guarded
@@ -181,7 +182,26 @@ IllegalChecker::IllegalChecker(Env& e)
   }
 }
 
-void IllegalChecker::checkAssertions(Assertions& as)
+void IllegalChecker::checkAssertions(const Assertions& as)
+{
+  if (d_illegalAssertionError.get())
+  {
+    std::rethrow_exception(d_illegalAssertionError.get());
+  }
+  try
+  {
+    checkAssertionsInternal(as);
+  }
+  catch (...)
+  {
+    // The traversal may already have marked parts of this assertion as
+    // visited. Remember the original error until those marks are popped.
+    d_illegalAssertionError = std::current_exception();
+    throw;
+  }
+}
+
+void IllegalChecker::checkAssertionsInternal(const Assertions& as)
 {
   // if not higher-order, we also check for function terms
   bool isHol = logicInfo().isHigherOrder();

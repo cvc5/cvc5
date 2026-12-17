@@ -32,7 +32,12 @@ std::string quoteSymbol(const std::string& s)
   if (s.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
                           "0123456789~!@$%^&*_-+=<>.?/")
           == std::string::npos
-      && (s[0] < '0' || s[0] > '9'))
+      && (s[0] < '0' || s[0] > '9') && s != "!"
+      && s != "par"
+      // Proof readers also accept signed integer, rational and decimal
+      // literals. Quote symbols starting with a minus followed by a digit
+      // so that e.g. the variable |-1| is never read back as a number.
+      && !(s.size() > 1 && s[0] == '-' && s[1] >= '0' && s[1] <= '9'))
   {
     return s;
   }

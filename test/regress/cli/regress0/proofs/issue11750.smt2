@@ -1,4 +1,3 @@
-; COMMAND-LINE: --proof-granularity=dsl-rewrite
 ; EXPECT: unsat
 (set-logic UF)
 (declare-sort I 0)

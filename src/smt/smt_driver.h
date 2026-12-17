@@ -21,7 +21,6 @@
 #include "preprocessing/assertion_pipeline.h"
 #include "smt/assertions.h"
 #include "smt/env_obj.h"
-#include "smt/illegal_checker.h"
 #include "smt/model_verifier.h"
 #include "util/result.h"
 
@@ -137,10 +136,6 @@ class SmtDriver : protected EnvObj
   ContextManager* d_ctx;
   /** assertions pipeline */
   preprocessing::AssertionPipeline d_ap;
-  /**
-   * The utility used for checking for illegal inputs
-   */
-  IllegalChecker d_illegalChecker;
   /**
    * Whether the current call to checkSat has assumptions. If so, the
    * assertions given to checkSatNext in incremental mode are exactly the

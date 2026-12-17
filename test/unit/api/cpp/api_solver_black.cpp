@@ -264,6 +264,99 @@ TEST_F(TestApiBlackSolver, checkSatAssuming2)
       CVC5ApiException);
 }
 
+TEST_F(TestApiBlackSolver, illegalAssumption)
+{
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term b = d_tm.mkConst(d_bool, "b");
+  Term illegal =
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})});
+  for (const char* incremental : {"true", "false"})
+  {
+    Solver solver(d_tm);
+    solver.setLogic("ALL");
+    solver.setOption("incremental", incremental);
+    solver.assertFormula(b);
+    ASSERT_THROW(solver.checkSatAssuming({illegal, b.notTerm()}),
+                 CVC5ApiException);
+    ASSERT_EQ(solver.getAssertions(), std::vector<Term>{b});
+    ASSERT_THROW(solver.checkSatAssuming(illegal), CVC5ApiException);
+    ASSERT_TRUE(solver.checkSat().isSat());
+  }
+}
+
+TEST_F(TestApiBlackSolver, illegalAssertion)
+{
+  d_solver->setLogic("ALL");
+  d_solver->setOption("incremental", "true");
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term illegal =
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})});
+  Term b = d_tm.mkConst(d_bool, "b");
+  d_solver->assertFormula(b);
+  d_solver->push();
+  d_solver->assertFormula(illegal);
+  // Pushing also validates the assertions, since it preprocesses them.
+  ASSERT_THROW(d_solver->push(), CVC5ApiException);
+  for (size_t i = 0; i < 4; i++)
+  {
+    ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+  }
+  ASSERT_EQ(d_solver->getAssertions(), (std::vector<Term>{b, illegal}));
+  d_solver->pop();
+  ASSERT_TRUE(d_solver->checkSatAssuming(b.notTerm()).isUnsat());
+
+  d_solver->assertFormula(illegal);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+  d_solver->resetAssertions();
+  ASSERT_TRUE(d_solver->checkSat().isSat());
+}
+
+TEST_F(TestApiBlackSolver, unrecoverablePush)
+{
+  d_solver->setLogic("QF_UF");
+  d_solver->setOption("incremental", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term a = d_tm.mkConst(d_uninterpreted, "a");
+  Term b = d_tm.mkConst(d_uninterpreted, "b");
+  Term c = d_tm.mkConst(d_uninterpreted, "c");
+  // arithmetic is not in the logic
+  d_solver->assertFormula(d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)}));
+  // The remaining assertions are unsatisfiable. We use disjunctions so that
+  // this is not discovered when preprocessing them.
+  Term p = d_tm.mkConst(d_bool, "p");
+  Term eq = d_tm.mkTerm(Kind::EQUAL, {a, b});
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p, eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p.notTerm(), eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::EQUAL, {b, c}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::DISTINCT, {a, c}));
+  // the assertions are processed when pushing
+  ASSERT_THROW(d_solver->push(), CVC5ApiException);
+  // in particular, we do not answer sat
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
+TEST_F(TestApiBlackSolver, unrecoverableCheckSatAssuming)
+{
+  d_solver->setLogic("QF_LIA");
+  d_solver->setOption("incremental", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term pos = d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)});
+  d_solver->assertFormula(pos);
+  d_solver->push();
+  d_solver->push();
+  Term square = d_tm.mkTerm(Kind::MULT, {x, x});
+  Term assumption = square.eqTerm(d_tm.mkInteger(7));
+  ASSERT_THROW(d_solver->checkSatAssuming(assumption), CVC5ApiException);
+  // the assertions can still be inspected after the failure
+  ASSERT_EQ(d_solver->getAssertions().front(), pos);
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
 TEST_F(TestApiBlackSolver, declareFunFresh)
 {
   Term t1 = d_solver->declareFun(std::string("b"), {}, d_bool, true);
@@ -1195,6 +1288,8 @@ TEST_F(TestApiBlackSolver, declarePool)
   Term p = d_solver->declarePool("p", d_int, {zero, x, y});
   // pool should have the same sort
   ASSERT_TRUE(p.getSort() == setSort);
+  // pools are global symbols
+  ASSERT_EQ(p.getKind(), Kind::CONSTANT);
   // cannot pass null sort
   Sort nullSort;
   ASSERT_THROW(d_solver->declarePool("i", nullSort, {}), CVC5ApiException);

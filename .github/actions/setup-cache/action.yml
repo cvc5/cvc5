@@ -9,6 +9,13 @@ inputs:
     default: false
   shell:
     default: bash
+outputs:
+  ccache-hit:
+    description: Whether the ccache cache of the current commit was restored
+    value: ${{ steps.restore-ccache.outputs.cache-hit }}
+  ccache-restore-time:
+    description: Time (in seconds since the epoch) the ccache cache was restored
+    value: ${{ steps.configure-ccache.outputs.restore-time }}
 
 # The GitHub action for caching currently does not support modifying an
 # already existing cache. We thus have a few different possibilities:
@@ -23,7 +30,12 @@ inputs:
 # We define three caches: ccache, contrib and deps.
 # - ccache changes with (almost) every commit and handles outdated contents
 #   properly. We thus use `restore-keys` and store a new cache for every
-#   commit.
+#   commit. The ccache caches of all jobs of a single commit take up a large
+#   part of the 10 GB per-repository cache limit. Since pull requests can
+#   restore caches from main, but not from other pull requests, caches stored
+#   by pull requests mostly evict the caches of main. We thus only restore
+#   the ccache cache here and store it with the `save-cache` action, which
+#   is only run on main.
 # - contrib (deps/) does not handle outdated contents gracefully. As it is
 #   not updated frequently, we completely rebuild it whenever it might
 #   change, which is when the contrib scripts or the CI config changes.
@@ -38,21 +50,29 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Setup ccache cache
-      uses: actions/cache@v5
+    - name: Restore ccache cache
+      id: restore-ccache
+      uses: actions/cache/restore@v5
       with:
         path: ccache-dir
+        # Must match the key in the save-cache action.
         key: ${{ inputs.cache-key }}-${{ runner.os }}-ccache-${{ github.sha }}
         restore-keys: ${{ inputs.cache-key }}-${{ runner.os }}-ccache-
 
     - name: Configure ccache
+      id: configure-ccache
       shell: ${{ inputs.shell }}
       run: |
         ccache --set-config=cache_dir="${{ github.workspace }}/ccache-dir"
         ccache --set-config=compression=true
         ccache --set-config=compression_level=6
-        ccache -M 500M
+        # The maximum size must fit the entries of a whole job (shared and
+        # static build), or ccache evicts entries before the next run can hit
+        # them. Builds with GCC and LTO (--ipo) need more than 500M. Caches do
+        # not grow to this size since save-cache removes unused entries.
+        ccache -M 2G
         ccache -z
+        echo "restore-time=$(date +%s)" >> $GITHUB_OUTPUT
 
     - name: Setup contrib dependencies cache
       id: contrib-cache
