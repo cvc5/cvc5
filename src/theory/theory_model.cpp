@@ -496,10 +496,21 @@ bool TheoryModel::assertEqualityEngine(const eq::EqualityEngine* ee,
                                        const std::set<Node>* termSet)
 {
   Assert(d_equalityEngine->consistent());
+  bool isHol = logicInfo().isHigherOrder();
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(ee);
   for (; !eqcs_i.isFinished(); ++eqcs_i)
   {
     Node eqc = (*eqcs_i);
+    if (!isHol && uf::FunctionConst::isClosedFunctionValue(eqc))
+    {
+      // In logics that are not higher-order, lambdas are only the function
+      // arguments of set and bag operators, e.g. the lambda in
+      // (set.filter (lambda ((x Int)) (> x 0)) A). They are values that are
+      // not part of the model, and are not equal to other terms.
+      Trace("model-builder-debug")
+          << "...skip function value " << eqc << std::endl;
+      continue;
+    }
     bool predicate = false;
     bool predTrue = false;
     bool predFalse = false;

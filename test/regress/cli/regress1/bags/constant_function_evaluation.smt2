@@ -2,7 +2,7 @@
 ; A lambda that ignores its arguments is a function constant, so each term
 ; below has constant children and is evaluated by BagsUtils::evaluate. The
 ; terms are ground: a wrong value makes the problem unsat.
-(set-logic HO_ALL)
+(set-logic ALL)
 (set-info :status sat)
 (define-fun A () (Bag Int) (bag.union_disjoint (bag 1 2) (bag 3 1)))
 (define-fun X () (Bag (Tuple Int Int))

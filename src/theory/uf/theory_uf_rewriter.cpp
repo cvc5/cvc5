@@ -523,13 +523,12 @@ Node TheoryUfRewriter::rewriteLambda(Node node)
   }
   Trace("builtin-rewrite-debug")
       << "...failed to get array representation." << std::endl;
-  // see if it can be eliminated, (lambda ((x T)) (f x)) ---> f
-  // we only do this if the resulting eliminated term is a variable
-  Node felim = canEliminateLambda(nodeManager(), node);
-  if (!felim.isNull() && felim.isVar())
-  {
-    return felim;
-  }
+  // Note that we do not eliminate lambdas of the form
+  // (lambda ((x T)) (f x)) to f here. Justifying this step requires an
+  // equality between functions, which does not exist in logics that are not
+  // higher-order, where lambdas may occur as the function arguments of set
+  // and bag operators. In higher-order logics, such lambdas are eliminated
+  // when preprocessing, see HoExtension::etaReduce.
   return node;
 }
 

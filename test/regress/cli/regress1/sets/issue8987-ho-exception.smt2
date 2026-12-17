@@ -1,6 +1,7 @@
 ; REQUIRES: unrestricted-mode
-; EXPECT: (error "Term of kind rel.project are only supported with higher-order logic. Try adding the logic prefix HO_.")
-; EXIT: 1
+; EXPECT: sat
+; rel.project is supported in logics that are not higher-order, since its
+; reduction is a set.map of a lambda without free variables.
 (set-logic ALL)
 
 (declare-fun e () (Relation String))

@@ -19,6 +19,7 @@
 #include "context/cdhashset.h"
 #include "context/cdo.h"
 #include "expr/node.h"
+#include "expr/node_converter.h"
 #include "smt/env_obj.h"
 #include "theory/skolem_lemma.h"
 #include "theory/theory_inference_manager.h"
@@ -69,6 +70,19 @@ class HoExtension : protected EnvObj
    * lambdas that require lifting, see LambdaLift::ppRewrite.
    */
   TrustNode ppRewrite(Node node, std::vector<SkolemLemma>& lems);
+  /**
+   * Eta-reduce the lambdas occurring in n, including those beneath binders,
+   * e.g. (forall ((p (-> Int Bool))) (P (lambda ((x Int)) (p x)))) becomes
+   * (forall ((p (-> Int Bool))) (P p)). A lambda is reduced only if the result
+   * is a variable, see TheoryUfRewriter::canEliminateLambda.
+   *
+   * This is used when preprocessing in higher-order logics. It is not done by
+   * the rewriter, since it requires an equality between functions, which does
+   * not exist in logics that are not higher-order. Note that the theory
+   * preprocessor does not traverse the bodies of binders, so they are
+   * eta-reduced when their binder is preprocessed.
+   */
+  static Node etaReduce(NodeManager* nm, const Node& n);
 
   /** check higher order
    *
@@ -218,6 +232,14 @@ class HoExtension : protected EnvObj
   bool collectModelInfoHoTerm(Node n, TheoryModel* m);
 
  private:
+  /** Eta-reduces lambdas whose result is a variable, see etaReduce. */
+  class EtaReducer : public NodeConverter
+  {
+   public:
+    explicit EtaReducer(NodeManager* nm);
+    Node postConvert(Node n) override;
+  };
+
   /** Cache lemma lem, return true if it does not already exist */
   bool cacheLemma(TNode lem);
   /** common constants */

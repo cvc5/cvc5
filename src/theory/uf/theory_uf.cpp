@@ -28,6 +28,7 @@
 #include "theory/type_enumerator.h"
 #include "theory/uf/cardinality_extension.h"
 #include "theory/uf/conversions_solver.h"
+#include "theory/uf/function_const.h"
 #include "theory/uf/ho_extension.h"
 #include "theory/uf/lambda_lift.h"
 #include "theory/uf/theory_uf_rewriter.h"
@@ -252,7 +253,11 @@ TrustNode TheoryUF::ppRewrite(TNode node, std::vector<SkolemLemma>& lems)
   }
   if (k == Kind::HO_APPLY || node.getType().isFunction())
   {
-    if (!isHol)
+    // In logics that are not higher-order, lambdas without free variables are
+    // permitted as the function arguments of set and bag operators, e.g.
+    // (set.filter (lambda ((x Int)) (> x 0)) A). They are values that the set
+    // and bag solvers beta-reduce, see FunctionConst::isClosedFunctionValue.
+    if (!isHol && !FunctionConst::isClosedFunctionValue(node))
     {
       std::stringstream ss;
       if (k == Kind::HO_APPLY)

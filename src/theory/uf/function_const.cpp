@@ -16,6 +16,7 @@
 #include "expr/attribute.h"
 #include "expr/bound_var_manager.h"
 #include "expr/function_array_const.h"
+#include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "theory/arrays/theory_arrays_rewriter.h"
 #include "theory/rewriter.h"
@@ -32,6 +33,39 @@ struct ArrayToLambdaTag
 {
 };
 using ArrayToLambdaAttribute = expr::Attribute<ArrayToLambdaTag, Node>;
+
+bool FunctionConst::isFunctionArgument(Kind k, size_t index)
+{
+  if (index != 0)
+  {
+    return false;
+  }
+  switch (k)
+  {
+    case Kind::SET_MAP:
+    case Kind::SET_FILTER:
+    case Kind::SET_ALL:
+    case Kind::SET_SOME:
+    case Kind::SET_FOLD:
+    case Kind::RELATION_AGGREGATE:
+    case Kind::BAG_MAP:
+    case Kind::BAG_FILTER:
+    case Kind::BAG_ALL:
+    case Kind::BAG_SOME:
+    case Kind::BAG_FOLD:
+    case Kind::BAG_PARTITION:
+    case Kind::TABLE_AGGREGATE: return true;
+    default: break;
+  }
+  return false;
+}
+
+bool FunctionConst::isClosedFunctionValue(TNode n)
+{
+  Kind k = n.getKind();
+  return (k == Kind::LAMBDA || k == Kind::FUNCTION_ARRAY_CONST)
+         && !expr::hasFreeVar(n);
+}
 
 Node FunctionConst::toLambda(TNode n)
 {

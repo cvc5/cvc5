@@ -792,6 +792,14 @@ void Smt2State::setLogic(std::string name)
     // lambda is a closure kind
     addClosureKind(Kind::LAMBDA, "lambda");
   }
+  else if (d_logic.isTheoryEnabled(internal::theory::THEORY_SETS)
+           || d_logic.isTheoryEnabled(internal::theory::THEORY_BAGS))
+  {
+    // Lambdas without free variables are also supported as the function
+    // arguments of set and bag operators, e.g.
+    // (set.filter (lambda ((x Int)) (> x 0)) A).
+    addClosureKind(Kind::LAMBDA, "lambda");
+  }
 
   if (d_logic.isTheoryEnabled(internal::theory::THEORY_ARITH))
   {

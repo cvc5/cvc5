@@ -55,6 +55,11 @@ class TheoryQuantifiers : public Theory
    * Preprocess assert, which solves for quantifier macros when enabled.
    */
   bool ppAssert(TrustNode tin, TrustSubstitutionMap& outSubstitutions) override;
+  /**
+   * In higher-order logics, eta-reduces the lambdas in the body of quantified
+   * formulas, see uf::HoExtension::etaReduce.
+   */
+  TrustNode ppRewrite(TNode n, std::vector<SkolemLemma>& lems) override;
   void ppNotifyAssertions(const std::vector<Node>& assertions) override;
   //--------------------------------- standard check
   /** Post-check, called after the fact queue of the theory is processed. */

@@ -81,6 +81,15 @@ TrustNode HoExtension::ppRewrite(Node node, std::vector<SkolemLemma>& lems)
         Trace("uf-lazy-ll") << "...eliminates to " << elimLam << std::endl;
         return TrustNode::mkTrustRewrite(node, elimLam, nullptr);
       }
+      // eliminate the lambdas in its body, which the theory preprocessor does
+      // not traverse
+      Node bodyElim = etaReduce(nodeManager(), node);
+      if (bodyElim != node)
+      {
+        Trace("uf-lazy-ll") << "...eliminates in body to " << bodyElim
+                            << std::endl;
+        return TrustNode::mkTrustRewrite(node, bodyElim, nullptr);
+      }
     }
     // Lift or purify the lambda if necessary. Lambdas that are not lifted are
     // beta-reduced on demand when equated to ordinary functions, see
@@ -93,6 +102,31 @@ TrustNode HoExtension::ppRewrite(Node node, std::vector<SkolemLemma>& lems)
     }
   }
   return TrustNode::null();
+}
+
+HoExtension::EtaReducer::EtaReducer(NodeManager* nm) : NodeConverter(nm) {}
+
+Node HoExtension::EtaReducer::postConvert(Node n)
+{
+  if (n.getKind() == Kind::LAMBDA)
+  {
+    Node felim = TheoryUfRewriter::canEliminateLambda(d_nm, n);
+    if (!felim.isNull() && felim.isVar())
+    {
+      return felim;
+    }
+  }
+  return n;
+}
+
+Node HoExtension::etaReduce(NodeManager* nm, const Node& n)
+{
+  if (!expr::hasClosure(n))
+  {
+    return n;
+  }
+  EtaReducer er(nm);
+  return er.convert(n);
 }
 
 Node HoExtension::getExtensionalityDeq(TNode deq, bool isCached)

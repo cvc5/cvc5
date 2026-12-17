@@ -21,6 +21,7 @@
 #include "theory/quantifiers/fmf/bounded_integers.h"
 #include "theory/rewriter.h"
 #include "theory/theory_model.h"
+#include "theory/uf/function_const.h"
 #include "theory_bags.h"
 #include "util/rational.h"
 
@@ -104,8 +105,24 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
   Trace("bags-ppr") << "TheoryBags::ppRewrite " << atom << std::endl;
 
   NodeManager* nm = nodeManager();
+  Kind k = atom.getKind();
+  if (!logicInfo().isHigherOrder()
+      && uf::FunctionConst::isFunctionArgument(k, 0)
+      && !uf::FunctionConst::isClosedFunctionValue(atom[0]))
+  {
+    // Without higher-order logic, the function argument must be a lambda
+    // without free variables. This is checked for the input by the illegal
+    // checker, and other function terms are rejected when UF preprocesses
+    // them. We check here also for terms introduced internally.
+    std::stringstream ss;
+    ss << "Term of kind " << k
+       << " whose function argument is not a lambda without free variables "
+          "is only supported with higher-order logic. Try adding the logic "
+          "prefix HO_.";
+    throw LogicException(ss.str());
+  }
 
-  switch (atom.getKind())
+  switch (k)
   {
     case Kind::BAG_CHOOSE: return expandChooseOperator(atom, lems);
     case Kind::BAG_CARD:
@@ -121,6 +138,13 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     }
     case Kind::BAG_FOLD:
     {
+      // Only folds that survive rewriting need the quantified reduction
+      // below. For example, the rewriter eliminates folds over constant bags.
+      if (!logicInfo().isQuantified())
+      {
+        throw LogicException(
+            "Reducing bag.fold requires quantifiers in the background logic.");
+      }
       std::vector<Node> asserts;
       Node ret = BagReduction::reduceFoldOperator(atom, asserts);
       Node andNode = nm->mkNode(Kind::AND, asserts);

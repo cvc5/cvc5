@@ -90,6 +90,23 @@ class FunctionConst
    * to n, this method returns null.
    */
   static Node toArrayConst(TNode n);
+  /**
+   * Returns true if the index-th child of terms of kind k is a function that
+   * the term applies to elements, e.g. the predicate p in (set.filter p A).
+   * This holds for the first child of the set and bag operators that take a
+   * function as an argument.
+   */
+  static bool isFunctionArgument(Kind k, size_t index);
+  /**
+   * Returns true if n is a lambda or a function array constant that has no
+   * free variables. In logics that are not higher-order, these are the only
+   * function terms that may occur, and only as the function arguments of the
+   * operators given by isFunctionArgument, e.g. the lambda in
+   * (set.filter (lambda ((x Int)) (> x 0)) A). They are values that the set
+   * and bag solvers beta-reduce, so that all reasoning about them is
+   * first-order.
+   */
+  static bool isClosedFunctionValue(TNode n);
 
  private:
   /**

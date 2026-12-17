@@ -164,9 +164,12 @@ bool TheoryEngineModelBuilder::isAssignable(TNode n)
     // non-function variables, and fully applied functions
     if (!logicInfo().isHigherOrder())
     {
-      // no functions exist, all functions are fully applied
+      // All functions are fully applied. The only function terms are values,
+      // namely the lambdas that are the function arguments of set and bag
+      // operators, e.g. (set.filter (lambda ((x Int)) (> x 0)) A).
       Assert(k != Kind::HO_APPLY);
-      Assert(!n.getType().isFunction());
+      Assert(!n.getType().isFunction()
+             || uf::FunctionConst::isClosedFunctionValue(n));
       return n.isVar() || k == Kind::APPLY_UF;
     }
     else
