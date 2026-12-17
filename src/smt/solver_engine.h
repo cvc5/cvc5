@@ -999,6 +999,19 @@ class CVC5_EXPORT SolverEngine
    */
   theory::TheoryModel* getAvailableModel(const char* c) const;
   /**
+   * Get a model, as in getModel, where the value printed for declaredFuns[i]
+   * is the value of valueTerms[i] in our model.
+   *
+   * This is used when this solver engine is responsible for the last status
+   * of another solver engine (see SolverEngineState::getStatusSolver), which
+   * gave us its assertions after applying its top-level substitutions to
+   * them. Then valueTerms[i] is the solved form of declaredFuns[i] under these
+   * substitutions. Otherwise, valueTerms is declaredFuns.
+   */
+  std::string getModelInternal(const std::vector<TypeNode>& declaredSorts,
+                               const std::vector<Node>& declaredFuns,
+                               const std::vector<Node>& valueTerms);
+  /**
    * Check that a model is available, i.e. that cvc5 is producing models and is
    * in "SAT mode", otherwise throw a (recoverable) exception. This is the
    * portion of getAvailableModel that does not require the theory model to
