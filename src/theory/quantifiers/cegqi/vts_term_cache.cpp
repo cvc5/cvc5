@@ -198,14 +198,19 @@ Node VtsTermCache::rewriteVtsSymbolsRec(Node n)
         }
         Node vts_sym = !rew_vts_inf.isNull() ? rew_vts_inf : d_vts_delta;
         Assert(!vts_sym.isNull());
-        Node iso_n;
+        // We only require the solved form of the vts symbol here, which is
+        // returned by the following method also when an equivalent literal
+        // cannot be constructed, e.g. for integer infinity in an equality
+        // between real terms.
+        Node veq_c;
+        Node slv;
         Node nlit;
-        int res = ArithMSum::isolate(vts_sym, msum, iso_n, n.getKind(), true);
+        int res = ArithMSum::isolate(vts_sym, msum, veq_c, slv, n.getKind());
         if (res != 0)
         {
-          Trace("quant-vts-debug") << "VTS isolated :  -> " << iso_n
-                                   << ", res = " << res << std::endl;
-          Node slv = iso_n[res == 1 ? 1 : 0];
+          Trace("quant-vts-debug")
+              << "VTS isolated :  -> " << veq_c << " * " << vts_sym << " "
+              << n.getKind() << " " << slv << ", res = " << res << std::endl;
           // Ensure the vts symbol has been eliminated. For infinity, the
           // solved form may contain delta, which is bounded and hence does
           // not impact the limit.
@@ -226,7 +231,8 @@ Node VtsTermCache::rewriteVtsSymbolsRec(Node n)
             }
             else
             {
-              Assert(iso_n[res == 1 ? 0 : 1] == d_vts_delta);
+              // delta has real type, hence it has no coefficient
+              Assert(veq_c.isNull());
               if (n.getKind() == Kind::EQUAL)
               {
                 nlit = nm->mkConst(false);
