@@ -25,9 +25,7 @@
 #ifndef CVC5__THEORY__QUANTIFIERS__EAGER__QI_QUEUE_H
 #define CVC5__THEORY__QUANTIFIERS__EAGER__QI_QUEUE_H
 
-#include <ostream>
-#include <vector>
-
+#include "context/cdqueue.h"
 #include "expr/node.h"
 #include "smt/env_obj.h"
 #include "theory/quantifiers/eager/checker.h"
@@ -56,20 +54,14 @@ class QiQueue : protected EnvObj
   void insert(Fingerprint* f, uint32_t generation);
 
   /**
-   * Make the instances of the new entries whose cost is within the eager
-   * threshold or that are already in conflict, drop the others, and clear
-   * the new entries. Stops early when cancelled or out of resources.
+   * Instantiate entries within the eager threshold or already in conflict
+   * and drop the others. If cancelled or out of resources, leave unprocessed
+   * entries in the queue for the next check.
    */
   void instantiate();
 
   /** True if there are new entries to process. */
   bool hasWork() const { return !d_newEntries.empty(); }
-
-  /** Discard the new entries, when a search starts. */
-  void initSearch();
-
-  /** Discard the new entries, before the scopes are popped. */
-  void notifyPop() { d_newEntries.clear(); }
 
  private:
   /** A match waiting to be instantiated. */
@@ -121,8 +113,11 @@ class QiQueue : protected EnvObj
   /** The cost at or below which an entry is instantiated right away. */
   double d_eagerCostThreshold;
 
-  /** The entries inserted since the last instantiate. */
-  std::vector<Entry> d_newEntries;
+  /**
+   * Pending matches backtrack with their fingerprints. As long as a
+   * fingerprint survives, the matcher will not enqueue the match again.
+   */
+  context::CDQueue<Entry> d_newEntries;
 };
 
 }  // namespace theory::quantifiers::eager

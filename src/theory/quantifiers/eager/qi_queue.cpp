@@ -16,7 +16,7 @@
 
 #include "theory/quantifiers/eager/qi_queue.h"
 
-#include <algorithm>
+#include <vector>
 
 #include "base/output.h"
 #include "smt/env.h"
@@ -33,7 +33,8 @@ QiQueue::QiQueue(Env& env, SmtContext& ctx)
     : EnvObj(env),
       d_context(ctx),
       d_checker(ctx.getEGraph(), ctx.getPropCore()),
-      d_eagerCostThreshold(0)
+      d_eagerCostThreshold(0),
+      d_newEntries(ctx.getTrailStack().getContext())
 {
 }
 
@@ -51,18 +52,15 @@ float QiQueue::getCost(uint32_t generation)
 
 void QiQueue::insert(Fingerprint* f, uint32_t generation)
 {
-  d_newEntries.push_back(Entry(f, getCost(generation), generation));
+  d_newEntries.push(Entry(f, getCost(generation), generation));
 }
 
 void QiQueue::instantiate()
 {
   size_t sinceLastCheck = 0;
-  for (Entry& curr : d_newEntries)
+  while (!d_newEntries.empty() && !d_context.getCancelFlag())
   {
-    if (d_context.getCancelFlag())
-    {
-      break;
-    }
+    const Entry& curr = d_newEntries.front();
     Fingerprint* f = curr.d_qb;
     TNode qa = f->getQuantifier();
 
@@ -78,6 +76,7 @@ void QiQueue::instantiate()
     // Otherwise the instance is dropped. Z3 delays it to the final check,
     // where it makes it if its cost is within qi.lazy_threshold, 20 by
     // default; with Verus's eager threshold of 100, none ever is.
+    d_newEntries.pop();
 
     // periodically check that we did not run out of time or memory
     if (sinceLastCheck++ > 100)
@@ -89,7 +88,6 @@ void QiQueue::instantiate()
       sinceLastCheck = 0;
     }
   }
-  d_newEntries.clear();
 }
 
 void QiQueue::instantiate(const Entry& ent)
@@ -125,8 +123,6 @@ void QiQueue::instantiate(const Entry& ent)
                     << " gen " << generation << " cost " << ent.d_cost
                     << " newgen " << gen << std::endl;
 }
-
-void QiQueue::initSearch() { d_newEntries.clear(); }
 
 bool QiQueue::skipSatisfied(TNode q, size_t numBindings, ENode* const* bindings)
 {
