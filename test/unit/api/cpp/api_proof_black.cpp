@@ -56,7 +56,6 @@ class TestApiBlackProof : public TestApi
   Proof createRewriteProof()
   {
     d_solver->setOption("produce-proofs", "true");
-    d_solver->setOption("proof-granularity", "dsl-rewrite");
     Sort intSort = d_tm.getIntegerSort();
     Term x = d_tm.mkConst(intSort, "x");
     Term zero = d_tm.mkInteger(0);

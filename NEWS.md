@@ -19,6 +19,11 @@ cvc5 1.5.1 prerelease
   recursion are now rejected at parsing time. Previously, they were only
   rejected once a constraint involving them was solved. (#11997)
 
+- `--proof-granularity` is now an expert option available only in
+  unrestricted mode. Some settings can leave trusted steps in proofs.
+  In safe mode, omit this option even when requesting the default CPC
+  granularity, `dsl-rewrite`.
+
 - **Proofs**: Added support for checking CPC proofs with **Kairos**, a fast
   proof checker written in Lean that is proven to accept only the proofs
   that Logos accepts. Kairos can be installed with

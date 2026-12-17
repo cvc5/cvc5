@@ -1496,6 +1496,7 @@ set(regress_0_tests
   regress0/options/safe-options3.smt2
   regress0/options/safe-opts-warn.smt2
   regress0/options/safe-options-fatal.smt2
+  regress0/options/safe-proof-granularity.smt2
   regress0/options/safe-rcons-limit.smt2
   regress0/options/safe-set-complement.smt2
   regress0/options/safe-tuple-project.smt2
