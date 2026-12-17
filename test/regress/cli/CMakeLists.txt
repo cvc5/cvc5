@@ -2110,6 +2110,7 @@ set(regress_0_tests
   regress0/quantifiers/mix-simp.smt2
   regress0/quantifiers/nested-delta.smt2
   regress0/quantifiers/nested-inf.smt2
+  regress0/quantifiers/nested-qe-rlimit.smt2
   regress0/quantifiers/partial-trigger.smt2
   regress0/quantifiers/pre-skolem-pattern.smt2
   regress0/quantifiers/prenex-attr-qid.smt2
