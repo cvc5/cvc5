@@ -2756,6 +2756,7 @@ set(regress_0_tests
   regress0/sygus/abduct-pponly.smt2
   regress0/sygus/assert-define-fun-declare-var.sy
   regress0/sygus/assert-free-var-conflict.sy
+  regress0/sygus/assert-free-var-define-fun.sy
   regress0/sygus/assert-free-var-eq-rev.sy
   regress0/sygus/assert-free-var-eq.sy
   regress0/sygus/assert-free-var-lambda.sy

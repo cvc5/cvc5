@@ -119,7 +119,11 @@ void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
     // Note that API users and the smt2 parser may generate assertions with
     // shadowed variables, which are resolved during rewriting. Hence we do not
     // check for this here.
-    if (expr::hasFreeVar(n))
+    // We check the assertion after expanding the definitions it uses, since
+    // the body of a definition may refer to variables declared by
+    // declare-var, see below.
+    Node ns = d_env.getTopLevelSubstitutions().apply(n);
+    if (expr::hasFreeVar(ns))
     {
       std::stringstream se;
       se << "Cannot process assertion with free variable.";
