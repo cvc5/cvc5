@@ -955,8 +955,10 @@ bool RegExpEntail::regExpIncludes(Node r1,
   {
     retSet = true;
     // inclusion if r1 is (re.* re.allchar), or if the body of r1 includes r2
-    // (or the body of r2 if it is also a star).
-    if (r1[0].getKind() == Kind::REGEXP_ALLCHAR)
+    // (or the body of r2 if it is also a star). We keep the inclusion if it
+    // was shown above, where r2 is an intersection with a component that r1
+    // includes.
+    if (ret || r1[0].getKind() == Kind::REGEXP_ALLCHAR)
     {
       ret = true;
     }
