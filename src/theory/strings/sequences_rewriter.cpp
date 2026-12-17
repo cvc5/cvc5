@@ -2099,6 +2099,12 @@ Node SequencesRewriter::rewriteViaOverlap(ProofRewriteRule id, const Node& n)
   {
     return Node::null();
   }
+  // The rules are about concatenations with the given number of components.
+  // Other terms may have the same number of children, e.g. str.replace or
+  // str.substr, but the rules do not hold for them.
+  auto isConcat = [](const Node& t, size_t nchild) {
+    return t.getKind() == Kind::STRING_CONCAT && t.getNumChildren() == nchild;
+  };
   // get the list of overlaps to check, based on the rule, which will be passed
   // to Word::hasOverlap below.
   std::vector<std::tuple<Node, Node, int>> overlap;
@@ -2107,7 +2113,7 @@ Node SequencesRewriter::rewriteViaOverlap(ProofRewriteRule id, const Node& n)
   {
     case ProofRewriteRule::STR_OVERLAP_SPLIT_CTN:
     {
-      if (k != Kind::STRING_CONTAINS || n[0].getNumChildren() != 3)
+      if (k != Kind::STRING_CONTAINS || !isConcat(n[0], 3))
       {
         return Node::null();
       }
@@ -2117,8 +2123,8 @@ Node SequencesRewriter::rewriteViaOverlap(ProofRewriteRule id, const Node& n)
     break;
     case ProofRewriteRule::STR_OVERLAP_ENDPOINTS_CTN:
     {
-      if (k != Kind::STRING_CONTAINS || n[0].getNumChildren() != 3
-          || n[1].getNumChildren() != 3)
+      if (k != Kind::STRING_CONTAINS || !isConcat(n[0], 3)
+          || !isConcat(n[1], 3))
       {
         return Node::null();
       }
@@ -2128,9 +2134,8 @@ Node SequencesRewriter::rewriteViaOverlap(ProofRewriteRule id, const Node& n)
     break;
     case ProofRewriteRule::STR_OVERLAP_ENDPOINTS_INDEXOF:
     {
-      if (k != Kind::STRING_INDEXOF || n[0].getNumChildren() != 2
-          || n[1].getNumChildren() != 2 || !n[2].isConst()
-          || n[2].getConst<Rational>().sgn() != 0)
+      if (k != Kind::STRING_INDEXOF || !isConcat(n[0], 2) || !isConcat(n[1], 2)
+          || !n[2].isConst() || n[2].getConst<Rational>().sgn() != 0)
       {
         return Node::null();
       }
@@ -2139,8 +2144,7 @@ Node SequencesRewriter::rewriteViaOverlap(ProofRewriteRule id, const Node& n)
     break;
     case ProofRewriteRule::STR_OVERLAP_ENDPOINTS_REPLACE:
     {
-      if (k != Kind::STRING_REPLACE || n[0].getNumChildren() != 3
-          || n[1].getNumChildren() != 3)
+      if (k != Kind::STRING_REPLACE || !isConcat(n[0], 3) || !isConcat(n[1], 3))
       {
         return Node::null();
       }
