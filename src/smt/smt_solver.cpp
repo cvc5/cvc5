@@ -12,6 +12,7 @@
 
 #include "smt/smt_solver.h"
 
+#include "base/modal_exception.h"
 #include "options/arith_options.h"
 #include "options/arrays_options.h"
 #include "options/bags_options.h"
@@ -26,6 +27,7 @@
 #include "prop/prop_engine.h"
 #include "smt/assertions.h"
 #include "smt/env.h"
+#include "smt/illegal_checker.h"
 #include "smt/logic_exception.h"
 #include "smt/preprocessor.h"
 #include "smt/proof_manager.h"
@@ -55,6 +57,10 @@ SmtSolver::~SmtSolver() {}
 
 void SmtSolver::finishInit()
 {
+  if (d_illegalChecker == nullptr)
+  {
+    d_illegalChecker = std::make_unique<IllegalChecker>(d_env);
+  }
   // We have mutual dependency here, so we add the prop engine to the theory
   // engine later (it is non-essential there)
   d_theoryEngine.reset(new TheoryEngine(d_env));
@@ -128,19 +134,58 @@ void SmtSolver::interrupt()
   }
 }
 
+void SmtSolver::setAssumptions(const std::vector<Node>& assumptions)
+{
+  checkUsable();
+  d_asserts.refresh();
+  d_illegalChecker->checkAssertions(d_asserts);
+  if (!assumptions.empty())
+  {
+    // A rejected assumption must leave both the assertion list and the
+    // legality cache unchanged for the next query.
+    context::Context::ScopedPush validationScope(userContext());
+    d_asserts.setAssumptions(assumptions);
+    d_illegalChecker->checkAssertions(d_asserts);
+  }
+  d_asserts.setAssumptions(assumptions);
+}
+
 Result SmtSolver::checkSatInternal()
 {
-  // call the prop engine to check sat
-  return d_propEngine->checkSat();
+  checkUsable();
+  try
+  {
+    return d_propEngine->checkSat();
+  }
+  catch (const Exception&)
+  {
+    // Other exceptions, e.g. from a user plugin, only interrupt the search,
+    // since the trail is reset before the next call.
+    recordFailure();
+    throw;
+  }
 }
 
 void SmtSolver::preprocess(preprocessing::AssertionPipeline& ap)
 {
+  checkUsable();
+  // A push or another operation may preprocess assertions without starting a
+  // query. Validate the inputs before such an operation can mutate the solver.
+  d_illegalChecker->checkAssertions(d_asserts);
   TimerStat::CodeTimer paTimer(d_stats.d_processAssertionsTime);
   d_env.getResourceManager()->spendResource(Resource::PreprocessStep);
 
-  // process the assertions with the preprocessor
-  d_pp.process(ap);
+  try
+  {
+    d_pp.process(ap);
+  }
+  catch (...)
+  {
+    // The assertions in ap were already taken from the assertion list, so
+    // after any error they would be missing from later queries.
+    recordFailure();
+    throw;
+  }
 
   // end: INVARIANT to maintain: no reordering of assertions or
   // introducing new ones
@@ -149,6 +194,7 @@ void SmtSolver::preprocess(preprocessing::AssertionPipeline& ap)
 void SmtSolver::assertToInternal(preprocessing::AssertionPipeline& ap,
                                  bool isAssumptions)
 {
+  checkUsable();
   // carry information about soundness to the theory engine we are sending to
   if (ap.isRefutationUnsound())
   {
@@ -163,7 +209,16 @@ void SmtSolver::assertToInternal(preprocessing::AssertionPipeline& ap,
   preprocessing::IteSkolemMap& ism = ap.getIteSkolemMap();
   // assert to prop engine, which will convert to CNF
   d_env.verbose(2) << "converting to CNF..." << endl;
-  d_propEngine->assertInputFormulas(assertions, ism, isAssumptions);
+  try
+  {
+    d_propEngine->assertInputFormulas(assertions, ism, isAssumptions);
+  }
+  catch (...)
+  {
+    // As in preprocess, the assertions in ap would otherwise be lost.
+    recordFailure();
+    throw;
+  }
 
   // It is important to distinguish the input assertions from the skolem
   // definitions, as the decision justification heuristic treates the latter
@@ -227,6 +282,22 @@ theory::QuantifiersEngine* SmtSolver::getQuantifiersEngine()
 Preprocessor* SmtSolver::getPreprocessor() { return &d_pp; }
 
 Assertions& SmtSolver::getAssertions() { return d_asserts; }
+
+void SmtSolver::checkUsable() const
+{
+  if (d_failed)
+  {
+    throw ModalException(
+        "Cannot use this solver, since a previous call failed with an error "
+        "that is not recoverable.");
+  }
+}
+
+void SmtSolver::recordFailure()
+{
+  d_failed = true;
+  resetTrail();
+}
 
 void SmtSolver::pushPropContext()
 {
