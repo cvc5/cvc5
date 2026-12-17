@@ -5091,6 +5091,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONCAT_UNIFY_BASE),
   /** Auto-generated from RARE rule str-concat-unify-base-rev */
   EVALUE(STR_CONCAT_UNIFY_BASE_REV),
+  /** Auto-generated from RARE rule str-prefixof-concat-clash */
+  EVALUE(STR_PREFIXOF_CONCAT_CLASH),
+  /** Auto-generated from RARE rule str-suffixof-concat-clash */
+  EVALUE(STR_SUFFIXOF_CONCAT_CLASH),
   /** Auto-generated from RARE rule str-prefixof-elim */
   EVALUE(STR_PREFIXOF_ELIM),
   /** Auto-generated from RARE rule str-suffixof-elim */
@@ -5159,6 +5163,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_PREFIX_CONCAT),
   /** Auto-generated from RARE rule str-replace-strip-char-pre */
   EVALUE(STR_REPLACE_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-replace-strip-char-post */
+  EVALUE(STR_REPLACE_STRIP_CHAR_POST),
+  /** Auto-generated from RARE rule str-replace-strip-prefix */
+  EVALUE(STR_REPLACE_STRIP_PREFIX),
   /** Auto-generated from RARE rule str-replace-no-contains */
   EVALUE(STR_REPLACE_NO_CONTAINS),
   /** Auto-generated from RARE rule str-replace-find-base */
@@ -5187,6 +5195,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_ALL_ID),
   /** Auto-generated from RARE rule str-replace-all-self */
   EVALUE(STR_REPLACE_ALL_SELF),
+  /** Auto-generated from RARE rule str-replace-re-empty-match */
+  EVALUE(STR_REPLACE_RE_EMPTY_MATCH),
   /** Auto-generated from RARE rule str-replace-re-none */
   EVALUE(STR_REPLACE_RE_NONE),
   /** Auto-generated from RARE rule str-replace-re-all-none */

@@ -1735,6 +1735,10 @@ set(regress_0_tests
   regress0/proofs/assume-false-final-step.smt2
   regress0/proofs/big-rec-len.smt2
   regress0/proofs/big-ss-len-include.smt2
+  regress0/proofs/cpc-eval-str-from-code-nonliteral.smt2
+  regress0/proofs/cpc-eval-str-indexof-nonliteral.smt2
+  regress0/proofs/cpc-seq-concat-cprop.smt2
+  regress0/proofs/cpc-seq-concat-csplit-unit.smt2
   regress0/proofs/cyclic-ucp.smt2
   regress0/proofs/cpc-define-fun-ho-order.smt2
   regress0/proofs/cpc-define-fun-sharing.smt2
@@ -1906,6 +1910,7 @@ set(regress_0_tests
   regress0/proofs/re-union-const-elim.smt2
   regress0/proofs/RF-11-aci-norm-ndet.smt2
   regress0/proofs/scope.smt2
+  regress0/proofs/seq-strip-endpoints-overlap.smt2
   regress0/proofs/shadow_quant.smt2
   regress0/proofs/str-contains-cnst-split-leq-one.smt2
   regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
@@ -1919,6 +1924,14 @@ set(regress_0_tests
   regress0/proofs/str-indexof-strip-const-prefix-macro.smt2
   regress0/proofs/str-indexof-strip-prefix-len.smt2
   regress0/proofs/str-leq-id.smt2
+  regress0/proofs/str-repl-char-ncontrib-find-nonconst-char.smt2
+  regress0/proofs/str-repl-char-ncontrib-find-substr.smt2
+  regress0/proofs/str-replace-one-pre.smt2
+  regress0/proofs/str-replace-re-emp-re.smt2
+  regress0/proofs/str-rpl-nctn-strip-mset-nss.smt2
+  regress0/proofs/str-strip-endpoints-ctn-suffix-symbolic-pattern.smt2
+  regress0/proofs/str-strip-endpoints-overlap-long-pattern.smt2
+  regress0/proofs/str-strip-endpoints-replace-from-int.smt2
   regress0/proofs/subtype-elim-1.smt2
   regress0/proofs/subtype-elim-2.smt2
   regress0/proofs/subtype-elim-rare-fail.smt2
