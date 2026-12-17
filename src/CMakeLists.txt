@@ -853,6 +853,7 @@ libcvc5_add_sources(
   theory/quantifiers/eager/cg_table.h
   theory/quantifiers/eager/checker.h
   theory/quantifiers/eager/clause.h
+  theory/quantifiers/eager/egraph.cpp
   theory/quantifiers/eager/egraph.h
   theory/quantifiers/eager/enode.cpp
   theory/quantifiers/eager/enode.h
