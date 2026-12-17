@@ -1715,6 +1715,8 @@ set(regress_0_tests
   regress0/proj-issue750-real-to-int-safe.smt2
   regress0/proofs/alethe-contra-or-premise.smt2
   regress0/proofs/alethe-res-need-or-step.smt2
+  regress0/proofs/alpha-card-128-from-code.smt2
+  regress0/proofs/alpha-card-128-to-code.smt2
   regress0/proofs/alpha-eq-bv-reorder-1.smt2
   regress0/proofs/alpha-eq-bv-reorder-2.smt2
   regress0/proofs/annotate-theory-lemmas-pp-merge.smt2
@@ -2484,11 +2486,11 @@ set(regress_0_tests
   regress0/smtlib/set-info-status.smt2
   regress0/solver/issue8854-get-model-after-unknown.smt2
   regress0/strings/652-substr-len-norm.smt2
-  regress0/strings/alpha-card-1-unsat.smt2
   regress0/strings/alpha-card-256-unsat-set-option.smt2
   regress0/strings/alpha-card-256-unsat.smt2
   regress0/strings/alpha-card-large.smt2
   regress0/strings/alpha-card-model.smt2
+  regress0/strings/alpha-card-too-small.smt2
   regress0/strings/bug001.smt2
   regress0/strings/bug002.smt2
   regress0/strings/bug612.smt2
@@ -4702,7 +4704,7 @@ set(regress_2_tests
   regress2/strings/small-1.smt2
   regress2/strings/sred-cases.smt2
   regress2/strings/str-contains-reduction.smt2
-  regress2/strings/strings-alpha-card-65.smt2
+  regress2/strings/strings-alpha-card-129.smt2
   regress2/strings/update-ex3.smt2
   regress2/strings/update-ex4-seq.smt2
   regress2/sygus/MPwL_d1s3.sy
