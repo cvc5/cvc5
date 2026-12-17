@@ -213,11 +213,15 @@ bool checkClash(Node n1,
   if (n1.getKind() == Kind::APPLY_CONSTRUCTOR
       && n2.getKind() == Kind::APPLY_CONSTRUCTOR)
   {
-    if (n1.getOperator() != n2.getOperator())
+    Node op1 = n1.getOperator();
+    Node op2 = n2.getOperator();
+    // We compare the constructors and not the operators, since a constructor
+    // of a parametric datatype may occur with or without a type ascription.
+    if (op1 != op2 && indexOf(op1) != indexOf(op2))
     {
       Trace("datatypes-rewrite-debug")
-          << "Clash operators : " << n1 << " " << n2 << " " << n1.getOperator()
-          << " " << n2.getOperator() << std::endl;
+          << "Clash operators : " << n1 << " " << n2 << " " << op1 << " " << op2
+          << std::endl;
       return true;
     }
     Assert(n1.getNumChildren() == n2.getNumChildren());
