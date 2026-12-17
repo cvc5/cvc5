@@ -110,6 +110,28 @@ std::unordered_set<Node> Assertions::getCurrentAssertionListDefitions() const
 
 void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
 {
+  // Ensure that an assertion does not contain free variables. We check this
+  // before the assertion is added, and before the case below where an
+  // equality may be processed as a definition, which returns early. Function
+  // definitions are checked at the end of this method instead.
+  if (maybeHasFv && !isFunDef)
+  {
+    // Note that API users and the smt2 parser may generate assertions with
+    // shadowed variables, which are resolved during rewriting. Hence we do not
+    // check for this here.
+    if (expr::hasFreeVar(n))
+    {
+      std::stringstream se;
+      se << "Cannot process assertion with free variable.";
+      if (language::isLangSygus(options().base.inputLanguage))
+      {
+        // Common misuse of SyGuS is to use top-level assert instead of
+        // constraint when defining the synthesis conjecture.
+        se << " Perhaps you meant `constraint` instead of `assert`?";
+      }
+      throw ModalException(se.str().c_str());
+    }
+  }
   // add to assertion list
   d_assertionList.push_back(n);
   if (n.isConst() && n.getConst<bool>())
@@ -260,31 +282,15 @@ void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
     }
   }
 
-  // Ensure that it does not contain free variables
-  if (maybeHasFv)
+  // Ensure that a function definition that is not processed as a substitution
+  // above, e.g. a recursive function definition, does not contain free
+  // variables. Note that in SyGuS, the body of a definition that is processed
+  // as a substitution may refer to variables declared by declare-var, which
+  // are bound in the synthesis conjecture where the definition is expanded.
+  if (maybeHasFv && isFunDef && expr::hasFreeVar(n))
   {
-    // Note that API users and the smt2 parser may generate assertions with
-    // shadowed variables, which are resolved during rewriting. Hence we do not
-    // check for this here.
-    if (expr::hasFreeVar(n))
-    {
-      std::stringstream se;
-      if (isFunDef)
-      {
-        se << "Cannot process function definition with free variable.";
-      }
-      else
-      {
-        se << "Cannot process assertion with free variable.";
-        if (language::isLangSygus(options().base.inputLanguage))
-        {
-          // Common misuse of SyGuS is to use top-level assert instead of
-          // constraint when defining the synthesis conjecture.
-          se << " Perhaps you meant `constraint` instead of `assert`?";
-        }
-      }
-      throw ModalException(se.str().c_str());
-    }
+    throw ModalException(
+        "Cannot process function definition with free variable.");
   }
 }
 

@@ -1,0 +1,13 @@
+; COMMAND-LINE: --sygus-out=status
+; COMMAND-LINE: --sygus-out=status --incremental
+; EXPECT: feasible
+; The definition of g may refer to the declared variable x. The assertion has
+; no free variables and is accepted.
+(set-logic LIA)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(declare-fun c () Int)
+(define-fun g () Int (+ x c))
+(assert (= c 1))
+(constraint (= (f x) g))
+(check-synth)
