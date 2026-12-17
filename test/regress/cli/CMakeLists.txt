@@ -1785,6 +1785,8 @@ set(regress_0_tests
   regress0/proofs/dt-inst-tuple-nested.smt2
   regress0/proofs/dt-label-exh-cyclic-eq.smt2
   regress0/proofs/dt-nullable-lift.smt2
+  regress0/proofs/eo-re-inter-inclusion-comp.smt2
+  regress0/proofs/eo-str-safe-approx-from-int-order.smt2
   regress0/proofs/equal-eval-rw_340.smt2
   regress0/proofs/eval-rhs.smt2
   regress0/proofs/exists-shadow-simple.smt2
@@ -1908,6 +1910,9 @@ set(regress_0_tests
   regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
   regress0/proofs/str-contains-strip-from-int.smt2
   regress0/proofs/str-ctn-const-split-macro.smt2
+  regress0/proofs/str-deq-ext-nf-issue779.smt2
+  regress0/proofs/str-eq-len-unify-prefix-poly-norm.smt2
+  regress0/proofs/str-i-cycle-e-const-component.smt2
   regress0/proofs/str-indexof-len.smt2
   regress0/proofs/str-indexof-strip-char-pre.smt2
   regress0/proofs/str-indexof-strip-const-prefix-macro.smt2
