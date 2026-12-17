@@ -17,10 +17,9 @@ cvc5 1.5.1 prerelease
   `(set.filter (lambda ((x Int)) (> x 0)) S)`. The smt2 parser now accepts
   `lambda` in all logics with sets or bags. Function symbols, including
   functions introduced by `define-fun`, still require higher-order logic when
-  passed as arguments. `set.fold` and `bag.fold` require a quantified logic.
-  Operators that do not take a function argument but
-  were reduced to such operators, `rel.project` and `table.project`, no longer
-  require higher-order logic.
+  passed as arguments. `set.fold` and `bag.fold` require quantifiers only
+  when rewriting does not eliminate them. `rel.project` and `table.project`
+  no longer require higher-order logic.
 
 - **API**: Added `Datatype::hasNestedRecursion()`
   (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,

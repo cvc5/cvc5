@@ -177,13 +177,12 @@ TrustNode TheorySets::ppRewrite(TNode n,
   }
   if (nk == Kind::SET_FOLD)
   {
-    // the reduction below introduces a quantified formula
+    // Only folds that survive rewriting need the quantified reduction below.
+    // For example, the rewriter eliminates folds over singletons.
     if (!logicInfo().isQuantified())
     {
-      std::stringstream ss;
-      ss << "Term of kind " << nk
-         << " requires quantifiers in the background logic.";
-      throw LogicException(ss.str());
+      throw LogicException(
+          "Reducing set.fold requires quantifiers in the background logic.");
     }
     std::vector<Node> asserts;
     Node ret = SetReduction::reduceFoldOperator(n, asserts);

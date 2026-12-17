@@ -1,5 +1,5 @@
 ; REQUIRES: unrestricted-mode
-; EXPECT: (error "Term of kind set.fold requires quantifiers in the background logic.")
+; EXPECT: (error "Reducing set.fold requires quantifiers in the background logic.")
 ; EXIT: 1
 (set-logic QF_UFLIAFS)
 (declare-const S (Set Int))

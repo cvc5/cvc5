@@ -26,6 +26,16 @@ namespace cvc5::internal {
 class TheoryEngine;
 
 /**
+ * Returns true if current is the function argument of parent and the logic is
+ * not higher-order, e.g. the lambda in
+ * (set.filter (lambda ((x Int)) (> x 0)) A). Such lambdas are values that the
+ * set and bag solvers beta-reduce. No theory preregisters them, and they are
+ * not shared terms, since UF supports function terms only in higher-order
+ * logic.
+ */
+bool isFirstOrderFunctionArgument(const Env& env, TNode current, TNode parent);
+
+/**
  * Visitor that calls the appropriate theory to pre-register the term. The
  * visitor also keeps track of the sets of theories that are involved in the
  * terms, so that it can say if there are multiple theories involved.

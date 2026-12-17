@@ -1,6 +1,5 @@
 ; REQUIRES: unrestricted-mode
-; rel.aggr reduces to a set.map whose lambda applies set.fold, which needs
-; quantifiers but not higher-order logic.
+; rel.aggr reduces to a set.map whose lambda applies set.fold.
 ; CPC checking fails because the signature does not define rel.aggr.
 ; DISABLE-TESTER: cpc
 (set-logic ALL)

@@ -2375,6 +2375,7 @@ set(regress_0_tests
   regress0/sets/lambda-non-ho-filter-sat.smt2
   regress0/sets/lambda-non-ho-filter.smt2
   regress0/sets/lambda-non-ho-fold-qf.smt2
+  regress0/sets/lambda-non-ho-fold-rewrite.smt2
   regress0/sets/lambda-non-ho-fold.smt2
   regress0/sets/lambda-non-ho-free-var.smt2
   regress0/sets/lambda-non-ho-map-no-uf.smt2
@@ -3176,6 +3177,8 @@ set(regress_1_tests
   regress1/bags/issue5759.smt2
   regress1/bags/issue_8959.smt2
   regress1/bags/issue_9780.smt2
+  regress1/bags/lambda-non-ho-fold-qf.smt2
+  regress1/bags/lambda-non-ho-fold-rewrite.smt2
   regress1/bags/lambda-non-ho.smt2
   regress1/bags/map1.smt2
   regress1/bags/map2.smt2

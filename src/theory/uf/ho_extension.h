@@ -19,6 +19,7 @@
 #include "context/cdhashset.h"
 #include "context/cdo.h"
 #include "expr/node.h"
+#include "expr/node_converter.h"
 #include "smt/env_obj.h"
 #include "theory/skolem_lemma.h"
 #include "theory/theory_inference_manager.h"
@@ -231,6 +232,14 @@ class HoExtension : protected EnvObj
   bool collectModelInfoHoTerm(Node n, TheoryModel* m);
 
  private:
+  /** Eta-reduces lambdas whose result is a variable, see etaReduce. */
+  class EtaReducer : public NodeConverter
+  {
+   public:
+    explicit EtaReducer(NodeManager* nm);
+    Node postConvert(Node n) override;
+  };
+
   /** Cache lemma lem, return true if it does not already exist */
   bool cacheLemma(TNode lem);
   /** common constants */

@@ -121,14 +121,6 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
           "prefix HO_.";
     throw LogicException(ss.str());
   }
-  if (k == Kind::BAG_FOLD && !logicInfo().isQuantified())
-  {
-    // the reduction of BAG_FOLD introduces a quantified formula
-    std::stringstream ss;
-    ss << "Term of kind " << k
-       << " requires quantifiers in the background logic.";
-    throw LogicException(ss.str());
-  }
 
   switch (k)
   {
@@ -146,6 +138,13 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     }
     case Kind::BAG_FOLD:
     {
+      // Only folds that survive rewriting need the quantified reduction
+      // below. For example, the rewriter eliminates folds over constant bags.
+      if (!logicInfo().isQuantified())
+      {
+        throw LogicException(
+            "Reducing bag.fold requires quantifiers in the background logic.");
+      }
       std::vector<Node> asserts;
       Node ret = BagReduction::reduceFoldOperator(atom, asserts);
       Node andNode = nm->mkNode(Kind::AND, asserts);

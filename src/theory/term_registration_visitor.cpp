@@ -23,15 +23,6 @@ using namespace cvc5::internal::theory;
 
 namespace cvc5::internal {
 
-namespace {
-/**
- * Returns true if current is the function argument of parent and the logic is
- * not higher-order, e.g. the lambda in
- * (set.filter (lambda ((x Int)) (> x 0)) A). Such lambdas are values that the
- * set and bag solvers beta-reduce. No theory preregisters them, and they are
- * not shared terms, since UF supports function terms only in higher-order
- * logic.
- */
 bool isFirstOrderFunctionArgument(const Env& env, TNode current, TNode parent)
 {
   return current != parent && parent.getNumChildren() > 0
@@ -39,7 +30,6 @@ bool isFirstOrderFunctionArgument(const Env& env, TNode current, TNode parent)
          && theory::uf::FunctionConst::isFunctionArgument(parent.getKind(), 0)
          && !env.getLogicInfo().isHigherOrder();
 }
-}  // namespace
 
 std::string PreRegisterVisitor::toString() const
 {

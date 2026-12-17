@@ -1,6 +1,5 @@
 ; REQUIRES: unrestricted-mode
-; The reduction of set.fold introduces a quantified formula, so the logic must
-; have quantifiers, but it need not be higher-order.
+; A closed lambda can be used in set.fold in a first-order logic.
 (set-logic UFLIAFS)
 (set-info :status unsat)
 (declare-const S (Set Int))

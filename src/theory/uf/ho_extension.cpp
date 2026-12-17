@@ -13,7 +13,6 @@
 #include "theory/uf/ho_extension.h"
 
 #include "expr/node_algorithm.h"
-#include "expr/node_converter.h"
 #include "expr/skolem_manager.h"
 #include "options/uf_options.h"
 #include "theory/smt_engine_subsolver.h"
@@ -105,26 +104,20 @@ TrustNode HoExtension::ppRewrite(Node node, std::vector<SkolemLemma>& lems)
   return TrustNode::null();
 }
 
-namespace {
-/** Eta-reduces lambdas whose result is a variable, see etaReduce. */
-class EtaReducer : public NodeConverter
+HoExtension::EtaReducer::EtaReducer(NodeManager* nm) : NodeConverter(nm) {}
+
+Node HoExtension::EtaReducer::postConvert(Node n)
 {
- public:
-  EtaReducer(NodeManager* nm) : NodeConverter(nm) {}
-  Node postConvert(Node n) override
+  if (n.getKind() == Kind::LAMBDA)
   {
-    if (n.getKind() == Kind::LAMBDA)
+    Node felim = TheoryUfRewriter::canEliminateLambda(d_nm, n);
+    if (!felim.isNull() && felim.isVar())
     {
-      Node felim = TheoryUfRewriter::canEliminateLambda(d_nm, n);
-      if (!felim.isNull() && felim.isVar())
-      {
-        return felim;
-      }
+      return felim;
     }
-    return n;
   }
-};
-}  // namespace
+  return n;
+}
 
 Node HoExtension::etaReduce(NodeManager* nm, const Node& n)
 {

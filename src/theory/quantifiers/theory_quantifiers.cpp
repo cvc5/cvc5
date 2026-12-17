@@ -105,7 +105,8 @@ void TheoryQuantifiers::presolve()
   }
 }
 
-TrustNode TheoryQuantifiers::ppRewrite(TNode n, std::vector<SkolemLemma>& lems)
+TrustNode TheoryQuantifiers::ppRewrite(
+    TNode n, CVC5_UNUSED std::vector<SkolemLemma>& lems)
 {
   if (logicInfo().isHigherOrder() && n.isClosure())
   {
