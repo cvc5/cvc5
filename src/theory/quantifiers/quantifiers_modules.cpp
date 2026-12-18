@@ -60,7 +60,7 @@ void QuantifiersModules::initialize(Env& env,
   }
   if (options.quantifiers.conjectureGen)
   {
-    d_sg_gen.reset(new ConjectureGenerator(env, qs, qim, qr, tr));
+    d_sg_gen.reset(new induction::ConjectureGenerator(env, qs, qim, qr, tr));
     modules.push_back(d_sg_gen.get());
   }
   if (options.quantifiers.eMatching)

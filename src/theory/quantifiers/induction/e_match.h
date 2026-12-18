@@ -12,8 +12,8 @@
 
 #include "cvc5_private.h"
 
-#ifndef CVC5__THEORY__QUANTIFIERS__E_MATCH_H
-#define CVC5__THEORY__QUANTIFIERS__E_MATCH_H
+#ifndef CVC5__THEORY__QUANTIFIERS__INDUCTION__E_MATCH_H
+#define CVC5__THEORY__QUANTIFIERS__INDUCTION__E_MATCH_H
 
 #include <iosfwd>
 #include <memory>
@@ -26,7 +26,7 @@
 #include "expr/subs.h"
 #include "theory/uf/equality_engine.h"
 
-namespace cvc5::internal::theory::quantifiers {
+namespace cvc5::internal::theory::quantifiers::induction {
 
 /**
  * Decides which members of an equivalence class EMatch may use as candidates
@@ -327,6 +327,6 @@ class EMatch
   };
 };
 
-}  // namespace cvc5::internal::theory::quantifiers
+}  // namespace cvc5::internal::theory::quantifiers::induction
 
 #endif /* CVC5__THEORY__QUANTIFIERS__E_MATCH_H */
