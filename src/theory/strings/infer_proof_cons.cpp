@@ -1187,25 +1187,9 @@ bool InferProofCons::convert(Env& env,
         psb.addStep(ProofRule::NOT_NOT_ELIM, {neg.notNode()}, {}, conc);
         useBuffer = true;
       }
-      else if (concE != conc)
-      {
-        if (concE.getKind() == Kind::AND)
-        {
-          for (size_t i = 0, nchild = concE.getNumChildren(); i < nchild; i++)
-          {
-            if (concE[i] == conc)
-            {
-              Node ni = nm->mkConstInt(Rational(i));
-              psb.addStep(ProofRule::AND_ELIM, {concE}, {ni}, conc);
-              useBuffer = true;
-              break;
-            }
-          }
-        }
-      }
       else
       {
-        useBuffer = true;
+        useBuffer = convertAndElim(nm, concE, conc, psb);
       }
     }
     break;
@@ -1628,14 +1612,14 @@ bool InferProofCons::convertAndElim(NodeManager* nm,
                                     const Node& tgt,
                                     TheoryProofStepBuffer& psb)
 {
-  if (src == tgt)
-  {
-    return true;
-  }
   Trace("strings-ipc-debug")
       << "AND_ELIM " << src << " => " << tgt << "?" << std::endl;
   Node stgt;
-  if (src.getKind() == Kind::NOT && src[0].getKind() == Kind::OR)
+  if (CDProof::isSame(src, tgt))
+  {
+    stgt = src;
+  }
+  else if (src.getKind() == Kind::NOT && src[0].getKind() == Kind::OR)
   {
     // handles case of ~(L1 or ... or Ln) where tgt is ~Li.
     for (size_t i = 0, nchild = src[0].getNumChildren(); i < nchild; i++)
