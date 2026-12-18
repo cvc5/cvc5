@@ -187,6 +187,25 @@ class InferProofCons : protected EnvObj, public ProofGenerator
                               size_t maxIndex = 0,
                               bool proveSrc = false);
   /**
+   * Helper method for convert, for flat form inferences. The premise src is
+   * an equality between concatenations. We rewrite its components by matching
+   * them pairwise using the equalities in exp, up to the point of the
+   * inference. In contrast to convertCoreSubs, this does not treat exp as a
+   * substitution, since it may equate the same term to multiple others, one per
+   * occurrence.
+   * @param isRev Whether components are matched from the end.
+   * @param isConstConflict Whether the components at the point of the inference
+   * are explained to be equal to constants by exp.
+   * @return The result of rewriting src.
+   */
+  static Node convertFlatForm(Env& env,
+                              CDProof* pf,
+                              TheoryProofStepBuffer& psb,
+                              const Node& src,
+                              const std::vector<Node>& exp,
+                              bool isRev,
+                              bool isConstConflict);
+  /**
    * This method ensures that constants in eq have been spliced to match
    * the requirements of the given proof rule (possibly in its reverse form).
    * If necessary, we rewrite eq to a new equality eqr and add a proof of eqr

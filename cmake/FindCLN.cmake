@@ -121,7 +121,7 @@ if(NOT CLN_FOUND_SYSTEM)
   ExternalProject_Add(
     CLN-EP
     ${COMMON_EP_CONFIG}
-    URL "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2"
+    URL https://raw.githubusercontent.com/cvc5/cvc5-deps/main/cln-${CLN_VERSION}.tar.bz2
     URL_HASH SHA256=7c7ed8474958337e4df5bb57ea5176ad0365004cbb98b621765bc4606a10d86b
     DOWNLOAD_NAME cln.tar.bz2
     CONFIGURE_COMMAND

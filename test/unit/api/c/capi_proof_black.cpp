@@ -97,7 +97,6 @@ class TestCApiBlackProof : public ::testing::Test
   Cvc5Proof create_rewrite_proof()
   {
     cvc5_set_option(d_solver, "produce-proofs", "true");
-    cvc5_set_option(d_solver, "proof-granularity", "dsl-rewrite");
     Cvc5Term x = cvc5_mk_const(d_tm, d_int, "x");
     Cvc5Term zero = cvc5_mk_integer_int64(d_tm, 2);
     std::vector<Cvc5Term> args = {x, zero};

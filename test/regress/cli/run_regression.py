@@ -310,6 +310,12 @@ class CpcTesterBase(Tester):
         return output, EXIT_OK
 
 
+def eo_string_literal(s):
+    """Returns `s` as a string literal for Eunoia commands such as include and
+    reference. As in SMT-LIB, a double quote is escaped by doubling it."""
+    return '"' + s.replace('"', '""') + '"'
+
+
 def get_ethos_max_code_point_args(benchmark_info):
     """Returns the options to pass to Ethos so that its maximum code point
     corresponds to the alphabet given by strings-alpha-card=N, if it is set on
@@ -344,27 +350,133 @@ class CpcTester(CpcTesterBase):
     def __init__(self):
         super().__init__("cpc")
 
+    def get_smt2_commands(self, benchmark_info):
+        """Yield top-level commands without their surrounding parentheses."""
+        # Keep strings and quoted symbols as single tokens so embedded text
+        # cannot be mistaken for a command. Ignore comments between tokens.
+        tokens = re.findall(
+            r';[^\n]*|"(?:[^"]|"")*"|\|[^|]*\||[()]|[^\s();"|]+',
+            benchmark_info.benchmark_content)
+        tokens = [t for t in tokens if not t.startswith(";")]
+        depth = 0
+        start = 0
+        for i, token in enumerate(tokens):
+            if token == "(":
+                if depth == 0:
+                    start = i + 1
+                depth += 1
+            elif token == ")":
+                depth -= 1
+                if depth == 0:
+                    yield tokens[start:i]
+
+    def supports_reference(self, benchmark_info):
+        """Whether ethos can check the proof against the benchmark as a
+        reference file. Ethos does not support assertion scopes (push/pop) in
+        reference files, hence this excludes benchmarks that request
+        incremental solving or use scopes. It also excludes benchmarks that
+        use (reset), since resetting in a reference file also clears the CPC
+        signature. Note that (reset-assertions) is supported."""
+        incremental = False
+        for arg in benchmark_info.command_line_args:
+            # Short flags may be bundled, e.g. -iq or -mi. Only flags without
+            # arguments can precede i; -o... and -t... may contain i in a value.
+            if arg == "--incremental" or re.match(r"-[vqmVhH]*i", arg):
+                incremental = True
+            elif arg == "--no-incremental":
+                incremental = False
+        return not incremental and not any(
+            command == ["set-option", ":incremental", "true"]
+            or (command and command[0] in ("push", "pop", "reset"))
+            for command in self.get_smt2_commands(benchmark_info))
+
+    def uses_real_only_logic(self, benchmark_info):
+        """Whether numerals in the input denote reals rather than integers.
+
+        We only read numerals as reals if the logic is restricted to real
+        arithmetic. In other logics, e.g. ALL, cvc5 reads numerals as integers
+        and allows them as arguments of real arithmetic, e.g. (> x 1) for a
+        real x, whereas ethos requires the arguments to have the same type.
+        Such benchmarks need "DISABLE-TESTER: cpc-reference", even if they
+        use no integer terms otherwise. We do not read their numerals as
+        reals, since ethos would then read every numeral of the benchmark,
+        including those of integer terms, as a real."""
+        # A command-line logic overrides the benchmark's set-logic command.
+        logic = None
+        args = benchmark_info.command_line_args
+        for i, arg in enumerate(args):
+            if arg.startswith("--force-logic="):
+                logic = arg.split("=", 1)[1]
+            elif arg == "--force-logic" and i + 1 < len(args):
+                logic = args[i + 1]
+        if logic is None:
+            # Without (reset), which is not supported by reference checking,
+            # a benchmark sets its logic at most once.
+            logic = next((command[1].strip("|")
+                          for command in self.get_smt2_commands(benchmark_info)
+                          if len(command) == 2 and command[0] == "set-logic"),
+                         None)
+        # LRA, NRA (including NRAT), and RDL use reals. Integer arithmetic
+        # fragments contain I, including the mixed fragments LIRA/NIRA/IRDL.
+        return (logic is not None
+                and any(fragment in logic for fragment in ("LRA", "NRA", "RDL"))
+                and "I" not in logic)
+
     def run_internal(self, benchmark_info):
         with tempfile.NamedTemporaryFile() as tmpf:
+            # Reference checking is enabled in safe builds only. These
+            # builds disable the features that lack proof support, which
+            # excludes most of the inputs that ethos cannot faithfully parse.
+            # Benchmarks that are incremental or use (reset) use ordinary
+            # proof checking, see supports_reference. Benchmarks can opt out
+            # with "DISABLE-TESTER: cpc-reference", and whole runs with
+            # "--tester-exc cpc-reference".
+            reference = (benchmark_info.safe_mode
+                         and benchmark_info.cpc_reference
+                         and self.supports_reference(benchmark_info))
+            normalize_num = reference and self.uses_real_only_logic(benchmark_info)
             cvc5_args = [
                 "--dump-proofs",
                 "--proof-print-conclusion",
-            ] + benchmark_info.command_line_args
+            ] + (["--proof-print-reference"] if reference else []) \
+              + benchmark_info.command_line_args
             proof, exit_code = self.gen_proof(benchmark_info, cvc5_args)
             if exit_code != EXIT_OK:
                 return exit_code
             cpc_sig_dir = os.path.abspath(g_args.cpc_sig_dir)
-            tmpf.write(("(include \"" + cpc_sig_dir + "/cpc/Cpc.eo\")").encode())
+            tmpf.write(("(include " + eo_string_literal(
+                cpc_sig_dir + "/cpc/Cpc.eo") + ")").encode())
             # note this line is not necessary if in a safe build
             if not benchmark_info.safe_mode:
-                tmpf.write(("(include \"" + cpc_sig_dir + "/cpc/expert/CpcExpert.eo\")").encode())
+                tmpf.write(("(include " + eo_string_literal(
+                    cpc_sig_dir + "/cpc/expert/CpcExpert.eo") + ")").encode())
+            # Reference the original input file. This makes ethos check that
+            # every assumption of the proof is an assertion of the original
+            # benchmark, which additionally validates that cvc5 did not
+            # silently change the input when parsing it. Note the proof was
+            # generated with --proof-print-reference, hence it does not
+            # redeclare the symbols of the benchmark; they come from the
+            # reference file.
+            if reference:
+                benchmark_path = os.path.abspath(
+                    os.path.join(benchmark_info.benchmark_dir,
+                                 benchmark_info.benchmark_basename))
+                tmpf.write(("(reference " + eo_string_literal(benchmark_path)
+                            + ")").encode())
+            if normalize_num:
+                # Only the reference input uses implicit real numerals. The
+                # generated proof already prints real literals explicitly and
+                # still needs integer arguments, e.g. indices for and_elim.
+                tmpf.write(b"(set-option :normalize-num false)")
             tmpf.write(proof)
             tmpf.flush()
             # Require a step concluding false, in addition to the non-empty
             # proof check in gen_proof.
+            ethos_args = ["--require-proof-of-false"]
+            if normalize_num:
+                ethos_args.append("--normalize-num")
             output, error, exit_status = run_process(
-                [benchmark_info.ethos_binary] +
-                ["--require-proof-of-false"] +
+                [benchmark_info.ethos_binary] + ethos_args +
                 get_ethos_max_code_point_args(benchmark_info) +
                 [tmpf.name],
                 benchmark_info.benchmark_dir,
@@ -397,31 +509,46 @@ class CpcTester(CpcTesterBase):
         return exit_code
 
 
-class CpcLogosTester(CpcTesterBase):
-    """Checks CPC proofs with the Logos proof checker. In contrast to Ethos,
-    Logos does not read Eunoia signatures, but instead has the definition of
-    CPC built in."""
+class CpcKairosTester(CpcTesterBase):
+    """Checks CPC proofs with the Kairos proof checker, which is proven to
+    accept only proofs that the Logos proof checker accepts, and reports the
+    same verdicts. In contrast to Ethos, Kairos does not read Eunoia
+    signatures, but instead has the definition of CPC built in."""
 
     def __init__(self):
-        super().__init__("cpc-logos")
+        super().__init__("cpc-kairos")
 
     def run_internal(self, benchmark_info):
-        # Logos only models the fragment of CPC that is covered by the base
+        # Kairos only models the fragment of CPC that is covered by the base
         # signature, hence it is only applicable to safe builds.
         if not benchmark_info.safe_mode:
             print_info("Skipped: requires a safe build")
             return EXIT_SKIP
-        # The maximum code point is fixed in Logos, whereas the proof may
+        # The maximum code point is fixed in Kairos, whereas the proof may
         # contain steps that depend on the alphabet.
         if get_ethos_max_code_point_args(benchmark_info):
             print_info("Skipped: requires the default alphabet of strings")
             return EXIT_SKIP
+        # Kairos checks the CPC of the Logos commit it is pinned to, which is
+        # the CPC of cvc5 only if cvc5 is pinned to the same commit. Otherwise
+        # its verdicts say nothing about cvc5's proofs, so we fail before
+        # generating a proof. The regress-cpc-kairos target performs the same
+        # check once before running any regression.
+        check_pin = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "..", "..", "..", "contrib",
+                                 "get-kairos-checker")
+        output, error, exit_status = run_process(
+            ["bash", check_pin, "--check", benchmark_info.kairos_binary],
+            benchmark_info.benchmark_dir, timeout=benchmark_info.timeout)
+        if exit_status != EXIT_OK:
+            print_error("Kairos does not refine the Logos commit cvc5 is "
+                        "pinned to")
+            print_outputs(output.decode(), error.decode())
+            return EXIT_FAILURE
         with tempfile.NamedTemporaryFile(suffix=".cpc") as tmpf:
-            # Logos does not support trust steps. In a safe build,
-            # --check-proofs implies --check-proofs-complete unless the
-            # benchmark explicitly requests a granularity below dsl-rewrite.
-            # Such coarse proofs may still be rejected by Logos. We cannot
-            # pass --check-proofs-complete directly, as it is an expert option.
+            # Kairos does not support trust steps. In a safe build,
+            # --check-proofs implies --check-proofs-complete. Both the latter
+            # option and explicit proof granularity are restricted to expert use.
             cvc5_args = [
                 "--dump-proofs",
                 "--proof-print-conclusion",
@@ -434,7 +561,7 @@ class CpcLogosTester(CpcTesterBase):
             # it has several queries, or if it prints an unsat core or a
             # difficulty map in addition to its proof. Stripping the result
             # above then leaves the further blocks in the proof body, which
-            # Logos rejects as trailing input. A block always ends with a line
+            # Kairos rejects as trailing input. A block always ends with a line
             # that consists of a single closing parenthesis, and the body no
             # longer contains the one that closed the first block, so any such
             # line means that a further block follows.
@@ -444,7 +571,7 @@ class CpcLogosTester(CpcTesterBase):
             tmpf.write(proof)
             tmpf.flush()
             output, error, exit_status = run_process(
-                [benchmark_info.logos_binary] +
+                [benchmark_info.kairos_binary] +
                 [tmpf.name],
                 benchmark_info.benchmark_dir,
                 timeout=benchmark_info.timeout,
@@ -453,13 +580,13 @@ class CpcLogosTester(CpcTesterBase):
             exit_code = self.check_exit_status(EXIT_OK, exit_status, output,
                                                error, cvc5_args)
             if exit_code != EXIT_OK:
-                # Logos explains why it rejected a proof on standard error.
+                # Kairos explains why it rejected a proof on standard error.
                 if exit_code == EXIT_FAILURE:
                     print()
                     print_outputs(output, error)
                 return exit_code
-            # Logos prints its verdict as the only line on standard output.
-            # We do not accept the verdict "incomplete" here, since Logos
+            # Kairos prints its verdict as the only line on standard output.
+            # We do not accept the verdict "incomplete" here, since Kairos
             # must check a complete proof.
             if output.strip() != "correct":
                 print_error("Invalid proof")
@@ -604,7 +731,7 @@ g_testers = {
     "dump": DumpTester(),
     "alethe": AletheTester(),
     "cpc": CpcTester(),
-    "cpc-logos": CpcLogosTester()
+    "cpc-kairos": CpcKairosTester()
 }
 
 g_default_testers = [
@@ -630,7 +757,7 @@ BenchmarkInfo = collections.namedtuple(
         "carcara_binary",
         "carcara_rare",
         "ethos_binary",
-        "logos_binary",
+        "kairos_binary",
         "benchmark_dir",
         "benchmark_basename",
         "benchmark_ext",
@@ -641,6 +768,7 @@ BenchmarkInfo = collections.namedtuple(
         "command_line_args",
         "compare_outputs",
         "safe_mode",
+        "cpc_reference",
     ],
 )
 
@@ -652,6 +780,9 @@ EXIT = "EXIT:"
 COMMAND_LINE = "COMMAND-LINE:"
 REQUIRES = "REQUIRES:"
 DISABLE_TESTER = "DISABLE-TESTER:"
+# Not a tester itself. Disabling it makes the cpc tester check proofs without
+# referencing the original benchmark.
+CPC_REFERENCE = "cpc-reference"
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -973,13 +1104,16 @@ def run_regression(
     carcara_binary,
     carcara_rare,
     ethos_binary,
-    logos_binary,
+    kairos_binary,
     benchmark_path,
     timeout,
+    cpc_reference=True,
 ):
     """Determines the expected output for a benchmark, runs cvc5 on it using
     all the specified `testers` and then checks whether the output corresponds
-    to the expected output. Optionally uses a wrapper `wrapper`."""
+    to the expected output. Optionally uses a wrapper `wrapper`. If
+    `cpc_reference` is false, the cpc tester does not use reference checking,
+    as for benchmarks with "DISABLE-TESTER: cpc-reference"."""
     if not os.access(cvc5_binary, os.X_OK):
         sys.exit('"{}" does not exist or is not executable'.format(cvc5_binary))
     if not os.path.isfile(benchmark_path):
@@ -1041,6 +1175,9 @@ def run_regression(
             requires.append(line[len(REQUIRES) :].strip())
         elif line.startswith(DISABLE_TESTER):
             disable_tester = line[len(DISABLE_TESTER) :].strip()
+            if disable_tester == CPC_REFERENCE:
+                cpc_reference = False
+                continue
             if disable_tester not in g_testers:
                 print("Unknown tester: {}".format(disable_tester))
                 return EXIT_FAILURE
@@ -1052,8 +1189,8 @@ def run_regression(
                 if "cpc" in testers:
                     testers.remove("cpc")
             if disable_tester in ("proof", "cpc"):
-                if "cpc-logos" in testers:
-                    testers.remove("cpc-logos")
+                if "cpc-kairos" in testers:
+                    testers.remove("cpc-kairos")
 
     expected_output = expected_output.strip()
     expected_error = expected_error.strip()
@@ -1119,7 +1256,7 @@ def run_regression(
             carcara_binary=carcara_binary,
             carcara_rare=carcara_rare,
             ethos_binary=ethos_binary,
-            logos_binary=logos_binary,
+            kairos_binary=kairos_binary,
             benchmark_dir=benchmark_dir,
             benchmark_basename=benchmark_basename,
             benchmark_ext=benchmark_ext,
@@ -1130,6 +1267,7 @@ def run_regression(
             command_line_args=all_args,
             compare_outputs=True,
             safe_mode=("safe-mode" in cvc5_features),
+            cpc_reference=cpc_reference,
         )
         for tester_name, tester in g_testers.items():
             if tester_name in testers and tester.applies(benchmark_info):
@@ -1175,11 +1313,14 @@ def main():
     parser.add_argument("--use-skip-return-code", action="store_true")
     parser.add_argument("--skip-timeout", action="store_true")
     parser.add_argument("--tester", choices=tester_choices, action="append")
-    parser.add_argument("--tester-exc", choices=g_testers_keys, action="append")
+    # cpc-reference is not a tester, but excluding it disables the reference
+    # checking of the cpc tester, as "DISABLE-TESTER: cpc-reference" does.
+    parser.add_argument("--tester-exc", choices=g_testers_keys + [CPC_REFERENCE],
+                        action="append", default=[])
     parser.add_argument("--carcara-binary", default="")
     parser.add_argument("--carcara-rare", default="")
     parser.add_argument("--ethos-binary", default="")
-    parser.add_argument("--logos-binary", default="")
+    parser.add_argument("--kairos-binary", default="")
     parser.add_argument("--cpc-sig-dir", default="")
     parser.add_argument("--cvc5-config-cache", default="",
                         help="file to cache the output of `cvc5 --show-config`")
@@ -1198,7 +1339,7 @@ def main():
     carcara_binary = os.path.abspath(g_args.carcara_binary)
     carcara_rare = os.path.abspath(g_args.carcara_rare)
     ethos_binary = os.path.abspath(g_args.ethos_binary)
-    logos_binary = os.path.abspath(g_args.logos_binary)
+    kairos_binary = os.path.abspath(g_args.kairos_binary)
 
     wrapper = g_args.wrapper
     if os.environ.get("VALGRIND") == "1" and not wrapper:
@@ -1212,8 +1353,7 @@ def main():
     elif "all" in testers:
         testers = g_testers_keys
 
-    if g_args.tester_exc:
-        testers = [t for t in testers if t not in g_args.tester_exc]
+    testers = [t for t in testers if t not in g_args.tester_exc]
 
     cpc_sig_dir = os.path.abspath(g_args.cpc_sig_dir)
     exit_code = run_regression(
@@ -1223,9 +1363,10 @@ def main():
         carcara_binary,
         carcara_rare,
         ethos_binary,
-        logos_binary,
+        kairos_binary,
         g_args.benchmark,
         timeout,
+        cpc_reference=CPC_REFERENCE not in g_args.tester_exc,
     )
     if exit_code == EXIT_TIMEOUT and ctest_timeout_enabled():
         # Let CTest terminate this process so its native summary reports the

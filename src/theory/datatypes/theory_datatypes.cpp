@@ -1989,22 +1989,53 @@ void TheoryDatatypes::checkSplit()
     {
       Assert(consIndex != -1 || dt.isSygus());
       bool sentLemma = false;
-      if (options().datatypes.dtBinarySplit && consIndex != -1)
+      if (options().datatypes.dtBinarySplit)
       {
-        Node test = utils::mkTester(n, consIndex, dt);
-        Trace("dt-split") << "*************Split for possible constructor "
-                          << dt[consIndex] << " for " << n << endl;
-        test = rewrite(test);
-        NodeBuilder nb(nodeManager(), Kind::OR);
-        nb << test << test.notNode();
-        Node lemma = nb;
-        if (d_im.lemma(lemma, InferenceId::DATATYPES_BINARY_SPLIT))
+        // Get the first possible constructor that is not a nullary
+        // constructor C such that n is already disequal from C. Note that C
+        // is not ruled out by getPossibleCons in this case, since the tester
+        // for C rewrites to (= n C), whose negation is not recorded as a label
+        // for n.
+        int bsIndex = -1;
+        for (size_t j = 0, psize = pcons.size(); j < psize; j++)
         {
-          sentLemma = true;
-          d_im.preferPhase(test, true);
+          if (!pcons[j])
+          {
+            continue;
+          }
+          if (!dt.isSygus() && dt[j].getNumArgs() == 0)
+          {
+            Node c = utils::mkApplyCons(tn, dt, j, {});
+            if (d_equalityEngine->hasTerm(c)
+                && d_equalityEngine->areDisequal(n, c, false))
+            {
+              continue;
+            }
+          }
+          bsIndex = static_cast<int>(j);
+          break;
+        }
+        if (bsIndex != -1)
+        {
+          Node test = utils::mkTester(n, bsIndex, dt);
+          Trace("dt-split") << "*************Split for possible constructor "
+                            << dt[bsIndex] << " for " << n << endl;
+          test = rewrite(test);
+          NodeBuilder nb(nodeManager(), Kind::OR);
+          nb << test << test.notNode();
+          Node lemma = nb;
+          if (d_im.lemma(lemma, InferenceId::DATATYPES_BINARY_SPLIT))
+          {
+            sentLemma = true;
+            d_im.preferPhase(test, true);
+          }
         }
       }
-      else
+      // If we are not using binary splits, or if we did not send a binary
+      // split above, then split on all constructors. The latter can happen
+      // e.g. if all possible constructors are nullary constructors that n is
+      // disequal from, or if the binary split lemma was already sent.
+      if (!sentLemma)
       {
         Trace("dt-split") << "*************Split for constructors on " << n
                           << endl;

@@ -50,6 +50,12 @@ SynthVerify::SynthVerify(Env& env, TermDbSygus* tds)
   {
     d_subOptions.write_arith().nlExtTangentPlanes = true;
   }
+  // sygus disables cegqi-bv since it may introduce witness terms into
+  // solutions; this does not apply to the subsolvers, which only compute models
+  if (!d_subOptions.quantifiers.cegqiBvWasSetByUser)
+  {
+    d_subOptions.write_quantifiers().cegqiBv = true;
+  }
   // we must use the same setting for datatype selectors, since shared selectors
   // can appear in solutions
   d_subOptions.write_datatypes().dtSharedSelectors =

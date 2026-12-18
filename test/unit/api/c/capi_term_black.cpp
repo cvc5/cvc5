@@ -1158,7 +1158,9 @@ TEST_F(TestCApiBlackTerm, get_real_algebraic_number)
                     "invalid term");
 
   // Note that check-sat should only return "sat" if libpoly is enabled.
-  // Otherwise, we do not test the following functionality.
+  // Without libpoly, check-sat does not terminate on this input, so we do
+  // not test the following functionality.
+#ifdef CVC5_USE_POLY
   if (cvc5_result_is_sat(cvc5_check_sat(d_solver)))
   {
     // We find a model for (x*x = 2), where x should be a real algebraic number.
@@ -1180,6 +1182,7 @@ TEST_F(TestCApiBlackTerm, get_real_algebraic_number)
         cvc5_term_get_real_algebraic_number_defining_polynomial(vx, yc),
         "invalid argument");
   }
+#endif
 }
 
 TEST_F(TestCApiBlackTerm, get_skolem)

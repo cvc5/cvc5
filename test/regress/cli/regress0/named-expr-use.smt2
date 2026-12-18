@@ -1,3 +1,5 @@
+; Ethos does not support using names introduced by :named in reference files.
+; DISABLE-TESTER: cpc-reference
 (set-logic QF_LIA)
 (set-info :status unsat)
 (declare-fun x () Int)

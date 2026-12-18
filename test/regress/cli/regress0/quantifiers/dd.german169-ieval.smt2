@@ -1,3 +1,5 @@
+; Ethos does not support and/or applied to a single argument in reference files.
+; DISABLE-TESTER: cpc-reference
 ; COMMAND-LINE: --ieval=use
 ; EXPECT: unsat
 (set-logic ALL)

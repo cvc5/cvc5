@@ -50,21 +50,13 @@ void ContextManager::notifyResetAssertions()
 
 void ContextManager::notifyCheckSat(bool hasAssumptions)
 {
-  // push if there are assumptions
   if (hasAssumptions)
   {
     internalPush();
-  }
-}
-
-void ContextManager::notifyCheckSatResult(bool hasAssumptions)
-{
-  d_needPostsolve = true;
-  // Pop the context
-  if (hasAssumptions)
-  {
+    // Queue the matching pop even if setting up or solving the query throws.
     internalPop();
   }
+  d_needPostsolve = true;
 }
 
 void ContextManager::setup(SmtDriver* smt)
