@@ -128,8 +128,6 @@ class FullModelChecker : public QModelBuilder
   std::map<TypeNode, Node> d_preinitialized_eqc;
   /** map from types to whether we have called the method above */
   std::map<TypeNode, bool> d_preinitialized_types;
-  //--------------------end for preinitialization
-  Node normalizeArgReps(FirstOrderModelFmc* fm, Node op, Node n);
   /**
    * Exhaustively instantiate quantified formula q based on condition c, which
    * indicate the domain to instantiate.
@@ -200,8 +198,6 @@ class FullModelChecker : public QModelBuilder
 
   /** process build model */
   bool preProcessBuildModel(TheoryModel* m) override;
-
-  bool useSimpleModels();
 
  private:
   /**

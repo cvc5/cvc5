@@ -76,9 +76,6 @@ class EqualityQuery : public QuantifiersUtil
   std::map<Node, int32_t> d_rep_score;
   /** the number of times reset( e ) has been called */
   size_t d_reset_count;
-  /** processInferences : will merge equivalence classes in master equality
-   * engine, if possible */
-  bool processInferences(Theory::Effort e);
   /** node contains */
   Node getInstance(Node n,
                    const std::vector<Node>& eqc,

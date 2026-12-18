@@ -631,11 +631,6 @@ class SygusExtension : protected EnvObj
   void notifySearchSize(TNode m, uint64_t s);
   /** Allocates a SygusSizeDecisionStrategy object in d_szinfo. */
   void registerMeasureTerm(Node m);
-  /**
-   * Return the current search size for arbitrary term n. This is the current
-   * search size of the anchor of n.
-   */
-  unsigned getSearchSizeFor(Node n);
   /** return the current search size for enumerator (anchor) e */
   unsigned getSearchSizeForAnchor(Node e);
   /** Get the current search size for measure term m in this SAT context. */
@@ -677,12 +672,6 @@ class SygusExtension : protected EnvObj
    * importance, we check this regardless.
    */
   bool checkValue(Node n, TNode vn, int ind);
-  /**
-   * Get the current SAT status of the guard g.
-   * In particular, this returns 1 if g is asserted true, -1 if it is asserted
-   * false, and 0 if it is not asserted.
-   */
-  int getGuardStatus(Node g);
   /** Calls util::getSelector based on the value of options::dtShareSel */
   Node getSelectorInternal(TypeNode dtt,
                            const DTypeConstructor& dc,

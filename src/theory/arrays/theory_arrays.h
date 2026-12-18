@@ -442,12 +442,6 @@ class TheoryArrays : public Theory
              bool invert = false,
              unsigned startIndex = 0);
   void setNonLinear(TNode a);
-  Node removeRepLoops(TNode a, TNode rep);
-  Node expandStores(TNode s,
-                    std::vector<TNode>& assumptions,
-                    bool checkLoop = false,
-                    TNode a = TNode(),
-                    TNode b = TNode());
   void mergeArrays(TNode a, TNode b);
   void checkStore(TNode a);
   void checkRowForIndex(TNode i, TNode a);

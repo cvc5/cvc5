@@ -127,8 +127,6 @@ class FirstOrderModel : protected EnvObj
   bool isModelBasisTerm(Node n);
   /** get model basis term for op */
   Node getModelBasisOpTerm(Node op);
-  /** get model basis */
-  Node getModelBasis(Node q, Node n);
   /** get model basis arg */
   unsigned getModelBasisArg(Node n);
   /** get some domain element */

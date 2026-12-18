@@ -332,9 +332,6 @@ class CardinalityExtension : protected EnvObj
      * sent on the output channel of the UF theory.
      */
     bool checkLastCall();
-    /** get number of regions (for debugging) */
-    int getNumRegions();
-
    private:
     /**
      * Decision strategy for cardinality constraints. This asserts

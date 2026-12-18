@@ -1502,14 +1502,6 @@ void SygusExtension::notifySearchSize(TNode m, uint64_t s)
   }
 }
 
-unsigned SygusExtension::getSearchSizeFor(Node n)
-{
-  Trace("sygus-sb-debug2") << "get search size for term : " << n << std::endl;
-  std::unordered_map<Node, Node>::iterator ita = d_term_to_anchor.find(n);
-  Assert(ita != d_term_to_anchor.end());
-  return getSearchSizeForAnchor(ita->second);
-}
-
 unsigned SygusExtension::getSearchSizeForAnchor(Node a)
 {
   Trace("sygus-sb-debug2") << "get search size for anchor : " << a << std::endl;
@@ -1891,26 +1883,6 @@ Node SygusExtension::SygusSizeDecisionStrategy::mkLiteral(unsigned s)
   Trace("sygus-engine") << "******* Sygus : allocate size literal " << s
                         << " for " << d_this << std::endl;
   return nm->mkNode(Kind::DT_SYGUS_BOUND, d_this, nm->mkConstInt(Rational(s)));
-}
-
-int SygusExtension::getGuardStatus(Node g)
-{
-  bool value;
-  if (d_state.getValuation().hasSatValue(g, value))
-  {
-    if (value)
-    {
-      return 1;
-    }
-    else
-    {
-      return -1;
-    }
-  }
-  else
-  {
-    return 0;
-  }
 }
 
 Node SygusExtension::getSelectorInternal(TypeNode dtt,

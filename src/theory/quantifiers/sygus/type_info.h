@@ -167,11 +167,6 @@ class SygusTypeInfo
    */
   bool isSubclassVarTrivial() const;
   //--------------------------------- end variable subclasses
-  /**
-   * Get the minimum depth of type in this grammar
-   *
-   */
-  unsigned getMinTypeDepth(TypeNode tn) const;
   /** Get the minimum size for a term of this sygus type */
   unsigned getMinTermSize() const;
   /**

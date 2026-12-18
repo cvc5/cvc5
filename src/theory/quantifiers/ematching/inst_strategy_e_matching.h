@@ -108,8 +108,6 @@ class InstStrategyAutoGenTriggers : public InstStrategy
                               QuantRelevance* qrlv);
   ~InstStrategyAutoGenTriggers() {}
 
-  /** get auto-generated trigger */
-  inst::Trigger* getAutoGenTrigger(Node q);
   /** identify */
   std::string identify() const override
   {

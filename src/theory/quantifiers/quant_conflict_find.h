@@ -269,8 +269,6 @@ class QuantConflictFind : public QuantifiersModule
     EFFORT_PROP_EQ,
     EFFORT_INVALID,
   };
-  void setEffort(Effort e) { d_effort = e; }
-
   bool atConflictEffort() const
   {
     return d_effort == QuantConflictFind::EFFORT_CONFLICT;

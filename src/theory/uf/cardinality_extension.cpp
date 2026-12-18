@@ -1394,19 +1394,6 @@ bool SortModel::checkLastCall()
   return true;
 }
 
-int SortModel::getNumRegions()
-{
-  int count = 0;
-  for (int i = 0; i < (int)d_regions_index; i++)
-  {
-    if (d_regions[i]->valid())
-    {
-      count++;
-    }
-  }
-  return count;
-}
-
 Node SortModel::getCardinalityLiteral(uint32_t c)
 {
   Assert(c > 0);

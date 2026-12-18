@@ -34,7 +34,6 @@ SygusPbe::SygusPbe(Env& env,
                    SynthConjecture* p)
     : SygusModule(env, qs, qim, tds, p)
 {
-  d_is_pbe = false;
 }
 
 SygusPbe::~SygusPbe() {}
@@ -67,13 +66,11 @@ bool SygusPbe::initialize(CVC5_UNUSED Node conj,
 
   // check if all candidates are valid examples
   ExampleInfer* ei = d_parent->getExampleInfer();
-  d_is_pbe = true;
   for (const Node& c : candidates)
   {
     // if it has no examples or the output of the examples is invalid
     if (ei->getNumExamples(c) == 0 || !ei->hasExamplesOut(c))
     {
-      d_is_pbe = false;
       return false;
     }
   }

@@ -126,8 +126,6 @@ class SynthConjecture : protected EnvObj
   ExampleInfer* getExampleInfer() { return d_exampleInfer.get(); }
   /** get the example evaluation cache utility for enumerator e */
   ExampleEvalCache* getExampleEvalCache(Node e);
-  /** get program by examples module */
-  SygusPbe* getPbe() { return d_ceg_pbe.get(); }
   /** get the symmetry breaking predicate for type */
   Node getSymmetryBreakingPredicate(
       Node x, Node e, TypeNode tn, unsigned tindex, unsigned depth);

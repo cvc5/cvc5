@@ -172,11 +172,6 @@ class TheoryDatatypes : public Theory
   TNode getEqcConstructor(TNode r);
 
  protected:
-  void addCarePairs(TNodeTrie* t1,
-                    TNodeTrie* t2,
-                    unsigned arity,
-                    unsigned depth,
-                    unsigned& n_pairs);
   /** compute care graph */
   void computeCareGraph() override;
 
