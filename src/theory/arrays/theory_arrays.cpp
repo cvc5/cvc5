@@ -77,7 +77,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_rewriter(env.getNodeManager(), env.getRewriter()),
       d_state(env, valuation),
       d_im(env, *this, d_state),
-      d_isPreRegistered(context()),
       d_mayEqualEqualityEngine(env, context(), name + "mayEqual", true),
       d_notify(*this),
       d_checker(nodeManager()),
@@ -735,9 +734,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
   {
     // Notice that array terms may be added to its equality engine before
     // being preregistered in the central equality engine architecture.
-    // Prior to this, an assertion in this case was:
-    // Assert(nk != Kind::SELECT
-    //         || d_isPreRegistered.find(node) != d_isPreRegistered.end());
     return;
   }
   d_equalityEngine->addTerm(node);
@@ -751,8 +747,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
 
       // The may equal needs the store
       d_mayEqualEqualityEngine.addTerm(store);
-
-      Assert((d_isPreRegistered.insert(node), true));
 
       Assert(d_equalityEngine->getRepresentative(store) == store);
       d_infoMap.addIndex(store, node[1]);
@@ -829,7 +823,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
 
       d_infoMap.addStore(node, node);
       d_infoMap.addInStore(a, node);
-      d_infoMap.setModelRep(node, node);
 
       // Add-Store for Weak Equivalence
       if (options().arrays.arraysWeakEquivalence)
