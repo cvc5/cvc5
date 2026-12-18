@@ -127,6 +127,12 @@ class InferProofCons : protected EnvObj, public ProofGenerator
    * otherwise.
    */
   Node getUnpurifiedCount(const Node& count);
+  /**
+   * @param t A term (part x), where part is the skolem TABLES_GROUP_PART for a
+   * table.group term g
+   * @return g, or null if t does not have this form
+   */
+  Node getGroupOfPart(const Node& t);
   /** Maps lemmas to the inference identifier they were sent with */
   NodeInferenceMap d_lemmaId;
   /** Maps lemmas to the premise they were sent with */

@@ -264,6 +264,174 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
       }
     }
     break;
+    case InferenceId::BAGS_MAP_DOWN:
+    {
+      // (and (= (sum 0) 0) (= (sum size) (bag.count e k)) ...), where k is the
+      // purification skolem of (bag.map f A), see BagsUtils::mkMapDown
+      if (!assumps.empty() || conc.getKind() != Kind::AND
+          || conc.getNumChildren() != 4 || conc[1].getKind() != Kind::EQUAL
+          || conc[1][1].getKind() != Kind::BAG_COUNT)
+      {
+        break;
+      }
+      Node count = getUnpurifiedCount(conc[1][1]);
+      if (count[1].getKind() != Kind::BAG_MAP)
+      {
+        break;
+      }
+      Node res =
+          psb.tryStep(ProofRule::BAGS_MAP_DOWN, {}, {count[1], count[0]});
+      if (!res.isNull())
+      {
+        success = transformToSkolemForm(psb, res, conc);
+      }
+    }
+    break;
+    case InferenceId::BAGS_MAP_UP2:
+    {
+      // (=> (>= (bag.count x A) 1)
+      //     (or (not (= (f x) y)) (and (and (>= k 1) (<= k size)) ...)))
+      // where k is the skolem BAGS_MAP_INDEX, whose indices give the
+      // arguments of the rule, see BagsUtils::mkMapUp2
+      if (!assumps.empty() || conc.getKind() != Kind::IMPLIES
+          || conc[1].getKind() != Kind::OR || conc[1].getNumChildren() != 2
+          || conc[1][1].getKind() != Kind::AND
+          || conc[1][1][0].getKind() != Kind::AND
+          || conc[1][1][0][0].getKind() != Kind::GEQ)
+      {
+        break;
+      }
+      SkolemId skId;
+      Node indices;
+      if (!SkolemManager::isSkolemFunction(conc[1][1][0][0][0], skId, indices)
+          || skId != SkolemId::BAGS_MAP_INDEX
+          || indices.getKind() != Kind::SEXPR || indices.getNumChildren() != 5)
+      {
+        break;
+      }
+      Node res = psb.tryStep(
+          ProofRule::BAGS_MAP_UP2, {}, {indices[0], indices[3], indices[4]});
+      success = CDProof::isSame(res, conc);
+    }
+    break;
+    case InferenceId::TABLES_PRODUCT_UP:
+    {
+      // (= (bag.count t k) (* (bag.count x A) (bag.count y B))), where k is
+      // the purification skolem of (table.product A B). The premises, that x
+      // and y are in A and B, are not needed. The inference is also used for
+      // table.join, which has no proof rule yet.
+      if (conc.getKind() != Kind::EQUAL || conc[0].getKind() != Kind::BAG_COUNT
+          || conc[1].getKind() != Kind::MULT || conc[1].getNumChildren() != 2
+          || conc[1][0].getKind() != Kind::BAG_COUNT
+          || conc[1][1].getKind() != Kind::BAG_COUNT)
+      {
+        break;
+      }
+      Node t = SkolemManager::getUnpurifiedForm(conc[0][1]);
+      if (t.getKind() != Kind::TABLE_PRODUCT)
+      {
+        break;
+      }
+      Node res = psb.tryStep(
+          ProofRule::TABLES_PRODUCT_UP, {}, {t, conc[1][0][0], conc[1][1][0]});
+      if (!res.isNull())
+      {
+        success = transformToSkolemForm(psb, res, conc);
+      }
+    }
+    break;
+    case InferenceId::TABLES_GROUP_EMPTY:
+    case InferenceId::TABLES_GROUP_UP1:
+    case InferenceId::TABLES_GROUP_UP2:
+    {
+      // The premise is about A, and the conclusion about the purification
+      // skolem k of g = (table.group A), or about the purification skolem of
+      // (part x), see BagsUtils::mkGroupPart.
+      if (assumps.size() != 1)
+      {
+        break;
+      }
+      Node g;
+      if (id == InferenceId::TABLES_GROUP_EMPTY
+          && conc.getKind() == Kind::EQUAL)
+      {
+        // (= k (as bag.empty (Bag (Table T))))
+        g = SkolemManager::getUnpurifiedForm(conc[0]);
+      }
+      else if (id == InferenceId::TABLES_GROUP_UP1
+               && conc.getKind() == Kind::AND && conc.getNumChildren() == 3
+               && conc[1].getKind() == Kind::EQUAL
+               && conc[1][0].getKind() == Kind::BAG_COUNT)
+      {
+        // (and ... (= (bag.count (part x) k) 1) ...)
+        g = SkolemManager::getUnpurifiedForm(conc[1][0][1]);
+      }
+      else if (id == InferenceId::TABLES_GROUP_UP2
+               && conc.getKind() == Kind::EQUAL)
+      {
+        // (= (part x) (as bag.empty (Table T))), where part is the skolem
+        // TABLES_GROUP_PART for g
+        g = getGroupOfPart(SkolemManager::getUnpurifiedForm(conc[0]));
+      }
+      if (g.isNull() || g.getKind() != Kind::TABLE_GROUP)
+      {
+        break;
+      }
+      ProofRule r = id == InferenceId::TABLES_GROUP_EMPTY
+                        ? ProofRule::TABLES_GROUP_EMPTY
+                        : (id == InferenceId::TABLES_GROUP_UP1
+                               ? ProofRule::TABLES_GROUP_UP1
+                               : ProofRule::TABLES_GROUP_UP2);
+      Node res = psb.tryStep(r, {assumps[0]}, {g});
+      if (!res.isNull())
+      {
+        success = transformToSkolemForm(psb, res, conc);
+      }
+    }
+    break;
+    case InferenceId::TABLES_GROUP_DOWN:
+    case InferenceId::TABLES_GROUP_PART_COUNT:
+    case InferenceId::TABLES_GROUP_SAME_PROJECTION:
+    case InferenceId::TABLES_GROUP_SAME_PART:
+    {
+      // The first premise is (>= (bag.count B k) 1), where k is the
+      // purification skolem of g = (table.group A). The rule expects it for g.
+      if (assumps.empty() || assumps[0].getKind() != Kind::GEQ
+          || assumps[0][0].getKind() != Kind::BAG_COUNT)
+      {
+        break;
+      }
+      Node count = getUnpurifiedCount(assumps[0][0]);
+      if (count[1].getKind() != Kind::TABLE_GROUP)
+      {
+        break;
+      }
+      std::vector<Node> prems = assumps;
+      prems[0] = nodeManager()->mkNode(Kind::GEQ, count, assumps[0][1]);
+      if (!transformToSkolemForm(psb, assumps[0], prems[0]))
+      {
+        break;
+      }
+      ProofRule r = ProofRule::TABLES_GROUP_DOWN;
+      if (id == InferenceId::TABLES_GROUP_PART_COUNT)
+      {
+        r = ProofRule::TABLES_GROUP_PART_COUNT;
+      }
+      else if (id == InferenceId::TABLES_GROUP_SAME_PROJECTION)
+      {
+        r = ProofRule::TABLES_GROUP_SAME_PROJECTION;
+      }
+      else if (id == InferenceId::TABLES_GROUP_SAME_PART)
+      {
+        r = ProofRule::TABLES_GROUP_SAME_PART;
+      }
+      Node res = psb.tryStep(r, prems, {});
+      if (!res.isNull())
+      {
+        success = transformToSkolemForm(psb, res, conc);
+      }
+    }
+    break;
     case InferenceId::BAGS_BAG_MAKE_SPLIT:
     {
       // (or (and (not (>= c 1)) (= t bag.empty))
@@ -317,6 +485,23 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
   Assert(!success || psb.getNumSteps() > 0);
   Trace("bags-ipc") << "...success = " << success << std::endl;
   return success;
+}
+
+Node InferProofCons::getGroupOfPart(const Node& t)
+{
+  // t is (part x), for the skolem part = TABLES_GROUP_PART for g
+  if (t.getKind() != Kind::APPLY_UF)
+  {
+    return Node::null();
+  }
+  SkolemId skId;
+  Node g;
+  if (!SkolemManager::isSkolemFunction(t.getOperator(), skId, g)
+      || skId != SkolemId::TABLES_GROUP_PART)
+  {
+    return Node::null();
+  }
+  return g;
 }
 
 Node InferProofCons::getUnpurifiedCount(const Node& count)

@@ -1,5 +1,5 @@
 (include "../theories/Nullables.eo")
-(include "../../programs/Quantifiers.eo")
+(include "./QuantifiersExpert.eo")
 
 ; program: $nullable_apply
 ; args:

@@ -722,15 +722,16 @@ TEST_F(TestTheoryWhiteBagsRewriter, fold)
   ASSERT_TRUE(response1.d_node == one
               && response1.d_status == REWRITE_AGAIN_FULL);
 
-  // (bag.fold f t (bag x n)) = (f t ... (f t (f t x))) n times,  where n > 0
+  // (bag.fold f t (bag x n)) = (f x ... (f x (f x t))) n times,  where n > 0,
+  // where a lambda f is applied by substitution:
+  // (bag.fold (lambda ((x Int) (y Int)) (+ x y)) 1 (bag x 2)) = (+ x (+ x 1))
   f = d_nodeManager->mkNode(Kind::LAMBDA, xy, sum);
   Node xSkolem = d_nodeManager->getSkolemManager()->mkDummySkolem(
       "x", d_nodeManager->integerType());
   Node bag = d_nodeManager->mkNode(Kind::BAG_MAKE, xSkolem, n);
   Node node2 = d_nodeManager->mkNode(Kind::BAG_FOLD, f, one, bag);
-  Node apply_f_once = d_nodeManager->mkNode(Kind::APPLY_UF, f, xSkolem, one);
-  Node apply_f_twice =
-      d_nodeManager->mkNode(Kind::APPLY_UF, f, xSkolem, apply_f_once);
+  Node apply_f_once = d_nodeManager->mkNode(Kind::ADD, xSkolem, one);
+  Node apply_f_twice = d_nodeManager->mkNode(Kind::ADD, xSkolem, apply_f_once);
   RewriteResponse response2 = d_rewriter->postRewrite(node2);
   ASSERT_TRUE(response2.d_node == apply_f_twice
               && response2.d_status == REWRITE_AGAIN_FULL);

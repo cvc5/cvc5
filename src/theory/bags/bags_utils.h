@@ -179,11 +179,34 @@ class BagsUtils
   static Node mkBagMakeSplit(NodeManager* nm, const Node& n);
 
   /**
+   * Whether f is a lambda that mkApply and mkApply2 do not substitute args
+   * into. They substitute only if f has one variable per argument, f binds
+   * none of its variables again, unlike
+   *   (lambda ((x Int)) (exists ((x Int)) (> x 0)))
+   * and the body of f binds no free variable of args, unlike
+   *   f = (lambda ((x Int)) (exists ((y Int)) (> x y))), args = (y)
+   * for y bound by a quantifier above. Otherwise, they return the application
+   * (APPLY_UF), which the proof signature does not: its $bags_apply
+   * substitutes in the first example, and fails in the second. Hence the
+   * proof rules that apply f to args do not apply then.
+   *
+   * @param nm The node manager
+   * @param f A function
+   * @param args The arguments of f
+   * @return true if f is a lambda that is not applied to args by substitution
+   */
+  static bool isSubstitutionBlocked(NodeManager* nm,
+                                    const Node& f,
+                                    const std::vector<Node>& args);
+
+  /**
    * The application of the function f to x, written (f x) below. A lambda is
    * applied by substituting x for its variable, so that the rules below are
    * first-order when f is a lambda:
    *   f = (lambda ((y Int)) (> y 0)), x = 5   returns   (> 5 0)
    *   f = p, a declared function               returns   (p 5)
+   * The application (APPLY_UF) is returned instead if substitution is
+   * blocked, see isSubstitutionBlocked.
    *
    * @param nm The node manager
    * @param f A function of one argument
@@ -191,6 +214,31 @@ class BagsUtils
    * @return the application above
    */
   static Node mkApply(NodeManager* nm, const Node& f, const Node& x);
+
+  /**
+   * The application of the function f of two arguments to x and y, which
+   * substitutes x and y for its variables if f is a lambda, under the same
+   * conditions as mkApply:
+   *   f = (lambda ((a Int) (b Int)) (+ a b)), x = 1, y = 2   returns (+ 1 2)
+   */
+  static Node mkApply2(NodeManager* nm,
+                       const Node& f,
+                       const Node& x,
+                       const Node& y);
+
+  /**
+   * The value of (bag.fold f t (bag x c)) for a constant c > 0, which applies
+   * f to x c times, by mkApply2:
+   *   (bag.fold f t (bag x 2))   returns   (f x (f x t))
+   * The value is c levels deep, e.g. a million for (bag x 1000000).
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.fold f t (bag x c)), with c > 0 constant
+   * @param blocked Set to true if substitution is blocked for one of the
+   * applications of f, see isSubstitutionBlocked
+   * @return the value above
+   */
+  static Node mkFoldBagMake(NodeManager* nm, const Node& n, bool& blocked);
 
   /**
    * The conclusion of ProofRule::BAGS_FILTER_UP, which is
@@ -261,7 +309,141 @@ class BagsUtils
    */
   static Node mkMapDownInjective(NodeManager* nm, const Node& n, const Node& y);
 
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_DOWN, with count for
+   * (bag.count e (bag.map f A)), see its documentation. The inference
+   * generator gives the purification skolem of (bag.map f A) in count instead.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param e An element of the range of f
+   * @param count The multiplicity of e in n
+   * @return the formula of ProofRule::BAGS_MAP_DOWN
+   */
+  static Node mkMapDown(NodeManager* nm,
+                        const Node& n,
+                        const Node& e,
+                        const Node& count);
+
+  /**
+   * The conclusion of ProofRule::BAGS_MAP_UP2, which is
+   *   (=> (>= (bag.count x A) 1)
+   *       (or (not (= (f x) y)) (and (and (>= k 1) (<= k n)) (= (u k) x))))
+   * where u and n are the skolems BAGS_DISTINCT_ELEMENTS and
+   * BAGS_DISTINCT_ELEMENTS_SIZE for A, and k is the skolem BAGS_MAP_INDEX.
+   *
+   * @param nm The node manager
+   * @param n A term of the form (bag.map f A)
+   * @param y An element of the range of f
+   * @param x An element of the element type of A
+   * @return the formula above
+   */
+  static Node mkMapUp2(NodeManager* nm,
+                       const Node& n,
+                       const Node& y,
+                       const Node& x);
+
+  /**
+   * The conclusion of ProofRule::TABLES_PRODUCT_UP, which is
+   *   (= (bag.count t n) (* (bag.count x A) (bag.count y B)))
+   * where t is constructProductTuple(n, x, y).
+   *
+   * @param nm The node manager
+   * @param n A term of the form (table.product A B)
+   * @param x An element of A
+   * @param y An element of B
+   * @return the formula above
+   */
+  static Node mkProductUp(NodeManager* nm,
+                          const Node& n,
+                          const Node& x,
+                          const Node& y);
+
+  /**
+   * The formulas of the proof rules for table.group below. In all of them, g is
+   * ((_ table.group n1 ... nk) A), and (part x) is the part of x, i.e. the
+   * application of the skolem TABLES_GROUP_PART for g to x. For example, for
+   * g = ((_ table.group 0) A) and x = (tuple 1 2), (part x) is the bag of the
+   * elements of A whose first component is 1.
+   */
+  /** (part x), see above */
+  static Node mkGroupPart(NodeManager* nm, const Node& g, const Node& x);
+  /** (>= (bag.count e A) 1) */
+  static Node mkMember(NodeManager* nm, const Node& e, const Node& A);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_EMPTY, which is
+   *   (= g (as bag.empty (Bag (Table T))))
+   */
+  static Node mkGroupEmpty(NodeManager* nm, const Node& g);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_UP1, which is
+   *   (and (= (bag.count x (part x)) (bag.count x A))
+   *        (= (bag.count (part x) g) 1)
+   *        (= (bag.count (as bag.empty (Table T)) g) 0))
+   */
+  static Node mkGroupUp1(NodeManager* nm, const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_UP2, which is
+   *   (= (part x) (as bag.empty (Table T)))
+   */
+  static Node mkGroupUp2(NodeManager* nm, const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_DOWN, which is
+   *   (and (= (bag.count x B) (bag.count x A)) (= (part x) B))
+   */
+  static Node mkGroupDown(NodeManager* nm,
+                          const Node& g,
+                          const Node& B,
+                          const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_PART_COUNT, which is
+   *   (and (= (bag.count B g) 1) (= B (part k)) (>= (bag.count k B) 1)
+   *        (= (bag.count k A) (bag.count k B)))
+   * where k is the skolem TABLES_GROUP_PART_ELEMENT for g and B.
+   */
+  static Node mkGroupPartCount(NodeManager* nm, const Node& g, const Node& B);
+  /**
+   * The projection of the tuple x on the indices n1 ... nk of g, as a tuple of
+   * selectors, e.g. (tuple ((_ tuple.select 0) x)) for g above.
+   */
+  static Node mkGroupProjection(const Node& g, const Node& x);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_SAME_PROJECTION, which is
+   *   (and (= px py) (= (part x) (part y)) (= (part x) B))
+   * where px and py are the projections of x and y, see mkGroupProjection.
+   */
+  static Node mkGroupSameProjection(NodeManager* nm,
+                                    const Node& g,
+                                    const Node& B,
+                                    const Node& x,
+                                    const Node& y);
+  /**
+   * The conclusion of ProofRule::TABLES_GROUP_SAME_PART, which is
+   *   (and (= (bag.count y B) (bag.count y A)) (= (part x) (part y))
+   *        (= (part x) B))
+   */
+  static Node mkGroupSamePart(NodeManager* nm,
+                              const Node& g,
+                              const Node& B,
+                              const Node& x,
+                              const Node& y);
+
  private:
+  /**
+   * The application of f to args of mkApply and mkApply2.
+   *
+   * @param nm The node manager
+   * @param f A function
+   * @param args The arguments of f
+   * @param blocked Set to whether substitution is blocked, see
+   * isSubstitutionBlocked
+   * @return the application of f to args, see mkApply
+   */
+  static Node mkApplyArgs(NodeManager* nm,
+                          const Node& f,
+                          const std::vector<Node>& args,
+                          bool& blocked);
+
   /**
    * a high order helper function that return a constant bag that is the result
    * of (op A B) where op is a binary operator and A, B are constant bags.
