@@ -1163,10 +1163,9 @@ void ProofPostprocess::setEliminateAllTrustedRules()
   d_elimTrustedRules = true;
 }
 
-void ProofPostprocess::setAssertions(const std::vector<Node>& assertions,
-                                     bool doDebug)
+void ProofPostprocess::setAssertions(const std::vector<Node>& assertions)
 {
-  d_updater.setFreeAssumptions(assertions, doDebug);
+  d_updater.setFreeAssumptions(assertions);
 }
 
 }  // namespace smt
