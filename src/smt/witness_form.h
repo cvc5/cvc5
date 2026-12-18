@@ -61,10 +61,6 @@ class WitnessFormGenerator : protected EnvObj, public ProofGenerator
   /**
    * Get proof for, which expects an equality of the form t = toWitness(t).
    * This returns a proof based on the term conversion proof generator utility.
-   * This proof may contain open assumptions of the form:
-   *   k = toWitness(k)
-   * Each of these assumptions are included in the set getWitnessFormEqs()
-   * below after returning this call.
    */
   std::shared_ptr<ProofNode> getProofFor(Node eq) override;
   /** Identify */
@@ -85,14 +81,6 @@ class WitnessFormGenerator : protected EnvObj, public ProofGenerator
    * MACRO_SR_PRED_INTRO.
    */
   WitnessReq requiresWitnessFormIntro(Node t, MethodId idr) const;
-  /**
-   * Get witness form equalities. This returns a set of equalities of the form:
-   *   k = toWitness(k)
-   * where k is a skolem, containing all rewrite steps used in calls to
-   * getProofFor during the entire lifetime of this generator.
-   */
-  const std::unordered_set<Node>& getWitnessFormEqs() const;
-
  private:
   /**
    * Convert to witness form. This internally constructs rewrite steps that
@@ -102,18 +90,12 @@ class WitnessFormGenerator : protected EnvObj, public ProofGenerator
   Node convertToWitnessForm(Node t);
   /** The true node */
   Node d_true;
-  /** The rewriter we are using */
-  theory::Rewriter* d_rewriter;
   /** The term conversion proof generator */
   TConvProofGenerator d_tcpg;
   /** The nodes we have already added rewrite steps for in d_tcpg */
   std::unordered_set<Node> d_visited;
-  /** The set of equalities added as proof steps */
-  std::unordered_set<Node> d_eqs;
   /** Lazy proof storing witness intro steps */
   LazyCDProof d_wintroPf;
-  /** CDProof for justifying purification existentials */
-  CDProof d_pskPf;
 };
 
 }  // namespace smt

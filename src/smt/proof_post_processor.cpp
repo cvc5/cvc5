@@ -53,7 +53,6 @@ void ProofPostprocessCallback::initializeUpdate(ProofGenerator* pppg)
 {
   d_pppg = pppg;
   d_assumpToProof.clear();
-  d_wfAssumptions.clear();
   d_pc = d_env.getProofNodeManager()->getChecker();
 }
 
@@ -189,8 +188,6 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
   Trace("smt-proof-pp-debug") << "Expand macro " << id << std::endl;
   if (id == ProofRule::TRUST)
   {
-    TrustId tid;
-    getTrustId(args[0], tid);
     // maybe we can show it rewrites to true based on rewriting
     // modulo original forms (MACRO_SR_PRED_INTRO).
     TheoryProofStepBuffer psb(d_pc);

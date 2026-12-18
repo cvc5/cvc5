@@ -82,8 +82,6 @@ class ProofPostprocessCallback : public ProofNodeUpdaterCallback,
   ProofGenerator* d_pppg;
   /** The witness form proof generator */
   WitnessFormGenerator d_wfpm;
-  /** The witness form assumptions used in the proof */
-  std::vector<Node> d_wfAssumptions;
   /** Kinds of proof rules we are eliminating */
   std::unordered_set<ProofRule, std::hash<ProofRule>> d_elimRules;
   /**
@@ -144,9 +142,7 @@ class ProofPostprocessCallback : public ProofNodeUpdaterCallback,
    * and ensures that the proof of this equality has been added to cdp.
    * Notice the proof of this fact may have open assumptions of the form:
    *   k = toWitness(k)
-   * where k is a skolem. Furthermore, note that all open assumptions of this
-   * form are available via d_wfpm.getWitnessFormEqs() in the remainder of
-   * the lifetime of this class.
+   * where k is a skolem.
    */
   Node addProofForWitnessForm(Node t, CDProof* cdp);
   /**

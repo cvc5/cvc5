@@ -167,7 +167,6 @@ PfManager::PfManager(Env& env)
     // we only try to eliminate TRUST if not macro level
     d_pfpp->setEliminateRule(ProofRule::TRUST);
   }
-  d_false = nodeManager()->mkConst(false);
 
   d_pppg = std::make_unique<PreprocessProofGenerator>(
       d_env, userContext(), "smt::PreprocessProofGenerator");
