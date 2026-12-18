@@ -162,8 +162,11 @@ TypeNode QuantifierAnnotationTypeRule::computeType(NodeManager* nodeManager,
         // first must be a keyword
         if (n[0].getKind() != Kind::CONST_STRING)
         {
-          throw TypeCheckingExceptionPrivate(
-              n[0], "Expecting a keyword at the head of INST_ATTRIBUTE.");
+          if (errOut)
+          {
+            (*errOut) << "Expecting a keyword at the head of INST_ATTRIBUTE.";
+          }
+          return TypeNode::null();
         }
       }
     }
@@ -174,7 +177,11 @@ TypeNode QuantifierAnnotationTypeRule::computeType(NodeManager* nodeManager,
       {
         if (!nn.getTypeOrNull().isSet())
         {
-          throw TypeCheckingExceptionPrivate(n, "Expecting a set as argument.");
+          if (errOut)
+          {
+            (*errOut) << "Expecting a set as argument.";
+          }
+          return TypeNode::null();
         }
       }
     }
@@ -184,13 +191,18 @@ TypeNode QuantifierAnnotationTypeRule::computeType(NodeManager* nodeManager,
       TypeNode tn1 = n[1].getTypeOrNull();
       if (!tn1.isSet())
       {
-        throw TypeCheckingExceptionPrivate(n, "Expecting a set as argument.");
+        if (errOut)
+        {
+          (*errOut) << "Expecting a set as argument.";
+        }
+        return TypeNode::null();
       }
       if (tn1.getSetElementType() != tn)
       {
         if (errOut)
         {
-          (*errOut) << "Expecting a keyword at the head of INST_ATTRIBUTE.";
+          (*errOut) << "Expecting the term of an add-to-pool annotation to "
+                       "have the element type of the pool.";
         }
         return TypeNode::null();
       }

@@ -126,6 +126,9 @@ bool isNullaryConstructor(const DTypeConstructor& c);
  *   C( x, y ) and C( D( x ), y )
  *   C( D( x ), y ) and C( x, E( z ) )
  *   C( x, y ) and z
+ * Constructors are compared by their index, so that a constructor of a
+ * parametric datatype does not clash with its type-ascribed form, e.g.
+ * cons( x, y ) and (as cons (List Int))( x, y ) do not clash.
  *
  * @param n1 The first term.
  * @param n2 The second term.

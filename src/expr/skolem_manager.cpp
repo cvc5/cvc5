@@ -42,8 +42,10 @@ SkolemManager::SkolemManager(NodeManager* nm) : d_nm(nm), d_skolemCounter(0) {}
 Node SkolemManager::mkPurifySkolem(Node t)
 {
   SkolemManager* skm = t.getNodeManager()->getSkolemManager();
-  // We do not recursively compute the original form of t here
-  Node k = skm->mkSkolemFunction(SkolemId::PURIFY, {t});
+  // We do not recursively compute the original form of t here. Note that t is
+  // passed as a vector, since the overload of mkSkolemFunction taking a
+  // single cache value would split t into its children if it is an SEXPR.
+  Node k = skm->mkSkolemFunction(SkolemId::PURIFY, std::vector<Node>{t});
   Trace("sk-manager-skolem") << "skolem: " << k << " purify " << t << std::endl;
   return k;
 }

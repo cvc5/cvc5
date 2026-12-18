@@ -130,8 +130,11 @@ TypeNode BitVectorConstantSymbolicTypeRule::computeType(
       const TypeNode& tn = nc.getTypeOrNull();
       if (!tn.isInteger() && !tn.isFullyAbstract())
       {
-        (*errOut)
-            << "expecting integer argument to symbolic bitvector constant";
+        if (errOut)
+        {
+          (*errOut)
+              << "expecting integer argument to symbolic bitvector constant";
+        }
         return TypeNode::null();
       }
     }
