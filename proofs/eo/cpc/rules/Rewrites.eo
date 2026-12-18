@@ -3212,6 +3212,10 @@
   :conclusion (= (re.* re.none) (str.to_re ""))
 )
 
+(declare-rule re-star-commute ((x1 String) (y1 String) (w1 String))
+  :args (x1 y1 w1)
+  :conclusion (= (and (str.in_re x1 (re.* (str.to_re w1))) (str.in_re y1 (re.* (str.to_re w1))) (not (= (str.++ x1 y1) (str.++ y1 x1)))) false)
+)
 (declare-rule re-star-emp ()
   :args ()
   :conclusion (= (re.* (str.to_re "")) (str.to_re ""))

@@ -2659,6 +2659,7 @@ set(regress_0_tests
   regress0/strings/replace-all-const-find.smt2
   regress0/strings/replace-all-find-pre.smt2
   regress0/strings/replace-find-base.smt2
+  regress0/strings/re-commuting-powers.smt2
   regress0/strings/re-const-elim-rewrite-test.smt2
   regress0/strings/re-consume-bi-dir.smt2
   regress0/strings/re-consume-inter.smt2

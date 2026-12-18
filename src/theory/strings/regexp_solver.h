@@ -73,6 +73,8 @@ class RegExpSolver : protected EnvObj
  private:
   /** compute asserted memberships, store in d_assertedMems */
   void computeAssertedMemberships();
+  /** Check whether a disequality contradicts two powers of the same word. */
+  bool checkCommutingPowers();
   /** Compute active extended terms of kind k, grouped by representative. */
   std::map<Node, std::vector<Node>> computeAssertions(Kind k) const;
   /**

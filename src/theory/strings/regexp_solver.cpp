@@ -86,6 +86,10 @@ void RegExpSolver::checkMemberships(Theory::Effort e)
                           << std::endl;
   // compute the memberships
   computeAssertedMemberships();
+  if (checkCommutingPowers())
+  {
+    return;
+  }
   // check for regular expression inclusion
   checkInclusions(e);
   if (d_state.isInConflict())
@@ -102,6 +106,56 @@ void RegExpSolver::checkMemberships(Theory::Effort e)
     }
   }
   checkUnfold(e);
+}
+
+bool RegExpSolver::checkCommutingPowers()
+{
+  const auto& deqs = d_state.getDisequalityList();
+  if (deqs.empty() || d_assertedMems.empty())
+  {
+    return false;
+  }
+  // Keep one positive membership per syntactic term. Using the term
+  // itself, not its representative, avoids extra equality explanations.
+  std::map<Node, Node> powers;
+  for (const auto& entry : d_assertedMems)
+  {
+    for (const Node& mem : entry.second)
+    {
+      if (mem.getKind() == Kind::STRING_IN_REGEXP
+          && mem[1].getKind() == Kind::REGEXP_STAR
+          && mem[1][0].getKind() == Kind::STRING_TO_REGEXP)
+      {
+        powers.emplace(mem[0], mem);
+      }
+    }
+  }
+  if (powers.size() < 2)
+  {
+    return false;
+  }
+  // Visit disequalities rather than enumerating all pairs of powers.
+  for (const Node& eq : deqs)
+  {
+    if (eq[0].getKind() != Kind::STRING_CONCAT
+        || eq[1].getKind() != Kind::STRING_CONCAT
+        || eq[0].getNumChildren() != 2 || eq[1].getNumChildren() != 2
+        || eq[0][0] != eq[1][1] || eq[0][1] != eq[1][0])
+    {
+      continue;
+    }
+    auto x = powers.find(eq[0][0]);
+    auto y = powers.find(eq[0][1]);
+    if (x != powers.end() && y != powers.end()
+        && x->second[1] == y->second[1])
+    {
+      // Both concatenations are w^(m+n), including when m or n is zero.
+      return d_im.sendInference({x->second, y->second, eq.notNode()},
+                                d_false,
+                                InferenceId::STRINGS_RE_STAR_COMMUTE);
+    }
+  }
+  return false;
 }
 
 void RegExpSolver::checkInclusions(Theory::Effort e)

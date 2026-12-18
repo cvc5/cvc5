@@ -783,6 +783,12 @@
 
 (define-rule re-star-none () (re.* re.none) (str.to_re ""))
 
+(define-rule re-star-commute ((x String) (y String) (w String))
+  (and (str.in_re x (re.* (str.to_re w)))
+       (str.in_re y (re.* (str.to_re w)))
+       (not (= (str.++ x y) (str.++ y x))))
+  false)
+
 (define-rule re-star-emp () (re.* (str.to_re "")) (str.to_re ""))
 
 (define-rule re-star-star ((x RegLan)) (re.* (re.* x)) (re.* x))

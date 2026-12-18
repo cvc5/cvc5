@@ -533,6 +533,7 @@ const char* toString(InferenceId i)
     case InferenceId::STRINGS_ARRAY_EQ_SPLIT: return "STRINGS_ARRAY_EQ_SPLIT";
     case InferenceId::STRINGS_ARRAY_NTH_REV: return "STRINGS_ARRAY_NTH_REV";
     case InferenceId::STRINGS_RE_NF_CONFLICT: return "STRINGS_RE_NF_CONFLICT";
+    case InferenceId::STRINGS_RE_STAR_COMMUTE: return "STRINGS_RE_STAR_COMMUTE";
     case InferenceId::STRINGS_RE_UNFOLD_POS: return "STRINGS_RE_UNFOLD_POS";
     case InferenceId::STRINGS_RE_UNFOLD_NEG: return "STRINGS_RE_UNFOLD_NEG";
     case InferenceId::STRINGS_RE_INTER_INCLUDE:

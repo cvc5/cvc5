@@ -5355,6 +5355,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(RE_INTER_ALL),
   /** Auto-generated from RARE rule re-star-none */
   EVALUE(RE_STAR_NONE),
+  /** Auto-generated from RARE rule re-star-commute */
+  EVALUE(RE_STAR_COMMUTE),
   /** Auto-generated from RARE rule re-star-emp */
   EVALUE(RE_STAR_EMP),
   /** Auto-generated from RARE rule re-star-star */

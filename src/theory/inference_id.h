@@ -843,6 +843,8 @@ enum class InferenceId
   //   ( x in R ^ x = y ^ rewrite((str.in_re y R)) = false ) => false
   // where y is the normal form computed for x.
   STRINGS_RE_NF_CONFLICT,
+  // x and y in w* imply xy = yx.
+  STRINGS_RE_STAR_COMMUTE,
   // regular expression unfolding
   // This is a general class of inferences of the form:
   //   (x in R) => F

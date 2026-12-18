@@ -16,8 +16,10 @@
 #include "expr/skolem_manager.h"
 #include "options/smt_options.h"
 #include "options/strings_options.h"
+#include "proof/proof_checker.h"
 #include "proof/proof_node_algorithm.h"
 #include "proof/proof_node_manager.h"
+#include "rewriter/rewrites.h"
 #include "smt/env.h"
 #include "theory/builtin/proof_checker.h"
 #include "theory/rewriter.h"
@@ -192,6 +194,22 @@ bool InferProofCons::convert(Env& env,
   Node nodeIsRev = nm->mkConst(isRev);
   switch (infer)
   {
+    case InferenceId::STRINGS_RE_STAR_COMMUTE:
+    {
+      if (pf->getManager()->getChecker()->getRewriteDatabase() != nullptr)
+      {
+        const auto& cs = ps.d_children;
+        Node id = rewriter::mkRewriteRuleNode(
+            nm, ProofRewriteRule::RE_STAR_COMMUTE);
+        Node conj = psb.tryStep(ProofRule::AND_INTRO, cs, {});
+        Node rw = psb.tryStep(ProofRule::DSL_REWRITE,
+                              {},
+                              {id, cs[0][0], cs[1][0], cs[0][1][0][0]});
+        useBuffer = !conj.isNull() && !rw.isNull()
+                    && psb.tryStep(ProofRule::EQ_RESOLVE, {conj, rw}, {}) == conc;
+      }
+    }
+    break;
     // ========================== equal by substitution+rewriting
     case InferenceId::STRINGS_EXTF:
     case InferenceId::STRINGS_EXTF_N:
