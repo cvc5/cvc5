@@ -1299,9 +1299,6 @@ void TheoryStrings::runInferStep(InferStep s, Theory::Effort e, int effort)
     case InferStep::CHECK_SEQUENCES_ARRAY_EAGER:
       d_asolver.checkArrayEager();
       break;
-    case InferStep::CHECK_REGISTER_TERMS_NF:
-      d_csolver.checkRegisterTermsNormalForms();
-      break;
     case InferStep::CHECK_EXTF_REDUCTION_EAGER:
       d_esolver.checkExtfReductionsEager();
       break;
