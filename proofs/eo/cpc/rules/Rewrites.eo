@@ -1984,6 +1984,11 @@
   :conclusion (= (= x1 y1) false)
 )
 
+(declare-rule str-eq-replall-double ((@T0 Type) (@T1 Type) (@T2 Type) (@T3 Type) (@T4 Type) (x1 (Seq @T0)) (a1 (Seq @T1)) (b1 (Seq @T2)) (aa1 (Seq @T3)) (bb1 (Seq @T4)))
+  :premises ((= (seq.len a1) 1) (= (seq.len b1) 1) (= (= a1 b1) false) (= aa1 (seq.++ a1 a1)) (= bb1 (seq.++ b1 b1)))
+  :args (x1 a1 b1 aa1 bb1)
+  :conclusion (= (= (seq.replace_all x1 a1 aa1) (seq.replace_all x1 b1 bb1)) (and (not (seq.contains x1 a1)) (not (seq.contains x1 b1))))
+)
 (declare-rule str-substr-empty-str ((@T0 Type) (x1 (Seq @T0)) (n1 Int) (m1 Int))
   :premises ((= (seq.len x1) 0))
   :args (x1 n1 m1)

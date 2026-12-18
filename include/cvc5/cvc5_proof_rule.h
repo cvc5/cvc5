@@ -5039,6 +5039,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_EQ_CTN_FULL_FALSE2),
   /** Auto-generated from RARE rule str-eq-len-false */
   EVALUE(STR_EQ_LEN_FALSE),
+  /** Auto-generated from RARE rule str-eq-replall-double */
+  EVALUE(STR_EQ_REPLALL_DOUBLE),
   /** Auto-generated from RARE rule str-substr-empty-str */
   EVALUE(STR_SUBSTR_EMPTY_STR),
   /** Auto-generated from RARE rule str-substr-empty-range */

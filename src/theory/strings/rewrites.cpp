@@ -199,6 +199,7 @@ const char* toString(Rewrite r)
     case Rewrite::TO_CODE_EVAL: return "TO_CODE_EVAL";
     case Rewrite::EQ_REFL: return "EQ_REFL";
     case Rewrite::EQ_CONST_FALSE: return "EQ_CONST_FALSE";
+    case Rewrite::EQ_REPLALL_DOUBLE: return "EQ_REPLALL_DOUBLE";
     case Rewrite::EQ_SYM: return "EQ_SYM";
     case Rewrite::CONCAT_NORM: return "CONCAT_NORM";
     case Rewrite::IS_DIGIT_ELIM: return "IS_DIGIT_ELIM";

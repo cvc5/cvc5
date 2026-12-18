@@ -199,6 +199,7 @@ enum class Rewrite : uint32_t
   TO_CODE_EVAL,
   EQ_REFL,
   EQ_CONST_FALSE,
+  EQ_REPLALL_DOUBLE,
   EQ_SYM,
   CONCAT_NORM,
   IS_DIGIT_ELIM,

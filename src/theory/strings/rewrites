@@ -27,6 +27,12 @@
   (= x y)
   false)
 
+(define-cond-rule str-eq-replall-double ((x ?Seq) (a ?Seq) (b ?Seq) (aa ?Seq) (bb ?Seq))
+  (and (= (str.len a) 1) (= (str.len b) 1) (not (= a b))
+       (= aa (str.++ a a)) (= bb (str.++ b b)))
+  (= (str.replace_all x a aa) (str.replace_all x b bb))
+  (and (not (str.contains x a)) (not (str.contains x b))))
+
 (define-cond-rule str-substr-empty-str ((x ?Seq) (n Int) (m Int))
   (= (str.len x) 0)
   (str.substr x n m)

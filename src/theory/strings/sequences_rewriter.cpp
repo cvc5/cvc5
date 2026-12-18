@@ -292,6 +292,28 @@ Node SequencesRewriter::rewriteEquality(Node node)
   {
     return returnRewrite(node, d_false, Rewrite::EQ_CONST_FALSE);
   }
+  if (node[0].getKind() == Kind::STRING_REPLACE_ALL
+      && node[1].getKind() == Kind::STRING_REPLACE_ALL
+      && node[0][0] == node[1][0] && node[0][1] != node[1][1])
+  {
+    // Doubling a changes only the number of a's. Doubling a different
+    // character b preserves that count. Equality forces both counts to
+    // be zero, in which case both maps are the identity.
+    auto doublesChar = [](TNode r) {
+      return r[1].isConst() && Word::getLength(r[1]) == 1 && r[2].isConst()
+             && r[2] == Word::mkWordFlatten({r[1], r[1]});
+    };
+    if (doublesChar(node[0]) && doublesChar(node[1]))
+    {
+      NodeManager* nm = nodeManager();
+      Node x = node[0][0];
+      Node ret = nm->mkNode(
+          Kind::AND,
+          nm->mkNode(Kind::STRING_CONTAINS, x, node[0][1]).notNode(),
+          nm->mkNode(Kind::STRING_CONTAINS, x, node[1][1]).notNode());
+      return returnRewrite(node, ret, Rewrite::EQ_REPLALL_DOUBLE);
+    }
+  }
   // standard ordering
   if (node[0] > node[1])
   {
