@@ -58,6 +58,7 @@ class CVC5_EXPORT SymbolManager
   friend class Command;
   friend class internal::InteractiveShell;
   friend class main::CommandExecutor;
+  friend class main::ExecutionContext;
 
  public:
   /**
