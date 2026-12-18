@@ -12,6 +12,8 @@
 
 #include "theory/difficulty_manager.h"
 
+#include <unordered_map>
+
 #include "expr/node_algorithm.h"
 #include "options/smt_options.h"
 #include "smt/env.h"
@@ -92,33 +94,66 @@ void DifficultyManager::notifyLemma(Node n, bool inFullEffortCheck)
     return;
   }
   Trace("diff-man") << "notifyLemma: " << n << std::endl;
-  Kind nk = n.getKind();
-  // for lemma (or a_1 ... a_n), if a_i is a literal that is not true in the
-  // valuation, then we increment the difficulty of that assertion
-  std::vector<Node> litsToCheck;
-  if (nk == Kind::OR)
+  // As before, visit a top-level implication as a disjunction.
+  if (n.getKind() == Kind::IMPLIES)
   {
-    litsToCheck.insert(litsToCheck.end(), n.begin(), n.end());
+    n = nodeManager()->mkNode(Kind::OR, n[0].negate(), n[1]);
   }
-  else if (nk == Kind::IMPLIES)
+
+  // Discover each subformula once in breadth-first order. Keep the first
+  // occurrence order of the literals, since asking for an explanation can
+  // affect subsequent explanations. Count parallel edges separately.
+  struct Counts
   {
-    litsToCheck.push_back(n[0].negate());
-    litsToCheck.push_back(n[1]);
-  }
-  else
+    size_t d_incoming = 0;
+    uint64_t d_paths = 0;
+  };
+  std::unordered_map<TNode, Counts> counts;
+  std::vector<TNode> literals;
+  std::vector<TNode> visit{n};
+  for (size_t i = 0; i < visit.size(); ++i)
   {
-    litsToCheck.push_back(n);
-  }
-  size_t index = 0;
-  while (index < litsToCheck.size())
-  {
-    Node nc = litsToCheck[index];
-    index++;
-    if (expr::isBooleanConnective(nc))
+    TNode cur = visit[i];
+    if (!expr::isBooleanConnective(cur))
     {
-      litsToCheck.insert(litsToCheck.end(), nc.begin(), nc.end());
+      literals.push_back(cur);
       continue;
     }
+    for (TNode child : cur)
+    {
+      if (++counts[child].d_incoming == 1)
+      {
+        visit.push_back(child);
+      }
+    }
+  }
+
+  // A shared subformula may occur at different depths. Propagate its path
+  // count only after all incoming edges have contributed.
+  visit.resize(1);
+  counts[n].d_paths = 1;
+  while (!visit.empty())
+  {
+    TNode cur = visit.back();
+    visit.pop_back();
+    if (!expr::isBooleanConnective(cur))
+    {
+      continue;
+    }
+    uint64_t paths = counts.at(cur).d_paths;
+    for (TNode child : cur)
+    {
+      Counts& c = counts.at(child);
+      c.d_paths += paths;
+      if (--c.d_incoming == 0)
+      {
+        visit.push_back(child);
+      }
+    }
+  }
+
+  for (TNode nc : literals)
+  {
     TNode exp = d_rlv->getExplanationForRelevant(nc);
     Trace("diff-man-debug")
         << "Check literal: " << nc << ", has reason = " << (!exp.isNull())
@@ -126,7 +161,7 @@ void DifficultyManager::notifyLemma(Node n, bool inFullEffortCheck)
     // could be input assertion or lemma
     if (!exp.isNull())
     {
-      incrementDifficulty(exp);
+      incrementDifficulty(exp, counts.at(nc).d_paths);
     }
   }
 }

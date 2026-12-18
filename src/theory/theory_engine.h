@@ -429,7 +429,7 @@ class TheoryEngine : protected EnvObj
    * Get difficulty map, which populates dmap, mapping preprocessed assertions
    * to a value that estimates their difficulty for solving the current problem.
    *
-   * For details, see theory/difficuly_manager.h.
+   * For details, see theory/difficulty_manager.h.
    */
   void getDifficultyMap(std::map<Node, Node>& dmap, bool includeLemmas = false);
 

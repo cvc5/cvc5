@@ -719,7 +719,7 @@ void getOperatorsMap(TNode n,
     cur = visit.back();
     visit.pop_back();
     // if cur is in the cache, do nothing
-    if (visited.find(cur) == visited.end())
+    if (visited.insert(cur).second)
     {
       // fetch the correct type
       TypeNode tn = cur.getType();
