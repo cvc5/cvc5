@@ -120,6 +120,13 @@ TEST_F(TestTheoryBlackStringsInferProofCons, cycle_repeated_component)
         {d_a.eqNode(d_x), d_x.eqNode(n)});
 }
 
+TEST_F(TestTheoryBlackStringsInferProofCons, cycle_empty_component_symmetry)
+{
+  Node premise = concat({d_a, d_a}).eqNode(d_emp);
+  check(InferenceId::STRINGS_I_CYCLE_E, d_a.eqNode(d_emp), {premise});
+  check(InferenceId::STRINGS_I_CYCLE_E, d_emp.eqNode(d_a), {premise});
+}
+
 TEST_F(TestTheoryBlackStringsInferProofCons, flat_endpoint_repeated_component)
 {
   for (bool reverse : {false, true})
