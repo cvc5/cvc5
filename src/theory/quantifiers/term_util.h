@@ -151,11 +151,6 @@ class TermUtil
   /** is n a bool connective term? */
   static bool isBoolConnectiveTerm(TNode n);
 
-  /** is the kind k antisymmetric?
-   * If so, return true and store its inverse kind in dk.
-   */
-  static bool isAntisymmetric(Kind k, Kind& dk);
-
   /** has offset arg
    * Returns true if there is a Kind ok and offset
    * such that

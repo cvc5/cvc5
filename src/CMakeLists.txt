@@ -49,7 +49,6 @@ libcvc5_add_sources(
   options/option_exception.h
   options/options_handler.cpp
   options/options_handler.h
-  options/options_listener.h
   options/options_public.h
   preprocessing/assertion_pipeline.cpp
   preprocessing/assertion_pipeline.h
