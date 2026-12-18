@@ -2694,6 +2694,7 @@ set(regress_0_tests
   regress0/strings/regexp-repeat.smt2
   regress0/strings/repl-all-non-const-range.smt2
   regress0/strings/repl-rewrites2.smt2
+  regress0/strings/suffix-replace-first.smt2
   regress0/strings/replace-all-rew-more.smt2
   regress0/strings/replace-const.smt2
   regress0/strings/replace-prefix-concat.smt2

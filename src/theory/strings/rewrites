@@ -155,6 +155,11 @@
   (= s (str.++ t1 t2 s))
   (= (@seq.empty_of_type (@type_of s)) (str.++ t1 t2)))
 
+(define-cond-rule str-suffixof-replace-first ((s ?Seq) (c ?Seq) (e ?Seq))
+  (and (= (str.len c) 1) (= (str.len e) 0))
+  (str.suffixof (str.replace s c e) s)
+  (or (not (str.contains s c)) (str.prefixof c s)))
+
 (define-rule str-prefixof-elim ((s ?Seq) (t ?Seq))
   (str.prefixof s t)
   (= s (str.substr t 0 (str.len s))))

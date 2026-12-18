@@ -4223,6 +4223,20 @@ Node SequencesRewriter::rewritePrefixSuffix(Node n)
       return returnRewrite(n, ret, Rewrite::SUF_PREFIX_CTN);
     }
   }
+  if (!isPrefix && n[0].getKind() == Kind::STRING_REPLACE && n[0][0] == n[1]
+      && n[0][1].isConst() && Word::getLength(n[0][1]) == 1
+      && n[0][2].isConst() && Word::isEmpty(n[0][2]))
+  {
+    // If the first c occurs in s = u.c.v, then u.v is a suffix of s iff
+    // u is empty: a nonempty u would have to end in c, but u is c-free.
+    // If c is absent, replacement leaves s unchanged.
+    NodeManager* nm = nodeManager();
+    Node c = n[0][1];
+    Node ret = nm->mkNode(Kind::OR,
+                          nm->mkNode(Kind::STRING_CONTAINS, n[1], c).notNode(),
+                          nm->mkNode(Kind::STRING_PREFIX, c, n[1]));
+    return returnRewrite(n, ret, Rewrite::SUF_PREFIX_REPLACE);
+  }
   Node lens = nodeManager()->mkNode(Kind::STRING_LENGTH, n[0]);
   Node lent = nodeManager()->mkNode(Kind::STRING_LENGTH, n[1]);
 

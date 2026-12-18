@@ -195,6 +195,7 @@ const char* toString(Rewrite r)
     case Rewrite::SUF_PREFIX_EMPTY: return "SUF_PREFIX_EMPTY";
     case Rewrite::SUF_PREFIX_EMPTY_CONST: return "SUF_PREFIX_EMPTY_CONST";
     case Rewrite::SUF_PREFIX_EQ: return "SUF_PREFIX_EQ";
+    case Rewrite::SUF_PREFIX_REPLACE: return "SUF_PREFIX_REPLACE";
     case Rewrite::SUF_PREFIX_TO_EQS: return "SUF_PREFIX_TO_EQS";
     case Rewrite::TO_CODE_EVAL: return "TO_CODE_EVAL";
     case Rewrite::EQ_REFL: return "EQ_REFL";

@@ -2202,6 +2202,11 @@
     )
 )
 
+(declare-rule str-suffixof-replace-first ((@T0 Type) (@T1 Type) (@T2 Type) (s1 (Seq @T0)) (c1 (Seq @T1)) (e1 (Seq @T2)))
+  :premises ((= (seq.len c1) 1) (= (seq.len e1) 0))
+  :args (s1 c1 e1)
+  :conclusion (= (seq.suffixof (seq.replace s1 c1 e1) s1) (or (not (seq.contains s1 c1)) (seq.prefixof c1 s1)))
+)
 (declare-rule str-prefixof-elim
   ((@T0 Type) (@T1 Type) (s1 (Seq @T0)) (t1 (Seq @T1)))
   :args (s1 t1)
