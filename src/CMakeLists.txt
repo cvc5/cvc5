@@ -842,12 +842,8 @@ libcvc5_add_sources(
   theory/quantifiers/cegqi/nested_qe.h
   theory/quantifiers/cegqi/vts_term_cache.cpp
   theory/quantifiers/cegqi/vts_term_cache.h
-  theory/quantifiers/conjecture_generator.cpp
-  theory/quantifiers/conjecture_generator.h
   theory/quantifiers/dynamic_rewrite.cpp
   theory/quantifiers/dynamic_rewrite.h
-  theory/quantifiers/e_match.cpp
-  theory/quantifiers/e_match.h
   theory/quantifiers/eager/bool_var_data.h
   theory/quantifiers/eager/cg_table.cpp
   theory/quantifiers/eager/cg_table.h
@@ -954,6 +950,10 @@ libcvc5_add_sources(
   theory/quantifiers/ieval/term_evaluator.h
   theory/quantifiers/index_trie.cpp
   theory/quantifiers/index_trie.h
+  theory/quantifiers/induction/conjecture_generator.cpp
+  theory/quantifiers/induction/conjecture_generator.h
+  theory/quantifiers/induction/e_match.cpp
+  theory/quantifiers/induction/e_match.h
   theory/quantifiers/inst_match.cpp
   theory/quantifiers/inst_match.h
   theory/quantifiers/inst_match_trie.cpp

@@ -10,7 +10,7 @@
  * Implementation of the E-matching utility.
  */
 
-#include "theory/quantifiers/e_match.h"
+#include "theory/quantifiers/induction/e_match.h"
 
 #include <algorithm>
 #include <iterator>
@@ -18,7 +18,7 @@
 
 #include "expr/node_algorithm.h"
 
-namespace cvc5::internal::theory::quantifiers {
+namespace cvc5::internal::theory::quantifiers::induction {
 
 EMatch::Pattern::Pattern(const TNode pat)
     : d_pat(pat),
@@ -406,4 +406,4 @@ void EMatch::debugPrintState(ostream& out)
   out << "}" << std::endl;
 }
 
-}  // namespace cvc5::internal::theory::quantifiers
+}  // namespace cvc5::internal::theory::quantifiers::induction
