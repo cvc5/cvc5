@@ -102,8 +102,15 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     Assert(children.size() == 1);
     Assert(args.size() == 1);
     Node sub = children[0];
-    if (sub.getKind() != Kind::BAG_SUBBAG
-        || args[0].getType() != sub[0].getType().getBagElementType())
+    if (sub.getKind() != Kind::BAG_SUBBAG)
+    {
+      return Node::null();
+    }
+    // the two types are computed in turn, so that their node ids do not depend
+    // on the order in which the compiler evaluates them
+    TypeNode elementType = sub[0].getType().getBagElementType();
+    TypeNode argType = args[0].getType();
+    if (argType != elementType)
     {
       return Node::null();
     }
