@@ -1,0 +1,107 @@
+; Check a conflict between a positive membership in R.R* and an equality
+; of string homomorphisms. Reconstruct the residual cover from R itself.
+(include "../../rules/Strings.eo")
+
+; Compositions of one-letter substitutions are monoid morphisms.
+; Return the image of a concrete block. Reject nonletters and symbolic maps.
+(program $sr_image ((x String) (s String) (c String) (u String) (v String))
+ :signature (String String String) String
+ (
+  (($sr_image x x c) c)
+  (($sr_image (str.replace_all s u v) x c)
+    (eo::requires (eo::len u) 1
+      (eo::requires (eo::is_str v) true
+        ($str_eval_replace_all ($sr_image s x c) u v))))
+ ))
+
+; Equalizers h(x)=g(x) over a nonempty sequence of blocks from a
+; finite union. Synthesize a residual cover from the first block.
+; A single-symbol run c^k is widened to c+, all other words stay exact.
+(define $sr_prefix ((a String) (b String))
+  (eo::and (eo::is_str a) (eo::is_str b) (eo::eq (eo::find b a) 0)))
+(define $sr_tail ((a String) (b String))
+  (eo::extract a (eo::len b) (eo::add (eo::len a) -1)))
+(define $sr_run ((u String) (c String))
+  (eo::and (eo::is_str u) (eo::eq ($str_eval_replace_all u c "") "")))
+(define $sr_seed_add ((u String) (rs RegLan))
+  (eo::define ((c (eo::extract u 0 0)))
+    (_ re.union (eo::ite ($sr_run u c) (re.+ (str.to_re c)) (str.to_re u)) rs)))
+(define $sr_seed ((u String) (v String) (rs RegLan))
+  (eo::ite (eo::and ($sr_prefix v u) (eo::gt (eo::len u) (eo::len v)))
+    ($sr_seed_add ($sr_tail u v) rs) rs))
+
+(program $sr_cover ((d RegLan :list) (x String) (a String) (b String) (y String))
+ :signature (RegLan String String String) RegLan
+ (
+  (($sr_cover re.none x a b) re.none)
+  (($sr_cover (re.union (str.to_re y) d) x a b)
+    ($sr_seed ($sr_image a x y) ($sr_image b x y) ($sr_cover d x a b)))
+ ))
+
+(program $sr_member ((r RegLan :list) (c String) (u String))
+ :signature (String RegLan) Bool
+ (
+  (($sr_member u re.none) false)
+  (($sr_member u (re.union (str.to_re c) r))
+    (eo::or (eo::eq u c) ($sr_member u r)))
+  (($sr_member u (re.union (re.+ (str.to_re c)) r))
+    (eo::or (eo::and (eo::not (eo::eq u "")) ($sr_run u c)) ($sr_member u r)))
+ ))
+
+; A step either mismatches irreversibly or ends in the advertised cover.
+; Equality (including two empty outputs) always fails this check.
+(define $sr_step ((u String) (v String) (l RegLan) (r RegLan))
+  (eo::and (eo::is_str u) (eo::is_str v) (eo::not (eo::eq u v))
+    (eo::ite ($sr_prefix v u) ($sr_member ($sr_tail u v) l)
+      (eo::ite ($sr_prefix u v) ($sr_member ($sr_tail v u) r) true))))
+
+; For c^n.u vs v, check 1..|v|. Beyond |v| we either disagree with v
+; or retain at least one c followed by u. In the latter case require u
+; to consist of c's, so the original c+ invariant is preserved.
+(program $sr_run_step ((c String) (s String) (u String) (v String) (l RegLan) (r RegLan)
+                       (d String) (ds String :list))
+ :signature (String String String String RegLan RegLan String) Bool
+ (
+  (($sr_run_step c s u v l r "")
+    (eo::or (eo::not ($sr_run v c)) ($sr_run u c)))
+  (($sr_run_step c s u v l r (str.++ d ds))
+    (eo::and ($sr_step (eo::concat s u) v l r)
+      ($sr_run_step c (eo::concat s c) u v l r ds)))
+ ))
+
+(program $sr_each ((rs RegLan :list) (u String) (v String) (l RegLan) (r RegLan) (c String))
+ :signature (RegLan String String RegLan RegLan) Bool
+ (
+  (($sr_each re.none u v l r) true)
+  (($sr_each (re.union (str.to_re c) rs) u v l r)
+    (eo::and ($sr_step (eo::concat c u) v l r) ($sr_each rs u v l r)))
+  (($sr_each (re.union (re.+ (str.to_re c)) rs) u v l r)
+    (eo::and ($sr_run_step c c u v l r ($str_to_flat_form v false))
+      ($sr_each rs u v l r)))
+ ))
+
+(program $sr_closed ((d RegLan :list) (x String) (a String) (b String)
+                     (l RegLan) (r RegLan) (y String))
+ :signature (RegLan String String String RegLan RegLan) Bool
+ (
+  (($sr_closed re.none x a b l r) true)
+  (($sr_closed (re.union (str.to_re y) d) x a b l r)
+    (eo::define ((u ($sr_image a x y)) (v ($sr_image b x y)))
+      (eo::and (eo::is_str y)
+        ($sr_step u v l r)
+        ($sr_each l u v l r)
+        ($sr_each r v u r l)
+        ($sr_closed d x a b l r))))
+ ))
+
+; rule: re_map_conflict
+; implements: ProofRule::RE_MAP_CONFLICT
+; premises:
+; - membership: A nonempty sequence of blocks from a finite union R.
+; - equality: The two compositions have equal output on this input.
+; conclusion: Every first block and every extension leaves a nonempty
+;   residual or a permanent mismatch. Hence equality is impossible.
+(declare-rule re_map_conflict ((x String) (d RegLan) (a String) (b String))
+  :premises ((str.in_re x (re.++ d (re.* d))) (= a b))
+  :requires ((($sr_closed d x a b ($sr_cover d x a b) ($sr_cover d x b a)) true))
+  :conclusion false)

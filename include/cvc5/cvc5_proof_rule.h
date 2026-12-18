@@ -2069,6 +2069,21 @@ enum ENUM(ProofRule)
   EVALUE(RE_INTER),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- Regular expressions -- Incompatible word maps**
+   *
+   * .. math::
+   *
+   *   \inferrule{x \in R \cdot R^*,\ h(x) = g(x)\mid -}{\bot}
+   *
+   * Here :math:`R` is a finite union of words and the maps are
+   * compositions of single-character replacements. After prefix
+   * cancellation, each block either mismatches or leaves a nonempty
+   * residual. The same holds after extending any residual in the cover.
+   * \endverbatim
+   */
+  EVALUE(RE_MAP_CONFLICT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Regular expressions -- Concatenation**
    *
    * .. math::

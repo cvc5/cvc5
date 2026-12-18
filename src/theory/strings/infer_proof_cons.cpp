@@ -1100,6 +1100,9 @@ bool InferProofCons::convert(Env& env,
     }
     break;
     // ========================== regular expressions
+    case InferenceId::STRINGS_RE_MAP_CONFLICT:
+      ps.d_rule = ProofRule::RE_MAP_CONFLICT;
+      break;
     case InferenceId::STRINGS_RE_INTER_INCLUDE:
     case InferenceId::STRINGS_RE_INTER_CONF:
     case InferenceId::STRINGS_RE_INTER_INFER:

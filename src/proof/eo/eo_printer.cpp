@@ -303,6 +303,7 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::BAGS_MAP_UP:
     case ProofRule::BAGS_MAP_UP_INJECTIVE:
     case ProofRule::BAGS_MAP_DOWN_INJECTIVE:
+    case ProofRule::RE_MAP_CONFLICT:
     {
       // only supported in unrestricted builds
       // (bags is an expert theory, see proofs/eo/cpc/expert/rules/Bags.eo)

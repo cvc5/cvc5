@@ -71,6 +71,8 @@ class RegExpSolver : protected EnvObj
   void checkMembershipsEager();
 
  private:
+  /** Check equal word maps before unfolding positive memberships. */
+  bool checkMapConflicts();
   /** compute asserted memberships, store in d_assertedMems */
   void computeAssertedMemberships();
   /** Compute active extended terms of kind k, grouped by representative. */

@@ -12,6 +12,9 @@
 
 #include "theory/strings/regexp_entail.h"
 
+#include <array>
+#include <set>
+
 #include "theory/rewriter.h"
 #include "theory/strings/regexp_eval.h"
 #include "theory/strings/theory_strings_utils.h"
@@ -368,6 +371,180 @@ Node RegExpEntail::simpleRegexpConsume(NodeManager* nm,
   }
   Trace("regexp-ext-rewrite-debug") << "...finished, return null" << std::endl;
   return Node::null();
+}
+
+namespace {
+
+// Bound the alphabet, composition depth and all intermediate images. These
+// are limits on the work of the check, not on the length of a solution.
+constexpr size_t kMaxBlocks = 16;
+constexpr size_t kMaxDepth = 16;
+constexpr size_t kMaxLength = 64;
+using Block = std::u32string;
+using Images = std::array<Block, 2>;
+
+// Apply a validated map inside out: later substitutions also affect
+// characters introduced by earlier ones.
+bool mapBlock(TNode term, TNode x, Block& block)
+{
+  if (term == x)
+  {
+    return true;
+  }
+  if (!mapBlock(term[0], x, block))
+  {
+    return false;
+  }
+  char32_t letter = term[1].getConst<String>().front();
+  Block replacement = term[2].getConst<String>().toU32String();
+  Block out;
+  for (char32_t c : block)
+  {
+    if (c == letter)
+    {
+      out += replacement;
+    }
+    else
+    {
+      out += c;
+    }
+    if (out.size() > kMaxLength)
+    {
+      return false;
+    }
+  }
+  block.swap(out);
+  return true;
+}
+
+// A residual is the unmatched suffix on one side after cancelling a common
+// prefix. A one-letter residual c denotes the whole language c+, so a finite
+// set can cover arbitrarily long delays.
+bool isRun(const Block& s, char32_t c)
+{
+  return s.find_first_not_of(c) == Block::npos;
+}
+
+using Cover = std::array<std::set<Block>, 2>;
+
+// In the first pass collect the residuals of single blocks. In the second
+// pass require that extending any residual stays in this cover. A mismatch
+// is permanent; equality, including two empty outputs, is inconclusive.
+bool cancel(const Images& pair, Cover& cover, bool seed)
+{
+  size_t side = pair[0].size() < pair[1].size() ? 1 : 0;
+  const Block& u = pair[side];
+  const Block& v = pair[1 - side];
+  if (u.compare(0, v.size(), v) != 0)
+  {
+    return true;
+  }
+  Block tail = u.substr(v.size());
+  if (tail.empty())
+  {
+    return false;
+  }
+  if (isRun(tail, tail.front()))
+  {
+    tail.resize(1);
+  }
+  if (seed)
+  {
+    cover[side].insert(tail);
+    return true;
+  }
+  return cover[side].count(tail) != 0;
+}
+
+}  // namespace
+
+TNode RegExpEntail::getMapInput(TNode t)
+{
+  if (!t.getType().isString())
+  {
+    return Node::null();
+  }
+  size_t depth = 0;
+  while (t.getKind() == Kind::STRING_REPLACE_ALL)
+  {
+    if (++depth > kMaxDepth || !t[1].isConst() || !t[2].isConst()
+        || t[1].getConst<String>().size() != 1
+        || t[2].getConst<String>().size() > kMaxLength)
+    {
+      return Node::null();
+    }
+    t = t[0];
+  }
+  return t;
+}
+
+bool RegExpEntail::checkMapConflict(TNode membership, TNode eq)
+{
+  if (membership.getKind() != Kind::STRING_IN_REGEXP
+      || eq.getKind() != Kind::EQUAL || getMapInput(eq[0]) != membership[0]
+      || getMapInput(eq[1]) != membership[0])
+  {
+    return false;
+  }
+  // The rewriter represents R+ as R.R*.
+  TNode re = membership[1];
+  if (re.getKind() != Kind::REGEXP_CONCAT || re.getNumChildren() != 2
+      || re[1].getKind() != Kind::REGEXP_STAR || re[1][0] != re[0]
+      || re[0].getKind() != Kind::REGEXP_UNION
+      || re[0].getNumChildren() > kMaxBlocks)
+  {
+    return false;
+  }
+  std::vector<Images> images;
+  Cover cover;
+  for (TNode r : re[0])
+  {
+    if (r.getKind() != Kind::STRING_TO_REGEXP || !r[0].isConst()
+        || r[0].getConst<String>().size() > kMaxLength)
+    {
+      return false;
+    }
+    Block s = r[0].getConst<String>().toU32String();
+    Images pair{s, s};
+    if (!mapBlock(eq[0], membership[0], pair[0])
+        || !mapBlock(eq[1], membership[0], pair[1])
+        || !cancel(pair, cover, true))
+    {
+      return false;
+    }
+    images.push_back(std::move(pair));
+  }
+  for (size_t side : {0, 1})
+  {
+    for (const Block& d : cover[side])
+    {
+      for (const Images& pair : images)
+      {
+        const Block& u = pair[side];
+        const Block& v = pair[1 - side];
+        // Check an exact suffix once. For a run c^k.u versus v only
+        // k <= |v| must be checked explicitly.
+        // Beyond that, v must consist entirely of c's to match. In that
+        // case require u to consist of c's too, leaving at least one c.
+        bool run = d.size() == 1;
+        if (run && isRun(v, d.front()) && !isRun(u, d.front()))
+        {
+          return false;
+        }
+        Images next = pair;
+        size_t steps = run ? v.size() : 1;
+        for (size_t k = 0; k < steps; ++k)
+        {
+          next[side].insert(0, d);
+          if (!cancel(next, cover, false))
+          {
+            return false;
+          }
+        }
+      }
+    }
+  }
+  return true;
 }
 
 bool RegExpEntail::isConstRegExp(TNode t)

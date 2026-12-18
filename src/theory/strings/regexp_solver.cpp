@@ -14,9 +14,11 @@
 
 #include <cmath>
 
+#include "options/base_options.h"
 #include "options/strings_options.h"
 #include "smt/logic_exception.h"
 #include "theory/ext_theory.h"
+#include "theory/strings/regexp_entail.h"
 #include "theory/strings/term_registry.h"
 #include "theory/strings/theory_strings_utils.h"
 #include "util/statistics_value.h"
@@ -133,6 +135,12 @@ void RegExpSolver::checkInclusions(Theory::Effort e)
 
 void RegExpSolver::checkMembershipsEager()
 {
+  if (options().strings.stringRegexpMapConflict
+      && options().base.safeMode == options::SafeMode::UNRESTRICTED
+      && checkMapConflicts())
+  {
+    return;
+  }
   if (!options().strings.stringRegexpPosConcatEager)
   {
     // option not enabled
@@ -162,6 +170,48 @@ void RegExpSolver::checkMembershipsEager()
     // unfold it
     doUnfold(n);
   }
+}
+
+bool RegExpSolver::checkMapConflicts()
+{
+  std::vector<Node> terms = d_esolver.getActive(Kind::STRING_REPLACE_ALL);
+  if (terms.empty())
+  {
+    return false;
+  }
+  // Compare maps with the same input and equal outputs. Both facts in
+  // the explanation are already known to the equality engine.
+  auto mems = computeAssertions(Kind::STRING_IN_REGEXP);
+  std::map<std::pair<Node, Node>, Node> first;
+  for (const Node& t : terms)
+  {
+    TNode x = RegExpEntail::getMapInput(t);
+    if (x.isNull())
+    {
+      continue;
+    }
+    auto it = mems.find(d_state.getRepresentative(x));
+    if (it == mems.end())
+    {
+      continue;
+    }
+    Node rep = d_state.getRepresentative(t);
+    auto [pos, fresh] = first.emplace(std::make_pair(x, rep), t);
+    if (fresh)
+    {
+      continue;
+    }
+    Node eq = pos->second.eqNode(t);
+    for (const Node& m : it->second)
+    {
+      if (RegExpEntail::checkMapConflict(m, eq))
+      {
+        return d_im.sendInference(
+            {m, eq}, d_false, InferenceId::STRINGS_RE_MAP_CONFLICT);
+      }
+    }
+  }
+  return false;
 }
 
 bool RegExpSolver::shouldUnfold(Theory::Effort e, bool pol) const

@@ -102,6 +102,15 @@ class RegExpEntail
    * testConstStringInRegExp.
    */
   static bool isConstRegExp(TNode t);
+
+  /** Input of a bounded chain of literal letter replacements, or null. */
+  static TNode getMapInput(TNode t);
+
+  /**
+   * Can we refute membership and eq by cancelling the common output of
+   * two word maps on the same input? A false result is inconclusive.
+   */
+  static bool checkMapConflict(TNode membership, TNode eq);
   /**
    * Is the regular expression r nullable, i.e. does it contain the empty
    * string? Note that r is *not* required to be a constant regular expression.

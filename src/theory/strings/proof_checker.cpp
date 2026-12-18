@@ -50,6 +50,7 @@ void StringProofRuleChecker::registerTo(ProofChecker* pc)
   pc->registerChecker(ProofRule::STRING_REDUCTION, this);
   pc->registerChecker(ProofRule::STRING_EAGER_REDUCTION, this);
   pc->registerChecker(ProofRule::RE_INTER, this);
+  pc->registerChecker(ProofRule::RE_MAP_CONFLICT, this);
   pc->registerChecker(ProofRule::RE_CONCAT, this);
   pc->registerChecker(ProofRule::RE_UNFOLD_POS, this);
   pc->registerChecker(ProofRule::RE_UNFOLD_NEG, this);
@@ -322,6 +323,14 @@ Node StringProofRuleChecker::checkInternal(ProofRule id,
     Node zero = nm->mkConstInt(Rational(0));
     Node clen = nm->mkNode(Kind::STRING_LENGTH, nemp[0][0]);
     return clen.eqNode(zero).notNode();
+  }
+  else if (id == ProofRule::RE_MAP_CONFLICT)
+  {
+    if (args.empty() && children.size() == 2
+        && RegExpEntail::checkMapConflict(children[0], children[1]))
+    {
+      return nm->mkConst(false);
+    }
   }
   else if (id == ProofRule::RE_INTER)
   {
