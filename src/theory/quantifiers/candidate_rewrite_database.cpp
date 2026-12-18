@@ -16,8 +16,6 @@
 #include "options/quantifiers_options.h"
 #include "printer/printer.h"
 #include "smt/set_defaults.h"
-#include "theory/datatypes/sygus_datatype_utils.h"
-#include "theory/quantifiers/sygus/term_database_sygus.h"
 #include "theory/quantifiers/term_util.h"
 #include "theory/rewriter.h"
 
@@ -29,15 +27,13 @@ namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
 
-CandidateRewriteDatabase::CandidateRewriteDatabase(
-    Env& env, bool doCheck, bool rewAccel, bool filterPairs, bool rec)
+CandidateRewriteDatabase::CandidateRewriteDatabase(Env& env,
+                                                   bool doCheck,
+                                                   bool filterPairs,
+                                                   bool rec)
     : ExprMiner(env),
-      d_tds(nullptr),
-      d_useExtRewriter(false),
       d_doCheck(doCheck),
-      d_rewAccel(rewAccel),
       d_filterPairs(filterPairs),
-      d_using_sygus(false),
       d_rec(rec),
       d_crewrite_filter(env)
 {
@@ -51,37 +47,11 @@ void CandidateRewriteDatabase::initialize(const std::vector<Node>& vars,
                                           SygusSampler* ss)
 {
   Assert(ss != nullptr);
-  d_candidate = Node::null();
-  d_using_sygus = false;
-  d_tds = nullptr;
-  d_useExtRewriter = false;
   if (d_filterPairs)
   {
     d_crewrite_filter.initialize(ss, nullptr, false);
   }
   ExprMiner::initialize(vars, ss);
-}
-
-void CandidateRewriteDatabase::initializeSygus(const std::vector<Node>& vars,
-                                               TermDbSygus* tds,
-                                               Node f,
-                                               SygusSampler* ss)
-{
-  Assert(ss != nullptr);
-  d_candidate = f;
-  d_using_sygus = true;
-  d_tds = tds;
-  d_useExtRewriter = false;
-  if (d_filterPairs)
-  {
-    d_crewrite_filter.initialize(ss, d_tds, d_using_sygus);
-  }
-  ExprMiner::initialize(vars, ss);
-}
-
-bool CandidateRewriteDatabase::wasVerified(const Node& rewrite) const
-{
-  return d_verified.find(rewrite) != d_verified.end();
 }
 
 Node CandidateRewriteDatabase::addOrGetTerm(Node sol,
@@ -114,28 +84,8 @@ Node CandidateRewriteDatabase::addOrGetTerm(Node sol,
     // should we filter the pair?
     if (!d_filterPairs || !d_crewrite_filter.filterPair(sol, eq_sol))
     {
-      // get the actual term
-      Node solb = sol;
-      Node eq_solb = eq_sol;
-      if (d_using_sygus)
-      {
-        Assert(d_tds != nullptr);
-        solb = d_tds->sygusToBuiltin(sol);
-        eq_solb = d_tds->sygusToBuiltin(eq_sol);
-      }
-      // get the rewritten form
-      Node solbr;
-      Node eq_solr;
-      if (d_useExtRewriter)
-      {
-        solbr = extendedRewrite(solb);
-        eq_solr = extendedRewrite(eq_solb);
-      }
-      else
-      {
-        solbr = rewrite(solb);
-        eq_solr = rewrite(eq_solb);
-      }
+      Node solbr = rewrite(sol);
+      Node eq_solr = rewrite(eq_sol);
       bool verified = false;
       Trace("rr-check") << "Check candidate rewrite..." << std::endl;
       // verify it if applicable
@@ -202,7 +152,7 @@ Node CandidateRewriteDatabase::addOrGetTerm(Node sol,
       else
       {
         // just insist that constants are not relevant pairs
-        if (solb.isConst() && eq_solb.isConst())
+        if (sol.isConst() && eq_sol.isConst())
         {
           is_unique_term = true;
           eq_sol = sol;
@@ -215,15 +165,7 @@ Node CandidateRewriteDatabase::addOrGetTerm(Node sol,
         {
           d_crewrite_filter.registerRelevantPair(sol, eq_sol);
         }
-        // The analog of terms sol and eq_sol are equivalent under
-        // sample points but do not rewrite to the same term. Hence,
-        // this indicates a candidate rewrite.
-        Node eq = solb.eqNode(eq_sol);
-        rewrites.push_back(eq);
-        if (verified)
-        {
-          d_verified.insert(eq);
-        }
+        rewrites.push_back(sol.eqNode(eq_sol));
         // debugging information
         if (TraceIsOn("sygus-rr-debug"))
         {
@@ -231,29 +173,6 @@ Node CandidateRewriteDatabase::addOrGetTerm(Node sol,
               << "; candidate #1 ext-rewrites to: " << solbr << std::endl;
           Trace("sygus-rr-debug")
               << "; candidate #2 ext-rewrites to: " << eq_solr << std::endl;
-        }
-        if (d_rewAccel && d_using_sygus)
-        {
-          Assert(d_tds != nullptr);
-          // Add a symmetry breaking clause that excludes the larger
-          // of sol and eq_sol. This effectively states that we no longer
-          // wish to enumerate any term that contains sol (resp. eq_sol)
-          // as a subterm.
-          Node exc_sol = sol;
-          unsigned sz = datatypes::utils::getSygusTermSize(sol);
-          unsigned eqsz = datatypes::utils::getSygusTermSize(eq_sol);
-          if (eqsz > sz)
-          {
-            sz = eqsz;
-            exc_sol = eq_sol;
-          }
-          TypeNode ptn = d_candidate.getType();
-          Node x = d_tds->getFreeVar(ptn, 0);
-          Node lem = d_tds->getExplain()->getExplanationForEquality(x, exc_sol);
-          lem = lem.negate();
-          Trace("sygus-rr-sb")
-              << "Symmetry breaking lemma : " << lem << std::endl;
-          d_tds->registerSymBreakLemma(d_candidate, lem, ptn, sz);
         }
       }
       // If we failed to verify, then we return the original term. This is done
@@ -287,11 +206,6 @@ bool CandidateRewriteDatabase::addTerm(Node sol, std::vector<Node>& rewrites)
 {
   Node rsol = addOrGetTerm(sol, rewrites);
   return sol == rsol;
-}
-
-void CandidateRewriteDatabase::enableExtendedRewriter()
-{
-  d_useExtRewriter = true;
 }
 
 }  // namespace quantifiers
