@@ -45,7 +45,6 @@ DioSolver::DioSolver(Env& env)
       d_savedQueueIndex(context(), 0),
       d_conflictIndex(context()),
       d_maxInputCoefficientLength(context(), 0),
-      d_usedDecomposeIndex(context(), false),
       d_lastPureSubstitution(context(), 0),
       d_pureSubstitionIter(context(), 0),
       d_decompositionLemmaQueue(context()),
@@ -684,8 +683,6 @@ std::pair<DioSolver::SubIndex, DioSolver::TrailIndex> DioSolver::solveIndex(
 std::pair<DioSolver::SubIndex, DioSolver::TrailIndex> DioSolver::decomposeIndex(
     DioSolver::TrailIndex i)
 {
-  d_usedDecomposeIndex = true;
-
   Trace("arith::dio") << "before decomposeIndex(" << i << ":" << d_trail[i].d_eq
                       << ")" << endl;
 

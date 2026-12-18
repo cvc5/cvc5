@@ -1114,9 +1114,6 @@ class ConstraintDatabase : protected EnvObj
 
   RaiseConflict d_raiseConflict;
 
-  const Rational d_one;
-  const Rational d_negOne;
-
   friend class Constraint;
 
  public:

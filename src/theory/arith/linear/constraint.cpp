@@ -1052,8 +1052,6 @@ ConstraintDatabase::ConstraintDatabase(Env& env,
       d_pnm(d_env.isTheoryProofProducing() ? d_env.getProofNodeManager()
                                            : nullptr),
       d_raiseConflict(raiseConflict),
-      d_one(1),
-      d_negOne(-1),
       d_statistics(statisticsRegistry())
 {
 }

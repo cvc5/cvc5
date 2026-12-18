@@ -145,9 +145,6 @@ class SygusPbe : public SygusModule
   bool isPbe() { return d_is_pbe; }
 
  private:
-  /** true and false nodes */
-  Node d_true;
-  Node d_false;
   /** is this a PBE conjecture for any function? */
   bool d_is_pbe;
   /**

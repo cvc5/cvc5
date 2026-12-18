@@ -323,19 +323,8 @@ class TheoryArithPrivate : protected EnvObj
    */
   DioSolver d_diosolver;
 
-  /** Counts the number of notifyRestart() calls to the theory. */
-  uint32_t d_restartsCounter;
-
-  /**
-   * Every number of restarts equal to s_TABLEAU_RESET_PERIOD,
-   * the density of the tableau, d, is computed.
-   * If d >= s_TABLEAU_RESET_DENSITY * d_initialDensity, the tableau
-   * is set to d_initialTableau.
-   */
+  /** Whether the tableau size has changed since it was saved. */
   bool d_tableauSizeHasBeenModified;
-  double d_tableauResetDensity;
-  uint32_t d_tableauResetPeriod;
-  static constexpr uint32_t s_TABLEAU_RESET_INCREMENT = 5;
 
   /** This is only used by simplex at the moment. */
   context::CDList<std::pair<ConstraintCP, InferenceId>> d_conflicts;
@@ -543,9 +532,6 @@ class TheoryArithPrivate : protected EnvObj
   ArithCongruenceManager* getCongruenceManager();
 
  private:
-  /** The constant zero. */
-  DeltaRational d_DELTA_ZERO;
-
   /** propagates an arithvar */
   void propagateArithVar(bool upperbound, ArithVar var);
 
@@ -747,8 +733,6 @@ class TheoryArithPrivate : protected EnvObj
    * storage" */
   std::vector<TrustNode> d_acTmp;
 
-  /** Counts the number of fullCheck calls to arithmetic. */
-  uint32_t d_fullCheckCounter;
   std::vector<ArithVar> cutAllBounded() const;
   std::vector<TrustNode> branchIntegerVariable(ArithVar x) const;
   void branchVector(const std::vector<ArithVar>& lemmas);

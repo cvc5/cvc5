@@ -53,7 +53,6 @@ SygusExtension::SygusExtension(Env& env,
       d_active_terms(context()),
       d_currTermSize(context())
 {
-  d_zero = nodeManager()->mkConstInt(Rational(0));
   d_true = nodeManager()->mkConst(true);
 }
 
@@ -1385,7 +1384,6 @@ void SygusExtension::registerSizeTerm(Node e)
   Node ag = d_tds->getActiveGuardForEnumerator(e);
   if (!ag.isNull())
   {
-    d_anchor_to_active_guard[e] = ag;
     std::map<Node, std::unique_ptr<DecisionStrategy>>::iterator itaas =
         d_anchor_to_ag_strategy.find(e);
     if (itaas == d_anchor_to_ag_strategy.end())
@@ -1417,7 +1415,6 @@ void SygusExtension::registerSizeTerm(Node e)
   Trace("sygus-sb") << "Sygus : register size term : " << e << " with measure "
                     << m << std::endl;
   registerMeasureTerm(m);
-  d_szinfo[m]->d_anchors.push_back(e);
   d_anchor_to_measure_term[e] = m;
   NodeManager* nm = nodeManager();
   if (options().datatypes.sygusFair == options::SygusFairMode::DT_SIZE)

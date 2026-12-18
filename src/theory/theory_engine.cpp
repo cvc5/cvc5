@@ -239,10 +239,8 @@ TheoryEngine::TheoryEngine(Env& env)
       d_relManager(nullptr),
       d_inConflict(context(), false),
       d_modelUnsound(context(), false),
-      d_modelUnsoundTheory(context(), THEORY_BUILTIN),
       d_modelUnsoundId(context(), IncompleteId::UNKNOWN),
       d_refutationUnsound(userContext(), false),
-      d_refutationUnsoundTheory(userContext(), THEORY_BUILTIN),
       d_refutationUnsoundId(userContext(), IncompleteId::UNKNOWN),
       d_propagationMap(context()),
       d_propagationMapTimestamp(context(), 0),
@@ -1943,7 +1941,6 @@ void TheoryEngine::setModelUnsound(theory::TheoryId theory,
         << id << ")" << endl;
   }
   d_modelUnsound = true;
-  d_modelUnsoundTheory = theory;
   d_modelUnsoundId = id;
 }
 
@@ -1957,7 +1954,6 @@ void TheoryEngine::setRefutationUnsound(theory::TheoryId theory,
         << " " << id << ")" << endl;
   }
   d_refutationUnsound = true;
-  d_refutationUnsoundTheory = theory;
   d_refutationUnsoundId = id;
 }
 

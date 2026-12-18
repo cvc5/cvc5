@@ -210,8 +210,6 @@ class FirstOrderModel : protected EnvObj
   std::map<TypeNode, Node> d_model_basis_term;
   /** map from ops to model basis terms */
   std::map<Node, Node> d_model_basis_op_term;
-  /** map from instantiation terms to their model basis equivalent */
-  std::map<Node, Node> d_model_basis_body;
   /** map from universal quantifiers to model basis terms */
   std::map<Node, std::vector<Node> > d_model_basis_terms;
   /** compute model basis arg */

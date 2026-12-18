@@ -126,10 +126,7 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
               d_rowTracking,
               BasicVarModelUpdateCallBack(*this)),
       d_diosolver(env),
-      d_restartsCounter(0),
       d_tableauSizeHasBeenModified(false),
-      d_tableauResetDensity(1.6),
-      d_tableauResetPeriod(10),
       d_conflicts(context()),
       d_blackBoxConflict(context(), Node::null()),
       d_blackBoxConflictPf(context(), std::shared_ptr<ProofNode>(nullptr)),
@@ -152,9 +149,7 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
       d_otherSDP(nullptr),
       d_lastContextIntegerAttempted(context(), -1),
 
-      d_DELTA_ZERO(0),
       d_approxCuts(context()),
-      d_fullCheckCounter(0),
       d_cutCount(context(), 0),
       d_cutInContext(context()),
       d_likelyIntegerInfeasible(context(), false),
@@ -4001,10 +3996,6 @@ bool TheoryArithPrivate::postCheck(Theory::Effort effortLevel)
 
   if (!emmittedConflictOrSplit && Theory::fullEffort(effortLevel))
   {
-    ++d_fullCheckCounter;
-  }
-  if (!emmittedConflictOrSplit && Theory::fullEffort(effortLevel))
-  {
     emmittedConflictOrSplit = splitDisequalities();
   }
   Trace("arith::ems") << "ems: " << emmittedConflictOrSplit << "pos splitting"
@@ -4783,7 +4774,6 @@ void TheoryArithPrivate::notifyRestart()
     d_linEq.debugCheckTableau();
   }
 
-  ++d_restartsCounter;
   d_solveIntMaybeHelp = 0;
   d_solveIntAttempts = 0;
 }

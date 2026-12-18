@@ -601,14 +601,6 @@ class CVC5_EXPORT ParserState
   /** The set of attributes already warned about. */
   std::set<std::string> d_attributesWarnedAbout;
 
-  /**
-   * "Preemption commands": extra commands implied by subterms that
-   * should be issued before the currently-being-parsed command is
-   * issued.  Used to support SMT-LIBv2 ":named" attribute on terms.
-   *
-   * Owns the memory of the Commands in the queue.
-   */
-  std::list<Command*> d_commandQueue;
   /** A cache of variables, for implementing bindBoundVar when fresh is false */
   std::map<std::pair<std::string, Sort>, Term> d_varCache;
 }; /* class Parser */

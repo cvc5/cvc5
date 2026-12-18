@@ -66,23 +66,6 @@ class OperatorElim : protected EnvObj, public ProofGenerator
 
  private:
   /**
-   * Function symbols used to implement:
-   * (1) Uninterpreted division-by-zero semantics.  Needed to deal with partial
-   * division function ("/"),
-   * (2) Uninterpreted int-division-by-zero semantics.  Needed to deal with
-   * partial function "div",
-   * (3) Uninterpreted mod-zero semantics.  Needed to deal with partial
-   * function "mod".
-   *
-   * If the option arithNoPartialFun() is enabled, then the range of this map
-   * stores Skolem constants instead of Skolem functions, meaning that the
-   * function-ness of e.g. division by zero is ignored.
-   *
-   * Note that this cache is used only for performance reasons. Conceptually,
-   * these skolem functions actually live in SkolemManager.
-   */
-  std::map<SkolemId, Node> d_arithSkolem;
-  /**
    * Map from the lemmas we sent to the term that they were introduced for.
    * This is tracked only for proofs.
    */

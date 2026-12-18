@@ -474,11 +474,7 @@ class CoreSolver : public InferSideEffectProcess, protected EnvObj
   /** Commonly used constants */
   Node d_true;
   Node d_false;
-  Node d_zero;
   Node d_one;
-  Node d_neg_one;
-  /** empty vector (used for trivial explanations) */
-  std::vector<Node> d_emptyVec;
   /**
    * The list of equivalence classes of type string. These are ordered based
    * on the ordering described in checkCycles.

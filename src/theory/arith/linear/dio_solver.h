@@ -172,11 +172,6 @@ class DioSolver : protected EnvObj
   /** Returns true if the element on the trail should be dropped.*/
   bool anyCoefficientExceedsMaximum(TrailIndex j) const;
 
-  /**
-   * Is true if decomposeIndex has been used in this context.
-   */
-  context::CDO<bool> d_usedDecomposeIndex;
-
   context::CDO<SubIndex> d_lastPureSubstitution;
   context::CDO<SubIndex> d_pureSubstitionIter;
 

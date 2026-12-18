@@ -32,7 +32,6 @@ namespace nl {
 NlModel::NlModel(Env& env) : EnvObj(env), d_used_approx(false)
 {
   d_true = nodeManager()->mkConst(true);
-  d_false = nodeManager()->mkConst(false);
   d_zero = nodeManager()->mkConstReal(Rational(0));
   d_one = nodeManager()->mkConstReal(Rational(1));
   d_two = nodeManager()->mkConstReal(Rational(2));

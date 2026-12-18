@@ -77,8 +77,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_rewriter(env.getNodeManager(), env.getRewriter()),
       d_state(env, valuation),
       d_im(env, *this, d_state),
-      d_literalsToPropagate(context()),
-      d_literalsToPropagateIndex(context(), 0),
       d_isPreRegistered(context()),
       d_mayEqualEqualityEngine(env, context(), name + "mayEqual", true),
       d_notify(*this),
@@ -89,7 +87,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_RowQueue(context()),
       d_RowAlreadyAdded(userContext()),
       d_sharedArrays(context()),
-      d_sharedOther(context()),
       d_sharedTerms(context(), false),
       d_reads(context()),
       d_constReadsList(context()),
@@ -97,8 +94,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_contextPopper(context(), d_constReadsContext),
       d_decisionRequests(context()),
       d_permRef(context()),
-      d_modelConstraints(context()),
-      d_lemmasSaved(context()),
       d_defValues(context()),
       d_readTableContext(new context::Context()),
       d_arrayMerges(context()),
@@ -910,9 +905,6 @@ void TheoryArrays::notifySharedTerm(TNode t)
   }
   else
   {
-#ifdef CVC5_ASSERTIONS
-    d_sharedOther.insert(t);
-#endif
     d_sharedTerms = true;
   }
 }
@@ -1509,7 +1501,6 @@ void TheoryArrays::notifyFact(TNode atom, bool pol, TNode fact, bool isInternal)
     {
       Trace("pf::array") << "Check: Kind::NOT: array theory NOT making a skolem"
                          << std::endl;
-      d_modelConstraints.push_back(fact);
     }
   }
 }

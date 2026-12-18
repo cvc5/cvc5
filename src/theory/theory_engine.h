@@ -609,16 +609,12 @@ class TheoryEngine : protected EnvObj
    * context level or below). For details, see theory_inference_manager.
    */
   context::CDO<bool> d_modelUnsound;
-  /** The theory and identifier that (most recently) set model unsound */
-  context::CDO<theory::TheoryId> d_modelUnsoundTheory;
   context::CDO<theory::IncompleteId> d_modelUnsoundId;
   /**
    * True if a theory has notified us of refutation unsoundness (at this user
    * context level or below).
    */
   context::CDO<bool> d_refutationUnsound;
-  /** The theory and identifier that (most recently) set incomplete */
-  context::CDO<theory::TheoryId> d_refutationUnsoundTheory;
   context::CDO<theory::IncompleteId> d_refutationUnsoundId;
 
   /**

@@ -323,8 +323,6 @@ class CegisUnif : public Cegis
   std::vector<Node> d_non_unif_candidates;
   /** list of strategy points per candidate */
   std::map<Node, std::vector<Node>> d_cand_to_strat_pt;
-  /** map from conditional enumerators to their strategy point */
-  std::map<Node, Node> d_cenum_to_strat_pt;
 }; /* class CegisUnif */
 
 }  // namespace quantifiers

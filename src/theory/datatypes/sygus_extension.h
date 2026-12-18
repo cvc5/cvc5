@@ -139,8 +139,6 @@ class SygusExtension : protected EnvObj
    * context.
    */
   IntMap d_currTermSize;
-  /** zero */
-  Node d_zero;
   /** true */
   Node d_true;
   /**
@@ -557,8 +555,6 @@ class SygusExtension : protected EnvObj
      * incrementCurrentSearchSize has been called for this measure term.
      */
     unsigned d_curr_search_size;
-    /** the list of all enumerators whose measure term is this */
-    std::vector<Node> d_anchors;
     /** get or make the measure value
      *
      * The measure value is an integer variable v that is a (symbolic) integer
@@ -608,8 +604,6 @@ class SygusExtension : protected EnvObj
   std::map<Node, std::unique_ptr<SygusSizeDecisionStrategy>> d_szinfo;
   /** map from enumerators (anchors) to their associated measure term */
   std::map<Node, Node> d_anchor_to_measure_term;
-  /** map from enumerators (anchors) to their active guard*/
-  std::map<Node, Node> d_anchor_to_active_guard;
   /** map from enumerators (anchors) to a decision stratregy for that guard */
   std::map<Node, std::unique_ptr<DecisionStrategy>> d_anchor_to_ag_strategy;
   /** generic measure term

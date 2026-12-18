@@ -48,10 +48,6 @@ class CardinalityExtension : protected EnvObj
   class SortModel : protected EnvObj
   {
    private:
-    std::map<Node, std::vector<int> > d_totality_lems;
-    std::map<TypeNode, std::map<int, std::vector<Node> > > d_sym_break_terms;
-    std::map<Node, int> d_sym_break_index;
-
    public:
     /**
      * A partition of the current equality graph for which cliques
@@ -280,8 +276,6 @@ class CardinalityExtension : protected EnvObj
     std::map<uint32_t, Node> d_cardinality_literal;
     /** whether a positive cardinality constraint has been asserted */
     context::CDO<bool> d_hasCard;
-    /** clique lemmas that have been asserted */
-    std::map<int, std::vector<std::vector<Node> > > d_cliques;
     /** maximum negatively asserted cardinality */
     context::CDO<uint32_t> d_maxNegCard;
     /** list of fresh representatives allocated */
@@ -458,12 +452,6 @@ class CardinalityExtension : protected EnvObj
   /** Have we initialized combined cardinality? */
   context::CDO<bool> d_initializedCombinedCardinality;
 
-  /** cardinality literals for which we have added */
-  NodeBoolMap d_card_assertions_eqv_lemma;
-  /** The minimum positive asserted master cardinality */
-  context::CDO<uint32_t> d_min_pos_tn_master_card;
-  /** Whether the field above has been set */
-  context::CDO<bool> d_min_pos_tn_master_card_set;
   /** relevant eqc */
   NodeBoolMap d_rel_eqc;
 }; /* class CardinalityExtension */

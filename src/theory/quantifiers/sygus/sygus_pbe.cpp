@@ -34,8 +34,6 @@ SygusPbe::SygusPbe(Env& env,
                    SynthConjecture* p)
     : SygusModule(env, qs, qim, tds, p)
 {
-  d_true = nodeManager()->mkConst(true);
-  d_false = nodeManager()->mkConst(false);
   d_is_pbe = false;
 }
 

@@ -201,8 +201,6 @@ class SynthConjecture : protected EnvObj
    * solution and only if we are not using the single invocation solver.
    */
   std::vector<std::vector<Node>> d_solutionValues;
-  /** the decision strategy for the feasible guard */
-  std::unique_ptr<DecisionStrategy> d_feasible_strategy;
   /** single invocation utility */
   std::unique_ptr<CegSingleInv> d_ceg_si;
   /** template inference utility */

@@ -232,8 +232,6 @@ class SygusTypeInfo
    * constructor.
    */
   std::map<unsigned, unsigned> d_min_cons_term_size;
-  /** a cache for getSelectorWeight */
-  std::map<Node, unsigned> d_sel_weight;
   /**
    * For each sygus type, the index of the "any constant" constructor, if it
    * has one, or -1 otherwise.
