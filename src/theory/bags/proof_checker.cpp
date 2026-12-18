@@ -31,6 +31,7 @@ void BagsProofRuleChecker::registerTo(ProofChecker* pc)
   pc->registerChecker(ProofRule::BAGS_COUNT_DEF, this);
   pc->registerChecker(ProofRule::BAGS_MAKE_SPLIT, this);
   pc->registerChecker(ProofRule::BAGS_EXT, this);
+  pc->registerChecker(ProofRule::BAGS_SUBBAG, this);
   pc->registerChecker(ProofRule::BAGS_FILTER_UP, this);
   pc->registerChecker(ProofRule::BAGS_FILTER_DOWN, this);
   pc->registerChecker(ProofRule::BAGS_MAP_UP, this);
@@ -94,6 +95,21 @@ Node BagsProofRuleChecker::checkInternal(ProofRule id,
     Node ca = nm->mkNode(Kind::BAG_COUNT, k, a);
     Node cb = nm->mkNode(Kind::BAG_COUNT, k, b);
     return ca.eqNode(cb).notNode();
+  }
+  else if (id == ProofRule::BAGS_SUBBAG)
+  {
+    // (bag.subbag A B) => (<= (bag.count e A) (bag.count e B))
+    Assert(children.size() == 1);
+    Assert(args.size() == 1);
+    Node sub = children[0];
+    if (sub.getKind() != Kind::BAG_SUBBAG
+        || args[0].getType() != sub[0].getType().getBagElementType())
+    {
+      return Node::null();
+    }
+    Node ca = nm->mkNode(Kind::BAG_COUNT, args[0], sub[0]);
+    Node cb = nm->mkNode(Kind::BAG_COUNT, args[0], sub[1]);
+    return nm->mkNode(Kind::LEQ, ca, cb);
   }
   else if (id == ProofRule::BAGS_FILTER_UP)
   {

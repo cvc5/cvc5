@@ -109,6 +109,12 @@ class BagSolver : protected EnvObj
   void checkNonNegativeCountTerms(const Node& bag, const Node& element);
   /** apply inference rules for disequal bag terms */
   void checkDisequalBagTerms();
+  /**
+   * apply inference rules for the asserted (bag.subbag A B) terms: a true one
+   * bounds the multiplicity in A of each element of A by its multiplicity in
+   * B, and a false one is a nonempty difference
+   */
+  void checkSubbags();
   /** apply inference rules for map operator */
   void checkMap(Node n);
   /** apply inference rules for filter operator */

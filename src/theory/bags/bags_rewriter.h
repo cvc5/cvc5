@@ -45,12 +45,12 @@ class BagsRewriter : public TheoryRewriter
   /**
    * postRewrite nodes with kinds: BAG_MAKE, BAG_COUNT, BAG_UNION_MAX,
    * BAG_UNION_DISJOINT, BAG_INTER_MIN, BAG_DIFFERENCE_SUBTRACT,
-   * BAG_DIFFERENCE_REMOVE, BAG_CHOOSE, BAG_CARD, BAG_IS_SINGLETON. See the
-   * rewrite rules for these kinds below.
+   * BAG_DIFFERENCE_REMOVE, BAG_CHOOSE, BAG_CARD, BAG_IS_SINGLETON, BAG_SUBBAG.
+   * See the rewrite rules for these kinds below.
    */
   RewriteResponse postRewrite(TNode n) override;
   /**
-   * preRewrite nodes with kinds: EQUAL, BAG_SUBBAG, BAG_MEMBER.
+   * preRewrite nodes with kinds: EQUAL, BAG_MEMBER.
    * See the rewrite rules for these kinds below.
    */
   RewriteResponse preRewrite(TNode n) override;
@@ -71,6 +71,9 @@ class BagsRewriter : public TheoryRewriter
   /**
    * rewrites for n include:
    * - (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
+   * It is applied only when A and B are constants, so that the subbag is
+   * evaluated. Otherwise (bag.subbag A B) is a term the bags solver reasons
+   * about (BagSolver::checkSubbags).
    */
   BagsRewriteResponse rewriteSubBag(const TNode& n) const;
 

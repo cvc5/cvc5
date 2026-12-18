@@ -18,6 +18,7 @@
 #include "proof/proof_node_manager.h"
 #include "proof/theory_proof_step_buffer.h"
 #include "proof/trust_id.h"
+#include "rewriter/rewrites.h"
 #include "smt/solver_engine.h"
 #include "theory/bags/bags_utils.h"
 #include "theory/smt_engine_subsolver.h"
@@ -288,6 +289,50 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
         Node res = psb.tryStep(ProofRule::BAGS_EXT, {assumps[0]}, {});
         success = CDProof::isSame(res, conc);
       }
+    }
+    break;
+    case InferenceId::BAGS_SUBBAG:
+    {
+      // (bag.subbag A B) => (<= (bag.count e A) (bag.count e B))
+      if (assumps.size() == 1 && conc.getKind() == Kind::LEQ
+          && conc[0].getKind() == Kind::BAG_COUNT)
+      {
+        Node res =
+            psb.tryStep(ProofRule::BAGS_SUBBAG, {assumps[0]}, {conc[0][0]});
+        success = CDProof::isSame(res, conc);
+      }
+    }
+    break;
+    case InferenceId::BAGS_NOT_SUBBAG:
+    {
+      // (not (bag.subbag A B))
+      //   => (not (= (bag.difference_subtract A B) (as bag.empty (Bag E))))
+      // by the rewrite bags-subbag-elim, which the rewriter applies only to
+      // constant bags
+      if (assumps.size() != 1 || assumps[0].getKind() != Kind::NOT
+          || assumps[0][0].getKind() != Kind::BAG_SUBBAG
+          || conc.getKind() != Kind::NOT)
+      {
+        break;
+      }
+      NodeManager* nm = nodeManager();
+      Node sub = assumps[0][0];
+      Node elim = sub.eqNode(conc[0]);
+      Node rule =
+          rewriter::mkRewriteRuleNode(nm, ProofRewriteRule::BAGS_SUBBAG_ELIM);
+      if (psb.tryStep(ProofRule::DSL_REWRITE, {}, {rule, sub[0], sub[1]}, elim)
+              .isNull())
+      {
+        break;
+      }
+      // (= (not (bag.subbag A B)) (not (= ...)))
+      Node negs = assumps[0].eqNode(conc);
+      if (psb.tryStep(ProofRule::CONG, {elim}, {assumps[0]}, negs).isNull())
+      {
+        break;
+      }
+      Node res = psb.tryStep(ProofRule::EQ_RESOLVE, {assumps[0], negs}, {});
+      success = CDProof::isSame(res, conc);
     }
     break;
     case InferenceId::BAGS_SKOLEM:

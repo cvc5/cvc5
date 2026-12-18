@@ -1731,6 +1731,18 @@ enum ENUM(ProofRule)
   EVALUE(BAGS_EXT),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Subbag**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.subbag}(a,b)\mid e}
+   *   {\mathit{bag.count}(e,a)\leq\mathit{bag.count}(e,b)}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_SUBBAG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Bags -- Bags filter up**
    *
    * .. math::

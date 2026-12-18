@@ -3225,6 +3225,12 @@ set(regress_1_tests
   regress1/bags/proj-issue603.smt2
   regress1/bags/subbag1.smt2
   regress1/bags/subbag2.smt2
+  regress1/bags/subbag3.smt2
+  regress1/bags/subbag4.smt2
+  regress1/bags/subbag5.smt2
+  regress1/bags/subbag6.smt2
+  regress1/bags/subbag7.smt2
+  regress1/bags/subbag_reference_cycle.smt2
   regress1/bags/table_aggregate1.smt2
   regress1/bags/table_group1.smt2
   regress1/bags/table_group2.smt2

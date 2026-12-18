@@ -72,6 +72,14 @@ RewriteResponse BagsRewriter::postRewrite(TNode n)
   {
     response = rewriteChoose(n);
   }
+  else if (n.getKind() == Kind::BAG_SUBBAG)
+  {
+    // a subbag of two constants is evaluated through the difference; any
+    // other is left to the bags solver
+    response = BagsUtils::areChildrenConstants(n)
+                   ? rewriteSubBag(n)
+                   : BagsRewriteResponse(n, Rewrite::NONE);
+  }
   else if (BagsUtils::areChildrenConstants(n))
   {
     Node value = BagsUtils::evaluate(d_rewriter, n);
@@ -128,7 +136,6 @@ RewriteResponse BagsRewriter::preRewrite(TNode n)
   switch (k)
   {
     case Kind::EQUAL: response = preRewriteEqual(n); break;
-    case Kind::BAG_SUBBAG: response = rewriteSubBag(n); break;
     case Kind::BAG_MEMBER: response = rewriteMember(n); break;
     default: response = BagsRewriteResponse(n, Rewrite::NONE);
   }
