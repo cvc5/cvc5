@@ -7,7 +7,7 @@
  * directory for licensing information.
  * ****************************************************************************
  *
- * Relevance manager.
+ * Difficulty manager.
  */
 
 #include "cvc5_private.h"
@@ -54,13 +54,10 @@ class DifficultyManager : protected EnvObj
    */
   uint64_t getCurrentDifficulty(const Node& n) const;
   /**
-   * Notify lemma, for difficulty measurements based on lemmas, and to
-   * subsequently track difficulty for lem. This increments the difficulty
-   * of assertions that share literals with that lemma if the difficulty mode
-   * is LEMMA_LITERAL. In particular, for each literal lit in the lemma lem, we
-   * increment the difficulty of the assertion res[lit], which corresponds to
-   * the assertion that was the reason why the literal is relevant in the
-   * current context.
+   * Track lem for difficulty measurements. In LEMMA_LITERAL_ALL mode,
+   * count every literal occurrence with a relevance explanation towards
+   * the difficulty of the explaining assertion, regardless of the literal's
+   * value. LEMMA_LITERAL mode does this only for full effort checks.
    *
    * @param lem The lemma
    * @param inFullEffortCheck Whether we are in a full effort check when the
