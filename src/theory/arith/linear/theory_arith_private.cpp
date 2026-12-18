@@ -126,7 +126,6 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
               d_rowTracking,
               BasicVarModelUpdateCallBack(*this)),
       d_diosolver(env),
-      d_tableauSizeHasBeenModified(false),
       d_conflicts(context()),
       d_blackBoxConflict(context(), Node::null()),
       d_blackBoxConflictPf(context(), std::shared_ptr<ProofNode>(nullptr)),
@@ -1243,31 +1242,6 @@ void TheoryArithPrivate::ppStaticLearn(TNode n, std::vector<TrustNode>& learned)
   d_learner.staticLearning(n, learned);
 }
 
-ArithVar TheoryArithPrivate::findShortestBasicRow(ArithVar variable)
-{
-  ArithVar bestBasic = ARITHVAR_SENTINEL;
-  uint64_t bestRowLength = std::numeric_limits<uint64_t>::max();
-
-  Tableau::ColIterator basicIter = d_tableau.colIterator(variable);
-  for (; !basicIter.atEnd(); ++basicIter)
-  {
-    const Tableau::Entry& entry = *basicIter;
-    Assert(entry.getColVar() == variable);
-    RowIndex ridx = entry.getRowIndex();
-    ArithVar basic = d_tableau.rowIndexToBasic(ridx);
-    uint32_t rowLength = d_tableau.getRowLength(ridx);
-    if ((rowLength < bestRowLength)
-        || (rowLength == bestRowLength && basic < bestBasic))
-    {
-      bestBasic = basic;
-      bestRowLength = rowLength;
-    }
-  }
-  Assert(bestBasic == ARITHVAR_SENTINEL
-         || bestRowLength < std::numeric_limits<uint32_t>::max());
-  return bestBasic;
-}
-
 void TheoryArithPrivate::setupVariable(const Variable& x)
 {
   Node n = x.getNode();
@@ -1331,25 +1305,6 @@ void TheoryArithPrivate::setupVariableList(const VarList& vl)
    */
 }
 
-void TheoryArithPrivate::cautiousSetupPolynomial(const Polynomial& p)
-{
-  if (p.containsConstant())
-  {
-    if (!p.isConstant())
-    {
-      Polynomial noConstant = p.getTail();
-      if (!isSetup(noConstant.getNode()))
-      {
-        setupPolynomial(noConstant);
-      }
-    }
-  }
-  else if (!isSetup(p.getNode()))
-  {
-    setupPolynomial(p);
-  }
-}
-
 void TheoryArithPrivate::setupPolynomial(const Polynomial& poly)
 {
   Assert(!poly.containsConstant());
@@ -1369,8 +1324,6 @@ void TheoryArithPrivate::setupPolynomial(const Polynomial& poly)
 
   if (polyNode.getKind() == Kind::ADD)
   {
-    d_tableauSizeHasBeenModified = true;
-
     vector<ArithVar> variables;
     vector<Rational> coefficients;
     asVectors(poly, coefficients, variables);
@@ -1573,7 +1526,6 @@ ArithVar TheoryArithPrivate::requestArithVar(TNode x,
     d_dualSimplex.increaseMax();
 
     d_tableau.increaseSize();
-    d_tableauSizeHasBeenModified = true;
   }
   d_constraintDatabase.addVariable(varX);
 
@@ -1629,29 +1581,6 @@ void TheoryArithPrivate::setupBasicValue(ArithVar x)
   d_partialModel.setAssignment(x, safeAssignment, assignment);
 
   Trace("arith") << "setupVariable(" << x << ")" << std::endl;
-}
-
-ArithVar TheoryArithPrivate::determineArithVar(const Polynomial& p) const
-{
-  Assert(!p.containsConstant());
-  Assert(p.getHead().constantIsPositive());
-  TNode n = p.getNode();
-  Trace("determineArithVar") << "determineArithVar(" << n << ")" << endl;
-  return d_partialModel.asArithVar(n);
-}
-
-ArithVar TheoryArithPrivate::determineArithVar(TNode assertion) const
-{
-  Trace("determineArithVar") << "determineArithVar " << assertion << endl;
-  Comparison cmp = Comparison::parseNormalForm(assertion);
-  Polynomial variablePart = cmp.normalizedVariablePart();
-  return determineArithVar(variablePart);
-}
-
-bool TheoryArithPrivate::canSafelyAvoidEqualitySetup(TNode equality)
-{
-  Assert(equality.getKind() == Kind::EQUAL);
-  return d_partialModel.hasArithVar(equality[0]);
 }
 
 Comparison TheoryArithPrivate::mkIntegerEqualityFromAssignment(ArithVar v)
@@ -4200,28 +4129,6 @@ std::vector<TrustNode> TheoryArithPrivate::branchIntegerVariable(
   return lems;
 }
 
-std::vector<ArithVar> TheoryArithPrivate::cutAllBounded() const
-{
-  vector<ArithVar> lemmas;
-  ArithVar max = d_partialModel.getNumberOfVariables();
-
-  if (options().arith.doCutAllBounded && max > 0)
-  {
-    for (ArithVar iter = 0; iter != max; ++iter)
-    {
-      // Do not include slack variables
-      const DeltaRational& d = d_partialModel.getAssignment(iter);
-      if (isIntegerInput(iter) && !d_cutInContext.contains(iter)
-          && d_partialModel.hasUpperBound(iter)
-          && d_partialModel.hasLowerBound(iter) && !d.isIntegral())
-      {
-        lemmas.push_back(iter);
-      }
-    }
-  }
-  return lemmas;
-}
-
 /** Returns true if the roundRobinBranching() issues a lemma. */
 std::vector<TrustNode> TheoryArithPrivate::roundRobinBranch()
 {
@@ -4744,25 +4651,6 @@ void TheoryArithPrivate::collectModelValues(
   // m->assertEqualityEngine(&ee);
 
   Trace("arith::collectModelInfo") << "collectModelInfo() end " << endl;
-}
-
-bool TheoryArithPrivate::safeToReset() const
-{
-  Assert(!d_tableauSizeHasBeenModified);
-  Assert(d_errorSet.noSignals());
-
-  ErrorSet::error_iterator error_iter = d_errorSet.errorBegin();
-  ErrorSet::error_iterator error_end = d_errorSet.errorEnd();
-  for (; error_iter != error_end; ++error_iter)
-  {
-    ArithVar basic = *error_iter;
-    if (!d_smallTableauCopy.isBasic(basic))
-    {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 void TheoryArithPrivate::notifyRestart()

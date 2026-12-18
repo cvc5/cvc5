@@ -226,10 +226,6 @@ class ArithCongruenceManager : protected EnvObj
    * */
   void setProofFor(TNode f, std::shared_ptr<ProofNode> pf) const;
 
-  /** Dequeues the delay queue and asserts these equalities.*/
-  void enableSharedTerms();
-  void dequeueLiterals();
-
   /**
    * Determine an explaination for `internal`. That is a conjunction of theory
    * literals which imply `internal`.

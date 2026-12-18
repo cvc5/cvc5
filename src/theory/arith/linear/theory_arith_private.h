@@ -83,7 +83,6 @@ class InferBoundsResult;
 class TheoryArithPrivate : protected EnvObj
 {
  private:
-  static constexpr uint32_t RESET_START = 2;
 
   LinearSolver& d_containing;
 
@@ -214,8 +213,6 @@ class TheoryArithPrivate : protected EnvObj
   void setupAtom(TNode atom);
 
  private:
-  void cautiousSetupPolynomial(const Polynomial& p);
-
   /**
    * A superset of all of the assertions that currently are not the literal for
    * their constraint do not match constraint literals. Not just the witnesses.
@@ -323,9 +320,6 @@ class TheoryArithPrivate : protected EnvObj
    */
   DioSolver d_diosolver;
 
-  /** Whether the tableau size has changed since it was saved. */
-  bool d_tableauSizeHasBeenModified;
-
   /** This is only used by simplex at the moment. */
   context::CDList<std::pair<ConstraintCP, InferenceId>> d_conflicts;
 
@@ -366,24 +360,6 @@ class TheoryArithPrivate : protected EnvObj
    * The conditions of anyConflict() must hold.
    */
   void outputConflicts();
-
-  /**
-   * A copy of the tableau.
-   * This is equivalent  to the original tableau if d_tableauSizeHasBeenModified
-   * is false.
-   * The set of basic and non-basic variables may differ from d_tableau.
-   */
-  Tableau d_smallTableauCopy;
-
-  /**
-   * Returns true if all of the basic variables in the simplex queue of
-   * basic variables that violate their bounds in the current tableau
-   * are basic in d_smallTableauCopy.
-   *
-   * d_tableauSizeHasBeenModified must be false when calling this.
-   * Simplex's priority queue must be in collection mode.
-   */
-  bool safeToReset() const;
 
   /** This keeps track of difference equalities. Mostly for sharing. */
   ArithCongruenceManager d_congruenceManager;
@@ -532,15 +508,6 @@ class TheoryArithPrivate : protected EnvObj
   ArithCongruenceManager* getCongruenceManager();
 
  private:
-  /** propagates an arithvar */
-  void propagateArithVar(bool upperbound, ArithVar var);
-
-  /**
-   * Using the simpleKind return the ArithVar associated with the assertion.
-   */
-  ArithVar determineArithVar(const Polynomial& p) const;
-  ArithVar determineArithVar(TNode assertion) const;
-
   /**
    * Splits the disequalities in d_diseq that are violated using lemmas on
    * demand. returns true if any lemmas were issued. returns false if all
@@ -598,9 +565,6 @@ class TheoryArithPrivate : protected EnvObj
  private:
   /** Initial (not context dependent) sets up for a variable.*/
   void setupBasicValue(ArithVar x);
-
-  /** Initial (not context dependent) sets up for a new auxiliary variable.*/
-  void setupAuxiliary(TNode left);
 
   /**
    * Assert*(n, orig) takes an bound n that is implied by orig.
@@ -675,11 +639,6 @@ class TheoryArithPrivate : protected EnvObj
   }
 
   /**
-   * Performs a check to see if it is definitely true that setup can be avoided.
-   */
-  bool canSafelyAvoidEqualitySetup(TNode equality);
-
-  /**
    * Handles the case splitting for check() for a new assertion.
    * Returns a conflict if one was found.
    * Returns Node::null if no conflict was found.
@@ -691,22 +650,11 @@ class TheoryArithPrivate : protected EnvObj
   bool assertionCases(ConstraintP c);
 
   /**
-   * Returns the basic variable with the shorted row containing a non-basic
-   * variable. If no such row exists, return ARITHVAR_SENTINEL.
-   */
-  ArithVar findShortestBasicRow(ArithVar variable);
-
-  /**
    * Debugging only routine!
    * Returns true iff every variable is consistent in the partial model.
    */
   bool entireStateIsConsistent(const std::string& locationHint);
   bool unenqueuedVariablesAreConsistent();
-
-  bool isImpliedUpperBound(ArithVar var, Node exp);
-  bool isImpliedLowerBound(ArithVar var, Node exp);
-
-  void internalExplain(TNode n, NodeBuilder& explainBuilder);
 
   void asVectors(const Polynomial& p,
                  std::vector<Rational>& coeffs,
@@ -733,10 +681,7 @@ class TheoryArithPrivate : protected EnvObj
    * storage" */
   std::vector<TrustNode> d_acTmp;
 
-  std::vector<ArithVar> cutAllBounded() const;
   std::vector<TrustNode> branchIntegerVariable(ArithVar x) const;
-  void branchVector(const std::vector<ArithVar>& lemmas);
-
   context::CDO<unsigned> d_cutCount;
   context::CDHashSet<ArithVar, std::hash<ArithVar>> d_cutInContext;
 

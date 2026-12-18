@@ -45,8 +45,6 @@ DioSolver::DioSolver(Env& env)
       d_savedQueueIndex(context(), 0),
       d_conflictIndex(context()),
       d_maxInputCoefficientLength(context(), 0),
-      d_lastPureSubstitution(context(), 0),
-      d_pureSubstitionIter(context(), 0),
       d_decompositionLemmaQueue(context()),
       d_statistics(statisticsRegistry())
 {
@@ -122,23 +120,6 @@ bool DioSolver::queueConditions(TrailIndex t)
 
   return !inConflict() && gcdIsOne(t) && !debugAnySubstitionApplies(t)
          && !triviallySat(t) && !triviallyUnsat(t);
-}
-
-Node DioSolver::nextPureSubstitution()
-{
-  Assert(hasMorePureSubstitutions());
-  SubIndex curr = d_pureSubstitionIter;
-  d_pureSubstitionIter = d_pureSubstitionIter + 1;
-
-  Assert(!d_subs[curr].d_hasFresh);
-  Variable v(d_varNodes[d_subs[curr].d_eliminated]);
-
-  SumPair sp = d_trail[d_subs[curr].d_constraint].d_eq.toSumPair(nodeManager(),
-                                                                 d_varNodes);
-  Polynomial p = sp.getPolynomial();
-  Polynomial cancelV = p + Polynomial::mkPolynomial(v);
-  Node eq = nodeManager()->mkNode(Kind::EQUAL, v.getNode(), cancelV.getNode());
-  return eq;
 }
 
 bool DioSolver::debugEqualityInInputEquations(Node eq)

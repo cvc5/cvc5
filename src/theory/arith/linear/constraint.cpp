@@ -316,21 +316,6 @@ void ValueCollection::push_into(std::vector<ConstraintP>& vec) const
   }
 }
 
-ValueCollection ValueCollection::mkFromConstraint(ConstraintP c)
-{
-  ValueCollection ret;
-  Assert(ret.empty());
-  switch (c->getType())
-  {
-    case LowerBound: ret.d_lowerBound = c; break;
-    case UpperBound: ret.d_upperBound = c; break;
-    case Equality: ret.d_equality = c; break;
-    case Disequality: ret.d_disequality = c; break;
-    default: Unreachable();
-  }
-  return ret;
-}
-
 bool ValueCollection::hasConstraintOfType(ConstraintType t) const
 {
   switch (t)
@@ -1154,14 +1139,6 @@ ConstraintP ConstraintDatabase::ensureConstraint(ValueCollection& vc,
   }
 }
 
-bool ConstraintDatabase::emptyDatabase(
-    const std::vector<PerVariableDatabase>& vec)
-{
-  std::vector<PerVariableDatabase>::const_iterator first = vec.begin();
-  std::vector<PerVariableDatabase>::const_iterator last = vec.end();
-  return std::find_if(first, last, PerVariableDatabase::IsEmpty) == last;
-}
-
 ConstraintDatabase::~ConstraintDatabase()
 {
   delete d_watches;
@@ -1771,13 +1748,6 @@ bool Constraint::antecentListIsEmpty() const
 {
   Assert(hasProof());
   return d_database->d_antecedents[getEndAntecedent()] == NullConstraint;
-}
-
-bool Constraint::antecedentListLengthIsOne() const
-{
-  Assert(hasProof());
-  return !antecentListIsEmpty()
-         && d_database->d_antecedents[getEndAntecedent() - 1] == NullConstraint;
 }
 
 Node Constraint::externalImplication(NodeManager* nm,
