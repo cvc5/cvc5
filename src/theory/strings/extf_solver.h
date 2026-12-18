@@ -203,6 +203,9 @@ class ExtfSolver : public InferSideEffectProcess, protected EnvObj
   TrustNode processLemma(InferInfo& ii, LemmaProperty& p) override;
 
  private:
+  /** Check fixed outputs of letter maps against known substrings. */
+  bool checkReplaceAllContains(const std::vector<Node>& terms);
+
   /**
    * Helper method for checkExtfReductions / maybeHasCandidateModel, returns
    * true if a reduction lemma was sent

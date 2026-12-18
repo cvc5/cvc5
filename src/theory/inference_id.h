@@ -905,6 +905,8 @@ enum class InferenceId
   // contain transitive
   //   ( str.contains( s, t ) ^ ~contains( s, r ) ) => ~contains( t, r ).
   STRINGS_CTN_TRANS,
+  // A letter map preserves the containment of the image of a substring.
+  STRINGS_CTN_REPLACE_ALL,
   // contain decompose
   //  str.contains( x, str.++( y1, ..., yn ) ) => str.contains( x, yi ) or
   //  ~str.contains( str.++( x1, ..., xn ), y ) => ~str.contains( xi, y )

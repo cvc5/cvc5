@@ -371,6 +371,11 @@
   (str.replace (str.++ ts t ss) t r)
   (str.++ (str.replace (str.++ ts t) t r) ss))
 
+(define-cond-rule str-replace-all-contains ((x String) (y String) (p String) (r String) (t String))
+  (and (= (str.len p) 1) (= (str.contains t (str.replace_all y p r)) false))
+  (and (str.contains x y) (= (str.replace_all x p r) t))
+  false)
+
 (define-cond-rule str-replace-all-no-contains ((t ?Seq) (s ?Seq) (r ?Seq))
   (not (str.contains t s))
   (str.replace_all t s r)

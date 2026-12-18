@@ -2656,6 +2656,7 @@ set(regress_0_tests
   regress0/strings/quad-028-2-2-unsat.smt2
   regress0/strings/quad-138-4-2-unsat.smt2
   regress0/strings/repl-subst-idx-proof.smt2
+  regress0/strings/replace-all-contains.smt2
   regress0/strings/replace-all-const-find.smt2
   regress0/strings/replace-all-find-pre.smt2
   regress0/strings/replace-find-base.smt2

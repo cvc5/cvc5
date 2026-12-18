@@ -16,8 +16,10 @@
 #include "expr/skolem_manager.h"
 #include "options/smt_options.h"
 #include "options/strings_options.h"
+#include "proof/proof_checker.h"
 #include "proof/proof_node_algorithm.h"
 #include "proof/proof_node_manager.h"
+#include "rewriter/rewrites.h"
 #include "smt/env.h"
 #include "theory/builtin/proof_checker.h"
 #include "theory/rewriter.h"
@@ -1234,6 +1236,34 @@ bool InferProofCons::convert(Env& env,
       if (pelim2 == conc)
       {
         useBuffer = true;
+      }
+    }
+    break;
+    case InferenceId::STRINGS_CTN_REPLACE_ALL:
+    {
+      if (pf->getManager()->getChecker()->getRewriteDatabase() != nullptr)
+      {
+        const auto& cs = ps.d_children;
+        Node n = cs[1][0];
+        Node t = cs[1][1];
+        Node id = rewriter::mkRewriteRuleNode(
+            nm, ProofRewriteRule::STR_REPLACE_ALL_CONTAINS);
+        Node len = nm->mkNode(Kind::STRING_LENGTH, n[1]);
+        Node image = nm->mkNode(
+            Kind::STRING_REPLACE_ALL, cs[0][1], n[1], n[2]);
+        Node ctn = nm->mkNode(Kind::STRING_CONTAINS, t, image);
+        Node l = psb.tryStep(ProofRule::EVALUATE, {}, {len});
+        Node c = psb.tryStep(ProofRule::EVALUATE, {}, {ctn});
+        if (!l.isNull() && !c.isNull())
+        {
+          Node conj = psb.tryStep(ProofRule::AND_INTRO, cs, {});
+          Node rw = psb.tryStep(ProofRule::DSL_REWRITE,
+                                {l, c},
+                                {id, n[0], cs[0][1], n[1], n[2], t});
+          useBuffer = !conj.isNull() && !rw.isNull()
+                      && psb.tryStep(ProofRule::EQ_RESOLVE, {conj, rw}, {})
+                             == conc;
+        }
       }
     }
     break;

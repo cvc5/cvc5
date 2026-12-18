@@ -2558,6 +2558,11 @@
           ss1)))
 )
 
+(declare-rule str-replace-all-contains ((x1 String) (y1 String) (p1 String) (r1 String) (t1 String))
+  :premises ((= (str.len p1) 1) (= (str.contains t1 (str.replace_all y1 p1 r1)) false))
+  :args (x1 y1 p1 r1 t1)
+  :conclusion (= (and (str.contains x1 y1) (= (str.replace_all x1 p1 r1) t1)) false)
+)
 (declare-rule str-replace-all-no-contains
   ((@T0 Type) (@T1 Type) (@T2 Type) (t1 (Seq @T0)) (s1 (Seq @T1))
     (r1 (Seq @T2)))

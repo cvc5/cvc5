@@ -17,6 +17,7 @@
 #include "theory/strings/sequences_rewriter.h"
 #include "theory/strings/theory_strings_preprocess.h"
 #include "theory/strings/theory_strings_utils.h"
+#include "theory/strings/word.h"
 #include "util/statistics_registry.h"
 
 using namespace std;
@@ -302,6 +303,53 @@ bool ExtfSolver::checkExtfReductionsInternal(int effort)
   return false;
 }
 
+bool ExtfSolver::checkReplaceAllContains(const std::vector<Node>& terms)
+{
+  // Keep at most one needle per syntactic source. This avoids taking the
+  // cross product of all contains and replace_all terms on the source.
+  std::map<Node, Node> needles;
+  for (const Node& n : terms)
+  {
+    if (n.getKind() == Kind::STRING_CONTAINS && n[1].isConst()
+        && n[0].getType().isString() && d_state.getRepresentative(n) == d_true)
+    {
+      needles.emplace(n[0], n);
+    }
+  }
+  if (needles.empty())
+  {
+    return false;
+  }
+  for (const Node& n : terms)
+  {
+    if (n.getKind() != Kind::STRING_REPLACE_ALL || !n[1].isConst()
+        || !n[2].isConst() || Word::getLength(n[1]) != 1
+        || Word::getLength(n[2]) != 1)
+    {
+      continue;
+    }
+    auto it = needles.find(n[0]);
+    Node out = d_state.getRepresentative(n);
+    if (it == needles.end() || !out.isConst())
+    {
+      continue;
+    }
+    // For a single-character pattern the map distributes over
+    // concatenation. If x = u.y.v then f(x) = f(u).f(y).f(v).
+    // Restrict to one-character replacements to avoid expanding y.
+    Node ctn = it->second;
+    Node image = rewrite(nodeManager()->mkNode(
+        Kind::STRING_REPLACE_ALL, ctn[1], n[1], n[2]));
+    if (image.isConst() && Word::find(out, image) == std::string::npos)
+    {
+      return d_im.sendInference({ctn, n.eqNode(out)},
+                                d_false,
+                                InferenceId::STRINGS_CTN_REPLACE_ALL);
+    }
+  }
+  return false;
+}
+
 void ExtfSolver::checkExtfEval(int effort)
 {
   Trace("strings-extf-list")
@@ -311,6 +359,10 @@ void ExtfSolver::checkExtfEval(int effort)
   NodeManager* nm = nodeManager();
   bool has_nreduce = false;
   std::vector<Node> terms = d_extt.getActive();
+  if (effort == 0 && checkReplaceAllContains(terms))
+  {
+    return;
+  }
   // the set of terms we have done extf inferences for
   std::unordered_set<Node> inferProcessed;
   for (const Node& n : terms)

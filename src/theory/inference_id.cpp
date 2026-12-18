@@ -549,6 +549,7 @@ const char* toString(InferenceId i)
     case InferenceId::STRINGS_EXTF_EQ_REW: return "STRINGS_EXTF_EQ_REW";
     case InferenceId::STRINGS_EXTF_REW_SAME: return "STRINGS_EXTF_REW_SAME";
     case InferenceId::STRINGS_CTN_TRANS: return "STRINGS_CTN_TRANS";
+    case InferenceId::STRINGS_CTN_REPLACE_ALL: return "STRINGS_CTN_REPLACE_ALL";
     case InferenceId::STRINGS_CTN_DECOMPOSE: return "STRINGS_CTN_DECOMPOSE";
     case InferenceId::STRINGS_CTN_NEG_EQUAL: return "STRINGS_CTN_NEG_EQUAL";
     case InferenceId::STRINGS_CTN_POS: return "STRINGS_CTN_POS";
