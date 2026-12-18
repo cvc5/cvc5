@@ -2163,13 +2163,35 @@ TEST_F(TestCApiBlackSolver, get_quantifier_elimination)
 
   Cvc5TermManager* tm = cvc5_term_manager_new();
   Cvc5* slv = cvc5_new(tm);
-  cvc5_check_sat(slv);
   ASSERT_CVC5_ERROR(
       cvc5_get_quantifier_elimination(slv, forall),
       "term is not associated with the term manager of this solver");
   cvc5_delete(slv);
   cvc5_term_manager_release(tm);
   cvc5_term_manager_delete(tm);
+
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "false");
+  cvc5_check_sat(slv);
+  ASSERT_CVC5_ERROR(cvc5_get_quantifier_elimination(slv, forall),
+                    "cannot make multiple queries");
+  cvc5_delete(slv);
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "false");
+  (void)cvc5_get_quantifier_elimination(slv, forall);
+  ASSERT_CVC5_ERROR(cvc5_get_quantifier_elimination(slv, forall),
+                    "cannot make multiple queries");
+  ASSERT_CVC5_ERROR(cvc5_check_sat(slv), "cannot make multiple queries");
+  cvc5_delete(slv);
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "true");
+  cvc5_check_sat(slv);
+  (void)cvc5_get_quantifier_elimination(slv, forall);
+  (void)cvc5_get_quantifier_elimination(slv, forall);
+  cvc5_check_sat(slv);
+  cvc5_delete(slv);
 }
 
 TEST_F(TestCApiBlackSolver, get_quantifier_elimination_disjunct)
@@ -2195,13 +2217,35 @@ TEST_F(TestCApiBlackSolver, get_quantifier_elimination_disjunct)
 
   Cvc5TermManager* tm = cvc5_term_manager_new();
   Cvc5* slv = cvc5_new(tm);
-  cvc5_check_sat(slv);
   ASSERT_CVC5_ERROR(
-      cvc5_get_quantifier_elimination(slv, forall),
+      cvc5_get_quantifier_elimination_disjunct(slv, forall),
       "term is not associated with the term manager of this solver");
   cvc5_delete(slv);
   cvc5_term_manager_release(tm);
   cvc5_term_manager_delete(tm);
+
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "false");
+  cvc5_check_sat(slv);
+  ASSERT_CVC5_ERROR(cvc5_get_quantifier_elimination_disjunct(slv, forall),
+                    "cannot make multiple queries");
+  cvc5_delete(slv);
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "false");
+  (void)cvc5_get_quantifier_elimination_disjunct(slv, forall);
+  ASSERT_CVC5_ERROR(cvc5_get_quantifier_elimination_disjunct(slv, forall),
+                    "cannot make multiple queries");
+  ASSERT_CVC5_ERROR(cvc5_check_sat(slv), "cannot make multiple queries");
+  cvc5_delete(slv);
+  slv = cvc5_new(d_tm);
+  cvc5_set_option(slv, "incremental", "true");
+  cvc5_check_sat(slv);
+  (void)cvc5_get_quantifier_elimination_disjunct(slv, forall);
+  (void)cvc5_get_quantifier_elimination_disjunct(slv, forall);
+  cvc5_check_sat(slv);
+  cvc5_delete(slv);
 }
 
 TEST_F(TestCApiBlackSolver, declare_sep_heap)

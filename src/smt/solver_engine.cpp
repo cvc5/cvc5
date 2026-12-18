@@ -2201,8 +2201,14 @@ Node SolverEngine::getQuantifierElimination(Node q, bool doFull)
 {
   Assert(d_state->getStatusSolver() == nullptr);
   ResourceLimitedCall call(*this);
-  return d_quantElimSolver->getQuantifierElimination(
+  // The query of quantifier elimination is checked by our SMT solver, as an
+  // assumption. Without incremental solving, it remains asserted, hence this
+  // counts as a query.
+  d_state->notifyGetQuantElim();
+  Node ret = d_quantElimSolver->getQuantifierElimination(
       q, doFull, d_isInternalSubsolver);
+  d_state->notifyGetQuantElimResult();
+  return ret;
 }
 
 Node SolverEngine::getInterpolant(const Node& conj, const TypeNode& grammarType)

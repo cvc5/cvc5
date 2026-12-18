@@ -1,3 +1,4 @@
+; COMMAND-LINE: --incremental
 ; EXPECT: true
 ; EXPECT: false
 (set-logic SLIA)

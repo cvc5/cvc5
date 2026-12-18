@@ -1783,9 +1783,33 @@ TEST_F(TestApiBlackSolver, getQuantifierElimination)
   ASSERT_THROW(d_solver->getQuantifierElimination(forallFv), CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
@@ -1810,9 +1834,36 @@ TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
                CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, declareSepHeap)

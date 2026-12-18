@@ -42,6 +42,13 @@ cvc5 1.5.1 prerelease
   `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
   replaced by `cpc-kairos`.
 
+- `get-qe` and `get-qe-disjunct` (`Solver::getQuantifierElimination()` and
+  `Solver::getQuantifierEliminationDisjunct()`) now count as queries. Without
+  incremental solving, they raise an error if another query (e.g.,
+  `check-sat`, `check-sat-assuming` or `get-qe`) was made before, and a later
+  query raises an error. Previously, the query of `get-qe` remained asserted
+  when not solving incrementally, so later answers could be wrong.
+
 cvc5 1.5.0
 ==========
 

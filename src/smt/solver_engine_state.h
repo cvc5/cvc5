@@ -101,6 +101,21 @@ class SolverEngineState : protected EnvObj
    */
   void notifyCheckSynthResult(const SynthResult& r);
   /**
+   * Notify that we are about to run a quantifier elimination query, i.e.
+   * get-qe or get-qe-disjunct. Its query is checked by the SMT solver of the
+   * SolverEngine, with its own assumption, like a check-sat-assuming. Thus,
+   * like notifyCheckSat, this throws a ModalException if a query has already
+   * been made and we are not solving incrementally.
+   */
+  void notifyGetQuantElim();
+  /**
+   * Notify that a quantifier elimination query was made, which is called
+   * once immediately following notifyGetQuantElim() if the query returned
+   * normally. This marks that a query has been made. It does not change the
+   * SMT mode or the status of the last check-sat.
+   */
+  void notifyGetQuantElimResult();
+  /**
    * Notify that we finished an abduction query, where success is whether the
    * command was successful. This is managed independently of the above
    * calls for notifying check-sat. In other words, if a get-abduct command
@@ -143,9 +158,10 @@ class SolverEngineState : protected EnvObj
    */
   bool isFullyInited() const;
   /**
-   * @return True if a call to check-sat or check-synth has been made and
-   * completed. Other calls (e.g., get-interpolant, get-abduct, get-qe) do not
-   * impact this, since they are handled independently via subsolvers.
+   * @return True if a call to check-sat, check-synth, get-qe or
+   * get-qe-disjunct has been made and completed. Other calls (e.g.,
+   * get-interpolant, get-abduct) do not impact this, since they are handled
+   * independently via subsolvers.
    */
   bool isQueryMade() const;
   /** Get the status of the last check-sat */
@@ -161,6 +177,11 @@ class SolverEngineState : protected EnvObj
 
  private:
   /**
+   * Throw a ModalException if a query has already been made and we are not
+   * solving incrementally.
+   */
+  void checkMultipleQueries() const;
+  /**
    * Whether or not the SolverEngine is fully initialized (post-construction).
    * This post-construction initialization is automatically triggered by the
    * use of the SolverEngine which calls the finishInit method above; e.g. when
@@ -170,11 +191,11 @@ class SolverEngineState : protected EnvObj
   bool d_fullyInited;
 
   /**
-   * Whether or not a notifyCheckSat call has been made, which corresponds to
-   * when a checkSatisfiability() has already been
-   * made through the SolverEngine.  If true, and incrementalSolving is false,
-   * then attempting an additional checks for satisfiability will fail with
-   * a ModalException during notifyCheckSat.
+   * Whether or not a query has been made, which corresponds to when a
+   * checkSatisfiability() or a quantifier elimination query has already been
+   * made through the SolverEngine. If true, and incrementalSolving is false,
+   * then attempting an additional query will fail with a ModalException
+   * during notifyCheckSat or notifyGetQuantElim.
    */
   bool d_queryMade;
   /**
