@@ -5528,6 +5528,28 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BAGS_COUNT_BAG_MAKE),
   /** Auto-generated from RARE rule bags-subbag-elim */
   EVALUE(BAGS_SUBBAG_ELIM),
+  /** Auto-generated from RARE rule bags-subbag-same */
+  EVALUE(BAGS_SUBBAG_SAME),
+  /** Auto-generated from RARE rule bags-subbag-emp1 */
+  EVALUE(BAGS_SUBBAG_EMP1),
+  /** Auto-generated from RARE rule bags-subbag-emp2 */
+  EVALUE(BAGS_SUBBAG_EMP2),
+  /** Auto-generated from RARE rule bags-subbag-union-disjoint1 */
+  EVALUE(BAGS_SUBBAG_UNION_DISJOINT1),
+  /** Auto-generated from RARE rule bags-subbag-union-disjoint2 */
+  EVALUE(BAGS_SUBBAG_UNION_DISJOINT2),
+  /** Auto-generated from RARE rule bags-subbag-union-max1 */
+  EVALUE(BAGS_SUBBAG_UNION_MAX1),
+  /** Auto-generated from RARE rule bags-subbag-union-max2 */
+  EVALUE(BAGS_SUBBAG_UNION_MAX2),
+  /** Auto-generated from RARE rule bags-subbag-inter-min1 */
+  EVALUE(BAGS_SUBBAG_INTER_MIN1),
+  /** Auto-generated from RARE rule bags-subbag-inter-min2 */
+  EVALUE(BAGS_SUBBAG_INTER_MIN2),
+  /** Auto-generated from RARE rule bags-subbag-disjoint-shared1 */
+  EVALUE(BAGS_SUBBAG_DISJOINT_SHARED1),
+  /** Auto-generated from RARE rule bags-subbag-disjoint-shared2 */
+  EVALUE(BAGS_SUBBAG_DISJOINT_SHARED2),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry

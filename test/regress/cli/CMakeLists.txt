@@ -3231,6 +3231,8 @@ set(regress_1_tests
   regress1/bags/subbag6.smt2
   regress1/bags/subbag7.smt2
   regress1/bags/subbag8.smt2
+  regress1/bags/subbag9.smt2
+  regress1/bags/subbag_quant.smt2
   regress1/bags/subbag_reference_cycle.smt2
   regress1/bags/table_aggregate1.smt2
   regress1/bags/table_group1.smt2

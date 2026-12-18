@@ -18,3 +18,49 @@
 (define-rule bags-subbag-elim ((A ?Bag) (B ?Bag))
   (bag.subbag A B)
   (= (bag.difference_subtract A B) (@bag.empty_of_type (@type_of A))))
+
+(define-rule bags-subbag-same ((A ?Bag))
+  (bag.subbag A A)
+  true)
+
+(define-cond-rule bags-subbag-emp1 ((A ?Bag) (B ?Bag))
+  (= A (@bag.empty_of_type (@type_of A)))
+  (bag.subbag A B)
+  true)
+
+(define-cond-rule bags-subbag-emp2 ((A ?Bag) (B ?Bag))
+  (= B (@bag.empty_of_type (@type_of B)))
+  (bag.subbag A B)
+  (= A B))
+
+(define-rule bags-subbag-union-disjoint1 ((A ?Bag) (B ?Bag))
+  (bag.subbag A (bag.union_disjoint A B))
+  true)
+
+(define-rule bags-subbag-union-disjoint2 ((A ?Bag) (B ?Bag))
+  (bag.subbag A (bag.union_disjoint B A))
+  true)
+
+(define-rule bags-subbag-union-max1 ((A ?Bag) (B ?Bag))
+  (bag.subbag A (bag.union_max A B))
+  true)
+
+(define-rule bags-subbag-union-max2 ((A ?Bag) (B ?Bag))
+  (bag.subbag A (bag.union_max B A))
+  true)
+
+(define-rule bags-subbag-inter-min1 ((A ?Bag) (B ?Bag))
+  (bag.subbag (bag.inter_min A B) A)
+  true)
+
+(define-rule bags-subbag-inter-min2 ((A ?Bag) (B ?Bag))
+  (bag.subbag (bag.inter_min B A) A)
+  true)
+
+(define-rule bags-subbag-disjoint-shared1 ((A ?Bag) (B ?Bag))
+  (bag.subbag (bag.union_disjoint A B) A)
+  (= B (@bag.empty_of_type (@type_of B))))
+
+(define-rule bags-subbag-disjoint-shared2 ((A ?Bag) (B ?Bag))
+  (bag.subbag (bag.union_disjoint B A) A)
+  (= B (@bag.empty_of_type (@type_of B))))

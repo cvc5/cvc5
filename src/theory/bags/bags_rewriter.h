@@ -73,10 +73,19 @@ class BagsRewriter : public TheoryRewriter
 
   /**
    * rewrites for n include:
-   * - (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
-   * It is applied only when A and B are constants, so that the subbag is
-   * evaluated. Otherwise (bag.subbag A B) is a term the bags solver reasons
-   * about (BagSolver::checkSubbags).
+   * - (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty) when A
+   *   and B are constants, so that the subbag is evaluated
+   * - (bag.subbag A A) = true
+   * - (bag.subbag bag.empty A) = true
+   * - (bag.subbag A bag.empty) = (= A bag.empty)
+   * - (bag.subbag A (bag.union_disjoint A B)) = true, and the same for
+   *   (bag.union_disjoint B A), (bag.union_max A B) and (bag.union_max B A)
+   * - (bag.subbag (bag.inter_min A B) A) = true, and the same for
+   *   (bag.inter_min B A)
+   * - (bag.subbag (bag.union_disjoint A B) A) = (= B bag.empty), and the same
+   *   for (bag.union_disjoint B A)
+   * Any other (bag.subbag A B) is a term the bags solver reasons about
+   * (BagSolver::checkSubbags).
    */
   BagsRewriteResponse rewriteSubBag(const TNode& n) const;
 
