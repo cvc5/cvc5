@@ -18,6 +18,7 @@
 #include "theory/model_manager.h"
 #include "theory/shared_solver.h"
 #include "theory/theory_engine.h"
+#include "util/resource_manager.h"
 
 namespace cvc5::internal {
 namespace theory {
@@ -49,8 +50,17 @@ void CombinationCareGraph::combineTheories()
 
   // Now add splitters for the ones we are interested in
   prop::PropEngine* propEngine = d_te.getPropEngine();
+  ResourceManager* rm = resourceManager();
   for (const CarePair& carePair : careGraph)
   {
+    // Sending a split for each pair of a large care graph can take longer
+    // than the time or resource limit, so we stop once the limit is reached.
+    // TheoryEngine::check interrupts when this returns, so the splits we do
+    // not send never make the check look complete.
+    if (rm->out())
+    {
+      break;
+    }
     Trace("combineTheories")
         << "TheoryEngine::combineTheories(): checking " << carePair.d_a << " = "
         << carePair.d_b << " from " << carePair.d_theory << std::endl;
