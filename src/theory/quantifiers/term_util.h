@@ -199,10 +199,8 @@ class TermUtil
    */
   static Node mkTypeMaxValue(TypeNode tn);
   /**
-   * Make const, returns pol ? mkTypeValue(tn,0) : mkTypeMaxValue(tn).
-   * In other words, this returns either the minimum element of tn if pol is
-   * true, and the maximum element in pol is false. The type tn should have
-   * minimum and maximum elements, for example tn is Bool or BitVector.
+   * Return the maximum element if pol is true and the minimum otherwise.
+   * The type tn must have both extrema, as Bool and BitVector do.
    */
   static Node mkTypeConst(TypeNode tn, bool pol);
   /**
