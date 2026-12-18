@@ -40,7 +40,6 @@ Node ExpandDefs::expandDefinitions(TNode n)
 Node ExpandDefs::expandDefinitions(TNode n,
                                    std::unordered_map<Node, Node>& cache)
 {
-  const TNode orig = n;
   std::stack<std::tuple<Node, Node, bool>> worklist;
   std::stack<Node> result;
   worklist.push(std::make_tuple(Node(n), Node(n), false));

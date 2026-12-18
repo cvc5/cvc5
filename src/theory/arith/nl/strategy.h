@@ -124,10 +124,6 @@ class Interleaving
  public:
   /** Add a new branch to this interleaving */
   void add(const StepSequence& ss, std::size_t constant = 1);
-  /**
-   * Reset the counter to start from the first branch for the next get() call
-   */
-  void resetCounter();
   /** Retrieve the next branch */
   const StepSequence& get();
   /** Check whether this interleaving is empty */

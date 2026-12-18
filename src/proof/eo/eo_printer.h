@@ -183,10 +183,9 @@ class EoPrinter : protected EnvObj
    */
   void printStepPost(EoPrintChannel* out, const ProofNode* pn);
   /**
-   * Allocate (if necessary) the identifier for an assume-push step for pn and
-   * return the identifier. pn should be an application of ProofRule::SCOPE.
+   * Allocate the identifier for an assume-push step for assumption a.
    */
-  size_t allocateAssumePushId(const ProofNode* pn, const Node& a);
+  size_t allocateAssumePushId(const Node& a);
   /**
    * Allocate (if necessary) the identifier for an assume step for the
    * assumption for formula n and return the identifier. Note this identifier is
@@ -225,8 +224,6 @@ class EoPrinter : protected EnvObj
   std::unordered_map<const ProofNode*, bool> d_caMap;
   /** Mapping assumed formulas to identifiers */
   context::CDHashMap<Node, size_t> d_passumeMap;
-  /** The (dummy) type used for proof terms */
-  TypeNode d_pfType;
   /** term prefix */
   std::string d_termLetPrefix;
   /** The false node */

@@ -51,7 +51,6 @@ TheoryArith::TheoryArith(Env& env, OutputChannel& out, Valuation valuation)
       d_liaStarExtension(nullptr),
 #endif /* CVC5_USE_NORMALIZ */
       d_opElim(d_env),
-      d_arithPreproc(env, d_im, d_opElim),
       d_rewriter(nodeManager(), d_opElim, options().arith.arithExp),
       d_arithModelCacheSet(false),
       d_checker(nodeManager())
@@ -224,7 +223,7 @@ TrustNode TheoryArith::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
   // introduce non-standard arithmetic terms appearing in grammars.
   // call eliminate operators. In contrast to expandDefinitions, we eliminate
   // *all* extended arithmetic operators here, including total ones.
-  return d_arithPreproc.eliminate(atom, lems, false);
+  return d_opElim.eliminate(atom, lems, false);
 }
 
 TrustNode TheoryArith::ppStaticRewrite(TNode atom)
@@ -596,11 +595,6 @@ Node TheoryArith::getCandidateModelValue(TNode var)
 std::pair<bool, Node> TheoryArith::entailmentCheck(TNode lit)
 {
   return d_internal.entailmentCheck(lit);
-}
-
-eq::ProofEqEngine* TheoryArith::getProofEqEngine()
-{
-  return d_im.getProofEqEngine();
 }
 
 void TheoryArith::updateModelCache(std::set<Node>& termSet)

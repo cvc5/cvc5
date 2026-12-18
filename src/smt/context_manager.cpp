@@ -117,12 +117,6 @@ void ContextManager::push()
   context()->push();
 }
 
-void ContextManager::pop()
-{
-  userContext()->pop();
-  context()->pop();
-}
-
 void ContextManager::popto(uint32_t toLevel)
 {
   context()->popto(toLevel);

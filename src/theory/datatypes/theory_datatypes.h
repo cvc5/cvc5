@@ -145,8 +145,6 @@ class TheoryDatatypes : public Theory
   /** selector apps for eqch equivalence class */
   NodeUIntMap d_selector_apps;
   std::map<Node, std::vector<Node> > d_selector_apps_data;
-  /** The conflict node */
-  Node d_conflictNode;
   /**
    * User-context dependent cache for which terms we have called
    * registerInitialLemmas(...) on.
@@ -154,9 +152,6 @@ class TheoryDatatypes : public Theory
   BoolMap d_initialLemmaCache;
   /** All the function terms that the theory has seen */
   context::CDList<TNode> d_functionTerms;
-  /** uninterpreted constant to variable map */
-  std::map<Node, Node> d_uc_to_fresh_var;
-
  private:
   /** singleton lemmas (for degenerate co-datatype case) */
   std::map<TypeNode, Node> d_singleton_lemma[2];
@@ -177,11 +172,6 @@ class TheoryDatatypes : public Theory
   TNode getEqcConstructor(TNode r);
 
  protected:
-  void addCarePairs(TNodeTrie* t1,
-                    TNodeTrie* t2,
-                    unsigned arity,
-                    unsigned depth,
-                    unsigned& n_pairs);
   /** compute care graph */
   void computeCareGraph() override;
 

@@ -140,8 +140,7 @@ class RegExpEntail
    * Returns true if we can show that the regular expression `r1` includes
    * the regular expression `r2` (i.e. `r1` matches a superset of sequences
    * that `r2` matches). This method only works on a fragment of regular
-   * expressions, specifically regular expressions that pass the
-   * `isSimpleRegExp` check.
+   * expressions.
    *
    * @param r1 The regular expression that may include `r2` (must be in
    *           rewritten form)

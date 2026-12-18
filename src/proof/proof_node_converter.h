@@ -90,12 +90,8 @@ class ProofNodeConverter : protected EnvObj
   /**
    * @param env Reference to the environment
    * @param cb The callback to apply to each node
-   * @param autoSym Whether intermediate CDProof objects passed to updater
-   * callbacks automatically introduce SYMM steps.
    */
-  ProofNodeConverter(Env& env,
-                     ProofNodeConverterCallback& cb,
-                     bool autoSym = true);
+  ProofNodeConverter(Env& env, ProofNodeConverterCallback& cb);
   /**
    * Process, which performs the main conversion technique described
    * above.

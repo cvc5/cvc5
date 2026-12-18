@@ -197,18 +197,8 @@ class TheoryArrays : public Theory
   /////////////////////////////////////////////////////////////////////////////
 
  private:
-  /** Literals to propagate */
-  context::CDList<Node> d_literalsToPropagate;
-
-  /** Index of the next literal to propagate */
-  context::CDO<unsigned> d_literalsToPropagateIndex;
-
   /** Should be called to propagate the literal.  */
   bool propagateLit(TNode literal);
-
-  /** For debugging only- checks invariants about when things are
-   * preregistered*/
-  context::CDHashSet<Node> d_isPreRegistered;
 
   /** Helper for preRegisterTerm, also used internally */
   void preRegisterTermInternal(TNode n);
@@ -368,9 +358,6 @@ class TheoryArrays : public Theory
   /** Conflict when merging constants */
   void conflict(TNode a, TNode b);
 
-  /** The conflict node */
-  Node d_conflictNode;
-
   /**
    * Context dependent map from a congruence class canonical representative of
    * type array to an Info pointer that keeps track of information useful to
@@ -390,7 +377,6 @@ class TheoryArrays : public Theory
   typedef context::CDHashSet<Node> CDNodeSet;
 
   CDNodeSet d_sharedArrays;
-  CDNodeSet d_sharedOther;
   context::CDO<bool> d_sharedTerms;
 
   // Map from constant values to read terms that read from that values equal to
@@ -435,10 +421,6 @@ class TheoryArrays : public Theory
 
   // List of nodes that need permanent references in this context
   context::CDList<Node> d_permRef;
-  context::CDList<Node> d_modelConstraints;
-  context::CDHashSet<Node> d_lemmasSaved;
-  std::vector<Node> d_lemmas;
-
   // Default values for each mayEqual equivalence class
   typedef context::CDHashMap<Node, Node> DefValMap;
   DefValMap d_defValues;
@@ -456,12 +438,6 @@ class TheoryArrays : public Theory
              bool invert = false,
              unsigned startIndex = 0);
   void setNonLinear(TNode a);
-  Node removeRepLoops(TNode a, TNode rep);
-  Node expandStores(TNode s,
-                    std::vector<TNode>& assumptions,
-                    bool checkLoop = false,
-                    TNode a = TNode(),
-                    TNode b = TNode());
   void mergeArrays(TNode a, TNode b);
   void checkStore(TNode a);
   void checkRowForIndex(TNode i, TNode a);

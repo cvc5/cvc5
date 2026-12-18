@@ -53,8 +53,6 @@ class QuantRelevance : public QuantifiersUtil
   std::map<Node, std::vector<Node> > d_syms;
   /** map from symbols to quantifiers */
   std::map<Node, std::vector<Node> > d_syms_quants;
-  /** relevance for quantifiers and symbols */
-  std::map<Node, int> d_relevance;
   /** compute symbols */
   void computeSymbols(Node n, std::vector<Node>& syms);
 };

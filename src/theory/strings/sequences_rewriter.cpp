@@ -2346,12 +2346,7 @@ Node SequencesRewriter::rewriteMembership(TNode node)
     if (x.isConst())
     {
       size_t xlen = Word::getLength(x);
-      if (xlen == 0)
-      {
-        // e.g. (str.in.re "" (re.* (str.to.re x))) ----> true
-        return returnRewrite(node, d_true, Rewrite::RE_EMPTY_IN_STR_STAR);
-      }
-      else if (xlen == 1)
+      if (xlen == 1)
       {
         if (r[0].getKind() == Kind::STRING_TO_REGEXP)
         {

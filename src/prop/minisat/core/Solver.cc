@@ -113,7 +113,6 @@ static DoubleOption  opt_garbage_frac      (_cat, "gc-frac",     "The fraction o
 //=================================================================================================
 // Proof declarations
 CRef Solver::TCRef_Undef = CRef_Undef;
-CRef Solver::TCRef_Lazy = CRef_Lazy;
 
 class ScopedBool
 {
@@ -1151,7 +1150,6 @@ CRef Solver::propagate(TheoryCheckType type)
 {
     CRef confl = CRef_Undef;
     recheck = false;
-    theoryConflict = false;
 
     ScopedBool scoped_bool(minisat_busy, true);
 
@@ -2133,10 +2131,6 @@ CRef Solver::updateLemmas() {
   // Clear the lemmas
   lemmas.clear();
   lemmas_removable.clear();
-
-  if (conflict != CRef_Undef) {
-    theoryConflict = true;
-  }
 
   Trace("minisat::lemmas") << "Solver::updateLemmas() end" << std::endl;
 

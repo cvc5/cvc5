@@ -141,15 +141,7 @@ class SygusPbe : public SygusModule
                            const std::vector<Node>& term_values,
                            const std::vector<Node>& candidates,
                            std::vector<Node>& candidate_values) override;
-  /** is PBE enabled for any enumerator? */
-  bool isPbe() { return d_is_pbe; }
-
  private:
-  /** true and false nodes */
-  Node d_true;
-  Node d_false;
-  /** is this a PBE conjecture for any function? */
-  bool d_is_pbe;
   /**
    * Map from candidates to sygus unif utility. This class implements
    * the core algorithm (e.g. decision tree learning) that this module relies

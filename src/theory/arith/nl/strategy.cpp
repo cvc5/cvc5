@@ -81,8 +81,6 @@ void Interleaving::add(const StepSequence& ss, std::size_t constant)
   d_branches.emplace_back(Branch{ss, constant});
   d_size += constant;
 }
-void Interleaving::resetCounter() { d_counter = 0; }
-
 const StepSequence& Interleaving::get()
 {
   Assert(!d_branches.empty())

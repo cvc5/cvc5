@@ -29,11 +29,9 @@ EoPrintChannel::~EoPrintChannel() {}
 
 EoPrintChannelOut::EoPrintChannelOut(std::ostream& out,
                                      const LetBinding* lbind,
-                                     const std::string& tprefix,
                                      bool trackWarn)
     : d_out(out),
       d_lbind(lbind),
-      d_termLetPrefix(tprefix),
       d_trackWarn(trackWarn)
 {
 }
@@ -246,7 +244,6 @@ void EoPrintChannelPre::processInternal(const Node& n)
   {
     d_lbind->process(n);
   }
-  d_keep.insert(n);  // probably not necessary
 }
 
 }  // namespace proof

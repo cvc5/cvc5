@@ -51,9 +51,7 @@ CoreSolver::CoreSolver(Env& env,
       d_extDeq(userContext()),
       d_modelUnsoundId(IncompleteId::NONE)
 {
-  d_zero = nodeManager()->mkConstInt(Rational(0));
   d_one = nodeManager()->mkConstInt(Rational(1));
-  d_neg_one = nodeManager()->mkConstInt(Rational(-1));
   d_true = nodeManager()->mkConst(true);
   d_false = nodeManager()->mkConst(false);
 }
@@ -2609,23 +2607,6 @@ void CoreSolver::checkLengthsEqc()
         ei->d_normalizedLength.set(eq);
         d_im.sendInference(ant, eq, InferenceId::STRINGS_LEN_NORM, false, true);
       }
-    }
-  }
-}
-
-void CoreSolver::checkRegisterTermsNormalForms()
-{
-  const std::vector<Node>& seqc = d_bsolver.getStringLikeEqc();
-  for (const Node& eqc : seqc)
-  {
-    NormalForm& nfi = getNormalForm(eqc);
-    // check if there is a length term for this equivalence class
-    EqcInfo* ei = d_state.getOrMakeEqcInfo(eqc, false);
-    Node lt = ei ? ei->d_lengthTerm : Node::null();
-    if (lt.isNull())
-    {
-      Node c = d_termReg.mkNConcat(nfi.d_nf, eqc.getType());
-      d_termReg.registerTerm(c);
     }
   }
 }

@@ -28,7 +28,6 @@ ErrorInformation::ErrorInformation()
     : d_variable(ARITHVAR_SENTINEL),
       d_violated(NullConstraint),
       d_sgn(0),
-      d_relaxed(false),
       d_inFocus(false),
       d_handle(),
       d_amount(nullptr),
@@ -42,7 +41,6 @@ ErrorInformation::ErrorInformation(ArithVar var, ConstraintP vio, int sgn)
     : d_variable(var),
       d_violated(vio),
       d_sgn(sgn),
-      d_relaxed(false),
       d_inFocus(false),
       d_handle(),
       d_amount(nullptr),
@@ -55,7 +53,6 @@ ErrorInformation::ErrorInformation(ArithVar var, ConstraintP vio, int sgn)
 
 ErrorInformation::~ErrorInformation()
 {
-  Assert(d_relaxed != true);
   if (d_amount != nullptr)
   {
     Trace("arith::error::mem") << d_amount.get() << endl;
@@ -69,7 +66,6 @@ ErrorInformation::ErrorInformation(const ErrorInformation& ei)
     : d_variable(ei.d_variable),
       d_violated(ei.d_violated),
       d_sgn(ei.d_sgn),
-      d_relaxed(ei.d_relaxed),
       d_inFocus(ei.d_inFocus),
       d_handle(ei.d_handle),
       d_metric(0)
@@ -91,7 +87,6 @@ ErrorInformation& ErrorInformation::operator=(const ErrorInformation& ei)
   d_variable = ei.d_variable;
   d_violated = ei.d_violated;
   d_sgn = ei.d_sgn;
-  d_relaxed = (ei.d_relaxed);
   d_inFocus = (ei.d_inFocus);
   d_handle = (ei.d_handle);
   d_metric = ei.d_metric;
@@ -122,7 +117,6 @@ ErrorInformation& ErrorInformation::operator=(const ErrorInformation& ei)
 
 void ErrorInformation::reset(ConstraintP c, int sgn)
 {
-  Assert(!isRelaxed());
   Assert(c != NullConstraint);
   d_violated = c;
   d_sgn = sgn;
@@ -310,20 +304,6 @@ void ErrorSet::transitionVariableOutOfError(ArithVar v)
   Assert(!inconsistent(v));
   ErrorInformation& ei = d_errInfo.get(v);
   Assert(ei.debugInitialized());
-  if (ei.isRelaxed())
-  {
-    ConstraintP viol = ei.getViolated();
-    if (ei.sgn() > 0)
-    {
-      d_variables.setLowerBoundConstraint(viol);
-    }
-    else
-    {
-      d_variables.setUpperBoundConstraint(viol);
-    }
-    Assert(!inconsistent(v));
-    ei.setUnrelaxed();
-  }
   if (ei.inFocus())
   {
     d_focus.erase(ei.getHandle());
