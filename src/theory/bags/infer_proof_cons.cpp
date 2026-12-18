@@ -14,11 +14,13 @@
 
 #include "expr/skolem_manager.h"
 #include "options/base_options.h"
+#include "proof/proof_checker.h"
 #include "proof/proof_node.h"
 #include "proof/proof_node_manager.h"
 #include "proof/theory_proof_step_buffer.h"
 #include "proof/trust_id.h"
 #include "rewriter/rewrites.h"
+#include "smt/env.h"
 #include "smt/solver_engine.h"
 #include "theory/bags/bags_utils.h"
 #include "theory/smt_engine_subsolver.h"
@@ -308,7 +310,8 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
       // (not (bag.subbag A B))
       //   => (not (= (bag.difference_subtract A B) (as bag.empty (Bag E))))
       // by the rewrite bags-subbag-elim, which the rewriter applies only to
-      // constant bags
+      // constant bags. It is a DSL rewrite when the rewrite database is
+      // available, and the theory rewrite MACRO_BAGS_SUBBAG_ELIM otherwise.
       if (assumps.size() != 1 || assumps[0].getKind() != Kind::NOT
           || assumps[0][0].getKind() != Kind::BAG_SUBBAG
           || conc.getKind() != Kind::NOT)
@@ -318,10 +321,22 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
       NodeManager* nm = nodeManager();
       Node sub = assumps[0][0];
       Node elim = sub.eqNode(conc[0]);
-      Node rule =
-          rewriter::mkRewriteRuleNode(nm, ProofRewriteRule::BAGS_SUBBAG_ELIM);
-      if (psb.tryStep(ProofRule::DSL_REWRITE, {}, {rule, sub[0], sub[1]}, elim)
-              .isNull())
+      ProofChecker* pc = d_env.getProofNodeManager()->getChecker();
+      Node res;
+      if (pc->getRewriteDatabase() != nullptr)
+      {
+        Node rule =
+            rewriter::mkRewriteRuleNode(nm, ProofRewriteRule::BAGS_SUBBAG_ELIM);
+        res = psb.tryStep(
+            ProofRule::DSL_REWRITE, {}, {rule, sub[0], sub[1]}, elim);
+      }
+      else
+      {
+        Node rule = rewriter::mkRewriteRuleNode(
+            nm, ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM);
+        res = psb.tryStep(ProofRule::THEORY_REWRITE, {}, {rule, elim}, elim);
+      }
+      if (res.isNull())
       {
         break;
       }
@@ -331,7 +346,7 @@ bool InferProofCons::convert(TheoryProofStepBuffer& psb,
       {
         break;
       }
-      Node res = psb.tryStep(ProofRule::EQ_RESOLVE, {assumps[0], negs}, {});
+      res = psb.tryStep(ProofRule::EQ_RESOLVE, {assumps[0], negs}, {});
       success = CDProof::isSame(res, conc);
     }
     break;

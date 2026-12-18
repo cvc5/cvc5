@@ -4539,6 +4539,23 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(BAGS_TABLE_PROJECT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Macro subbag elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.subbag}(A, B) =
+   *   (\mathit{bag.difference\_subtract}(A, B) = \emptyset)
+   *
+   * This rule is used when the rewrite database is not available, that is,
+   * when the proof granularity is coarser than DSL rewrites. Otherwise, this
+   * step is the RARE rewrite :cpp:enumerator:`BAGS_SUBBAG_ELIM
+   * <cvc5::ProofRewriteRule::BAGS_SUBBAG_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_BAGS_SUBBAG_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */

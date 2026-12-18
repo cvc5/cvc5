@@ -53,6 +53,14 @@ Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
   {
     return BagReduction::reduceProjectOperator(n);
   }
+  if (id == ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM
+      && n.getKind() == Kind::BAG_SUBBAG)
+  {
+    // (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
+    Node emptybag = d_nm->mkConst(EmptyBag(n[0].getType()));
+    Node subtract = d_nm->mkNode(Kind::BAG_DIFFERENCE_SUBTRACT, n[0], n[1]);
+    return subtract.eqNode(emptybag);
+  }
   return Node::null();
 }
 

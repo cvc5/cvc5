@@ -395,6 +395,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-substr-strip-sym-length";
     case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
       return "bags-table-project-elim";
+    case ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM:
+      return "macro-bags-subbag-elim";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_SYM_LENGTH:
       return "macro-str-indexof-strip-sym-length";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_CONST_PREFIX:

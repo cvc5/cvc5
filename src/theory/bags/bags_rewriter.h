@@ -55,9 +55,12 @@ class BagsRewriter : public TheoryRewriter
    */
   RewriteResponse preRewrite(TNode n) override;
   /**
-   * Rewrite n based on the proof rewrite rule id, which is
-   * ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM, the reduction of table.project
-   * that TheoryBags::ppRewrite applies.
+   * Rewrite n based on the proof rewrite rule id, which is one of:
+   * - ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM, the reduction of
+   *   table.project that TheoryBags::ppRewrite applies;
+   * - ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM, which proves the lemma
+   *   InferenceId::BAGS_NOT_SUBBAG when the proof granularity is coarser than
+   *   DSL rewrites.
    */
   Node rewriteViaRule(ProofRewriteRule id, const Node& n) override;
 
