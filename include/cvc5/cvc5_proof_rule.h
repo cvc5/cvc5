@@ -1731,6 +1731,18 @@ enum ENUM(ProofRule)
   EVALUE(BAGS_EXT),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Subbag**
+   *
+   * .. math::
+   *
+   *   \inferrule{\mathit{bag.subbag}(a,b)\mid e}
+   *   {\mathit{bag.count}(e,a)\leq\mathit{bag.count}(e,b)}
+   *
+   * \endverbatim
+   */
+  EVALUE(BAGS_SUBBAG),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Bags -- Bags filter up**
    *
    * .. math::
@@ -4527,6 +4539,23 @@ enum ENUM(ProofRewriteRule)
    * \endverbatim
    */
   EVALUE(BAGS_TABLE_PROJECT_ELIM),
+  /**
+   * \verbatim embed:rst:leading-asterisk
+   * **Bags -- Macro subbag elimination**
+   *
+   * .. math::
+   *
+   *   \mathit{bag.subbag}(A, B) =
+   *   (\mathit{bag.difference\_subtract}(A, B) = \emptyset)
+   *
+   * This rule is used when the rewrite database is not available, that is,
+   * when the proof granularity is coarser than DSL rewrites. Otherwise, this
+   * step is the RARE rewrite :cpp:enumerator:`BAGS_SUBBAG_ELIM
+   * <cvc5::ProofRewriteRule::BAGS_SUBBAG_ELIM>`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_BAGS_SUBBAG_ELIM),
   // RARE rules
   // ${rules}$
   /** Auto-generated from RARE rule arith-div-total-zero-real */
@@ -5499,6 +5528,28 @@ enum ENUM(ProofRewriteRule)
   EVALUE(BAGS_COUNT_BAG_MAKE),
   /** Auto-generated from RARE rule bags-subbag-elim */
   EVALUE(BAGS_SUBBAG_ELIM),
+  /** Auto-generated from RARE rule bags-subbag-same */
+  EVALUE(BAGS_SUBBAG_SAME),
+  /** Auto-generated from RARE rule bags-subbag-emp1 */
+  EVALUE(BAGS_SUBBAG_EMP1),
+  /** Auto-generated from RARE rule bags-subbag-emp2 */
+  EVALUE(BAGS_SUBBAG_EMP2),
+  /** Auto-generated from RARE rule bags-subbag-union-disjoint1 */
+  EVALUE(BAGS_SUBBAG_UNION_DISJOINT1),
+  /** Auto-generated from RARE rule bags-subbag-union-disjoint2 */
+  EVALUE(BAGS_SUBBAG_UNION_DISJOINT2),
+  /** Auto-generated from RARE rule bags-subbag-union-max1 */
+  EVALUE(BAGS_SUBBAG_UNION_MAX1),
+  /** Auto-generated from RARE rule bags-subbag-union-max2 */
+  EVALUE(BAGS_SUBBAG_UNION_MAX2),
+  /** Auto-generated from RARE rule bags-subbag-inter-min1 */
+  EVALUE(BAGS_SUBBAG_INTER_MIN1),
+  /** Auto-generated from RARE rule bags-subbag-inter-min2 */
+  EVALUE(BAGS_SUBBAG_INTER_MIN2),
+  /** Auto-generated from RARE rule bags-subbag-disjoint-shared1 */
+  EVALUE(BAGS_SUBBAG_DISJOINT_SHARED1),
+  /** Auto-generated from RARE rule bags-subbag-disjoint-shared2 */
+  EVALUE(BAGS_SUBBAG_DISJOINT_SHARED2),
 // ${rules}$
 #ifdef CVC5_API_USE_C_ENUMS
   // must be last entry

@@ -45,19 +45,22 @@ class BagsRewriter : public TheoryRewriter
   /**
    * postRewrite nodes with kinds: BAG_MAKE, BAG_COUNT, BAG_UNION_MAX,
    * BAG_UNION_DISJOINT, BAG_INTER_MIN, BAG_DIFFERENCE_SUBTRACT,
-   * BAG_DIFFERENCE_REMOVE, BAG_CHOOSE, BAG_CARD, BAG_IS_SINGLETON. See the
-   * rewrite rules for these kinds below.
+   * BAG_DIFFERENCE_REMOVE, BAG_CHOOSE, BAG_CARD, BAG_IS_SINGLETON, BAG_SUBBAG.
+   * See the rewrite rules for these kinds below.
    */
   RewriteResponse postRewrite(TNode n) override;
   /**
-   * preRewrite nodes with kinds: EQUAL, BAG_SUBBAG, BAG_MEMBER.
+   * preRewrite nodes with kinds: EQUAL, BAG_MEMBER.
    * See the rewrite rules for these kinds below.
    */
   RewriteResponse preRewrite(TNode n) override;
   /**
-   * Rewrite n based on the proof rewrite rule id, which is
-   * ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM, the reduction of table.project
-   * that TheoryBags::ppRewrite applies.
+   * Rewrite n based on the proof rewrite rule id, which is one of:
+   * - ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM, the reduction of
+   *   table.project that TheoryBags::ppRewrite applies;
+   * - ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM, which proves the lemma
+   *   InferenceId::BAGS_NOT_SUBBAG when the proof granularity is coarser than
+   *   DSL rewrites.
    */
   Node rewriteViaRule(ProofRewriteRule id, const Node& n) override;
 
@@ -70,7 +73,19 @@ class BagsRewriter : public TheoryRewriter
 
   /**
    * rewrites for n include:
-   * - (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
+   * - (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty) when A
+   *   and B are constants, so that the subbag is evaluated
+   * - (bag.subbag A A) = true
+   * - (bag.subbag bag.empty A) = true
+   * - (bag.subbag A bag.empty) = (= A bag.empty)
+   * - (bag.subbag A (bag.union_disjoint A B)) = true, and the same for
+   *   (bag.union_disjoint B A), (bag.union_max A B) and (bag.union_max B A)
+   * - (bag.subbag (bag.inter_min A B) A) = true, and the same for
+   *   (bag.inter_min B A)
+   * - (bag.subbag (bag.union_disjoint A B) A) = (= B bag.empty), and the same
+   *   for (bag.union_disjoint B A)
+   * Any other (bag.subbag A B) is a term the bags solver reasons about
+   * (BagSolver::checkSubbags).
    */
   BagsRewriteResponse rewriteSubBag(const TNode& n) const;
 

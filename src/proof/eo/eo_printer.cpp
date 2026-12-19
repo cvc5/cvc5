@@ -298,6 +298,7 @@ bool EoPrinter::isHandled(const Options& opts, const ProofNode* pfn)
     case ProofRule::BAGS_COUNT_DEF:
     case ProofRule::BAGS_MAKE_SPLIT:
     case ProofRule::BAGS_EXT:
+    case ProofRule::BAGS_SUBBAG:
     case ProofRule::BAGS_FILTER_UP:
     case ProofRule::BAGS_FILTER_DOWN:
     case ProofRule::BAGS_MAP_UP:

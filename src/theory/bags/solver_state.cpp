@@ -138,6 +138,34 @@ void SolverState::collectDisequalBagTerms()
 
 const std::map<Node, Node>& SolverState::getDisequalBagTerms() { return d_deq; }
 
+void SolverState::collectSubbagTerms()
+{
+  for (bool polarity : {true, false})
+  {
+    Node value = polarity ? d_true : d_false;
+    if (!d_ee->hasTerm(value))
+    {
+      continue;
+    }
+    eq::EqClassIterator it = eq::EqClassIterator(value, d_ee);
+    while (!it.isFinished())
+    {
+      Node n = (*it);
+      if (n.getKind() == Kind::BAG_SUBBAG)
+      {
+        Trace("bags-eqc") << "Subbag: " << n << " " << polarity << std::endl;
+        d_subbags.emplace_back(n, polarity);
+      }
+      ++it;
+    }
+  }
+}
+
+const std::vector<std::pair<Node, bool>>& SolverState::getSubbagTerms() const
+{
+  return d_subbags;
+}
+
 void SolverState::registerPartElementSkolem(Node group, Node skolemElement)
 {
   Assert(group.getKind() == Kind::TABLE_GROUP);
@@ -157,6 +185,7 @@ void SolverState::reset()
   d_bagElements.clear();
   d_bags.clear();
   d_deq.clear();
+  d_subbags.clear();
   d_cardTerms.clear();
 }
 

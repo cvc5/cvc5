@@ -47,6 +47,7 @@ BagSolver::~BagSolver() {}
 void BagSolver::checkBasicOperations()
 {
   checkDisequalBagTerms();
+  checkSubbags();
 
   // At this point, all bag and count representatives should be in the solver
   // state.
@@ -291,6 +292,26 @@ void BagSolver::checkDisequalBagTerms()
   {
     InferInfo info = d_ig.bagDisequality(equality, witness);
     d_im.lemmaTheoryInference(&info);
+  }
+}
+
+void BagSolver::checkSubbags()
+{
+  for (const auto& [n, polarity] : d_state.getSubbagTerms())
+  {
+    if (!polarity)
+    {
+      InferInfo info = d_ig.notSubbag(n);
+      d_im.lemmaTheoryInference(&info);
+      continue;
+    }
+    // only the elements of A: any other element has no occurrence in A, which
+    // the subbag allows
+    for (const Node& e : d_state.getElements(n[0]))
+    {
+      InferInfo info = d_ig.subbag(n, d_state.getRepresentative(e));
+      d_im.lemmaTheoryInference(&info);
+    }
   }
 }
 
