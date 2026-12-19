@@ -860,6 +860,8 @@ enum class InferenceId
   // intersection conflict, using regexp intersection computation
   //   (x in R1 ^ x in R2) => false   where [[intersect(R1, R2) = empty]]
   STRINGS_RE_INTER_CONF,
+  // x in R.R* and h(x) = g(x) conflict by prefix cancellation.
+  STRINGS_RE_MAP_CONFLICT,
   // intersection inference
   //   (x in R1 ^ y in R2 ^ x = y) => (x in re.inter(R1,R2))
   STRINGS_RE_INTER_INFER,

@@ -17,6 +17,7 @@
 #include "theory/rewriter.h"
 #include "theory/strings/regexp_elim.h"
 #include "theory/strings/regexp_entail.h"
+#include "theory/strings/word_map.h"
 #include "theory/strings/regexp_operation.h"
 #include "theory/strings/skolem_cache.h"
 #include "theory/strings/theory_strings_preprocess.h"
@@ -50,6 +51,7 @@ void StringProofRuleChecker::registerTo(ProofChecker* pc)
   pc->registerChecker(ProofRule::STRING_REDUCTION, this);
   pc->registerChecker(ProofRule::STRING_EAGER_REDUCTION, this);
   pc->registerChecker(ProofRule::RE_INTER, this);
+  pc->registerChecker(ProofRule::RE_MAP_CONFLICT, this);
   pc->registerChecker(ProofRule::RE_CONCAT, this);
   pc->registerChecker(ProofRule::RE_UNFOLD_POS, this);
   pc->registerChecker(ProofRule::RE_UNFOLD_NEG, this);
@@ -322,6 +324,13 @@ Node StringProofRuleChecker::checkInternal(ProofRule id,
     Node zero = nm->mkConstInt(Rational(0));
     Node clen = nm->mkNode(Kind::STRING_LENGTH, nemp[0][0]);
     return clen.eqNode(zero).notNode();
+  }
+  else if (id == ProofRule::RE_MAP_CONFLICT)
+  {
+    if (children.size() == 2 && word_map::check(children[0], children[1], args))
+    {
+      return nm->mkConst(false);
+    }
   }
   else if (id == ProofRule::RE_INTER)
   {

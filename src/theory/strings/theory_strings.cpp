@@ -954,6 +954,11 @@ void TheoryStrings::postCheck(Effort e)
     // Start the full effort check. This will compute the relevant term set,
     // which is independent of the loop below, which adds internal facts.
     d_termReg.notifyStartFullEffortCheck();
+    if (d_rsolver.checkMapConflicts(d_termReg.getRelevantTermSet()))
+    {
+      d_termReg.notifyEndFullEffortCheck();
+      return;
+    }
     ++(d_statistics.d_checkRuns);
     bool sentLemma = false;
     bool hadPending = false;
