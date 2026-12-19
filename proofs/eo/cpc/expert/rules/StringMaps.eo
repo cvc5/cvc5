@@ -1,0 +1,126 @@
+; Regular inductive invariants for equality of two word morphisms.
+(include "../../rules/Strings.eo")
+
+; Compositions of one-letter substitutions are monoid morphisms.
+; Return the image of a concrete block. Reject nonletters and symbolic maps.
+(program $sr_image ((x String) (s String) (c String) (u String) (v String))
+ :signature (String String String) String
+ (
+  (($sr_image x x c) c)
+  (($sr_image (str.replace_all s u v) x c)
+    (eo::requires (eo::len u) 1
+      (eo::requires (eo::is_str v) true
+        ($str_eval_replace_all ($sr_image s x c) u v))))
+ ))
+
+
+; A state is a single character. The initial state is A. Each column
+; gives the destination for each source in k. All letters other than p
+; take the zero column. No assumption on the size of the output alphabet.
+(define $wm_next ((k String) (col String) (i String))
+ (eo::define ((n (eo::find k i)))
+   (eo::requires (eo::and (eo::not (eo::is_neg n)) (eo::gt (eo::len col) n)) true
+      (eo::extract col n n))))
+(define $wm_has ((f String) (i String))
+ (eo::not (eo::is_neg (eo::find f i))))
+(program $wm_read ((p String) (k String) (l String) (h String)
+                   (i String) (c String) (w String :list))
+ :signature (String String String String String String) String
+ (
+  (($wm_read p k l h i "") i)
+  (($wm_read p k l h i (str.++ c w))
+    ($wm_read p k l h ($wm_next k (eo::ite (eo::eq c p) h l) i) w))
+ ))
+(define $wm_run ((p String) (k String) (l String) (h String) (i String) (w String))
+ ($wm_read p k l h i ($str_to_flat_form w false)))
+
+; A simulation is a sequence of marked state pairs. Check membership
+; at record boundaries, independently of the host's string encoding.
+(program $wm_pair ((w String :list) (i String) (j String) (x String) (y String) (c String))
+ :signature (String String String) Bool
+ (
+  (($wm_pair "" i j) false)
+  (($wm_pair (str.++ c x y w) i j)
+    (eo::or (eo::and (eo::eq i x) (eo::eq j y)) ($wm_pair w i j)))
+ ))
+(define $wm_follow ((s String) (k String) (col String) (i String) (j String))
+  ($wm_pair s ($wm_next k col i) ($wm_next k col j)))
+(program $wm_sim ((p String) (k String) (l String) (h String) (f String)
+                  (s String) (a String) (i String) (j String) (c String) (w String :list))
+ :signature (String String String String String String String String) Bool
+ (
+  (($wm_sim p k l h f s a "") true)
+  (($wm_sim p k l h f s a (str.++ c i j w))
+    (eo::and (eo::eq c "@")
+      ($wm_follow s k l i j) ($wm_follow s k h i j)
+      (eo::or (eo::not ($wm_has f i)) ($wm_has f ($wm_run p k l h j a)))
+      ($wm_sim p k l h f s a w)))
+ ))
+
+; Test the nonempty residual when the other side is a prefix.
+(define $wm_one ((p String) (k String) (l String) (h String) (f String)
+                 (a String) (b String))
+ (eo::or (eo::not (eo::eq (eo::find a b) 0))
+   (eo::and (eo::gt (eo::len a) (eo::len b))
+     ($wm_has f ($wm_run p k l h "A"
+       (eo::extract a (eo::len b) (eo::add (eo::len a) -1)))))))
+(define $wm_step ((p String) (k String) (l String) (h String) (f String)
+                  (r String) (t String) (g String) (a String) (b String))
+ (eo::and ($wm_one p k l h f a b) ($wm_one p k r t g b a)))
+
+; If an accepted residual is shorter than b, it must agree with a
+; proper prefix of b or the mismatch is permanent.
+(program $wm_short ((p String) (k String) (l String) (h String) (f String)
+                    (r String) (t String) (g String) (a String) (b String)
+                    (u String) (c String) (w String :list))
+ :signature (String String String String String String String String String String String String) Bool
+ (
+  (($wm_short p k l h f r t g a b u "") true)
+  (($wm_short p k l h f r t g a b u (str.++ c w))
+   (eo::and
+     (eo::or (eo::not ($wm_has f ($wm_run p k l h "A" u)))
+             ($wm_step p k l h f r t g (eo::concat u a) b))
+     ($wm_short p k l h f r t g a b (eo::concat u c) w)))
+ ))
+(define $wm_side ((p String) (k String) (l String) (h String) (f String)
+                  (r String) (t String) (g String) (a String) (b String) (s String))
+ (eo::and (eo::is_str s)
+    ($wm_short p k l h f r t g a b "" ($str_to_flat_form b false))
+    ($wm_pair ($str_to_flat_form s false) ($wm_run p k l h "A" b) "A")
+    ($wm_sim p k l h f ($str_to_flat_form s false) a ($str_to_flat_form s false))))
+
+(program $wm_closed ((x String) (a String) (b String) (back Bool)
+                     (p String) (k String) (l String) (h String) (f String)
+                     (r String) (t String) (g String) (d RegLan :list)
+                     (ss RegLan :list) (s String) (z String) (y String))
+ :signature (String String String Bool String String String String String String String String RegLan RegLan) Bool
+ (
+  (($wm_closed x a b back p k l h f r t g re.none re.none) true)
+  (($wm_closed x a b back p k l h f r t g (re.union (str.to_re y) d)
+                                      (re.union (str.to_re s) (str.to_re z) ss))
+   (eo::define ((u ($sr_image a x y)) (v ($sr_image b x y)))
+    (eo::define ((i (eo::ite back ($str_rev_eval u) u))
+                 (j (eo::ite back ($str_rev_eval v) v)))
+     (eo::and (eo::is_str y) (eo::is_str u) (eo::is_str v)
+       ($wm_step p k l h f r t g i j)
+       ($wm_side p k l h f r t g i j s)
+       ($wm_side p k r t g l h f j i z)
+       ($wm_closed x a b back p k l h f r t g d ss)))))
+ ))
+; rule: re_map_conflict
+; implements: ProofRule::RE_MAP_CONFLICT
+; premises:
+; - membership: A nonempty sequence of blocks.
+; - equality: The two images of the same input agree.
+; conclusion: An inductive pair of residual languages excludes equality.
+(declare-rule re_map_conflict ((x String) (d RegLan) (a String) (b String)
+  (back Bool) (p String) (k String) (l String) (h String) (f String)
+  (r String) (t String) (g String) (ss RegLan))
+ :premises ((str.in_re x (re.++ d (re.* d))) (= a b))
+ :args (back p k l h f r t g ss)
+ :requires (((eo::and (eo::is_bool back) (eo::is_str p) (eo::is_str k)
+              (eo::is_str l) (eo::is_str h) (eo::is_str f)
+              (eo::is_str r) (eo::is_str t) (eo::is_str g)
+              (eo::not ($wm_has f "A")) (eo::not ($wm_has g "A"))
+              ($wm_closed x a b back p k l h f r t g d ss)) true))
+ :conclusion false)

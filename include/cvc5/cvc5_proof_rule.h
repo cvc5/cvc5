@@ -2069,6 +2069,25 @@ enum ENUM(ProofRule)
   EVALUE(RE_INTER),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Strings -- Regular expressions -- Incompatible word maps**
+   *
+   * .. math::
+   *
+   *   \inferrule{x \in R \cdot R^*,\ h(x) = g(x)\mid C}{\bot}
+   *
+   * Here :math:`R` is a finite union of words and the maps are
+   * compositions of single-character replacements. After prefix
+   * cancellation, each block either mismatches or leaves a nonempty
+   * residual. The certificate :math:`C` supplies the reading direction,
+   * a distinguished letter, a state alphabet, two deterministic automata
+   * (one transition column per letter class and an accepting set), and
+   * a simulation relation for each block and direction. The relations
+   * justify closure under extension; neither automaton accepts epsilon.
+   * \endverbatim
+   */
+  EVALUE(RE_MAP_CONFLICT),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Strings -- Regular expressions -- Concatenation**
    *
    * .. math::
