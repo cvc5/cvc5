@@ -1769,6 +1769,35 @@ lbool Solver::solve_()
     if (!withinBudget(Resource::SatConflictStep))
       status = l_Undef;
 
+    // If the search stopped because the budget ran out, its last step was to
+    // backtrack to level zero (see search), with no propagation since. The
+    // backtrack notifies the theory proxy, which may reregister theory atoms
+    // and thereby add new lemmas. We add them now, since no lemma may still be
+    // pending when this call returns: it would otherwise be added later at the
+    // wrong user level, or refer to variables removed by a user pop.
+    if (lemmas.size() > 0)
+    {
+      Assert(decisionLevel() == 0);
+      CRef confl = propagate(CHECK_WITHOUT_THEORY);
+      Assert(lemmas.size() == 0);
+      if (confl != CRef_Undef)
+      {
+        // A conflict at level zero: remember it, as addClause_ does.
+        ok = false;
+        if (needProof())
+        {
+          if (confl == CRef_Lazy)
+          {
+            d_pfManager->finalizeProof();
+          }
+          else
+          {
+            d_pfManager->finalizeProof(ca[confl]);
+          }
+        }
+      }
+    }
+
     if (verbosity >= 1)
         printf("===============================================================================\n");
 
