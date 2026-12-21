@@ -32,35 +32,25 @@ TEST_F(TestNodeBlackSkolemManager, mkPurifySkolem)
   ASSERT_EQ(px, SkolemManager::mkPurifySkolem(x));
 }
 
+#ifdef CVC5_ASSERTIONS
 TEST_F(TestNodeBlackSkolemManager, mkPurifySkolemSexpr)
 {
   NodeManager* nm = d_nodeManager.get();
   Node x = d_skolemManager->mkDummySkolem("x", *d_intTypeNode);
   Node y = d_skolemManager->mkDummySkolem("y", *d_boolTypeNode);
-  Node px = SkolemManager::mkPurifySkolem(x);
-  // a symbolic expression is purified as a single term, not as a list of
-  // its children
+  // symbolic expressions are never purified
   std::vector<Node> sexprs = {nm->mkNode(Kind::SEXPR, x),
                               nm->mkNode(Kind::SEXPR, y, x),
                               nm->mkNode(Kind::SEXPR, std::vector<Node>{})};
-  std::vector<Node> skolems;
   for (const Node& s : sexprs)
   {
-    Node k = SkolemManager::mkPurifySkolem(s);
-    ASSERT_NE(k, px);
-    ASSERT_EQ(k.getType(), s.getType());
-    ASSERT_EQ(SkolemManager::getUnpurifiedForm(k), s);
-    ASSERT_EQ(k.getSkolemId(), SkolemId::PURIFY);
-    ASSERT_EQ(k,
-              d_skolemManager->mkSkolemFunction(SkolemId::PURIFY,
-                                                std::vector<Node>{s}));
-    for (const Node& kprev : skolems)
-    {
-      ASSERT_NE(k, kprev);
-    }
-    skolems.push_back(k);
+    ASSERT_DEATH(SkolemManager::mkPurifySkolem(s), "cannot purify");
+    ASSERT_DEATH(d_skolemManager->mkSkolemFunction(SkolemId::PURIFY,
+                                                   std::vector<Node>{s}),
+                 "cannot purify");
   }
 }
+#endif /* CVC5_ASSERTIONS */
 
 }  // namespace test
 }  // namespace cvc5::internal

@@ -1157,6 +1157,12 @@ TEST_F(TestApiBlackTermManager, mkSkolem)
   Term sk2 = d_tm.mkSkolem(SkolemId::ARRAY_DEQ_DIFF, {b, a});
 
   ASSERT_THROW(d_tm.mkSkolem(SkolemId::ARRAY_DEQ_DIFF, {a}), CVC5ApiException);
+  // symbolic expressions are not purified
+  Term sexpr = d_tm.mkTerm(Kind::SEXPR, {a});
+  ASSERT_THROW(d_tm.mkSkolem(SkolemId::PURIFY, {sexpr}), CVC5ApiException);
+  Term pa = d_tm.mkSkolem(SkolemId::PURIFY, {a});
+  ASSERT_EQ(pa.getSkolemId(), SkolemId::PURIFY);
+  ASSERT_EQ(pa.getSkolemIndices(), std::vector<Term>({a}));
 
   ASSERT_TRUE(sk.isSkolem());
   ASSERT_EQ(sk.getSkolemId(), SkolemId::ARRAY_DEQ_DIFF);

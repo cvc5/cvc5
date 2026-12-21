@@ -90,7 +90,8 @@ class SkolemManager
    *  (ite (ite A B C) D E) and (ite k D E)
    * will return two different Skolems.
    *
-   * @param t The term to purify
+   * @param t The term to purify, which is not a symbolic expression (of kind
+   * SEXPR)
    * @return The purification skolem for t
    */
   static Node mkPurifySkolem(Node t);
