@@ -369,16 +369,6 @@ class CardinalityExtension : protected EnvObj
   std::map<Node, std::map<Node, std::vector<Node>>> d_ff;
   /** Maps equivalence classes to their "normal form" (see checkNormalForms). */
   std::map<Node, std::vector<Node>> d_nf;
-  /** The local base node map
-   *
-   * This maps set terms to the "local base node" of its cardinality graph.
-   * The local base node of S is the intersection node that is either S itself
-   * or is adjacent to S in the cardinality graph. This maps
-   *
-   * For example, the ( A ^ B ) is the local base of each of the sets (A \ B),
-   * ( A ^ B ), and (B \ A).
-   */
-  std::map<Node, Node> d_localBase;
 
   /**
    * a map to store proxy nodes for the universe sets

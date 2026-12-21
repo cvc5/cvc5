@@ -2185,6 +2185,9 @@ set(regress_0_tests
   regress0/rels/iden_0.cvc.smt2
   regress0/rels/iden_1.cvc.smt2
   regress0/rels/issue11903-join-unit-tuple.smt2
+  regress0/rels/issue13412-join-empty.smt2
+  regress0/rels/issue13412-product-card.smt2
+  regress0/rels/issue13412-transpose-card.smt2
   regress0/rels/join-eq-u-sat.cvc.smt2
   regress0/rels/join-eq-u.cvc.smt2
   regress0/rels/joinImg_0.cvc.smt2
@@ -2392,6 +2395,8 @@ set(regress_0_tests
   regress0/sets/issue10584-card-fmf-bound.smt2
   regress0/sets/issue12814-filter-card.smt2
   regress0/sets/issue13092-model-relevant-rep.smt2
+  regress0/sets/issue13408-card-cycle-exp.smt2
+  regress0/sets/issue13408-minus-congruent-nf.smt2
   regress0/sets/issue5400-card-minus-univ.smt2
   regress0/sets/issue5400-2-card-minus-univ.smt2
   regress0/sets/issue5402-1-card.smt2
