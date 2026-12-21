@@ -291,7 +291,10 @@ void Assertions::addFormula(TNode n, bool isFunDef, bool maybeHasFv)
   // variables. Note that in SyGuS, the body of a definition that is processed
   // as a substitution may refer to variables declared by declare-var, which
   // are bound in the synthesis conjecture where the definition is expanded.
-  if (maybeHasFv && isFunDef && expr::hasFreeVar(n))
+  // Hence, as for assertions, we check the definition after expanding the
+  // definitions it uses, since it may refer to such variables through them.
+  if (maybeHasFv && isFunDef
+      && expr::hasFreeVar(d_env.getTopLevelSubstitutions().apply(n)))
   {
     throw ModalException(
         "Cannot process function definition with free variable.");
