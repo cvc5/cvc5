@@ -2764,6 +2764,12 @@ set(regress_0_tests
   regress0/strings/update-rev.smt2
   regress0/strings/update-rewrites-simple.smt2
   regress0/sygus/abduct-pponly.smt2
+  regress0/sygus/assert-define-fun-declare-var.sy
+  regress0/sygus/assert-free-var-conflict.sy
+  regress0/sygus/assert-free-var-define-fun.sy
+  regress0/sygus/assert-free-var-eq-rev.sy
+  regress0/sygus/assert-free-var-eq.sy
+  regress0/sygus/assert-free-var-lambda.sy
   regress0/sygus/assume-simple.sy
   regress0/sygus/array-grammar-select.sy
   regress0/sygus/ccp16.lus.sy
@@ -2773,6 +2779,8 @@ set(regress_0_tests
   regress0/sygus/constval-infeasible.sy
   regress0/sygus/const-var-test.sy
   regress0/sygus/declare-var-grammar-err.sy
+  regress0/sygus/define-fun-rec-free-var-synth-fun.sy
+  regress0/sygus/define-fun-rec-free-var.sy
   regress0/sygus/dt-no-syntax.sy
   regress0/sygus/dt-sel-parse1.sy
   regress0/sygus/feasible-trivial.sy
