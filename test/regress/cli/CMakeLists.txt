@@ -2579,6 +2579,7 @@ set(regress_0_tests
   regress0/strings/issue12905-arith-cm-alias.smt2
   regress0/strings/issue13216-cadical-cegqi-decide.smt2
   regress0/strings/issue13396-indexof-abduct.smt2
+  regress0/strings/issue13396-indexof-ext-rew-prep.smt2
   regress0/strings/issue13396-indexof-interpolant.smt2
   regress0/strings/issue1189.smt2
   regress0/strings/issue2958.smt2
