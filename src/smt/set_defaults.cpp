@@ -1616,6 +1616,13 @@ void SetDefaults::setDefaultsQuantifiers(const LogicInfo& logic,
   }
   if (opts.quantifiers.fmfFunWellDefined)
   {
+    // Not supported in higher-order logic, since e.g. defined functions
+    // may occur as values.
+    if (logic.isHigherOrder())
+    {
+      throw FatalOptionException(
+          "fmf-fun not supported in higher-order logic.");
+    }
     SET_AND_NOTIFY_IF_NOT_USER(
         quantifiers, finiteModelFind, true, "fmfFunWellDefined");
   }
