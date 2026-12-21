@@ -1013,6 +1013,9 @@ set(regress_0_tests
   regress0/fmf/get-model.smt2
   regress0/fmf/issue3661-ccard-dec.smt2
   regress0/fmf/issue12528-fmf-mbqi-trust-unknown.smt2
+  regress0/fmf/issue13416-constant-width.smt2
+  regress0/fmf/issue13416-fixed-set.smt2
+  regress0/fmf/issue13416-shared-literal.smt2
   regress0/fmf/issue4260-arrays-card-one.smt2
   regress0/fmf/issue4850-force-card.smt2
   regress0/fmf/issue4872-qf_ufc.smt2

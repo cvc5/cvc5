@@ -568,8 +568,7 @@ void BoundedIntegers::checkOwnership(Node f)
               // the assertion in debug mode to have this instance raised to
               // our attention.
               Assert(blmp.find(v) != blmp.end());
-              BoundIntLitAttribute bila;
-              bound_lit_map[b][v].setAttribute(bila, blmp[v] ? 1 : 0);
+              d_bound_int_lits[f][blm[v]] = blmp[v];
             }
             else
             {
@@ -754,12 +753,31 @@ void BoundedIntegers::getBoundVarIndices(Node q,
   }
 }
 
+bool BoundedIntegers::isBoundIntLiteral(Node q, Node lit, bool& pol) const
+{
+  std::map<Node, std::map<Node, bool>>::const_iterator itq =
+      d_bound_int_lits.find(q);
+  if (itq == d_bound_int_lits.end())
+  {
+    return false;
+  }
+  std::map<Node, bool>::const_iterator itl = itq->second.find(lit);
+  if (itl == itq->second.end())
+  {
+    return false;
+  }
+  pol = itl->second;
+  return true;
+}
+
 void BoundedIntegers::getBounds(
     Node f, Node v, RepSetIterator* rsi, Node& l, Node& u)
 {
   l = d_bounds[0][f][v];
   u = d_bounds[1][f][v];
-  if (d_nground_range[f].find(v) != d_nground_range[f].end())
+  // The bounds may depend on other variables even if the range does not,
+  // e.g. for x <= v <= x+2. In this case, we apply the current substitution.
+  if (expr::hasBoundVar(l) || expr::hasBoundVar(u))
   {
     // get the substitution
     std::vector<Node> vars;
@@ -810,7 +828,7 @@ bool BoundedIntegers::isGroundRange(Node q, Node v)
     }
     else if (d_bound_type[q][v] == BOUND_FIXED_SET)
     {
-      return !d_fixed_set_ngr_range[q][v].empty();
+      return d_fixed_set_ngr_range[q][v].empty();
     }
   }
   return false;
@@ -928,24 +946,26 @@ bool BoundedIntegers::getRsiSubsitution(Node q,
   // check if it has been instantiated
   if (!vars.empty() && !d_bnd_it[q][v].hasInstantiated(subs))
   {
-    if (d_bound_type[q][v] == BOUND_INT_RANGE
-        || d_bound_type[q][v] == BOUND_SET_MEMBER)
+    // If the size of the range of v depends on other variables, we must add a
+    // lemma minimizing its instance before using its value. Otherwise, e.g. if
+    // v is bound by x <= v <= x+2 or by a fixed set of terms, no lemma is
+    // needed.
+    std::map<Node, Node>::iterator itn = d_nground_range[q].find(v);
+    if (itn != d_nground_range[q].end())
     {
-      // must add the lemma
-      Node nn = d_nground_range[q][v];
+      Assert(d_bound_type[q][v] == BOUND_INT_RANGE
+             || d_bound_type[q][v] == BOUND_SET_MEMBER);
+      Node nn = itn->second;
       nn = nn.substitute(vars.begin(), vars.end(), subs.begin(), subs.end());
       Node lem = nodeManager()->mkNode(Kind::LEQ, nn, d_range[q][v]);
       Trace("bound-int-lemma")
           << "*** Add lemma to minimize instantiated non-ground term " << lem
           << std::endl;
       d_qim.lemma(lem, InferenceId::QUANTIFIERS_BINT_MIN_NG);
+      return false;
     }
-    return false;
   }
-  else
-  {
-    return true;
-  }
+  return true;
 }
 
 Node BoundedIntegers::matchBoundVar(Node v, Node t, Node e)

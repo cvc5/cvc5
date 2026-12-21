@@ -29,17 +29,6 @@ namespace theory {
 class RepSetIterator;
 class DecisionManager;
 
-/**
- * Attribute set to 1 for literals that comprise the bounds of a quantified
- * formula. For example, for:
- *   forall x. ( 0 <= x ^ x <= n ) => P( x )
- * the literals 0 <= x and x <= n are marked 1.
- */
-struct BoundIntLitAttributeId
-{
-};
-typedef expr::Attribute<BoundIntLitAttributeId, uint64_t> BoundIntLitAttribute;
-
 namespace quantifiers {
 
 class BoundedIntegers : public QuantifiersModule
@@ -80,6 +69,16 @@ class BoundedIntegers : public QuantifiersModule
   // fixed finite set range
   std::map<Node, std::map<Node, std::vector<Node>>> d_fixed_set_gr_range;
   std::map<Node, std::map<Node, std::vector<Node>>> d_fixed_set_ngr_range;
+  /**
+   * Maps each quantified formula q to the literals that were used to infer
+   * integer range bounds for the variables of q, and to their polarity in the
+   * body of q. For example, for:
+   *   forall x. ( 0 <= x ^ x <= n ) => P( x )
+   * the literals 0 <= x and x <= n are mapped to false. This information is
+   * specific to q: the same literal may occur in another quantified formula
+   * where it is not a bound.
+   */
+  std::map<Node, std::map<Node, bool>> d_bound_int_lits;
   void process(Node q,
                Node n,
                bool pol,
@@ -205,6 +204,13 @@ class BoundedIntegers : public QuantifiersModule
    * have a finite bound.
    */
   void getBoundVarIndices(Node q, std::vector<size_t>& indices) const;
+  /**
+   * Is lit a literal that was used to infer an integer range bound for a
+   * variable of quantified formula q? If so, pol is set to the polarity of lit
+   * in the body of q. When the variables of q are in their inferred ranges,
+   * lit is false if pol is true, and true if pol is false.
+   */
+  bool isBoundIntLiteral(Node q, Node lit, bool& pol) const;
   /**
    * Get bound elements
    *

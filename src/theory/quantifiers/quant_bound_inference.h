@@ -93,6 +93,14 @@ class QuantifiersBoundInference
    */
   void getBoundVarIndices(Node q, std::vector<size_t>& indices) const;
   /**
+   * Is lit a literal that was used to infer an integer range bound for a
+   * variable of quantified formula q? If so, pol is set to the polarity of lit
+   * in the body of q.
+   *
+   * For details, see BoundedIntegers::isBoundIntLiteral.
+   */
+  bool isBoundIntLiteral(Node q, Node lit, bool& pol) const;
+  /**
    * Get bound elements
    *
    * This gets the (finite) enumeration of the range of variable v of quantified

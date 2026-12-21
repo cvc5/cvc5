@@ -1118,14 +1118,13 @@ bool FullModelChecker::exhaustiveInstantiate(FirstOrderModelFmc* fm,
 void FullModelChecker::doCheck(FirstOrderModelFmc* fm, Node f, Def& d, Node n)
 {
   Trace("fmc-debug") << "Check " << n << " " << n.getKind() << std::endl;
-  // first check if it is a bounding literal
-  if (n.hasAttribute(BoundIntLitAttribute()))
+  // first check if it is a bounding literal of f
+  bool blPol = false;
+  if (d_qreg.getQuantifiersBoundInference().isBoundIntLiteral(f, n, blPol))
   {
-    Trace("fmc-debug") << "It is a bounding literal, polarity = "
-                       << n.getAttribute(BoundIntLitAttribute()) << std::endl;
-    d.addEntry(fm,
-               mkCondDefault(fm, f),
-               n.getAttribute(BoundIntLitAttribute()) == 1 ? d_false : d_true);
+    Trace("fmc-debug") << "It is a bounding literal, polarity = " << blPol
+                       << std::endl;
+    d.addEntry(fm, mkCondDefault(fm, f), blPol ? d_false : d_true);
   }
   else if (n.getKind() == Kind::BOUND_VARIABLE)
   {
