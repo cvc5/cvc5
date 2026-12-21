@@ -201,7 +201,6 @@ Node SubtypeElimConverterCallback::convert(Node res,
           // (<> (abs a) (abs b))
           // We first find the literals we need to convert.
           Node p = children[i];
-          TypeNode tn;
           std::vector<Node> toConvert;
           if (p.getKind() == Kind::AND)
           {

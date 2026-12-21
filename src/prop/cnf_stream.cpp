@@ -37,7 +37,6 @@ CnfStream::CnfStream(Env& env,
     : EnvObj(env),
       d_satSolver(satSolver),
       d_booleanVariables(c),
-      d_notifyFormulas(c),
       d_nodeToLiteralMap(c),
       d_literalToNodeMap(c),
       d_flitPolicy(flpol),
@@ -166,13 +165,6 @@ SatLiteral CnfStream::newLiteral(TNode node,
                << push;
   Assert(node.getKind() != Kind::NOT);
 
-  // if we are tracking formulas, everything is a theory atom
-  if (!isTheoryAtom && d_flitPolicy == FormulaLitPolicy::TRACK_AND_NOTIFY)
-  {
-    isTheoryAtom = true;
-    d_notifyFormulas.insert(node);
-  }
-
   // Get the literal for this node
   SatLiteral lit;
   if (!hasLiteral(node))
@@ -207,8 +199,7 @@ SatLiteral CnfStream::newLiteral(TNode node,
   }
 
   // If it's a theory literal, need to store it for back queries
-  if (isTheoryAtom || d_flitPolicy == FormulaLitPolicy::TRACK
-      || d_flitPolicy == FormulaLitPolicy::TRACK_AND_NOTIFY_VAR)
+  if (isTheoryAtom || d_flitPolicy == FormulaLitPolicy::TRACK)
   {
     d_literalToNodeMap.insert_safe(lit, node);
     d_literalToNodeMap.insert_safe(~lit, node.notNode());
@@ -253,11 +244,6 @@ void CnfStream::getBooleanVariables(std::vector<TNode>& outputVariables) const
                          d_booleanVariables.end());
 }
 
-bool CnfStream::isNotifyFormula(TNode node) const
-{
-  return d_notifyFormulas.find(node) != d_notifyFormulas.end();
-}
-
 SatLiteral CnfStream::convertAtom(TNode node)
 {
   Trace("cnf") << "convertAtom(" << node << ")\n";
@@ -282,12 +268,6 @@ SatLiteral CnfStream::convertAtom(TNode node)
   if (isInternalBoolVar)
   {
     d_booleanVariables.push_back(node);
-    // if TRACK_AND_NOTIFY_VAR, we are notified when Boolean variables are
-    // asserted. Thus, they are marked as theory literals.
-    if (d_flitPolicy == FormulaLitPolicy::TRACK_AND_NOTIFY_VAR)
-    {
-      theoryLiteral = true;
-    }
   }
   else
   {
@@ -810,52 +790,6 @@ CnfStream::Statistics::Statistics(StatisticsRegistry& sr,
           sr.registerTimer(name + "::CnfStream::cnfConversionTime")),
       d_numAtoms(sr.registerInt(name + "::CnfStream::numAtoms"))
 {
-}
-
-void CnfStream::dumpDimacs(std::ostream& out, const std::vector<Node>& clauses)
-{
-  std::vector<Node> auxUnits;
-  dumpDimacs(out, clauses, auxUnits);
-}
-
-void CnfStream::dumpDimacs(std::ostream& out,
-                           const std::vector<Node>& clauses,
-                           const std::vector<Node>& auxUnits)
-{
-  std::stringstream dclauses;
-  SatVariable maxVar = 0;
-  for (size_t j = 0; j < 2; j++)
-  {
-    const std::vector<Node>& cls = j == 0 ? clauses : auxUnits;
-    for (const Node& i : cls)
-    {
-      std::vector<Node> lits;
-      if (j == 0 && i.getKind() == Kind::OR)
-      {
-        // print as clause if not an auxiliary unit
-        lits.insert(lits.end(), i.begin(), i.end());
-      }
-      else
-      {
-        lits.push_back(i);
-      }
-      Trace("dimacs-debug") << "Print " << i << std::endl;
-      for (const Node& l : lits)
-      {
-        bool negated = l.getKind() == Kind::NOT;
-        const Node& atom = negated ? l[0] : l;
-        SatLiteral lit = getLiteral(atom);
-        SatVariable v = lit.getSatVariable();
-        maxVar = v > maxVar ? v : maxVar;
-        dclauses << (negated ? "-" : "") << v << " ";
-      }
-      dclauses << "0" << std::endl;
-    }
-  }
-
-  out << "p cnf " << maxVar << " " << (clauses.size() + auxUnits.size())
-      << std::endl;
-  out << dclauses.str();
 }
 
 }  // namespace prop

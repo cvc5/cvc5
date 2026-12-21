@@ -169,14 +169,10 @@ class AssertionPipeline : protected EnvObj
   bool isInConflict() const { return d_conflict; }
   /** Is refutation unsound? */
   bool isRefutationUnsound() const { return d_isRefutationUnsound; }
-  /** Is model unsound? */
-  bool isModelUnsound() const { return d_isModelUnsound; }
   /** Is negated? */
   bool isNegated() const { return d_isNegated; }
   /** mark refutation unsound */
   void markRefutationUnsound();
-  /** mark model unsound */
-  void markModelUnsound();
   /** mark negated */
   void markNegated();
   //------------------------------------ for proofs
@@ -194,8 +190,6 @@ class AssertionPipeline : protected EnvObj
  private:
   /** Set that we are in conflict */
   void markConflict();
-  /** Boolean constants */
-  Node d_true;
   Node d_false;
   /** The list of current assertions */
   std::vector<Node> d_nodes;
@@ -226,8 +220,6 @@ class AssertionPipeline : protected EnvObj
   bool d_conflict;
   /** Is refutation unsound? */
   bool d_isRefutationUnsound;
-  /** Is model unsound? */
-  bool d_isModelUnsound;
   /** Is negated? */
   bool d_isNegated;
   /**

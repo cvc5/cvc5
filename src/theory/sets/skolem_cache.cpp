@@ -62,13 +62,6 @@ Node SkolemCache::mkTypedSkolemCached(TypeNode tn,
   return mkTypedSkolemCached(tn, a, Node::null(), id, c);
 }
 
-Node SkolemCache::mkTypedSkolem(TypeNode tn, const char* c)
-{
-  Node n = NodeManager::mkDummySkolem(c, tn);
-  d_allSkolems.insert(n);
-  return n;
-}
-
 bool SkolemCache::isSkolem(Node n) const
 {
   return d_allSkolems.find(n) != d_allSkolems.end();

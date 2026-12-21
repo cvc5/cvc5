@@ -156,7 +156,6 @@ ResourceManager::ResourceManager(StatisticsRegistry& stats,
       d_cumulativeTimeUsed(0),
       d_cumulativeResourceUsed(0),
       d_thisCallResourceUsed(0),
-      d_thisCallResourceBudget(0),
       d_inCall(false),
       d_terminatorChecks(0),
       d_parent(nullptr),
@@ -195,13 +194,6 @@ uint64_t ResourceManager::getRemainingTime() const
   const uint64_t elapsed = d_perCallTimer.elapsed();
   if (d_options.base.perCallMillisecondLimit <= elapsed) return 0;
   return d_options.base.perCallMillisecondLimit - elapsed;
-}
-
-uint64_t ResourceManager::getResourceRemaining() const
-{
-  if (d_options.base.cumulativeResourceLimit <= d_cumulativeResourceUsed)
-    return 0;
-  return d_options.base.cumulativeResourceLimit - d_cumulativeResourceUsed;
 }
 
 void ResourceManager::spendResource(uint64_t amount)
@@ -258,21 +250,6 @@ void ResourceManager::beginCall()
   d_inCall = true;
   d_perCallTimer.set(d_options.base.perCallMillisecondLimit);
   d_thisCallResourceUsed = 0;
-
-  if (d_options.base.cumulativeResourceLimit > 0)
-  {
-    // Compute remaining cumulative resource budget
-    d_thisCallResourceBudget =
-        d_options.base.cumulativeResourceLimit - d_cumulativeResourceUsed;
-  }
-  if (d_options.base.perCallResourceLimit > 0)
-  {
-    // Check if per-call resource budget is even smaller
-    if (d_options.base.perCallResourceLimit < d_thisCallResourceBudget)
-    {
-      d_thisCallResourceBudget = d_options.base.perCallResourceLimit;
-    }
-  }
 }
 
 void ResourceManager::refresh()

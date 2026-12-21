@@ -1167,8 +1167,6 @@ bool TheoryDatatypes::collectModelValues(TheoryModel* m,
     ++eqccs_i;
   }
 
-  std::map<TypeNode, int> typ_enum_map;
-  std::vector<TypeEnumerator> typ_enum;
   size_t index = 0;
   bool shareSel = options().datatypes.dtSharedSelectors;
   while (index < nodes.size())

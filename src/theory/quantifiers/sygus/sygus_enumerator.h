@@ -215,8 +215,6 @@ class SygusEnumerator : public EnumValGenerator
       unsigned d_weight;
     };
     std::map<unsigned, ConstructorClass> d_cclass;
-    /** constructor to indices */
-    std::map<unsigned, std::vector<unsigned>> d_cToCIndices;
     //-------------------------end static information about type
 
     /** the list of sygus terms we have enumerated */

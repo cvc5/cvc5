@@ -70,10 +70,6 @@ class SharedTermsDatabase : protected EnvObj, public context::ContextNotifyObj
   typedef context::CDHashMap<TNode, theory::TheoryIdSet> AlreadyNotifiedMap;
   AlreadyNotifiedMap d_alreadyNotifiedMap;
 
-  /** The registered equalities for propagation */
-  typedef context::CDHashSet<Node> RegisteredEqualitiesSet;
-  RegisteredEqualitiesSet d_registeredEqualities;
-
  private:
   /** This method removes all the un-necessary stuff from the maps */
   void backtrack();
@@ -288,8 +284,6 @@ class SharedTermsDatabase : protected EnvObj, public context::ContextNotifyObj
   std::unique_ptr<theory::eq::ProofEqEngine> d_pfeeAlloc;
   /** The proof equality engine we are using */
   theory::eq::ProofEqEngine* d_pfee;
-  /** The proof node manager */
-  ProofNodeManager* d_pnm;
   /** The output channel for propagations */
   theory::OutputChannel& d_out;
 };

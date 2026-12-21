@@ -53,7 +53,6 @@ SygusExtension::SygusExtension(Env& env,
       d_active_terms(context()),
       d_currTermSize(context())
 {
-  d_zero = nodeManager()->mkConstInt(Rational(0));
   d_true = nodeManager()->mkConst(true);
 }
 
@@ -1385,7 +1384,6 @@ void SygusExtension::registerSizeTerm(Node e)
   Node ag = d_tds->getActiveGuardForEnumerator(e);
   if (!ag.isNull())
   {
-    d_anchor_to_active_guard[e] = ag;
     std::map<Node, std::unique_ptr<DecisionStrategy>>::iterator itaas =
         d_anchor_to_ag_strategy.find(e);
     if (itaas == d_anchor_to_ag_strategy.end())
@@ -1417,7 +1415,6 @@ void SygusExtension::registerSizeTerm(Node e)
   Trace("sygus-sb") << "Sygus : register size term : " << e << " with measure "
                     << m << std::endl;
   registerMeasureTerm(m);
-  d_szinfo[m]->d_anchors.push_back(e);
   d_anchor_to_measure_term[e] = m;
   NodeManager* nm = nodeManager();
   if (options().datatypes.sygusFair == options::SygusFairMode::DT_SIZE)
@@ -1503,14 +1500,6 @@ void SygusExtension::notifySearchSize(TNode m, uint64_t s)
     Trace("sygus-fair") << "...finish increment for term measure : " << s
                         << std::endl;
   }
-}
-
-unsigned SygusExtension::getSearchSizeFor(Node n)
-{
-  Trace("sygus-sb-debug2") << "get search size for term : " << n << std::endl;
-  std::unordered_map<Node, Node>::iterator ita = d_term_to_anchor.find(n);
-  Assert(ita != d_term_to_anchor.end());
-  return getSearchSizeForAnchor(ita->second);
 }
 
 unsigned SygusExtension::getSearchSizeForAnchor(Node a)
@@ -1894,26 +1883,6 @@ Node SygusExtension::SygusSizeDecisionStrategy::mkLiteral(unsigned s)
   Trace("sygus-engine") << "******* Sygus : allocate size literal " << s
                         << " for " << d_this << std::endl;
   return nm->mkNode(Kind::DT_SYGUS_BOUND, d_this, nm->mkConstInt(Rational(s)));
-}
-
-int SygusExtension::getGuardStatus(Node g)
-{
-  bool value;
-  if (d_state.getValuation().hasSatValue(g, value))
-  {
-    if (value)
-    {
-      return 1;
-    }
-    else
-    {
-      return -1;
-    }
-  }
-  else
-  {
-    return 0;
-  }
 }
 
 Node SygusExtension::getSelectorInternal(TypeNode dtt,

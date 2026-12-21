@@ -21,7 +21,7 @@ namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
 
-ExampleInfer::ExampleInfer(NodeManager* nm) : d_nm(nm) { d_isExamples = false; }
+ExampleInfer::ExampleInfer(NodeManager* nm) : d_nm(nm) {}
 
 ExampleInfer::~ExampleInfer() {}
 

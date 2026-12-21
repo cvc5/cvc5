@@ -64,18 +64,6 @@ bool Variable::isDivMember(Node n)
   }
 }
 
-bool Variable::areChildrenPolynomialMembers(Node n)
-{
-  for (const Node& nc : n)
-  {
-    if (!Polynomial::isMember(nc))
-    {
-      return false;
-    }
-  }
-  return true;
-}
-
 bool VarList::isSorted(iterator start, iterator end)
 {
   return std::is_sorted(start, end);
@@ -351,57 +339,6 @@ Polynomial Polynomial::exactDivide(const Integer& z) const
     Polynomial prod = (*this) * invz;
     Assert(prod.isIntegral());
     return prod;
-  }
-}
-
-Polynomial Polynomial::sumPolynomials(NodeManager* nm,
-                                      const std::vector<Polynomial>& ps)
-{
-  if (ps.empty())
-  {
-    return mkZero(nm);
-  }
-  else if (ps.size() <= 4)
-  {
-    // if there are few enough polynomials just add them
-    Polynomial p = ps[0];
-    for (size_t i = 1; i < ps.size(); ++i)
-    {
-      p = p + ps[i];
-    }
-    return p;
-  }
-  else
-  {
-    // general case
-    std::map<Node, Rational> coeffs;
-    for (size_t i = 0, N = ps.size(); i < N; ++i)
-    {
-      const Polynomial& p = ps[i];
-      for (iterator pi = p.begin(), pend = p.end(); pi != pend; ++pi)
-      {
-        Monomial m = *pi;
-        coeffs[m.getVarList().getNode()] += m.getConstant().getValue();
-      }
-    }
-    std::vector<Monomial> monos;
-    std::map<Node, Rational>::const_iterator ci = coeffs.begin(),
-                                             cend = coeffs.end();
-    for (; ci != cend; ++ci)
-    {
-      if (!(*ci).second.isZero())
-      {
-        Constant c = Constant::mkConstant(nm, (*ci).second);
-        Node n = (*ci).first;
-        VarList vl = VarList::parseVarList(n);
-        monos.push_back(Monomial::mkMonomial(c, vl));
-      }
-    }
-    Monomial::sort(monos);
-    Monomial::combineAdjacentMonomials(nm, monos);
-
-    Polynomial result = mkPolynomial(nm, monos);
-    return result;
   }
 }
 
@@ -1661,21 +1598,6 @@ T DioLinearForm<T>::getCoefficient(Var v) const
 {
   const T* c = findCoefficient(v);
   return c == nullptr ? T(0) : *c;
-}
-
-template <class T>
-size_t DioLinearForm<T>::minAbsTermIndex() const
-{
-  Assert(!isConstant());
-  size_t best = 0;
-  for (size_t i = 1, n = d_terms.size(); i < n; ++i)
-  {
-    if (DioCoefUtil::absCmpCoeff(d_terms[i].second, d_terms[best].second) < 0)
-    {
-      best = i;
-    }
-  }
-  return best;
 }
 
 template <class T>

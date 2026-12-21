@@ -306,18 +306,6 @@ void ArithStaticLearner::iteConstant(TNode n, std::vector<TrustNode>& learned)
   }
 }
 
-std::set<Node> listToSet(TNode l)
-{
-  std::set<Node> ret;
-  while (l.getKind() == Kind::OR)
-  {
-    Assert(l.getNumChildren() == 2);
-    ret.insert(l[0]);
-    l = l[1];
-  }
-  return ret;
-}
-
 void ArithStaticLearner::addBound(TNode n)
 {
   CDNodeToMinMaxMap::const_iterator minFind = d_minMap.find(n[0]);

@@ -385,41 +385,6 @@ Node TermUtil::mkTypeConst(TypeNode tn, bool pol)
   return pol ? mkTypeMaxValue(tn) : mkTypeValue(tn, 0);
 }
 
-bool TermUtil::isAntisymmetric(Kind k, Kind& dk)
-{
-  if (k == Kind::GT)
-  {
-    dk = Kind::LT;
-    return true;
-  }
-  else if (k == Kind::GEQ)
-  {
-    dk = Kind::LEQ;
-    return true;
-  }
-  else if (k == Kind::BITVECTOR_UGT)
-  {
-    dk = Kind::BITVECTOR_ULT;
-    return true;
-  }
-  else if (k == Kind::BITVECTOR_UGE)
-  {
-    dk = Kind::BITVECTOR_ULE;
-    return true;
-  }
-  else if (k == Kind::BITVECTOR_SGT)
-  {
-    dk = Kind::BITVECTOR_SLT;
-    return true;
-  }
-  else if (k == Kind::BITVECTOR_SGE)
-  {
-    dk = Kind::BITVECTOR_SLE;
-    return true;
-  }
-  return false;
-}
-
 bool TermUtil::isIdempotentArg(Node n, Kind ik, int arg)
 {
   // these should all be binary operators

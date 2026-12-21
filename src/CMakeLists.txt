@@ -49,7 +49,6 @@ libcvc5_add_sources(
   options/option_exception.h
   options/options_handler.cpp
   options/options_handler.h
-  options/options_listener.h
   options/options_public.h
   preprocessing/assertion_pipeline.cpp
   preprocessing/assertion_pipeline.h
@@ -295,7 +294,6 @@ libcvc5_add_sources(
   prop/sat_solver.h
   prop/sat_solver_factory.cpp
   prop/sat_solver_factory.h
-  prop/sat_solver_types.cpp
   prop/sat_solver_types.h
   prop/skolem_def_manager.cpp
   prop/skolem_def_manager.h
@@ -392,8 +390,6 @@ libcvc5_add_sources(
   theory/arith/arith_msum.h
   theory/arith/arith_poly_norm.cpp
   theory/arith/arith_poly_norm.h
-  theory/arith/arith_preprocess.cpp
-  theory/arith/arith_preprocess.h
   theory/arith/arith_proof_rcons.cpp
   theory/arith/arith_proof_rcons.h
   theory/arith/arith_proof_utilities.cpp

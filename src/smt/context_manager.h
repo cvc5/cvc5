@@ -98,8 +98,6 @@ class ContextManager : protected EnvObj
  private:
   /** Pushes the user and SAT contexts */
   void push();
-  /** Pops the user and SAT contexts */
-  void pop();
   /** Pops the user and SAT contexts to the given level */
   void popto(uint32_t toLevel);
   /**

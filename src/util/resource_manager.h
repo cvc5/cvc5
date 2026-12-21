@@ -160,9 +160,6 @@ class ResourceManager
   uint64_t getTimeUsage() const;
   /** Retrieves the remaining time until the time limit is reached. */
   uint64_t getRemainingTime() const;
-  /** Retrieves the remaining number of cumulative resources. */
-  uint64_t getResourceRemaining() const;
-
   /**
    * Spends a given resource. Calls the listener to interrupt the solver if
    * there are no remaining resources.
@@ -228,12 +225,6 @@ class ResourceManager
 
   /** The amount of resources used during this call. */
   uint64_t d_thisCallResourceUsed;
-
-  /**
-   * The resource budget for this call (min between per call
-   * budget and left-over cumulative budget.)
-   */
-  uint64_t d_thisCallResourceBudget;
 
   /** Receives a notification on reaching a limit. */
   std::vector<Listener*> d_listeners;
