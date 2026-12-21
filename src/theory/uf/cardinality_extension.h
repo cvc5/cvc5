@@ -332,6 +332,7 @@ class CardinalityExtension : protected EnvObj
      * sent on the output channel of the UF theory.
      */
     bool checkLastCall();
+
    private:
     /**
      * Decision strategy for cardinality constraints. This asserts

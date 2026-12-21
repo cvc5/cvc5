@@ -33,7 +33,6 @@ PreprocessingPassResult StaticLearning::applyInternal(
 {
   d_preprocContext->spendResource(Resource::PreprocessStep);
 
-
   for (size_t i = 0, size = assertionsToPreprocess->size(); i < size; ++i)
   {
     const Node& n = (*assertionsToPreprocess)[i];

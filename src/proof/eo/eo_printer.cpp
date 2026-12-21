@@ -1517,7 +1517,6 @@ void EoPrinter::printStepPost(EoPrintChannel* out, const ProofNode* pn)
 
 size_t EoPrinter::allocateAssumePushId(const Node& a)
 {
-
   bool wasAlloc = false;
   size_t aid = allocateAssumeId(a, wasAlloc);
   // if we assigned an id to the assumption

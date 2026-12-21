@@ -85,6 +85,7 @@ class BoundedIntegers : public QuantifiersModule
                              Node n,
                              std::vector<Node>& bvs,
                              std::map<Node, bool>& visited);
+
  private:
   /**
    * This decision strategy is used for minimizing the value of an integer

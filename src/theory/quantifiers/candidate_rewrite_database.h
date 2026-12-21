@@ -75,6 +75,7 @@ class CandidateRewriteDatabase : public ExprMiner
    * the argument rec.
    */
   bool addTerm(Node sol, std::vector<Node>& rewrites) override;
+
  private:
   /** whether we are checking equivalence using subsolver */
   bool d_doCheck;

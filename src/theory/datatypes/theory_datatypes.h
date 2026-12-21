@@ -152,6 +152,7 @@ class TheoryDatatypes : public Theory
   BoolMap d_initialLemmaCache;
   /** All the function terms that the theory has seen */
   context::CDList<TNode> d_functionTerms;
+
  private:
   /** singleton lemmas (for degenerate co-datatype case) */
   std::map<TypeNode, Node> d_singleton_lemma[2];

@@ -70,9 +70,7 @@ class EoPrintChannel
 class EoPrintChannelOut : public EoPrintChannel
 {
  public:
-  EoPrintChannelOut(std::ostream& out,
-                    const LetBinding* lbind,
-                    bool trackWarn);
+  EoPrintChannelOut(std::ostream& out, const LetBinding* lbind, bool trackWarn);
   void printNode(TNode n) override;
   void printTypeNode(TypeNode tn) override;
   void printAssume(TNode n, size_t i, bool isPush) override;

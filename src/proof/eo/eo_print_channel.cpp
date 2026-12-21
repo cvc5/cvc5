@@ -30,9 +30,7 @@ EoPrintChannel::~EoPrintChannel() {}
 EoPrintChannelOut::EoPrintChannelOut(std::ostream& out,
                                      const LetBinding* lbind,
                                      bool trackWarn)
-    : d_out(out),
-      d_lbind(lbind),
-      d_trackWarn(trackWarn)
+    : d_out(out), d_lbind(lbind), d_trackWarn(trackWarn)
 {
 }
 

@@ -52,6 +52,7 @@ class JustifyCache
    * The value of n should not be set more than once.
    */
   void setValue(const Node& n, prop::SatValue value);
+
  private:
   /** Mapping from non-negated nodes to their SAT value */
   context::CDInsertHashMap<Node, prop::SatValue> d_justified;

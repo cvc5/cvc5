@@ -81,6 +81,7 @@ class WitnessFormGenerator : protected EnvObj, public ProofGenerator
    * MACRO_SR_PRED_INTRO.
    */
   WitnessReq requiresWitnessFormIntro(Node t, MethodId idr) const;
+
  private:
   /**
    * Convert to witness form. This internally constructs rewrite steps that

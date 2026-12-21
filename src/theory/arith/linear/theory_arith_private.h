@@ -83,7 +83,6 @@ class InferBoundsResult;
 class TheoryArithPrivate : protected EnvObj
 {
  private:
-
   LinearSolver& d_containing;
 
   /**

@@ -61,6 +61,7 @@ class TBitblaster
   TermBBStrategy d_termBBStrategies[static_cast<uint32_t>(Kind::LAST_KIND)];
   AtomBBStrategy d_atomBBStrategies[static_cast<uint32_t>(Kind::LAST_KIND)];
   virtual Node getModelFromSatSolver(TNode node, bool fullModel) = 0;
+
  public:
   TBitblaster();
   virtual ~TBitblaster() {}
@@ -74,7 +75,6 @@ class TBitblaster
   bool hasBBTerm(TNode node) const;
   void getBBTerm(TNode node, Bits& bits) const;
   virtual void storeBBTerm(TNode term, const Bits& bits);
-
 };
 
 // Bitblaster implementation

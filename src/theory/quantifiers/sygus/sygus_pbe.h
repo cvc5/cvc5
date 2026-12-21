@@ -141,6 +141,7 @@ class SygusPbe : public SygusModule
                            const std::vector<Node>& term_values,
                            const std::vector<Node>& candidates,
                            std::vector<Node>& candidate_values) override;
+
  private:
   /**
    * Map from candidates to sygus unif utility. This class implements
