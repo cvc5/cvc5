@@ -474,6 +474,15 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
     }
     case Kind::REAL_ALGEBRAIC_NUMBER:
     {
+      if (partialOnly)
+      {
+        // not eliminating total operators
+        return node;
+      }
+      // Real algebraic numbers may appear in lemmas, e.g. when MBQI
+      // instantiates a quantified formula with a model value. We replace them
+      // by a purification skolem k, with the lemma that k is the root of the
+      // defining polynomial in the isolating interval of the number.
       BoundVarManager* bvm = nm->getBoundVarManager();
       Node v = bvm->mkBoundVar(
           BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS, node, "i", nm->realType());
@@ -485,7 +494,17 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
       // it should not be possible to define real algebraic numbers unless poly
       // is enabled
       Assert(!w.isNull());
-      return w;
+      if (w.getKind() != Kind::WITNESS)
+      {
+        // the number is rational, w is its value
+        return w;
+      }
+      // the defining polynomial is non-linear
+      wasNonLinear = true;
+      Node var = sm->mkPurifySkolem(node);
+      Node lem = w[1].substitute(TNode(v), TNode(var));
+      lems.emplace_back(lem, var);
+      return var;
     }
     // these are handled by rewriting
     default: break;

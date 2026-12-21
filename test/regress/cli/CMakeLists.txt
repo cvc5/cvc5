@@ -2072,6 +2072,8 @@ set(regress_0_tests
   regress0/quantifiers/issue13353-var-elim-keep-pattern.smt2
   regress0/quantifiers/issue13353-var-elim-pattern.smt2
   regress0/quantifiers/issue13365-pool-not-set.smt2
+  regress0/quantifiers/issue13420-mbqi-ran-uf.smt2
+  regress0/quantifiers/issue13420-mbqi-ran-unsat.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
   regress0/quantifiers/issue2035.smt2
@@ -3837,6 +3839,7 @@ set(regress_1_tests
   regress1/quantifiers/issue8572-sygus-inst-ic-purify.smt2
   regress1/quantifiers/issue8736.smt2
   regress1/quantifiers/issue8881-rd-types.smt2
+  regress1/quantifiers/issue9477-mbqi-ran.smt2
   regress1/quantifiers/issue9545-mini-agg.smt2
   regress1/quantifiers/issue993.smt2
   regress1/quantifiers/issue9949.smt2
@@ -4927,8 +4930,6 @@ set(regression_disabled_tests
   regress1/quantifiers/sygus-inst-ufnia-sat-t3_rw1505.smt2
   # timeout on some builds after not applying default sygus options when using sygus-inst
   regress1/quantifiers/issue4062-cegqi-aux.smt2
-  # timeout instead of unknown on some builds
-  regress1/quantifiers/issue9477-mbqi-ran.smt2
   # proof testing times out on nightlies
   regress1/quantifiers/mbqi-enum-dtype-ops.smt2
   # invalid converted input references a missing TPTP source file
