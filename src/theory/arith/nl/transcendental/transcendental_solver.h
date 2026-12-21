@@ -165,6 +165,16 @@ class TranscendentalSolver : protected EnvObj
                         const std::set<Node>& termSet);
 
  private:
+  /**
+   * Called when the model bounds for transcendental function application tf
+   * have been computed during preprocessAssertionsCheckModel. Since these
+   * bounds are based on the model value of the argument of tf, this ensures
+   * that the arguments of tf and the applications in its congruence class are
+   * assigned this value when checking the model. Otherwise, check model may
+   * e.g. solve for the argument via an equality, for which the bounds of tf
+   * are not valid. Returns false if we failed to assign the value.
+   */
+  bool fixArgumentValues(TNode tf);
   /** check transcendental function refinement for tf
    *
    * This method is called by the above method for each "master"
