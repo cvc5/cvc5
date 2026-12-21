@@ -973,6 +973,9 @@ set(regress_0_tests
   regress0/ff/issue11932.smt2
   regress0/ff/issue11969.smt2
   regress0/ff/issue12627.smt2
+  regress0/ff/issue13409-bitsum-constant.smt2
+  regress0/ff/issue13409-bitsum-shared-bit.smt2
+  regress0/ff/issue13409-identity-disjunct.smt2
   regress0/ff/proj-issue705.smt2
   regress0/ff/proj-issue748-safe.smt2
   regress0/ff/randcompile-sound-3i-5t-circ.smt2

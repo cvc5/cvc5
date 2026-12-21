@@ -246,7 +246,9 @@ SplitGb splitGb(const std::vector<Polys>& generatorSets,
 bool admit(size_t i, const Poly& p)
 {
   Assert(i < 2);
-  return CoCoA::deg(p) <= 1 && (i == 0 || CoCoA::NumTerms(p) <= 2);
+  // the zero polynomial is trivially in every ideal, and has no degree
+  return !CoCoA::IsZero(p) && CoCoA::deg(p) <= 1
+         && (i == 0 || CoCoA::NumTerms(p) <= 2);
 }
 
 std::optional<Point> splitFindZero(SplitGb&& splitBasisIn,
