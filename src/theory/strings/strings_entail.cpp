@@ -625,7 +625,9 @@ bool StringsEntail::stripConstantEndpoints(std::vector<Node>& n1,
       }
       else if (n1cmp.getKind() == Kind::STRING_ITOS)
       {
-        if (n2[index1].isConst())
+        // We cannot strip anything if n2[index1] is the empty string, which
+        // has no first or last character, and which occurs in every string.
+        if (n2[index1].isConst() && !Word::isEmpty(n2[index1]))
         {
           Assert(n2[index1].getType().isString());  // string-only
           cvc5::internal::String t = n2[index1].getConst<String>();

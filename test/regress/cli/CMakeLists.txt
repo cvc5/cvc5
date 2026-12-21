@@ -2549,6 +2549,7 @@ set(regress_0_tests
   regress0/strings/f-const-dup-lhs-proof.smt2
   regress0/strings/foreign-theory-rew-simple.smt2
   regress0/strings/from_code.smt2
+  regress0/strings/indexof-eval-start-bounds.smt2
   regress0/strings/indexof-len-oob.smt2
   regress0/strings/indexof-len-oob2.smt2
   regress0/strings/indexof-prefix-concat.smt2
@@ -2676,7 +2677,9 @@ set(regress_0_tests
   regress0/strings/re-inter-const-conflict-nonconst.smt2
   regress0/strings/re-inter-inclusion-flat.smt2
   regress0/strings/re-inter-inclusion-range.smt2
+  regress0/strings/re-inter-inclusion-star.smt2
   regress0/strings/re-inter-inclusion-union.smt2
+  regress0/strings/re-inter-star-inclusion.smt2
   regress0/strings/re_diff.smt2
   regress0/strings/re-in-rewrite.smt2
   regress0/strings/re-loop-eval-proof.smt2
