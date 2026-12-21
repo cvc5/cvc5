@@ -42,6 +42,9 @@ cvc5 1.5.1 prerelease
   `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
   replaced by `cpc-kairos`.
 
+- The minimum value of `--strings-alpha-card` is now 128 so the string
+  alphabet includes all ASCII characters required by Ethos.
+
 cvc5 1.5.0
 ==========
 
