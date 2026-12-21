@@ -1134,6 +1134,67 @@ void TheoryStrings::computeCareGraph()
     Node op = ti.first.second;
     nodeTriePathPairProcess(&ti.second, arity[op], d_cpacb);
   }
+  computeCareGraphLength();
+}
+
+void TheoryStrings::computeCareGraphLength()
+{
+  // group the equivalence classes by type
+  std::map<TypeNode, std::vector<Node>> eqcs;
+  eq::EqClassesIterator eqcsi = eq::EqClassesIterator(d_equalityEngine);
+  for (; !eqcsi.isFinished(); ++eqcsi)
+  {
+    Node eqc = *eqcsi;
+    TypeNode tn = eqc.getType();
+    if (tn.isStringLike())
+    {
+      eqcs[tn].push_back(eqc);
+    }
+  }
+  for (const std::pair<const TypeNode, std::vector<Node>>& e : eqcs)
+  {
+    size_t typeCardSize;
+    if (d_bsolver.getCardinalityReq(e.first, typeCardSize)
+        != BaseSolver::CardinalityResponse::REQ)
+    {
+      continue;
+    }
+    // If there are at most typeCardSize equivalence classes, then model
+    // construction can assign them distinct values of any non-zero length.
+    // Note that only the equivalence class of the empty word may have
+    // length zero.
+    if (e.second.size() <= typeCardSize)
+    {
+      continue;
+    }
+    std::vector<std::vector<Node>> cols;
+    std::vector<Node> lts;
+    d_state.separateByLength(e.second, cols, lts);
+    for (size_t i = 0, nlts = lts.size(); i < nlts; i++)
+    {
+      Node li = lts[i];
+      if (li.isNull() || !d_equalityEngine->isTriggerTerm(li, THEORY_STRINGS))
+      {
+        continue;
+      }
+      for (size_t j = i + 1; j < nlts; j++)
+      {
+        Node lj = lts[j];
+        if (lj.isNull() || (li.isConst() && lj.isConst())
+            || !d_equalityEngine->isTriggerTerm(lj, THEORY_STRINGS)
+            || areCareDisequal(li, lj))
+        {
+          continue;
+        }
+        Trace("strings-cg")
+            << "TheoryStrings::computeCareGraphLength(): " << li << " and "
+            << lj << " for type " << e.first << std::endl;
+        addCarePair(
+            d_equalityEngine->getTriggerTermRepresentative(li, THEORY_STRINGS),
+            d_equalityEngine->getTriggerTermRepresentative(lj, THEORY_STRINGS));
+      }
+    }
+  }
 }
 
 void TheoryStrings::notifySharedTerm(TNode n)
