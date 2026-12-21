@@ -1013,6 +1013,14 @@ set(regress_0_tests
   regress0/fmf/get-model.smt2
   regress0/fmf/issue3661-ccard-dec.smt2
   regress0/fmf/issue12528-fmf-mbqi-trust-unknown.smt2
+  regress0/fmf/issue13418-sort-infer-finite-bv-arg.smt2
+  regress0/fmf/issue13418-sort-infer-fmf-finite-array.smt2
+  regress0/fmf/issue13418-sort-infer-fmf-finite-dt.smt2
+  regress0/fmf/issue13418-sort-infer-nested-quant-dt.smt2
+  regress0/fmf/issue13418-sort-infer-nested-sel.smt2
+  regress0/fmf/issue13418-sort-infer-nested-select.smt2
+  regress0/fmf/issue13418-sort-infer-shared-body.smt2
+  regress0/fmf/issue13418-sort-infer-shared-eq.smt2
   regress0/fmf/issue4260-arrays-card-one.smt2
   regress0/fmf/issue4850-force-card.smt2
   regress0/fmf/issue4872-qf_ufc.smt2
