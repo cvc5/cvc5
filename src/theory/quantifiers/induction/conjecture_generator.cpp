@@ -10,7 +10,7 @@
  * conjecture generator class
  */
 
-#include "theory/quantifiers/conjecture_generator.h"
+#include "theory/quantifiers/induction/conjecture_generator.h"
 
 #include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
@@ -32,6 +32,9 @@ using namespace cvc5::internal::theory::quantifiers;
 using namespace std;
 
 namespace cvc5::internal {
+namespace theory {
+namespace quantifiers {
+namespace induction {
 
 struct sortConjectureScore
 {
@@ -3037,4 +3040,7 @@ unsigned ConjectureGenerator::optFullCheckFrequency() { return 1; }
 
 bool ConjectureGenerator::optStatsOnly() { return false; }
 
+}  // namespace induction
+}  // namespace quantifiers
+}  // namespace theory
 }  // namespace cvc5::internal

@@ -134,6 +134,32 @@ TEST_F(TestTheoryBlackRegexpOperation, star_wildcards)
   doesNotInclude(_a_abc_, _abc_);
 }
 
+TEST_F(TestTheoryBlackRegexpOperation, star_includes_inter)
+{
+  Node x = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("x")));
+  Node y = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("y")));
+  Node ab = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                  d_nodeManager->mkConst(String("ab")));
+  Node abStar = d_nodeManager->mkNode(Kind::REGEXP_STAR, ab);
+  Node ac = d_nodeManager->mkNode(Kind::REGEXP_RANGE,
+                                  d_nodeManager->mkConst(String("a")),
+                                  d_nodeManager->mkConst(String("c")));
+  Node acPlus = d_nodeManager->mkNode(
+      Kind::REGEXP_CONCAT, ac, d_nodeManager->mkNode(Kind::REGEXP_STAR, ac));
+  // (re.inter (re.* (str.to_re "ab")) (re.++ (re.range "a" "c")
+  //                                          (re.* (re.range "a" "c"))))
+  Node inter = d_nodeManager->mkNode(Kind::REGEXP_INTER, abStar, acPlus);
+
+  // a star includes an intersection with itself
+  includes(abStar, inter);
+  includes(d_nodeManager->mkNode(Kind::REGEXP_CONCAT, x, abStar, y),
+           d_nodeManager->mkNode(Kind::REGEXP_CONCAT, x, inter, y));
+  doesNotInclude(ab, inter);
+  doesNotInclude(inter, abStar);
+}
+
 TEST_F(TestTheoryBlackRegexpOperation, generalizedRegExp)
 {
   RegExpEntail re(d_nodeManager.get(), nullptr);

@@ -61,11 +61,6 @@ Env::Env(NodeManager* nm, const Options* opts)
   }
   d_statisticsRegistry.reset(new StatisticsRegistry(
       d_options.base.statisticsInternal, d_options.base.statisticsAll));
-  // make the evaluators, which depend on the alphabet of strings
-  d_evalRew.reset(new theory::Evaluator(d_rewriter.get(),
-                                        d_options.strings.stringsAlphaCard));
-  d_eval.reset(
-      new theory::Evaluator(nullptr, d_options.strings.stringsAlphaCard));
   d_statisticsRegistry->registerTimer("global::totalTime").start();
   d_resourceManager =
       std::make_unique<ResourceManager>(*d_statisticsRegistry, d_options);
@@ -78,6 +73,12 @@ NodeManager* Env::getNodeManager() const { return d_nm; }
 
 void Env::finishInit(smt::PfManager* pm)
 {
+  // The string alphabet can be set after Env construction. Initialize the
+  // evaluators once the solver options have been finalized.
+  d_evalRew.reset(new theory::Evaluator(d_rewriter.get(),
+                                        d_options.strings.stringsAlphaCard));
+  d_eval.reset(
+      new theory::Evaluator(nullptr, d_options.strings.stringsAlphaCard));
   if (pm != nullptr)
   {
     d_pfManager = pm;

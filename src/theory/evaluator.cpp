@@ -771,7 +771,10 @@ EvalResult Evaluator::evalInternal(
           const String& x = results[currNode[1]].d_str;
           Integer i = results[currNode[2]].d_rat.getNumerator();
 
-          if (i.strictlyNegative())
+          // We check the start against the length of s first, since
+          // toUnsignedInt below takes it modulo 2^32. The empty string occurs
+          // at the length of s, which String::find handles.
+          if (i.strictlyNegative() || i > s_len)
           {
             results[currNode] = EvalResult(Rational(-1));
           }
