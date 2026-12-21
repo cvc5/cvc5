@@ -13,6 +13,7 @@
 #include "preprocessing/passes/fun_def_fmf.h"
 
 #include <sstream>
+#include <unordered_set>
 
 #include "expr/skolem_manager.h"
 #include "options/smt_options.h"
@@ -88,6 +89,30 @@ void FunDefFmf::process(AssertionPipeline* assertionsToPreprocess)
   const std::vector<Node>& assertions = assertionsToPreprocess->ref();
   std::vector<int> fd_assertions;
   std::map<int, Node> subs_head;
+  // Compute the functions that occur as values, i.e. not as the operator of
+  // an application. We do not process the definitions of such functions,
+  // since we would not add the domain constraints for their applications,
+  // e.g. for (g 3) where g = f.
+  std::unordered_set<Node> valueFuns;
+  std::unordered_set<TNode> visitedv;
+  std::vector<TNode> visitv(assertions.begin(), assertions.end());
+  while (!visitv.empty())
+  {
+    TNode cur = visitv.back();
+    visitv.pop_back();
+    if (!visitedv.insert(cur).second)
+    {
+      continue;
+    }
+    for (TNode cn : cur)
+    {
+      if (cn.getType().isFunction())
+      {
+        valueFuns.insert(cn);
+      }
+      visitv.push_back(cn);
+    }
+  }
   // first pass : find defined functions, transform quantifiers
   NodeManager* nm = nodeManager();
   for (size_t i = 0, asize = assertions.size(); i < asize; i++)
@@ -97,6 +122,12 @@ void FunDefFmf::process(AssertionPipeline* assertionsToPreprocess)
     {
       Assert(n.getKind() == Kind::APPLY_UF);
       Node f = n.getOperator();
+      if (valueFuns.find(f) != valueFuns.end())
+      {
+        Trace("fmf-fun-def") << "Do not process " << f
+                             << " since it occurs as a value" << std::endl;
+        continue;
+      }
 
       // check if already defined, if so, throw error
       if (d_sorts.find(f) != d_sorts.end())
@@ -429,6 +460,21 @@ void FunDefFmf::getConstraints(Node n,
       currConstraints.push_back(itec);
       Trace("fmf-fun-def-debug")
           << "---> add constraint " << itec << " for " << n << std::endl;
+    }
+  }
+  else if (n.isClosure())
+  {
+    // The constraints for the body of a binder may contain its bound
+    // variables, hence we quantify them. We do not process other children,
+    // e.g. patterns.
+    std::vector<Node> bconstraints;
+    getConstraints(n[1], bconstraints, visited);
+    for (const Node& bc : bconstraints)
+    {
+      Node fbc = nm->mkNode(Kind::FORALL, n[0], bc);
+      currConstraints.push_back(fbc);
+      Trace("fmf-fun-def-debug")
+          << "---> add constraint " << fbc << " for " << n << std::endl;
     }
   }
   else
