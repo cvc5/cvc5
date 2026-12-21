@@ -2065,9 +2065,19 @@ CRef Solver::updateLemmas() {
     // Attach it if non-unit
     CRef lemma_ref = CRef_Undef;
     if (lemma.size() > 1) {
-      // If the lemmas is removable, we can compute its level by the level
+      // Lemmas are only added during search, so this clause is a theory
+      // lemma or part of the clausification of one. These do not depend on
+      // the input assertions, and neither do the explanations of theory
+      // propagations (see Solver::reason). Thus, as for explanations,
+      // its level is the highest level at which one of its variables was
+      // introduced, and not necessarily the current assertion level. This is
+      // important for incremental solving: otherwise, the lemmas learned
+      // during a call to check-sat-assuming, which is solved in a user context
+      // pushed for the assumptions, are lost when that context is popped and
+      // must be relearned by later calls. Clauses that define a variable
+      // introduced at the current level remain at the current level.
       int clauseLevel = assertionLevel;
-      if (removable && !assertionLevelOnly())
+      if (!assertionLevelOnly())
       {
         clauseLevel = 0;
         for (int k = 0; k < lemma.size(); ++k)
