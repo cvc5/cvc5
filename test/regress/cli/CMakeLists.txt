@@ -1716,6 +1716,8 @@ set(regress_0_tests
   regress0/proj-issue750-real-to-int-safe.smt2
   regress0/proofs/alethe-contra-or-premise.smt2
   regress0/proofs/alethe-res-need-or-step.smt2
+  regress0/proofs/alpha-card-128-from-code.smt2
+  regress0/proofs/alpha-card-128-to-code.smt2
   regress0/proofs/alpha-eq-bv-reorder-1.smt2
   regress0/proofs/alpha-eq-bv-reorder-2.smt2
   regress0/proofs/annotate-theory-lemmas-pp-merge.smt2
@@ -1843,6 +1845,7 @@ set(regress_0_tests
   regress0/proofs/lfsc-test-1.smt2
   regress0/proofs/macro-eq-const-eq.smt2
   regress0/proofs/macro-quant-prenex-simple.smt2
+  regress0/proofs/mbqi-purify-uninterpreted-value.smt2
   regress0/proofs/mod-total-256.smt2
   regress0/proofs/mod-total-mult.smt2
   regress0/proofs/nomerge-alethe-pf.smt2
@@ -2066,6 +2069,8 @@ set(regress_0_tests
   regress0/quantifiers/issue13194-dup-tester-pattern.smt2
   regress0/quantifiers/issue13194-relational-multi-trigger-1.smt2
   regress0/quantifiers/issue13194-relational-multi-trigger-2.smt2
+  regress0/quantifiers/issue13353-var-elim-keep-pattern.smt2
+  regress0/quantifiers/issue13353-var-elim-pattern.smt2
   regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
@@ -2486,11 +2491,11 @@ set(regress_0_tests
   regress0/smtlib/set-info-status.smt2
   regress0/solver/issue8854-get-model-after-unknown.smt2
   regress0/strings/652-substr-len-norm.smt2
-  regress0/strings/alpha-card-1-unsat.smt2
   regress0/strings/alpha-card-256-unsat-set-option.smt2
   regress0/strings/alpha-card-256-unsat.smt2
   regress0/strings/alpha-card-large.smt2
   regress0/strings/alpha-card-model.smt2
+  regress0/strings/alpha-card-too-small.smt2
   regress0/strings/bug001.smt2
   regress0/strings/bug002.smt2
   regress0/strings/bug612.smt2
@@ -2544,6 +2549,7 @@ set(regress_0_tests
   regress0/strings/f-const-dup-lhs-proof.smt2
   regress0/strings/foreign-theory-rew-simple.smt2
   regress0/strings/from_code.smt2
+  regress0/strings/indexof-eval-start-bounds.smt2
   regress0/strings/indexof-len-oob.smt2
   regress0/strings/indexof-len-oob2.smt2
   regress0/strings/indexof-prefix-concat.smt2
@@ -2671,7 +2677,9 @@ set(regress_0_tests
   regress0/strings/re-inter-const-conflict-nonconst.smt2
   regress0/strings/re-inter-inclusion-flat.smt2
   regress0/strings/re-inter-inclusion-range.smt2
+  regress0/strings/re-inter-inclusion-star.smt2
   regress0/strings/re-inter-inclusion-union.smt2
+  regress0/strings/re-inter-star-inclusion.smt2
   regress0/strings/re_diff.smt2
   regress0/strings/re-in-rewrite.smt2
   regress0/strings/re-loop-eval-proof.smt2
@@ -4704,7 +4712,7 @@ set(regress_2_tests
   regress2/strings/small-1.smt2
   regress2/strings/sred-cases.smt2
   regress2/strings/str-contains-reduction.smt2
-  regress2/strings/strings-alpha-card-65.smt2
+  regress2/strings/strings-alpha-card-129.smt2
   regress2/strings/update-ex3.smt2
   regress2/strings/update-ex4-seq.smt2
   regress2/sygus/MPwL_d1s3.sy

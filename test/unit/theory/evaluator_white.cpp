@@ -132,6 +132,38 @@ TEST_F(TestTheoryWhiteEvaluator, strIdOf)
   }
 }
 
+TEST_F(TestTheoryWhiteEvaluator, strIdOfStartBounds)
+{
+  Node ab = d_nodeManager->mkConst(String("AB"));
+  Node b = d_nodeManager->mkConst(String("B"));
+  Node empty = d_nodeManager->mkConst(String(""));
+  Integer two32 = Integer(2).pow(32);
+
+  std::vector<Node> args;
+  std::vector<Node> vals;
+  Rewriter* rr = d_slvEngine->getEnv().getRewriter();
+  // the evaluator without a rewriter, as used for checking proofs
+  Evaluator eval(nullptr);
+
+  // the start position at the length of the string, past it, and at 2^32
+  // plus 0, 1 and 2, where the start must not be taken modulo 2^32
+  std::vector<Integer> starts = {
+      Integer(2), Integer(3), two32, two32 + 1, two32 + 2};
+  for (const Node& t : {empty, b})
+  {
+    for (const Integer& start : starts)
+    {
+      Node n = d_nodeManager->mkNode(
+          Kind::STRING_INDEXOF, ab, t, d_nodeManager->mkConstInt(start));
+      Node r = eval.eval(n, args, vals);
+      Node expected = d_nodeManager->mkConstInt(
+          Rational(start == 2 && t == empty ? 2 : -1));
+      ASSERT_EQ(r, expected);
+      ASSERT_EQ(r, rr->rewrite(n));
+    }
+  }
+}
+
 TEST_F(TestTheoryWhiteEvaluator, code)
 {
   Node a = d_nodeManager->mkConst(String("A"));

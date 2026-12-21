@@ -168,8 +168,9 @@ name   = "Strings Theory"
   long       = "strings-alpha-card=N"
   type       = "uint64_t"
   default    = "196608"
+  minimum    = "128"
   maximum    = "1114112"
-  help       = "the assumed cardinality of the alphabet of characters for strings, which is a prefix of the interval of unicode code points. The default is the alphabet in the SMT-LIB standard (196608). If larger than the default, escape sequences in string literals may denote code points up to N-1 (at most 0x10FFFF)"
+  help       = "the cardinality of the string alphabet (128 to 1114112), consisting of Unicode code points 0 through N-1. The default is the SMT-LIB alphabet (196608). For larger alphabets, escape sequences in string literals may denote code points up to N-1 (at most 0x10FFFF)"
   
 [[option]]
   name       = "stringsDeqExt"
