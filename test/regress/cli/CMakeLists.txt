@@ -1186,6 +1186,7 @@ set(regress_0_tests
   regress0/ho/issue13282-par-dt-lambda-lift.smt2
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
   regress0/ho/issue13298-model-ext-inconsistent.smt2
+  regress0/ho/issue13329-global-define-fun-non-ho.smt2
   regress0/ho/issue4434-const-preserve.smt2
   regress0/ho/issue4477.smt2
   regress0/ho/issue4990-care-graph.smt2
@@ -1496,6 +1497,7 @@ set(regress_0_tests
   regress0/options/safe-options3.smt2
   regress0/options/safe-opts-warn.smt2
   regress0/options/safe-options-fatal.smt2
+  regress0/options/safe-proof-granularity.smt2
   regress0/options/safe-rcons-limit.smt2
   regress0/options/safe-set-complement.smt2
   regress0/options/safe-tuple-project.smt2
@@ -1785,6 +1787,8 @@ set(regress_0_tests
   regress0/proofs/dt-inst-tuple-nested.smt2
   regress0/proofs/dt-label-exh-cyclic-eq.smt2
   regress0/proofs/dt-nullable-lift.smt2
+  regress0/proofs/eo-re-inter-inclusion-comp.smt2
+  regress0/proofs/eo-str-safe-approx-from-int-order.smt2
   regress0/proofs/equal-eval-rw_340.smt2
   regress0/proofs/eval-rhs.smt2
   regress0/proofs/exists-shadow-simple.smt2
@@ -1851,6 +1855,10 @@ set(regress_0_tests
   regress0/proofs/open-pf-rederivation.smt2
   regress0/proofs/other-optResRecons-corner-case.smt2
   regress0/proofs/pfcheck-ufdt-distro.smt2
+  regress0/proofs/printer-bv-indexed-consts.smt2
+  regress0/proofs/printer-expr-depth.smt2
+  regress0/proofs/printer-unquoted-numeral-symbol.smt2
+  regress0/proofs/printer-unquoted-reserved-symbol.smt2
   regress0/proofs/proj-issue536-proof-pedantic.smt2
   regress0/proofs/proj-issue725-nnf-norm-rcons.smt2
   regress0/proofs/project-issue317-inc-sat-conflictlit.smt2
@@ -1905,6 +1913,9 @@ set(regress_0_tests
   regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
   regress0/proofs/str-contains-strip-from-int.smt2
   regress0/proofs/str-ctn-const-split-macro.smt2
+  regress0/proofs/str-deq-ext-nf-issue779.smt2
+  regress0/proofs/str-eq-len-unify-prefix-poly-norm.smt2
+  regress0/proofs/str-i-cycle-e-const-component.smt2
   regress0/proofs/str-indexof-len.smt2
   regress0/proofs/str-indexof-strip-char-pre.smt2
   regress0/proofs/str-indexof-strip-const-prefix-macro.smt2
@@ -2056,6 +2067,9 @@ set(regress_0_tests
   regress0/quantifiers/issue13194-dup-tester-pattern.smt2
   regress0/quantifiers/issue13194-relational-multi-trigger-1.smt2
   regress0/quantifiers/issue13194-relational-multi-trigger-2.smt2
+  regress0/quantifiers/issue13353-var-elim-keep-pattern.smt2
+  regress0/quantifiers/issue13353-var-elim-pattern.smt2
+  regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
   regress0/quantifiers/issue2035.smt2

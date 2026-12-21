@@ -22,5 +22,14 @@ void SmtContext::notifyBoolVarDeleted(TNode) { Unreachable(); }
 
 void SmtContext::notifyRelevant(TNode) { Unreachable(); }
 
+void SmtContext::notifyMerge(ENode*, ENode*) { Unreachable(); }
+
+void SmtContext::propagateBoolENodeAssignment(ENode*, ENode*, ENode*, ENode*)
+{
+  Unreachable();
+}
+
+bool SmtContext::getCancelFlag() { Unreachable(); }
+
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal

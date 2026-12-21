@@ -407,6 +407,7 @@ jobs:
       run: python3 -m pip install fastcov
 
     - name: Setup caches
+      id: setup-cache
       uses: ./.github/actions/setup-cache
       with:
         cache-key: ${{ matrix.build.cache-key }}
@@ -472,6 +473,17 @@ jobs:
         check-python-bindings: false
         regressions-args: ${{ matrix.build.run_regression_args }}
         regressions-exclude: 1-4
+        shell: ${{ matrix.build.shell }}
+
+    # Only save on main (see setup-cache) and if the cache of this commit does
+    # not exist yet (e.g., on nightly runs without new commits). Must come
+    # after all steps that compile.
+    - name: Save caches
+      if: github.ref == 'refs/heads/main' && steps.setup-cache.outputs.ccache-hit != 'true'
+      uses: ./.github/actions/save-cache
+      with:
+        cache-key: ${{ matrix.build.cache-key }}
+        restore-time: ${{ steps.setup-cache.outputs.ccache-restore-time }}
         shell: ${{ matrix.build.shell }}
 
     - name: Build documentation

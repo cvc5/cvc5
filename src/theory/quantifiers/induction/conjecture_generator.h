@@ -12,8 +12,8 @@
 
 #include "cvc5_private.h"
 
-#ifndef CONJECTURE_GENERATOR_H
-#define CONJECTURE_GENERATOR_H
+#ifndef CVC5__THEORY__QUANTIFIERS__INDUCTION__CONJECTURE_GENERATOR_H
+#define CVC5__THEORY__QUANTIFIERS__INDUCTION__CONJECTURE_GENERATOR_H
 
 #include "context/cdhashmap.h"
 #include "expr/node_trie.h"
@@ -25,6 +25,7 @@
 namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
+namespace induction {
 
 // algorithm for computing candidate subgoals
 
@@ -902,8 +903,9 @@ class ConjectureGenerator : public QuantifiersModule
   expr::TermCanonize d_termCanon;
 };
 
+}  // namespace induction
 }  // namespace quantifiers
 }  // namespace theory
 }  // namespace cvc5::internal
 
-#endif
+#endif /* CVC5__THEORY__QUANTIFIERS__INDUCTION__CONJECTURE_GENERATOR_H */

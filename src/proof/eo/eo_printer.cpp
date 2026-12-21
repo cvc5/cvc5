@@ -904,6 +904,9 @@ void EoPrinter::print(std::ostream& out,
 {
   // ensures options are set once and for all
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
+  // A proof must contain complete terms, with bit-vectors in literal form.
+  options::ioutils::applyNodeDepth(out, -1);
+  options::ioutils::applyBvPrintConstsAsIndexedSymbols(out, false);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
   // Eunoia proofs may not contain let. Sharing of terms is handled by the
@@ -1000,6 +1003,8 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         // never letify terms in declarations or definitions
         options::ioutils::applyDagThresh(outDecl, 0);
         options::ioutils::applyDagThresh(outDef, 0);
+        options::ioutils::applyNodeDepth(outDef, -1);
+        options::ioutils::applyBvPrintConstsAsIndexedSymbols(outDef, false);
         options::ioutils::applyPrintArithLitToken(outDef, true);
         pb.printDeclarationsFrom(
             outDecl, outDef, definitions, assertions, &letDefs);

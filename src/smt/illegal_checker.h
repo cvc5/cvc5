@@ -17,6 +17,7 @@
 
 #include <cvc5/cvc5_types.h>
 
+#include <exception>
 #include <unordered_set>
 
 #include "context/cdhashset.h"
@@ -35,10 +36,10 @@ class IllegalChecker : protected EnvObj
  public:
   IllegalChecker(Env& e);
   /**
-   * Check whether the given assertions are legal. We check only the new
-   * assertions in the assertion list of as, in a user-context-dependent manner.
+   * Check new assertions and throw the first legality error in the active
+   * user context, if any.
    */
-  void checkAssertions(Assertions& as);
+  void checkAssertions(const Assertions& as);
 
  private:
   /** The assertions we have visited (user-context dependent) */
@@ -54,6 +55,10 @@ class IllegalChecker : protected EnvObj
   std::unordered_set<TypeNode> d_illegalTypes;
   /** The index up to the index in the assertions we have checked */
   context::CDO<size_t> d_assertionIndex;
+  /** The first legality error in the active user context. */
+  context::CDO<std::exception_ptr> d_illegalAssertionError;
+  /** Scan unchecked assertions, throwing on the first illegal assertion. */
+  void checkAssertionsInternal(const Assertions& as);
   /**
    * Check internal, which traverses the term to look for illegal
    * terms.
