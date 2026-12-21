@@ -706,6 +706,18 @@ TypeNode TableProductTypeRule::computeType(NodeManager* nodeManager,
     return TypeNode::null();
   }
 
+  if (check
+      && (elementAType.getTupleLength() == 0
+          || elementBType.getTupleLength() == 0))
+  {
+    if (errOut)
+    {
+      (*errOut) << "Operator " << n.getKind()
+                << " requires non-nullary tables.";
+    }
+    return TypeNode::null();
+  }
+
   TypeNode retTupleType =
       TupleUtils::concatTupleTypes(elementAType, elementBType);
   TypeNode retType = nodeManager->mkBagType(retTupleType);
