@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; EXPECT: unsat
 (set-logic QF_DT)
 (declare-codatatypes ((S 0)) (((c (next S)))))
