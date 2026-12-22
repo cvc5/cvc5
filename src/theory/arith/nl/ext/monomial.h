@@ -131,8 +131,6 @@ class MonomialDb
   Node mkMonomialRemFactor(Node n, const NodeMultiset& n_exp_rem) const;
 
  private:
-  /** commonly used terms */
-  Node d_one;
   /** list of all monomials */
   std::vector<Node> d_monomials;
   /** Map from monomials to var^index. */

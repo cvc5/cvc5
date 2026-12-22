@@ -94,21 +94,10 @@ void ProofCnfStream::convertAndAssert(TNode node, bool negated)
       CVC5_FALLTHROUGH;
     default:
     {
-      // negate
-      Node nnode = negated ? node.negate() : static_cast<Node>(node);
+      // NOT has its own case above.
+      Node nnode = negated ? node.notNode() : static_cast<Node>(node);
       // Atoms
       SatLiteral lit = toCNF(node, negated);
-      if (negated && nnode != node.notNode())
-      {
-        // track double negation elimination
-        //    (not (not n))
-        //   -------------- NOT_NOT_ELIM
-        //        n
-        d_proof->addStep(nnode, ProofRule::NOT_NOT_ELIM, {node.notNode()}, {});
-        Trace("cnf")
-            << "ProofCnfStream::convertAndAssert: NOT_NOT_ELIM added norm "
-            << nnode << "\n";
-      }
       // note that we do not need to do the normalization here, just add it,
       // since this is not a clause and double negation is tracked in a
       // dedicated manner above
@@ -843,19 +832,6 @@ SatLiteral ProofCnfStream::handleIte(TNode node)
   d_ppm->normalizeAndRegister(clauseNode5, d_input);
   d_cnfStream.assertClause(node, lit, condLit, ~elseLit);
   return lit;
-}
-
-void ProofCnfStream::dumpDimacs(std::ostream& out,
-                                const std::vector<Node>& clauses)
-{
-  d_cnfStream.dumpDimacs(out, clauses);
-}
-
-void ProofCnfStream::dumpDimacs(std::ostream& out,
-                                const std::vector<Node>& clauses,
-                                const std::vector<Node>& auxUnits)
-{
-  d_cnfStream.dumpDimacs(out, clauses, auxUnits);
 }
 
 }  // namespace prop

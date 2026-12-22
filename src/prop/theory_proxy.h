@@ -98,7 +98,6 @@ class TheoryProxy : protected EnvObj, public Registrar
    */
   void notifyAssertion(Node lem,
                        TNode skolem = TNode::null(),
-                       bool isLemma = false,
                        bool local = false);
 
   void theoryCheck(theory::Theory::Effort effort);
@@ -234,11 +233,6 @@ class TheoryProxy : protected EnvObj, public Registrar
   /** The decision engine we will be using */
   std::unique_ptr<decision::DecisionEngine> d_decisionEngine;
 
-  /**
-   * True if we need to track active skolem definitions for the preregistrar,
-   * false to track for the decision engine.
-   */
-  bool d_trackActiveSkDefs;
   /**
    * Whether the decision engine needs to track active skolem definitions as
    * local assertions.

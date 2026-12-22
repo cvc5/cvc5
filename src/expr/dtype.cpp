@@ -395,6 +395,12 @@ Cardinality DType::computeCardinality(TypeNode t,
   {
     return itc->second;
   }
+  if (isRecursiveSingleton(t) && getNumRecursiveSingletonArgTypes(t) == 0)
+  {
+    // t has exactly one value, which is infinite
+    d_card.emplace(t, 1);
+    return 1;
+  }
   // We check for recursion based on the (instantiated) type t, not on this
   // datatype, since e.g. (Option (Option Bool)) is not recursive.
   std::vector<TypeNode>::iterator it =
@@ -435,38 +441,36 @@ bool DType::isRecursiveSingleton(TypeNode t) const
   Trace("datatypes-init") << "DType::isRecursiveSingleton " << std::endl;
   Assert(isResolved());
   Assert(t.isDatatype() && t.getDType().getTypeNode() == d_self);
-  if (d_cardRecSingleton.find(t) != d_cardRecSingleton.end())
+  std::map<TypeNode, int>::const_iterator it = d_cardRecSingleton.find(t);
+  if (it != d_cardRecSingleton.end())
   {
-    return d_cardRecSingleton[t] == 1;
+    return it->second == 1;
   }
+  // we assume t is not a recursive singleton while computing, to avoid
+  // infinite loops
+  d_cardRecSingleton[t] = -1;
   if (isCodatatype())
   {
-    Assert(d_cardUAssume[t].empty());
     std::vector<TypeNode> processing;
-    if (computeCardinalityRecSingleton(t, processing, d_cardUAssume[t]))
+    std::vector<TypeNode> uassume;
+    bool isRec = false;
+    if (computeCardinalityRecSingleton(t, processing, uassume, isRec) && isRec)
     {
       d_cardRecSingleton[t] = 1;
+      d_cardUAssume[t] = uassume;
       if (TraceIsOn("dt-card"))
       {
         Trace("dt-card") << "DType " << getName()
                          << " is recursive singleton, dependent upon "
-                         << d_cardUAssume[t].size()
+                         << uassume.size()
                          << " uninterpreted sorts: " << std::endl;
-        for (size_t i = 0; i < d_cardUAssume[t].size(); i++)
+        for (const TypeNode& u : uassume)
         {
-          Trace("dt-card") << "  " << d_cardUAssume[t][i] << std::endl;
+          Trace("dt-card") << "  " << u << std::endl;
         }
         Trace("dt-card") << std::endl;
       }
     }
-    else
-    {
-      d_cardRecSingleton[t] = -1;
-    }
-  }
-  else
-  {
-    d_cardRecSingleton[t] = -1;
   }
   return d_cardRecSingleton[t] == 1;
 }
@@ -503,73 +507,69 @@ TypeNode DType::getRecursiveSingletonArgType(size_t i) const
   return getRecursiveSingletonArgType(d_self, i);
 }
 
-bool DType::computeCardinalityRecSingleton(
-    TypeNode t,
-    std::vector<TypeNode>& processing,
-    std::vector<TypeNode>& u_assume) const
+bool DType::computeCardinalityRecSingleton(TypeNode t,
+                                           std::vector<TypeNode>& processing,
+                                           std::vector<TypeNode>& u_assume,
+                                           bool& isRec) const
 {
   Trace("datatypes-init") << "DType::computeCardinalityRecSingleton "
                           << std::endl;
-  if (std::find(processing.begin(), processing.end(), d_self)
-      != processing.end())
+  Assert(t.isDatatype() && t.getDType().getTypeNode() == d_self);
+  // We check for recursion based on the (instantiated) type t, as done when
+  // computing cardinality.
+  if (std::find(processing.begin(), processing.end(), t) != processing.end())
   {
+    isRec = true;
     return true;
   }
-  if (d_cardRecSingleton[t] == 0)
+  if (d_constructors.size() != 1)
   {
-    // if not yet computed
-    if (d_constructors.size() != 1)
+    return false;
+  }
+  std::vector<TypeNode> instTypes;
+  std::vector<TypeNode> paramTypes;
+  bool isParam = t.isParametricDatatype();
+  if (isParam)
+  {
+    paramTypes = getParameters();
+    instTypes = t.getInstantiatedParamTypes();
+  }
+  processing.push_back(t);
+  for (size_t i = 0, nargs = d_constructors[0]->getNumArgs(); i < nargs; i++)
+  {
+    TypeNode tc = d_constructors[0]->getArgType(i);
+    if (isParam)
     {
-      return false;
+      tc = tc.substitute(paramTypes.begin(),
+                         paramTypes.end(),
+                         instTypes.begin(),
+                         instTypes.end());
     }
-    bool success = false;
-    processing.push_back(d_self);
-    for (size_t i = 0, nargs = d_constructors[0]->getNumArgs(); i < nargs; i++)
+    // if it is an uninterpreted sort, then we depend on it having cardinality
+    // one
+    if (tc.isUninterpretedSort())
     {
-      TypeNode tc = d_constructors[0]->getArgType(i);
-      // if it is an uninterpreted sort, then we depend on it having cardinality
-      // one
-      if (tc.isUninterpretedSort())
+      if (std::find(u_assume.begin(), u_assume.end(), tc) == u_assume.end())
       {
-        if (std::find(u_assume.begin(), u_assume.end(), tc) == u_assume.end())
-        {
-          u_assume.push_back(tc);
-        }
-        // if it is a datatype, recurse
+        u_assume.push_back(tc);
       }
-      else if (tc.isDatatype())
-      {
-        const DType& dt = tc.getDType();
-        if (!dt.computeCardinalityRecSingleton(t, processing, u_assume))
-        {
-          return false;
-        }
-        else
-        {
-          success = true;
-        }
-        // if it is a builtin type, it must have cardinality one
-      }
-      else if (!tc.getCardinality().isOne())
+    }
+    else if (tc.isDatatype())
+    {
+      // if it is a datatype, recurse
+      const DType& dt = tc.getDType();
+      if (!dt.computeCardinalityRecSingleton(tc, processing, u_assume, isRec))
       {
         return false;
       }
     }
-    processing.pop_back();
-    return success;
-  }
-  else if (d_cardRecSingleton[t] == -1)
-  {
-    return false;
-  }
-  for (size_t i = 0, csize = d_cardUAssume[t].size(); i < csize; i++)
-  {
-    if (std::find(u_assume.begin(), u_assume.end(), d_cardUAssume[t][i])
-        == u_assume.end())
+    else if (!tc.getCardinality().isOne())
     {
-      u_assume.push_back(d_cardUAssume[t][i]);
+      // if it is a builtin type, it must have cardinality one
+      return false;
     }
   }
+  processing.pop_back();
   return true;
 }
 
@@ -591,12 +591,17 @@ CardinalityClass DType::getCardinalityClass(TypeNode t) const
                                                   : CardinalityClass::FINITE;
   Trace("datatypes-card-class")
       << "Compute cardinality class of " << t << "..." << std::endl;
-  for (std::shared_ptr<DTypeConstructor> ctor : d_constructors)
+  // A recursive singleton that does not depend on uninterpreted sorts has
+  // exactly one value. Otherwise, we take the max over the constructors.
+  if (!isRecursiveSingleton(t) || getNumRecursiveSingletonArgTypes(t) > 0)
   {
-    CardinalityClass cc = ctor->getCardinalityClass(t);
-    Trace("datatypes-card-class")
-        << "- constructor " << ctor->getName() << " is " << cc << std::endl;
-    c = maxCardinalityClass(c, cc);
+    for (std::shared_ptr<DTypeConstructor> ctor : d_constructors)
+    {
+      CardinalityClass cc = ctor->getCardinalityClass(t);
+      Trace("datatypes-card-class")
+          << "- constructor " << ctor->getName() << " is " << cc << std::endl;
+      c = maxCardinalityClass(c, cc);
+    }
   }
   Trace("datatypes-card-class")
       << "Cardinality class of " << t << " is " << c << std::endl;

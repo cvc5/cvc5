@@ -1,0 +1,17 @@
+; REQUIRES: unrestricted-mode
+; DISABLE-TESTER: dump
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "function definition with free variable"
+; EXPECT: function definition with free variable
+; EXIT: 1
+; The definition of h refers to the declared variable x through g, hence it is
+; rejected. Previously, it was accepted, and builds without assertions printed
+; the solution f(y) = (h 0) in non-incremental mode.
+(set-logic ALL)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(define-fun g () Int x)
+(define-fun-rec h ((n Int)) Int (ite (<= n 0) g (h (- n 1))))
+(constraint (= (f x) (h 0)))
+(check-synth)

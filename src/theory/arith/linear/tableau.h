@@ -48,7 +48,7 @@ class Tableau : public Matrix<Rational>
   RowIndexToBasicMap d_rowIndex2basic;
 
  public:
-  Tableau() : Matrix<Rational>(Rational(0)) {}
+  Tableau() = default;
 
   typedef Matrix<Rational>::ColIterator ColIterator;
   typedef Matrix<Rational>::RowIterator RowIterator;
@@ -145,12 +145,6 @@ class Tableau : public Matrix<Rational>
     RowIndex ridx = basicToRowIndex(rowVar);
     manipulateRowEntry(ridx, col, mult, cb);
   }
-
-  /* Returns the complexity of a row in the tableau. */
-  uint32_t rowComplexity(ArithVar basic) const;
-
-  /* Returns the average complexity of the rows in the tableau. */
-  double avgRowComplexity() const;
 
   void printBasicRow(ArithVar basic, std::ostream& out);
 

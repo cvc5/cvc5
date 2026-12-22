@@ -270,10 +270,23 @@ enum FunctionApplicationType
 {
   /** This application is an equality a = b */
   APP_EQUALITY,
-  /** This is a part of an uninterpreted application f(t1, ...., tn) */
+  /** This is an uninterpreted application f(t1, ...., tn) */
   APP_UNINTERPRETED,
-  /** This is a part of an interpreted application f(t1, ..., tn) */
-  APP_INTERPRETED
+  /** This is an interpreted application f(t1, ..., tn) */
+  APP_INTERPRETED,
+  /**
+   * This is a proper prefix f(t1, ..., ti), i < n, of an uninterpreted
+   * application f(t1, ..., tn).
+   *
+   * Prefixes are distinguished from (full) applications since f may be n-ary,
+   * in which case f(t1, ..., ti) may also be a term. The two must not be merged
+   * by congruence: the term may be equal to an application g(s1, ..., sj) of
+   * another n-ary function, from which we would unsoundly conclude e.g. that
+   * f(t1, ..., ti, t) = g(s1, ..., sj, t).
+   */
+  APP_PREFIX_UNINTERPRETED,
+  /** Same as above, for interpreted applications */
+  APP_PREFIX_INTERPRETED
 };
 
 /**
@@ -309,9 +322,12 @@ struct FunctionApplication
   /** Is this an equality */
   bool isEquality() const { return d_type == APP_EQUALITY; }
 
-  /** Is this an interpreted application (equality is special, i.e. not
-   * interpreted) */
-  bool isInterpreted() const { return d_type == APP_INTERPRETED; }
+  /** Is this (a prefix of) an interpreted application (equality is special,
+   * i.e. not interpreted) */
+  bool isInterpreted() const
+  {
+    return d_type == APP_INTERPRETED || d_type == APP_PREFIX_INTERPRETED;
+  }
 };
 
 struct FunctionApplicationHashFunction

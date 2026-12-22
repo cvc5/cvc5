@@ -1,0 +1,16 @@
+; REQUIRES: unrestricted-mode
+; DISABLE-TESTER: dump
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "function definition with free variable"
+; EXPECT: function definition with free variable
+; EXIT: 1
+; Same as define-fun-rec-free-var.sy, where the definition of h refers to the
+; function to synthesize f through g.
+(set-logic ALL)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(define-fun g () Int (f 0))
+(define-fun-rec h ((n Int)) Int (ite (<= n 0) g (h (- n 1))))
+(constraint (= (f x) (h 0)))
+(check-synth)

@@ -84,9 +84,6 @@ class TheoryUF : public Theory
   /** Diamonds proof generator */
   DiamondsProofGenerator d_dpfgen;
 
-  /** node for true */
-  Node d_true;
-
   /** All the function terms that the theory has seen */
   context::CDList<TNode> d_functionsTerms;
 

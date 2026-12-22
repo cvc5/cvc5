@@ -62,16 +62,6 @@ void DifficultyManager::getDifficultyMap(std::map<Node, Node>& dmap,
   }
 }
 
-uint64_t DifficultyManager::getCurrentDifficulty(const Node& n) const
-{
-  NodeUIntMap::const_iterator it = d_dfmap.find(n);
-  if (it != d_dfmap.end())
-  {
-    return it->second;
-  }
-  return 0;
-}
-
 void DifficultyManager::notifyLemma(Node n, bool inFullEffortCheck)
 {
   d_lemma.insert(n);

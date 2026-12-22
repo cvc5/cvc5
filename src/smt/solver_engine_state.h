@@ -53,11 +53,6 @@ class SolverEngineState : protected EnvObj
    */
   void notifyExpectedStatus(const std::string& status);
   /**
-   * Notify that the SolverEngine is fully initialized, which is called when
-   * options are finalized.
-   */
-  void notifyFullyInited();
-  /**
    * Notify there was a declaration
    */
   void notifyDeclaration();

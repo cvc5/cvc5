@@ -590,44 +590,6 @@ TypeNode BitVectorEagerAtomTypeRule::computeType(NodeManager* nodeManager,
   return nodeManager->booleanType();
 }
 
-TypeNode BitVectorAckermanizationUdivTypeRule::preComputeType(
-    CVC5_UNUSED NodeManager* nm, CVC5_UNUSED TNode n)
-{
-  return TypeNode::null();
-}
-TypeNode BitVectorAckermanizationUdivTypeRule::computeType(
-    NodeManager* nodeManager, TNode n, bool check, std::ostream* errOut)
-{
-  TypeNode lhsType = n[0].getTypeOrNull();
-  if (check)
-  {
-    if (!checkMaybeBitVector(lhsType, errOut))
-    {
-      return TypeNode::null();
-    }
-  }
-  return ensureBv(nodeManager, lhsType);
-}
-
-TypeNode BitVectorAckermanizationUremTypeRule::preComputeType(
-    CVC5_UNUSED NodeManager* nm, CVC5_UNUSED TNode n)
-{
-  return TypeNode::null();
-}
-TypeNode BitVectorAckermanizationUremTypeRule::computeType(
-    NodeManager* nodeManager, TNode n, bool check, std::ostream* errOut)
-{
-  TypeNode lhsType = n[0].getTypeOrNull();
-  if (check)
-  {
-    if (!checkMaybeBitVector(lhsType, errOut))
-    {
-      return TypeNode::null();
-    }
-  }
-  return ensureBv(nodeManager, lhsType);
-}
-
 }  // namespace bv
 }  // namespace theory
 }  // namespace cvc5::internal

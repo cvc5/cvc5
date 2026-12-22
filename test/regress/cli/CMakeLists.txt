@@ -45,6 +45,7 @@ set(regress_0_tests
   regress0/arith/div.07.smt2
   regress0/arith/divisible-unsat.smt2
   regress0/arith/exp-in-model.smt2
+  regress0/arith/ext-rew-mixed-int-real-isolate.smt2
   regress0/arith/flatten_mon_iand.smt2
   regress0/arith/fuzz_3-eq.smtv1.smt2
   regress0/arith/incorrect1.smtv1.smt2
@@ -717,6 +718,7 @@ set(regress_0_tests
   regress0/bv/issue13039.smt2
   regress0/bv/issue13039-2-concat.smt2
   regress0/bv/issue13122-rw-extend-eq.smt2
+  regress0/bv/issue13435-nary-cong.smt2
   regress0/bv/le-elim-conv.smt2
   regress0/bv/macro-rewrites.smt2
   regress0/bv/mul-neg-unsat.smt2
@@ -855,6 +857,13 @@ set(regress_0_tests
   regress0/datatypes/issue13326-dt-binary-split-diseq.smt2
   regress0/datatypes/issue13326-dt-binary-split-sel.smt2
   regress0/datatypes/issue13326-dt-binary-split.smt2
+  regress0/datatypes/issue13413-param-stream-bool.smt2
+  regress0/datatypes/issue13413-singleton-pair.smt2
+  regress0/datatypes/issue13413-singleton-qfdt.smt2
+  regress0/datatypes/issue13413-singleton-set-card.smt2
+  regress0/datatypes/issue13413-singleton-set-member.smt2
+  regress0/datatypes/issue13413-stream-heads-equal.smt2
+  regress0/datatypes/issue13413-stream-unit.smt2
   regress0/datatypes/issue12572-nullable-lift-no-arguments.smt2
   regress0/datatypes/jsat-2.6.smt2
   regress0/datatypes/list-bool.smt2
@@ -973,6 +982,10 @@ set(regress_0_tests
   regress0/ff/issue11932.smt2
   regress0/ff/issue11969.smt2
   regress0/ff/issue12627.smt2
+  regress0/ff/issue13435-nary-cong.smt2
+  regress0/ff/issue13409-bitsum-constant.smt2
+  regress0/ff/issue13409-bitsum-shared-bit.smt2
+  regress0/ff/issue13409-identity-disjunct.smt2
   regress0/ff/proj-issue705.smt2
   regress0/ff/proj-issue748-safe.smt2
   regress0/ff/randcompile-sound-3i-5t-circ.smt2
@@ -1488,6 +1501,7 @@ set(regress_0_tests
   regress0/options/didyoumean.smt2
   regress0/options/help.smt2
   regress0/options/interactive-mode.smt2
+  regress0/options/lemma-inprocess-incremental.smt2
   regress0/options/named_muted.smt2
   regress0/options/safe-ackermann-usort.smt2
   regress0/options/safe-bool-to-bv.smt2
@@ -2014,6 +2028,7 @@ set(regress_0_tests
   regress0/quantifiers/issue13289-sygus-inst-ho-free-var.smt2
   regress0/quantifiers/issue8575-bv2nat.smt2
   regress0/quantifiers/issue8848-dvd-plus.smt2
+  regress0/quantifiers/nested-trigger-child.smt2
   regress0/quantifiers/nl-sqrt2-q.smt2
   regress0/quantifiers/cegqi-par-dt-simple.smt2
   regress0/quantifiers/clock-10.smt2
@@ -2109,10 +2124,13 @@ set(regress_0_tests
   regress0/quantifiers/macros-real-arg.smt2
   regress0/quantifiers/matching-lia-1arg.smt2
   regress0/quantifiers/mbqi-const-array.smt2
+  regress0/quantifiers/mbqi-mixed-int-real-isolate.smt2
   regress0/quantifiers/mbqi-simple.smt2
   regress0/quantifiers/merge-shadow.smt2
+  regress0/quantifiers/miniscope-agg-split.smt2
   regress0/quantifiers/miniscope-ite.smt2
   regress0/quantifiers/miniscope-ite-qid-unused-var.smt2
+  regress0/quantifiers/miniscope-user-pattern-var.smt2
   regress0/quantifiers/mix-complete-strat.smt2
   regress0/quantifiers/mix-match.smt2
   regress0/quantifiers/mix-simp.smt2
@@ -2164,12 +2182,14 @@ set(regress_0_tests
   regress0/quantifiers/qcf-rel-dom-opt.smt2
   regress0/quantifiers/qcf-shared-subterms.smt2
   regress0/quantifiers/qe-closed-str-re.smt2
+  regress0/quantifiers/qe-mixed-int-real-isolate.smt2
   regress0/quantifiers/quant-model-simplification.smt2
   regress0/quantifiers/quant-qid-decl.smt2
   regress0/quantifiers/rew-to-scala.smt2
   regress0/quantifiers/selector-trigger.smt2
   regress0/quantifiers/simp-len.smt2
   regress0/quantifiers/simp-typ-test.smt2
+  regress0/quantifiers/simple-trigger-ground-arg.smt2
   regress0/quantifiers/sygus-inst-ho-nwf-grammar.smt2
   regress0/quantifiers/sygus-inst-ho-nwf-grammar-unsat.smt2
   regress0/quantifiers/ufnia-fv-delta.smt2
@@ -2328,6 +2348,8 @@ set(regress_0_tests
   regress0/seq/array/array3.smt2
   regress0/seq/array/array4.smt2
   regress0/seq/array/distinct-update.smt2
+  regress0/seq/array/issue13419-update-empty.smt2
+  regress0/seq/array/issue13419-update-two.smt2
   regress0/seq/array/model-dd-1220.smt2
   regress0/seq/array/nth-concat.smt2
   regress0/seq/array/update-fallback.smt2
@@ -2765,6 +2787,12 @@ set(regress_0_tests
   regress0/strings/update-rev.smt2
   regress0/strings/update-rewrites-simple.smt2
   regress0/sygus/abduct-pponly.smt2
+  regress0/sygus/assert-define-fun-declare-var.sy
+  regress0/sygus/assert-free-var-conflict.sy
+  regress0/sygus/assert-free-var-define-fun.sy
+  regress0/sygus/assert-free-var-eq-rev.sy
+  regress0/sygus/assert-free-var-eq.sy
+  regress0/sygus/assert-free-var-lambda.sy
   regress0/sygus/assume-simple.sy
   regress0/sygus/array-grammar-select.sy
   regress0/sygus/ccp16.lus.sy
@@ -2774,6 +2802,9 @@ set(regress_0_tests
   regress0/sygus/constval-infeasible.sy
   regress0/sygus/const-var-test.sy
   regress0/sygus/declare-var-grammar-err.sy
+  regress0/sygus/define-fun-sygus-var-wf.sy
+  regress0/sygus/define-fun-rec-free-var-synth-fun.sy
+  regress0/sygus/define-fun-rec-free-var.sy
   regress0/sygus/dt-no-syntax.sy
   regress0/sygus/dt-sel-parse1.sy
   regress0/sygus/feasible-trivial.sy
@@ -3508,6 +3539,7 @@ set(regress_1_tests
   regress1/nl/issue12810-exp-approx-below.smt2
   regress1/nl/issue13002-exp-secant-above.smt2
   regress1/nl/issue13002-exp-secant-bound.smt2
+  regress1/nl/issue13407-coverings-coprime.smt2
   regress1/nl/issue3300-approx-sqrt-witness.smt2
   regress1/nl/issue3441.smt2
   regress1/nl/issue3617.smt2

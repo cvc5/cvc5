@@ -200,10 +200,6 @@ void SmtSolver::assertToInternal(preprocessing::AssertionPipeline& ap,
   {
     d_theoryEngine->setRefutationUnsound(theory::IncompleteId::PREPROCESSING);
   }
-  if (ap.isModelUnsound())
-  {
-    d_theoryEngine->setModelUnsound(theory::IncompleteId::PREPROCESSING);
-  }
   // get the assertions
   const std::vector<Node>& assertions = ap.ref();
   preprocessing::IteSkolemMap& ism = ap.getIteSkolemMap();

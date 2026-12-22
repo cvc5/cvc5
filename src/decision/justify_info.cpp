@@ -33,11 +33,6 @@ size_t JustifyInfo::getNextChildIndex()
   d_childIndex = d_childIndex + 1;
   return i;
 }
-void JustifyInfo::revertChildIndex()
-{
-  Assert(d_childIndex.get() > 0);
-  d_childIndex = d_childIndex - 1;
-}
 void JustifyInfo::set(TNode n, prop::SatValue desiredVal)
 {
   d_node = n;

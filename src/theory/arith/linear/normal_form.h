@@ -276,18 +276,9 @@ class Variable : public NodeWrapper
 
   static bool isLeafMember(Node n);
   static bool isDivMember(Node n);
-  bool isDivLike() const { return isDivMember(getNode()); }
-  /**
-   * Return true if all direct children of n are polynomial members (returns
-   * true for Polynomial::isMember).
-   */
-  static bool areChildrenPolynomialMembers(Node n);
-
   bool isNormalForm() { return isMember(getNode()); }
 
   bool isIntegral() const { return getNode().getType().isInteger(); }
-
-  bool isMetaKindVariable() const { return getNode().isVar(); }
 
   bool operator<(const Variable& v) const
   {
@@ -700,20 +691,6 @@ class Monomial : public NodeWrapper
 
   static Monomial parseMonomial(Node n);
 
-  /**
-   * Returns the VarList of the monomial n, as parseMonomial(n).getVarList()
-   * would, but without constructing the monomial or its coefficient.
-   */
-  static VarList parseVarListOf(TNode n)
-  {
-    Kind k = n.getKind();
-    if (k == Kind::CONST_RATIONAL || k == Kind::CONST_INTEGER)
-    {
-      return VarList::mkEmptyVarList();
-    }
-    return VarList::parseVarList(multStructured(n) ? n[1] : n);
-  }
-
   static Monomial mkZero(NodeManager* nm)
   {
     return Monomial(Constant::mkConstant(nm, 0));
@@ -1036,9 +1013,6 @@ class Polynomial : public NodeWrapper
     return true;
   }
 
-  static Polynomial sumPolynomials(NodeManager* nm,
-                                   const std::vector<Polynomial>& polynomials);
-
   /** Returns true if the polynomial contains a non-linear monomial.*/
   bool isNonlinear() const;
 
@@ -1295,8 +1269,6 @@ class SumPair : public NodeWrapper
   {
     return SumPair(Polynomial::mkPolynomial(var));
   }
-
-  static SumPair parseSumPair(TNode n) { return SumPair(n); }
 
   bool isIntegral() const
   {
@@ -1583,14 +1555,6 @@ class DioLinearForm
   const T* findCoefficient(Var v) const;
   /** Returns the coefficient of v, or 0 if v does not occur. */
   T getCoefficient(Var v) const;
-  /**
-   * Returns the index in getTerms() of the term with the smallest absolute
-   * coefficient; ties go to the lowest index. The form must not be constant.
-   */
-  size_t minAbsTermIndex() const;
-  /** The term at minAbsTermIndex(). The form must not be constant. */
-  const Term& minAbsTerm() const { return d_terms[minAbsTermIndex()]; }
-
   /** Multiplication of forms */
   DioLinearForm operator*(const T& c) const;
   /** Addition of forms */
