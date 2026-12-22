@@ -89,6 +89,23 @@
             (bag.count (@bags_deq_diff a b) b)))
 )
 
+;;;;; ProofRule::BAGS_SUBBAG
+
+; rule: bags_subbag
+; implements: ProofRule::BAGS_SUBBAG
+; premises:
+; - sub: A bag that is a subbag of another.
+; args:
+; - e T: An element.
+; conclusion: >
+;   The multiplicity of e in the first bag is at most its multiplicity in the
+;   second.
+(declare-rule bags_subbag ((T Type) (a (Bag T)) (b (Bag T)) (e T))
+  :premises ((bag.subbag a b))
+  :args (e)
+  :conclusion (<= (bag.count e a) (bag.count e b))
+)
+
 ; program: $bags_apply
 ; args:
 ; - f (-> T U): A function of one argument.

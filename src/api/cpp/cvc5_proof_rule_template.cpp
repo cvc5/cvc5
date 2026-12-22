@@ -143,6 +143,7 @@ const char* toString(ProofRule rule)
     case ProofRule::BAGS_COUNT_DEF: return "BAGS_COUNT_DEF";
     case ProofRule::BAGS_MAKE_SPLIT: return "BAGS_MAKE_SPLIT";
     case ProofRule::BAGS_EXT: return "BAGS_EXT";
+    case ProofRule::BAGS_SUBBAG: return "BAGS_SUBBAG";
     case ProofRule::BAGS_FILTER_UP: return "BAGS_FILTER_UP";
     case ProofRule::BAGS_FILTER_DOWN: return "BAGS_FILTER_DOWN";
     case ProofRule::BAGS_MAP_UP: return "BAGS_MAP_UP";
@@ -394,6 +395,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-substr-strip-sym-length";
     case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
       return "bags-table-project-elim";
+    case ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM:
+      return "macro-bags-subbag-elim";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_SYM_LENGTH:
       return "macro-str-indexof-strip-sym-length";
     case ProofRewriteRule::MACRO_STR_INDEXOF_STRIP_CONST_PREFIX:

@@ -1,0 +1,22 @@
+; REQUIRES: unrestricted-mode
+; Each disjunct rewrites to false.
+(set-logic ALL)
+(set-info :status unsat)
+(declare-fun A () (Bag Int))
+(declare-fun B () (Bag Int))
+(assert
+  (or (not (bag.subbag A A))
+      (not (bag.subbag (as bag.empty (Bag Int)) A))
+      (not (= (bag.subbag A (as bag.empty (Bag Int)))
+              (= A (as bag.empty (Bag Int)))))
+      (not (bag.subbag A (bag.union_disjoint A B)))
+      (not (bag.subbag A (bag.union_disjoint B A)))
+      (not (bag.subbag A (bag.union_max A B)))
+      (not (bag.subbag A (bag.union_max B A)))
+      (not (bag.subbag (bag.inter_min A B) A))
+      (not (bag.subbag (bag.inter_min B A) A))
+      (not (= (bag.subbag (bag.union_disjoint A B) A)
+              (= B (as bag.empty (Bag Int)))))
+      (not (= (bag.subbag (bag.union_disjoint B A) A)
+              (= B (as bag.empty (Bag Int)))))))
+(check-sat)

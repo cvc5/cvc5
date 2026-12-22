@@ -161,6 +161,8 @@ const char* toString(InferenceId i)
     case InferenceId::BAGS_DIFFERENCE_SUBTRACT:
       return "BAGS_DIFFERENCE_SUBTRACT";
     case InferenceId::BAGS_DIFFERENCE_REMOVE: return "BAGS_DIFFERENCE_REMOVE";
+    case InferenceId::BAGS_SUBBAG: return "BAGS_SUBBAG";
+    case InferenceId::BAGS_NOT_SUBBAG: return "BAGS_NOT_SUBBAG";
     case InferenceId::BAGS_SETOF: return "BAGS_SETOF";
     case InferenceId::BAGS_MAP_DOWN: return "BAGS_MAP_DOWN";
     case InferenceId::BAGS_MAP_DOWN_INJECTIVE: return "BAGS_MAP_DOWN_INJECTIVE";
