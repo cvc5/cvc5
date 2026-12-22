@@ -109,18 +109,19 @@ PreprocessingPassResult NonClausalSimp::applyInternal(
       << " learned literals." << std::endl;
   // No conflict, go through the literals and solve them
   NodeManager* nm = nodeManager();
-  context::Context* u = userContext();
+  context::Context* tctx = &d_tsubsContext;
   Rewriter* rw = d_env.getRewriter();
   TrustSubstitutionMap& ttls = d_preprocContext->getTopLevelSubstitutions();
   CVC5_UNUSED SubstitutionMap& top_level_substs = ttls.get();
   // constant propagations
   std::shared_ptr<TrustSubstitutionMap> constantPropagations =
-      std::make_shared<TrustSubstitutionMap>(d_env, u, "NonClausalSimp::cprop");
+      std::make_shared<TrustSubstitutionMap>(
+          d_env, tctx, "NonClausalSimp::cprop");
   SubstitutionMap& cps = constantPropagations->get();
   // new substitutions
   std::shared_ptr<TrustSubstitutionMap> newSubstitutions =
       std::make_shared<TrustSubstitutionMap>(
-          d_env, u, "NonClausalSimp::newSubs");
+          d_env, tctx, "NonClausalSimp::newSubs");
   SubstitutionMap& nss = newSubstitutions->get();
 
   size_t j = 0;
