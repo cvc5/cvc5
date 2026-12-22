@@ -137,6 +137,13 @@ std::vector<Node> SygusSolver::getSygusAssumptions() const
   return listToVector(d_sygusAssumps);
 }
 
+std::vector<Node> SygusSolver::getSygusSymbols() const
+{
+  std::vector<Node> syms = listToVector(d_sygusVars);
+  syms.insert(syms.end(), d_sygusFunSymbols.begin(), d_sygusFunSymbols.end());
+  return syms;
+}
+
 void SygusSolver::assertSygusInvConstraint(Node inv,
                                            Node pre,
                                            Node trans,

@@ -2797,6 +2797,7 @@ set(regress_0_tests
   regress0/sygus/constval-infeasible.sy
   regress0/sygus/const-var-test.sy
   regress0/sygus/declare-var-grammar-err.sy
+  regress0/sygus/define-fun-sygus-var-wf.sy
   regress0/sygus/define-fun-rec-free-var-synth-fun.sy
   regress0/sygus/define-fun-rec-free-var.sy
   regress0/sygus/dt-no-syntax.sy
