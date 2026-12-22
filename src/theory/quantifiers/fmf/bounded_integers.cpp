@@ -215,10 +215,10 @@ void BoundedIntegers::process(
     Node n,
     bool pol,
     std::map<Node, unsigned>& bound_lit_type_map,
-    std::map<int, std::map<Node, Node> >& bound_lit_map,
-    std::map<int, std::map<Node, bool> >& bound_lit_pol_map,
-    std::map<int, std::map<Node, Node> >& bound_int_range_term,
-    std::map<Node, std::vector<Node> >& bound_fixed_set)
+    std::map<int, std::map<Node, Node>>& bound_lit_map,
+    std::map<int, std::map<Node, bool>>& bound_lit_pol_map,
+    std::map<int, std::map<Node, Node>>& bound_int_range_term,
+    std::map<Node, std::vector<Node>>& bound_fixed_set)
 {
   if (n.getKind() == Kind::OR || n.getKind() == Kind::AND)
   {
@@ -470,10 +470,10 @@ void BoundedIntegers::checkOwnership(Node f)
   do
   {
     std::map<Node, unsigned> bound_lit_type_map;
-    std::map<int, std::map<Node, Node> > bound_lit_map;
-    std::map<int, std::map<Node, bool> > bound_lit_pol_map;
-    std::map<int, std::map<Node, Node> > bound_int_range_term;
-    std::map<Node, std::vector<Node> > bound_fixed_set;
+    std::map<int, std::map<Node, Node>> bound_lit_map;
+    std::map<int, std::map<Node, bool>> bound_lit_pol_map;
+    std::map<int, std::map<Node, Node>> bound_int_range_term;
+    std::map<Node, std::vector<Node>> bound_fixed_set;
     success = false;
     process(f,
             f[1],
@@ -714,7 +714,7 @@ void BoundedIntegers::checkOwnership(Node f)
 
 bool BoundedIntegers::isBound(Node q, Node v) const
 {
-  std::map<Node, std::vector<Node> >::const_iterator its = d_set.find(q);
+  std::map<Node, std::vector<Node>>::const_iterator its = d_set.find(q);
   if (its == d_set.end())
   {
     return false;
@@ -725,7 +725,7 @@ bool BoundedIntegers::isBound(Node q, Node v) const
 
 BoundVarType BoundedIntegers::getBoundVarType(Node q, Node v) const
 {
-  std::map<Node, std::map<Node, BoundVarType> >::const_iterator itb =
+  std::map<Node, std::map<Node, BoundVarType>>::const_iterator itb =
       d_bound_type.find(q);
   if (itb == d_bound_type.end())
   {
@@ -742,7 +742,7 @@ BoundVarType BoundedIntegers::getBoundVarType(Node q, Node v) const
 void BoundedIntegers::getBoundVarIndices(Node q,
                                          std::vector<size_t>& indices) const
 {
-  std::map<Node, std::vector<Node> >::const_iterator it = d_set.find(q);
+  std::map<Node, std::vector<Node>>::const_iterator it = d_set.find(q);
   if (it != d_set.end())
   {
     for (const Node& v : it->second)
@@ -1127,7 +1127,7 @@ bool BoundedIntegers::getBoundElements(RepSetIterator* rsi,
     }
     else if (bvt == BOUND_FIXED_SET)
     {
-      std::map<Node, std::vector<Node> >::iterator it =
+      std::map<Node, std::vector<Node>>::iterator it =
           d_fixed_set_gr_range[q].find(v);
       if (it != d_fixed_set_gr_range[q].end())
       {
