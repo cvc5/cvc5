@@ -142,11 +142,6 @@ class CVC5_EXPORT SolverEngine
    * getSmtMode()==SmtMode::SAT || getSmtMode()==SmtMode::SAT_UNKNOWN
    */
   bool isSmtModeSat() const;
-  /**
-   * Returns the most recent result of checkSat or
-   * (set-info :status).
-   */
-  Result getStatusOfLastCommand() const;
   //--------------------------------------------- end concerning the state
 
   /**
@@ -466,10 +461,10 @@ class CVC5_EXPORT SolverEngine
 
   /**
    * Declare pool whose initial value is the terms in initValue. A pool is
-   * a variable of type (Set T) that is used in quantifier annotations and does
-   * not occur in constraints.
+   * a constant of type (Set T) that is used in quantifier annotations and
+   * does not occur in constraints.
    *
-   * @param p The pool to declare, which should be a variable of type (Set T)
+   * @param p The pool to declare, which should be a constant of type (Set T)
    * for some type T.
    * @param initValue The initial value of p, which should be a vector of terms
    * of type T.
@@ -529,15 +524,6 @@ class CVC5_EXPORT SolverEngine
    * @throw ModalException, TypeCheckingException, LogicException
    */
   Node getValue(const Node& e, bool fromUser = false);
-
-  /**
-   * Same as getValue but for a vector of expressions
-   *
-   * @param e The term to get the value of.
-   * @param fromUser Whether the call originated from an external user.
-   */
-  std::vector<Node> getValues(const std::vector<Node>& exprs,
-                              bool fromUser = false);
 
   /**
    * @return the domain elements for uninterpreted sort tn.
@@ -919,12 +905,6 @@ class CVC5_EXPORT SolverEngine
     SolverEngine& d_slv;
   };
 
-  /** Set solver instance that owns this SolverEngine. */
-  void setSolver(cvc5::Solver* solver) { d_solver = solver; }
-
-  /** Get a pointer to the (new) PfManager owned by this SolverEngine. */
-  smt::PfManager* getPfManager() { return d_pfManager.get(); };
-
   /** Get a pointer to the StatisticsRegistry owned by this SolverEngine. */
   StatisticsRegistry& getStatisticsRegistry();
 
@@ -972,17 +952,6 @@ class CVC5_EXPORT SolverEngine
    *                    InternalError rather than only issue a warning.
    */
   void checkModel(bool hardFailure = true);
-
-  /**
-   * Check that a solution to an interpolation problem is indeed a solution.
-   *
-   * The check is made by determining that the assertions imply the solution of
-   * the interpolation problem (interpol), and the solution implies the goal
-   * (conj). If these criteria are not met, an internal error is thrown.
-   */
-  void checkInterpol(Node interpol,
-                     const std::vector<Node>& easserts,
-                     const Node& conj);
 
   /**
    * This is called by the destructor, just before destroying the
@@ -1106,9 +1075,6 @@ class CVC5_EXPORT SolverEngine
                   const std::map<Node, std::string>& assertionNames);
 
   /* Members -------------------------------------------------------------- */
-
-  /** Solver instance that owns this SolverEngine instance. */
-  cvc5::Solver* d_solver = nullptr;
 
   /**
    * The environment object, which contains all utilities that are globally

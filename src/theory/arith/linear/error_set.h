@@ -116,12 +116,6 @@ class ErrorInformation
   int d_sgn;
 
   /**
-   * If this is true, then the bound is no longer set on d_variables.
-   * This MUST be undone before this is deleted.
-   */
-  bool d_relaxed;
-
-  /**
    * If this is true, then the variable is in the focus set and the focus heap.
    * d_handle is then a reasonable thing to interpret.
    * If this is false, the variable is somewhere in
@@ -148,18 +142,6 @@ class ErrorInformation
   void reset(ConstraintP c, int sgn);
 
   inline ArithVar getVariable() const { return d_variable; }
-
-  bool isRelaxed() const { return d_relaxed; }
-  void setRelaxed()
-  {
-    Assert(!d_relaxed);
-    d_relaxed = true;
-  }
-  void setUnrelaxed()
-  {
-    Assert(d_relaxed);
-    d_relaxed = false;
-  }
 
   inline int sgn() const { return d_sgn; }
 
@@ -195,7 +177,7 @@ class ErrorInformation
   void print(std::ostream& os) const
   {
     os << "{ErrorInfo: " << d_variable << ", " << d_violated << ", " << d_sgn
-       << ", " << d_relaxed << ", " << d_inFocus;
+       << ", " << false << ", " << d_inFocus;
     if (d_amount == nullptr)
     {
       os << "nullptr";
@@ -309,23 +291,10 @@ class ErrorSet
 
   inline void signalVariable(ArithVar var) { d_signals.push_back(var); }
 
-  inline void signalUnderCnd(ArithVar var, bool b)
-  {
-    if (b)
-    {
-      signalVariable(var);
-    }
-  }
-
   inline bool inconsistent(ArithVar var) const
   {
     return !d_variables.assignmentIsConsistent(var);
   }
-  inline void signalIfInconsistent(ArithVar var)
-  {
-    signalUnderCnd(var, inconsistent(var));
-  }
-
   inline bool errorEmpty() const { return d_errInfo.empty(); }
   inline uint32_t errorSize() const { return d_errInfo.size(); }
 

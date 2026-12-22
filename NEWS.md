@@ -10,6 +10,18 @@ cvc5 1.5.1 prerelease
   binary on x86_64 macOS (`./configure.sh --arm64`) has been removed;
   `--arm64` now only supports Linux hosts.
 
+- If an error occurs while assertions are processed or solved, e.g., a logic
+  exception for a non-linear term in a linear logic, the solver can no longer
+  be used. Later calls that process assertions or solve, including `push`,
+  `check-sat`, `check-sat-assuming` and `reset-assertions`, raise an error, and
+  a new solver must be created. Previously, the solver continued after such
+  errors, and later results could be wrong. Terms that are not supported by
+  the logic, e.g., function terms in a logic that is not higher-order, are
+  still rejected before anything is processed. The solver remains usable
+  after such an error, and queries report it until the assertion is popped.
+  Global definitions cannot be popped and are kept by `reset-assertions`, so
+  queries keep reporting an error in a global definition.
+
 - **API**: Added `Datatype::hasNestedRecursion()`
   (`cvc5_dt_has_nested_recursion()` in C) to the C++, C, Python and Java APIs,
   which determines if a datatype has nested recursion, e.g., a datatype `D`
@@ -19,11 +31,19 @@ cvc5 1.5.1 prerelease
   recursion are now rejected at parsing time. Previously, they were only
   rejected once a constraint involving them was solved. (#11997)
 
+- `--proof-granularity` is now an expert option available only in
+  unrestricted mode. Some settings can leave trusted steps in proofs.
+  In safe mode, omit this option even when requesting the default CPC
+  granularity, `dsl-rewrite`.
+
 - **Proofs**: Added support for checking CPC proofs with **Kairos**, a fast
   proof checker written in Lean that is proven to accept only the proofs
   that Logos accepts. Kairos can be installed with
   `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
   replaced by `cpc-kairos`.
+
+- The minimum value of `--strings-alpha-card` is now 128 so the string
+  alphabet includes all ASCII characters required by Ethos.
 
 cvc5 1.5.0
 ==========

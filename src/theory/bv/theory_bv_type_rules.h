@@ -202,26 +202,6 @@ class BitVectorEagerAtomTypeRule
                               std::ostream* errOut);
 };
 
-class BitVectorAckermanizationUdivTypeRule
-{
- public:
-  static TypeNode preComputeType(NodeManager* nm, TNode n);
-  static TypeNode computeType(NodeManager* nodeManager,
-                              TNode n,
-                              bool check,
-                              std::ostream* errOut);
-};
-
-class BitVectorAckermanizationUremTypeRule
-{
- public:
-  static TypeNode preComputeType(NodeManager* nm, TNode n);
-  static TypeNode computeType(NodeManager* nodeManager,
-                              TNode n,
-                              bool check,
-                              std::ostream* errOut);
-};
-
 }  // namespace bv
 }  // namespace theory
 }  // namespace cvc5::internal

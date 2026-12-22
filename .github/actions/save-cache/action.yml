@@ -1,0 +1,35 @@
+name: Save cache
+description: Trim and save the ccache cache restored by setup-cache
+inputs:
+  cache-key:
+    default: "none"
+  restore-time:
+    description: The ccache-restore-time output of setup-cache
+  shell:
+    default: bash
+
+# The ccache cache is restored from a previous commit and thus still contains
+# the entries of all files that changed since then. ccache only removes them
+# when the cache exceeds its maximum size, i.e., the cache would grow with
+# every commit until it reaches that size. We thus remove all entries that
+# were not used (hit or added) since the cache was restored, which leaves
+# only the entries needed to build the current commit.
+#
+# This must run after all steps of the job that compile, including building
+# the tests, since their entries would otherwise be removed.
+
+runs:
+  using: composite
+  steps:
+    - name: Trim ccache cache
+      shell: ${{ inputs.shell }}
+      run: |
+        ccache --evict-older-than "$(( $(date +%s) - ${{ inputs.restore-time }} ))s"
+        ccache -s
+
+    - name: Save ccache cache
+      uses: actions/cache/save@v5
+      with:
+        path: ccache-dir
+        # Must match the key in the setup-cache action.
+        key: ${{ inputs.cache-key }}-${{ runner.os }}-ccache-${{ github.sha }}

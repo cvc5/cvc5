@@ -149,11 +149,6 @@ bool SolverEngine::isSmtModeSat() const
   SmtMode mode = getSmtMode();
   return mode == SmtMode::SAT || mode == SmtMode::SAT_UNKNOWN;
 }
-Result SolverEngine::getStatusOfLastCommand() const
-{
-  return d_state->getStatus();
-}
-
 void SolverEngine::finishInit()
 {
   if (d_state->isFullyInited())
@@ -1428,17 +1423,6 @@ Node SolverEngine::getValue(const Node& t, bool fromUser)
   return resultNode;
 }
 
-std::vector<Node> SolverEngine::getValues(const std::vector<Node>& exprs,
-                                          bool fromUser)
-{
-  std::vector<Node> result;
-  for (const Node& e : exprs)
-  {
-    result.push_back(getValue(e, fromUser));
-  }
-  return result;
-}
-
 std::vector<Node> SolverEngine::getModelDomainElements(TypeNode tn) const
 {
   Assert(tn.isUninterpretedSort());
@@ -2362,6 +2346,9 @@ void SolverEngine::resetAssertions()
 
   Trace("smt") << "SMT resetAssertions()" << endl;
 
+  // This does not recover from a failure, since it does not reset e.g. the
+  // theory engine. Check this before the context manager pops any levels.
+  d_smtSolver->checkUsable();
   d_ctxManager->notifyResetAssertions();
 
   // reset SmtSolver, which will construct a new prop engine

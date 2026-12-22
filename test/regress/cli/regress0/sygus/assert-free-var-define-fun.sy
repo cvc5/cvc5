@@ -1,0 +1,15 @@
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "free variable"
+; EXPECT: free variable
+; EXIT: 1
+; The body of g refers to the declared variable x, which is allowed. The
+; assertion is however over x once g is expanded, hence it is rejected.
+; Previously, the solution f(y) = 0 was printed.
+(set-logic LIA)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(define-fun g () Int x)
+(assert (= g 0))
+(constraint (= (f x) x))
+(check-synth)

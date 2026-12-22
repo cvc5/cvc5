@@ -251,12 +251,32 @@ class RewriteDbProofCons : protected EnvObj
    * @param eqi The proven equality
    */
   bool ensureProofInternal(CDProof* cdp, const Node& eqi);
+  /** Cached information for evaluating a term and proving its evaluation. */
+  struct EvalInfo
+  {
+    /** The value of the term, or null if evaluation failed. */
+    Node d_value;
+    /**
+     * For bottom-up evaluation, the term with its children replaced by their
+     * values. Null if the evaluator handled the term directly.
+     */
+    Node d_app;
+  };
   /**
-   * Return the evaluation of n, which uses local caching. In addition to the
-   * evaluator, this decides equalities between values of any type, e.g.
-   * between datatype values, which the evaluator does not support.
+   * Return the evaluation of n, which uses local caching. This uses the
+   * evaluator, and otherwise evaluates n bottom-up, where equalities between
+   * values of any type (e.g. datatype values) are decided directly, and
+   * operators on sequence values are evaluated via the theory rewrite
+   * SEQ_EVAL_OP.
    */
-  Node doEvaluate(const Node& n);
+  Node doEvaluate(const Node& n) { return getEvalInfo(n).d_value; }
+  /** Return the value of n and the information needed to prove it. */
+  EvalInfo getEvalInfo(const Node& n);
+  /**
+   * Return n with each of its children replaced by its evaluation, or null
+   * if a child does not evaluate.
+   */
+  Node evaluateChildren(const Node& n);
   /** Is n an equality between values, which doEvaluate decides directly? */
   static bool isValueEq(const Node& n);
   /**
@@ -386,10 +406,9 @@ class RewriteDbProofCons : protected EnvObj
   /** Cache for the proven status of formulas */
   std::unordered_map<Node, ProvenInfo> d_pcache;
   /** the evaluation cache */
-  std::unordered_map<Node, Node> d_evalCache;
-  /** common constants */
+  std::unordered_map<Node, EvalInfo> d_evalCache;
+  /** The true node */
   Node d_true;
-  Node d_false;
   /** current target equality to prove */
   Node d_target;
   /** current recursion limit */

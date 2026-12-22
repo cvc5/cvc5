@@ -102,11 +102,7 @@ TheoryStrings::TheoryStrings(Env& env, OutputChannel& out, Valuation valuation)
 {
   d_termReg.finishInit(&d_im);
 
-  d_zero = nodeManager()->mkConstInt(Rational(0));
   d_one = nodeManager()->mkConstInt(Rational(1));
-  d_neg_one = nodeManager()->mkConstInt(Rational(-1));
-  d_true = nodeManager()->mkConst(true);
-  d_false = nodeManager()->mkConst(false);
 
   // set up the extended function callback
   d_extTheoryCb.d_esolver = &d_esolver;
@@ -1302,9 +1298,6 @@ void TheoryStrings::runInferStep(InferStep s, Theory::Effort e, int effort)
     case InferStep::CHECK_SEQUENCES_ARRAY: d_asolver.checkArray(); break;
     case InferStep::CHECK_SEQUENCES_ARRAY_EAGER:
       d_asolver.checkArrayEager();
-      break;
-    case InferStep::CHECK_REGISTER_TERMS_NF:
-      d_csolver.checkRegisterTermsNormalForms();
       break;
     case InferStep::CHECK_EXTF_REDUCTION_EAGER:
       d_esolver.checkExtfReductionsEager();

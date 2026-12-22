@@ -912,7 +912,6 @@ bool BasicRewriteRCons::ensureProofMacroQuantPartitionConnectedFv(
   Node q = eq[0];
   Assert(q.getKind() == Kind::FORALL);
   Node origBody = q[1];
-  std::unordered_set<Node> obvs(q[0].begin(), q[0].end());
   std::vector<Node> newBodyDisj;
   Assert(eq[1].getKind() == Kind::OR);
   std::vector<Node> newVars;
@@ -2097,14 +2096,6 @@ bool BasicRewriteRCons::proveIneqWeaken(CDProof* cdp,
   return true;
 }
 
-Node BasicRewriteRCons::proveSymm(CDProof* cdp, const Node& eq)
-{
-  Assert(eq.getKind() == Kind::EQUAL);
-  Node eqs = eq[1].eqNode(eq[0]);
-  cdp->addStep(eqs, ProofRule::SYMM, {eq}, {});
-  return eqs;
-}
-
 Node BasicRewriteRCons::proveCong(CDProof* cdp,
                                   const Node& n,
                                   const std::vector<Node>& premises)
@@ -2133,24 +2124,6 @@ Node BasicRewriteRCons::proveCong(CDProof* cdp,
     cdp->addStep(eq, cr, cpremises, cargs);
   }
   return eq;
-}
-
-Node BasicRewriteRCons::proveDualImplication(CDProof* cdp,
-                                             const Node& impl,
-                                             const Node& implrev)
-{
-  Assert(impl.getKind() == Kind::IMPLIES && implrev.getKind() == Kind::IMPLIES
-         && impl[0] == implrev[1] && impl[1] == implrev[0]);
-  NodeManager* nm = nodeManager();
-  Node dualImpl = nm->mkNode(Kind::AND, impl, implrev);
-  cdp->addStep(dualImpl, ProofRule::AND_INTRO, {impl, implrev}, {});
-  Node eqfinal = impl[0].eqNode(impl[1]);
-  Node dualImplEq = nm->mkNode(Kind::EQUAL, dualImpl, eqfinal);
-  Trace("brc-macro") << "- dual implication subgoal " << dualImplEq
-                     << std::endl;
-  cdp->addTrustedStep(dualImplEq, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
-  cdp->addStep(eqfinal, ProofRule::EQ_RESOLVE, {dualImpl, dualImplEq}, {});
-  return eqfinal;
 }
 
 bool BasicRewriteRCons::tryTheoryRewrite(CDProof* cdp,

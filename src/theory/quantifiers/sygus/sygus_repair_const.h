@@ -117,8 +117,6 @@ class SygusRepairConst : protected EnvObj
   bool d_allow_constant_grammar;
   /** a cache of satisfiability queries of the form [***] above we have tried */
   std::unordered_set<Node> d_queries;
-  /** The queries that were unsat */
-  std::unordered_set<Node> d_unsatQueries;
   /**
    * Register information for sygus type tn, tprocessed stores the set of
    * already registered types.

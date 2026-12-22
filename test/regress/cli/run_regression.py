@@ -320,9 +320,8 @@ def get_ethos_max_code_point_args(benchmark_info):
     """Returns the options to pass to Ethos so that its maximum code point
     corresponds to the alphabet given by strings-alpha-card=N, if it is set on
     the command line or by a set-option command in the benchmark. The CPC
-    signature relies on eo::max_code_point being N-1. Ethos requires the
-    maximum code point to be at least 127; for smaller alphabets, cvc5 does not
-    print the proof steps that depend on it."""
+    signature relies on eo::max_code_point being N-1. Ethos requires this
+    value to be at least 127, so cvc5 requires N to be at least 128."""
     cvc5_args = benchmark_info.command_line_args
     card = None
     for i, arg in enumerate(cvc5_args):
@@ -547,10 +546,8 @@ class CpcKairosTester(CpcTesterBase):
             return EXIT_FAILURE
         with tempfile.NamedTemporaryFile(suffix=".cpc") as tmpf:
             # Kairos does not support trust steps. In a safe build,
-            # --check-proofs implies --check-proofs-complete unless the
-            # benchmark explicitly requests a granularity below dsl-rewrite.
-            # Such coarse proofs may still be rejected by Kairos. We cannot
-            # pass --check-proofs-complete directly, as it is an expert option.
+            # --check-proofs implies --check-proofs-complete. Both the latter
+            # option and explicit proof granularity are restricted to expert use.
             cvc5_args = [
                 "--dump-proofs",
                 "--proof-print-conclusion",

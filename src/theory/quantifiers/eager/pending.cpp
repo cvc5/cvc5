@@ -12,15 +12,24 @@
  */
 
 #include "base/check.h"
-#include "theory/quantifiers/eager/prop_core.h"
+#include "theory/quantifiers/eager/smt_context.h"
 
 namespace cvc5::internal {
 namespace theory::quantifiers::eager {
 
-// Remove these stubs when prop_core.cpp lands.
-SatValue PropCore::findAssignment(TNode) const { Unreachable(); }
+// Remove these stubs when smt_context.cpp lands.
+void SmtContext::notifyBoolVarDeleted(TNode) { Unreachable(); }
 
-void PropCore::notifyRelevant(TNode) { Unreachable(); }
+void SmtContext::notifyRelevant(TNode) { Unreachable(); }
+
+void SmtContext::notifyMerge(ENode*, ENode*) { Unreachable(); }
+
+void SmtContext::propagateBoolENodeAssignment(ENode*, ENode*, ENode*, ENode*)
+{
+  Unreachable();
+}
+
+bool SmtContext::getCancelFlag() { Unreachable(); }
 
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal

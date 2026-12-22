@@ -63,7 +63,6 @@ EoPrinter::EoPrinter(Env& env,
       d_lbindUse(options().proof.proofDagGlobal ? &d_lbind : nullptr),
       d_eletify(d_lbindUse)
 {
-  d_pfType = nodeManager()->mkSort("proofType");
   d_false = nodeManager()->mkConst(false);
   d_absType = nodeManager()->mkAbstractType(Kind::ABSTRACT_TYPE);
 }
@@ -904,6 +903,9 @@ void EoPrinter::print(std::ostream& out,
 {
   // ensures options are set once and for all
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
+  // A proof must contain complete terms, with bit-vectors in literal form.
+  options::ioutils::applyNodeDepth(out, -1);
+  options::ioutils::applyBvPrintConstsAsIndexedSymbols(out, false);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
   // Eunoia proofs may not contain let. Sharing of terms is handled by the
@@ -911,7 +913,7 @@ void EoPrinter::print(std::ostream& out,
   // hence we never let SMT-LIB printing letify terms.
   options::ioutils::applyDagThresh(out, 0);
   // allocate a print channel
-  EoPrintChannelOut aprint(out, d_lbindUse, d_termLetPrefix, true);
+  EoPrintChannelOut aprint(out, d_lbindUse, true);
   print(aprint, pfn, psm);
 }
 
@@ -1000,6 +1002,8 @@ void EoPrinter::print(EoPrintChannelOut& aout,
         // never letify terms in declarations or definitions
         options::ioutils::applyDagThresh(outDecl, 0);
         options::ioutils::applyDagThresh(outDef, 0);
+        options::ioutils::applyNodeDepth(outDef, -1);
+        options::ioutils::applyBvPrintConstsAsIndexedSymbols(outDef, false);
         options::ioutils::applyPrintArithLitToken(outDef, true);
         pb.printDeclarationsFrom(
             outDecl, outDef, definitions, assertions, &letDefs);
@@ -1244,7 +1248,7 @@ void EoPrinter::printStepPre(EoPrintChannel* out, const ProofNode* pn)
     const std::vector<Node>& args = pn->getArguments();
     for (const Node& a : args)
     {
-      size_t aid = allocateAssumePushId(pn, a);
+      size_t aid = allocateAssumePushId(a);
       Node aa = d_tproc.convert(a);
       // print a push
       out->printAssume(aa, aid, true);
@@ -1511,10 +1515,8 @@ void EoPrinter::printStepPost(EoPrintChannel* out, const ProofNode* pn)
   }
 }
 
-size_t EoPrinter::allocateAssumePushId(const ProofNode* pn, const Node& a)
+size_t EoPrinter::allocateAssumePushId(const Node& a)
 {
-  std::pair<const ProofNode*, Node> key(pn, a);
-
   bool wasAlloc = false;
   size_t aid = allocateAssumeId(a, wasAlloc);
   // if we assigned an id to the assumption
