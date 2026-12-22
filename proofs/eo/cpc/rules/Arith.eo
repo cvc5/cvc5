@@ -464,7 +464,8 @@
       (eo::requires (eo::eq v 0) false
         (and lb (< u (* v (+ k (eo::ite (eo::is_neg v) -1 1))))))
       (and (=> (> v 0) (and lb (< u (* v (+ k 1)))))
-        (=> (< v 0) (and lb (< u (* v (+ k -1))))))))))
+        (=> (< v 0) (and lb (< u (* v (+ k -1)))))
+        (=> (= v 0) (= k 0)))))))
 
 ; define: $arith_int_log2_reduction
 ; args:
@@ -504,7 +505,9 @@
     (eo::define ((k (@purify (/_total u v))))
     (eo::define ((ur (eo::ite (eo::eq (eo::typeof u) Int) (to_real u) u)))
     (eo::define ((vr (eo::ite (eo::eq (eo::typeof v) Int) (to_real v) v)))
-      (and (= (/_total u v) k) (=> (not (= vr 0/1)) (= (* vr k) ur)))))))
+      (and (= (/_total u v) k)
+        (and (=> (not (= vr 0/1)) (= (* vr k) ur))
+          (=> (= vr 0/1) (= k 0/1))))))))
   (($arith_reduction_pred (div_total a b))
     (eo::define ((k (@purify (div_total a b))))
       (and (= (div_total a b) k) ($arith_int_div_total_reduction a b))))
