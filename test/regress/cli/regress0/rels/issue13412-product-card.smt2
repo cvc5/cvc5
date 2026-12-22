@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; EXPECT: unknown
 (set-logic ALL)
 (declare-const r (Relation Int Int))
