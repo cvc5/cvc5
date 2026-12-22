@@ -42,7 +42,6 @@ ParserState::ParserState(ParserStateCallback* psc,
       d_psc(psc),
       d_symman(sm),
       d_symtab(sm->getSymbolTable()),
-      d_checksEnabled(true),
       d_parsingMode(parsingMode),
       d_parseOnly(d_solver->getOptionInfo("parse-only").boolValue())
 {
@@ -628,11 +627,6 @@ void ParserState::checkDeclaration(const std::string& varName,
                                    SymbolType type,
                                    std::string notes)
 {
-  if (!d_checksEnabled)
-  {
-    return;
-  }
-
   switch (check)
   {
     case CHECK_DECLARED:
@@ -661,7 +655,7 @@ void ParserState::checkDeclaration(const std::string& varName,
 
 void ParserState::checkFunctionLike(Term fun)
 {
-  if (d_checksEnabled && !isFunctionLike(fun))
+  if (!isFunctionLike(fun))
   {
     stringstream ss;
     ss << "Expecting function-like symbol, found '";
@@ -670,8 +664,6 @@ void ParserState::checkFunctionLike(Term fun)
     parseError(ss.str());
   }
 }
-
-void ParserState::addOperator(Kind kind) { d_logicOperators.insert(kind); }
 
 void ParserState::warning(const std::string& msg) { d_psc->warning(msg); }
 

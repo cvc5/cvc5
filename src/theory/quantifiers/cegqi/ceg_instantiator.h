@@ -123,16 +123,6 @@ class CegInstantiator : protected EnvObj
   void markSolved(Node n, bool solved = true);
   //------------------------------end interface for instantiators
 
-  /**
-   * Get the number of atoms in the counterexample lemma of the quantified
-   * formula we are processing with this class.
-   */
-  unsigned getNumCEAtoms() { return d_ce_atoms.size(); }
-  /**
-   * Get the i^th atom of the counterexample lemma of the quantified
-   * formula we are processing with this class.
-   */
-  Node getCEAtom(unsigned i) { return d_ce_atoms[i]; }
   /** is n a term that is eligible for instantiation? */
   bool isEligible(Node n);
   /** does n have variable pv? */

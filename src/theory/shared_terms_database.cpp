@@ -29,7 +29,6 @@ SharedTermsDatabase::SharedTermsDatabase(Env& env, TheoryEngine* theoryEngine)
       d_addedSharedTermsSize(env.getContext(), 0),
       d_termsToTheories(env.getContext()),
       d_alreadyNotifiedMap(env.getContext()),
-      d_registeredEqualities(env.getContext()),
       d_EENotify(*this),
       d_theoryEngine(theoryEngine),
       d_inConflict(env.getContext(), false),
@@ -67,7 +66,6 @@ bool SharedTermsDatabase::needsEqualityEngine(EeSetupInfo& esi)
 void SharedTermsDatabase::addEqualityToPropagate(TNode equality)
 {
   Assert(d_equalityEngine != nullptr);
-  d_registeredEqualities.insert(equality);
   if (d_theoryEngine->hasSatValue(equality))
   {
     // don't need to propagate what is already asserted

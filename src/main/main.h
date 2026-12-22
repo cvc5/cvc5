@@ -24,9 +24,6 @@ namespace cvc5::main {
 
 class CommandExecutor;
 
-/** Full argv[0] */
-extern const char* progPath;
-
 /** Just the basename component of argv[0] */
 extern std::string progName;
 

@@ -17,6 +17,7 @@
 #include "expr/node.h"
 #include "smt/smt_solver.h"
 #include "test_smt.h"
+#include "theory/arith/arith_msum.h"
 #include "theory/arith/nl/piand_solver.h"
 #include "theory/arith/theory_arith.h"
 #include "theory/quantifiers_engine.h"
@@ -125,6 +126,56 @@ TEST_F(TestTheoryWhiteArith, int_normal_form)
           ->mkNode(Kind::EXPONENTIAL, d_nodeManager->mkNode(Kind::ADD, c2, xr))
           .eqNode(cr0);
   ASSERT_EQ(rr->rewrite(rr->rewrite(t)), rr->rewrite(t));
+}
+
+TEST_F(TestTheoryWhiteArith, msum_isolate_mixed)
+{
+  Rewriter* rr = d_slvEngine->getEnv().getRewriter();
+  Node x = d_nodeManager->mkVar(*d_intType);
+  Node y = d_nodeManager->mkVar(*d_intType);
+  Node r = d_nodeManager->mkVar(*d_realType);
+
+  // the monomial sum x - r, where x is an integer and r is a real
+  std::map<Node, Node> msum;
+  msum[x] = Node::null();
+  msum[r] = d_nodeManager->mkConstReal(Rational(-1));
+
+  // No equality for x is equivalent to (x - r = 0). In particular,
+  // (= x (to_int r)) is weaker, hence we fail.
+  Node veq;
+  ASSERT_EQ(ArithMSum::isolate(x, msum, veq, Kind::EQUAL), 0);
+  ASSERT_EQ(ArithMSum::isolate(x, msum, veq, Kind::EQUAL, true), 0);
+
+  // The exact solution for x is still available.
+  Node veqc, val;
+  ASSERT_EQ(ArithMSum::isolate(x, msum, veqc, val, Kind::EQUAL), 1);
+  ASSERT_TRUE(veqc.isNull());
+  ASSERT_EQ(rr->rewrite(val), r);
+
+  // Inequalities between integer and real terms are exact.
+  veq = Node::null();
+  ASSERT_EQ(ArithMSum::isolate(x, msum, veq, Kind::GEQ), 1);
+  ASSERT_EQ(veq.getKind(), Kind::GEQ);
+  ASSERT_EQ(veq[0], x);
+  ASSERT_EQ(rr->rewrite(veq[1]), r);
+
+  // We can solve for the real r.
+  veq = Node::null();
+  ASSERT_EQ(ArithMSum::isolate(r, msum, veq, Kind::EQUAL), 1);
+  ASSERT_EQ(veq.getKind(), Kind::EQUAL);
+  ASSERT_EQ(veq[0], r);
+  ASSERT_EQ(rr->rewrite(veq[1]),
+            rr->rewrite(d_nodeManager->mkNode(Kind::TO_REAL, x)));
+
+  // We can solve for x in the integer sum x - y.
+  std::map<Node, Node> msumi;
+  msumi[x] = Node::null();
+  msumi[y] = d_nodeManager->mkConstInt(Rational(-1));
+  veq = Node::null();
+  ASSERT_EQ(ArithMSum::isolate(x, msumi, veq, Kind::EQUAL), 1);
+  ASSERT_EQ(veq.getKind(), Kind::EQUAL);
+  ASSERT_EQ(veq[0], x);
+  ASSERT_EQ(rr->rewrite(veq[1]), y);
 }
 }  // namespace test
 }  // namespace cvc5::internal

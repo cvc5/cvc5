@@ -26,80 +26,6 @@ namespace theory {
 namespace bv {
 
 template <>
-inline bool RewriteRule<EvalAnd>::applies(TNode node)
-{
-  Unreachable();
-  return (node.getKind() == Kind::BITVECTOR_AND && node.getNumChildren() == 2
-          && utils::isBvConstTerm(node));
-}
-
-template <>
-inline Node RewriteRule<EvalAnd>::apply(TNode node)
-{
-  Unreachable();
-  Trace("bv-rewrite") << "RewriteRule<EvalAnd>(" << node << ")" << std::endl;
-  BitVector a = node[0].getConst<BitVector>();
-  BitVector b = node[1].getConst<BitVector>();
-  BitVector res = a & b;
-
-  return utils::mkConst(node.getNodeManager(), res);
-}
-
-template <>
-inline bool RewriteRule<EvalOr>::applies(TNode node)
-{
-  Unreachable();
-  return (node.getKind() == Kind::BITVECTOR_OR && node.getNumChildren() == 2
-          && utils::isBvConstTerm(node));
-}
-
-template <>
-inline Node RewriteRule<EvalOr>::apply(TNode node)
-{
-  Unreachable();
-  Trace("bv-rewrite") << "RewriteRule<EvalOr>(" << node << ")" << std::endl;
-  BitVector a = node[0].getConst<BitVector>();
-  BitVector b = node[1].getConst<BitVector>();
-  BitVector res = a | b;
-
-  return utils::mkConst(node.getNodeManager(), res);
-}
-
-template <>
-inline bool RewriteRule<EvalXor>::applies(TNode node)
-{
-  Unreachable();
-  return (node.getKind() == Kind::BITVECTOR_XOR && node.getNumChildren() == 2
-          && utils::isBvConstTerm(node));
-}
-
-template <>
-inline Node RewriteRule<EvalXor>::apply(TNode node)
-{
-  Unreachable();
-  Trace("bv-rewrite") << "RewriteRule<EvalXor>(" << node << ")" << std::endl;
-  BitVector a = node[0].getConst<BitVector>();
-  BitVector b = node[1].getConst<BitVector>();
-  BitVector res = a ^ b;
-
-  return utils::mkConst(node.getNodeManager(), res);
-}
-
-// template<> inline
-// bool RewriteRule<EvalXnor>::applies(TNode node) {
-//   return (node.getKind() == Kind::BITVECTOR_XNOR &&
-//           utils::isBvConstTerm(node));
-// }
-
-// template<> inline
-// Node RewriteRule<EvalXnor>::apply(TNode node) {
-//   Trace("bv-rewrite") << "RewriteRule<EvalXnor>(" << node << ")" <<
-//   std::endl; BitVector a = node[0].getConst<BitVector>(); BitVector b =
-//   node[1].getConst<BitVector>(); BitVector res = ~ (a ^ b);
-
-//   return utils::mkConst(res);
-// }
-template <>
 inline bool RewriteRule<EvalNot>::applies(TNode node)
 {
   return (node.getKind() == Kind::BITVECTOR_NOT && utils::isBvConstTerm(node));
@@ -113,25 +39,6 @@ inline Node RewriteRule<EvalNot>::apply(TNode node)
   BitVector res = ~a;
   return utils::mkConst(node.getNodeManager(), res);
 }
-
-// template<> inline
-// bool RewriteRule<EvalComp>::applies(TNode node) {
-//   return (node.getKind() == Kind::BITVECTOR_COMP &&
-//           utils::isBvConstTerm(node));
-// }
-
-// template<> inline
-// Node RewriteRule<EvalComp>::apply(TNode node) {
-//   Trace("bv-rewrite") << "RewriteRule<EvalComp>(" << node << ")" <<
-//   std::endl; BitVector a = node[0].getConst<BitVector>(); BitVector b =
-//   node[1].getConst<BitVector>(); BitVector res; if (a == b) {
-//     res = BitVector(1, Integer(1));
-//   } else {
-//     res = BitVector(1, Integer(0));
-//   }
-
-//   return utils::mkConst(res);
-// }
 
 template <>
 inline bool RewriteRule<EvalMult>::applies(TNode node)
@@ -171,21 +78,6 @@ inline Node RewriteRule<EvalAdd>::apply(TNode node)
   return utils::mkConst(node.getNodeManager(), res);
 }
 
-// template<> inline
-// bool RewriteRule<EvalSub>::applies(TNode node) {
-//   return (node.getKind() == Kind::BITVECTOR_SUB &&
-//           utils::isBvConstTerm(node));
-// }
-
-// template<> inline
-// Node RewriteRule<EvalSub>::apply(TNode node) {
-//   Trace("bv-rewrite") << "RewriteRule<EvalSub>(" << node << ")" << std::endl;
-//   BitVector a = node[0].getConst<BitVector>();
-//   BitVector b = node[1].getConst<BitVector>();
-//   BitVector res = a - b;
-
-//   return utils::mkConst(res);
-// }
 template <>
 inline bool RewriteRule<EvalNeg>::applies(TNode node)
 {

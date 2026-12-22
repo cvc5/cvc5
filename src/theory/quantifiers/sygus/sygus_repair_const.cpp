@@ -226,7 +226,6 @@ bool SygusRepairConst::repairSolution(Node sygusBody,
   Trace("sygus-repair-const") << "...got : " << r << std::endl;
   if (r.getStatus() == Result::UNSAT)
   {
-    d_unsatQueries.insert(fo_body);
     Trace("sygus-engine") << "...failed (unsat)" << std::endl;
     return false;
   }

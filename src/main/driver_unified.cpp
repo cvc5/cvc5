@@ -43,9 +43,6 @@ using namespace cvc5::main;
 
 namespace cvc5::main {
 
-/** Full argv[0] */
-const char* progPath;
-
 /** Just the basename component of argv[0] */
 std::string progName;
 
@@ -58,8 +55,6 @@ int runCvc5(int argc, char* argv[], std::unique_ptr<cvc5::Solver>& solver)
 {
   // Initialize the signal handlers
   signal_handlers::install();
-
-  progPath = argv[0];
 
   // Create the command executor to execute the parsed commands
   pExecutor = std::make_unique<CommandExecutor>(solver);

@@ -21,10 +21,18 @@
 #include "proof/proof_node.h"
 #include "proof/proof_node_algorithm.h"
 #include "rewriter/rewrites.h"
+#include "util/rational.h"
 
 using namespace cvc5::internal::kind;
 
 namespace cvc5::internal {
+
+/** Represent a term and its context identifier by a single cache key. */
+static Node computeNodeHash(Node n, uint32_t val)
+{
+  NodeManager* nm = n.getNodeManager();
+  return nm->mkNode(Kind::SEXPR, n, nm->mkConstInt(Rational(val)));
+}
 
 std::ostream& operator<<(std::ostream& out, TConvPolicy tcpol)
 {
@@ -133,7 +141,7 @@ Node TConvProofGenerator::getRewriteStep(Node t,
   Node thash = t;
   if (d_tcontext != nullptr)
   {
-    thash = TCtxNode::computeNodeHash(t, tctx);
+    thash = computeNodeHash(t, tctx);
   }
   return getRewriteStepInternal(thash, isPre);
 }
@@ -153,7 +161,7 @@ Node TConvProofGenerator::registerRewriteStep(Node t,
   Node thash = t;
   if (d_tcontext != nullptr)
   {
-    thash = TCtxNode::computeNodeHash(t, tctx);
+    thash = computeNodeHash(t, tctx);
   }
   else
   {
@@ -286,7 +294,7 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
   {
     visitctx = std::make_shared<TCtxStack>(tctx);
     visitctx->pushInitial(t);
-    tinitialHash = TCtxNode::computeNodeHash(t, tctx->initialValue());
+    tinitialHash = computeNodeHash(t, tctx->initialValue());
   }
   else
   {
@@ -304,7 +312,7 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
       std::pair<Node, uint32_t> curPair = visitctx->getCurrent();
       cur = curPair.first;
       curCVal = curPair.second;
-      curHash = TCtxNode::computeNodeHash(cur, curCVal);
+      curHash = computeNodeHash(cur, curCVal);
       visitctx->pop();
     }
     else
@@ -403,7 +411,7 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
         Node rcurHash = rcur;
         if (tctx != nullptr)
         {
-          rcurHash = TCtxNode::computeNodeHash(rcur, curCVal);
+          rcurHash = computeNodeHash(rcur, curCVal);
         }
         Assert(cur != rcur);
         // the final rewritten form of cur is the final form of rcur
@@ -439,7 +447,7 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
           if (tctx != nullptr)
           {
             uint32_t coval = tctx->computeValueOp(cur, curCVal);
-            Node coHash = TCtxNode::computeNodeHash(cop, coval);
+            Node coHash = computeNodeHash(cop, coval);
             it = visited.find(coHash);
           }
           else
@@ -463,7 +471,7 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
           {
             Node cn = cur[i];
             uint32_t cnval = tctx->computeValue(cur, curCVal, i);
-            Node cnHash = TCtxNode::computeNodeHash(cn, cnval);
+            Node cnHash = computeNodeHash(cn, cnval);
             it = visited.find(cnHash);
             Assert(it != visited.end());
             Assert(!it->second.isNull());
@@ -523,13 +531,13 @@ Node TConvProofGenerator::getProofForRewriting(Node t,
           retHash = ret;
           if (tctx != nullptr)
           {
-            retHash = TCtxNode::computeNodeHash(ret, curCVal);
+            retHash = computeNodeHash(ret, curCVal);
           }
         }
         else if (tctx != nullptr)
         {
           // now we need the hash
-          retHash = TCtxNode::computeNodeHash(cur, curCVal);
+          retHash = computeNodeHash(cur, curCVal);
         }
         // did we rewrite ret (at post-rewrite)?
         Node rret = getRewriteStepInternal(retHash, false);

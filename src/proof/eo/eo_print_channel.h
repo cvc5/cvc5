@@ -70,10 +70,7 @@ class EoPrintChannel
 class EoPrintChannelOut : public EoPrintChannel
 {
  public:
-  EoPrintChannelOut(std::ostream& out,
-                    const LetBinding* lbind,
-                    const std::string& tprefix,
-                    bool trackWarn);
+  EoPrintChannelOut(std::ostream& out, const LetBinding* lbind, bool trackWarn);
   void printNode(TNode n) override;
   void printTypeNode(TypeNode tn) override;
   void printAssume(TNode n, size_t i, bool isPush) override;
@@ -116,8 +113,6 @@ class EoPrintChannelOut : public EoPrintChannel
   std::ostream& d_out;
   /** The let binding */
   const LetBinding* d_lbind;
-  /** term prefix */
-  std::string d_termLetPrefix;
   /**
    * The set of ProofRule that we have output a warning about, i.e. the rules
    * associated with trusted steps.
@@ -155,8 +150,6 @@ class EoPrintChannelPre : public EoPrintChannel
  private:
   /** The let binding */
   LetBinding* d_lbind;
-  /** For computing free variables */
-  std::unordered_set<Node> d_keep;
   /** Process that we will print node n in the final proof */
   void processInternal(const Node& n);
 };

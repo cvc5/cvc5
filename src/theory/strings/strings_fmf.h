@@ -68,8 +68,6 @@ class StringsFmf : protected EnvObj
     Node mkLiteral(unsigned i) override;
     /** identify */
     std::string identify() const override;
-    /** is initialized */
-    bool isInitialized();
     /** initialize */
     void initialize(const std::vector<Node>& vars);
 

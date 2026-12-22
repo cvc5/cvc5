@@ -6848,7 +6848,6 @@ void Solver::resetInternal()
   d_slv.reset();
   d_slv.reset(
       new internal::SolverEngine(d_tm.d_nm.get(), d_originalOptions.get()));
-  d_slv->setSolver(this);
   d_rng.reset(new internal::Random(d_slv->getOptions().driver.seed));
   // connect the terminator to the new engine
   if (d_terminator != nullptr)
