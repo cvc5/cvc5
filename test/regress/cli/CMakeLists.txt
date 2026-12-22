@@ -717,6 +717,7 @@ set(regress_0_tests
   regress0/bv/issue13039.smt2
   regress0/bv/issue13039-2-concat.smt2
   regress0/bv/issue13122-rw-extend-eq.smt2
+  regress0/bv/issue13435-nary-cong.smt2
   regress0/bv/le-elim-conv.smt2
   regress0/bv/macro-rewrites.smt2
   regress0/bv/mul-neg-unsat.smt2
@@ -973,6 +974,7 @@ set(regress_0_tests
   regress0/ff/issue11932.smt2
   regress0/ff/issue11969.smt2
   regress0/ff/issue12627.smt2
+  regress0/ff/issue13435-nary-cong.smt2
   regress0/ff/proj-issue705.smt2
   regress0/ff/proj-issue748-safe.smt2
   regress0/ff/randcompile-sound-3i-5t-circ.smt2
