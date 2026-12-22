@@ -1489,6 +1489,7 @@ set(regress_0_tests
   regress0/options/didyoumean.smt2
   regress0/options/help.smt2
   regress0/options/interactive-mode.smt2
+  regress0/options/lemma-inprocess-incremental.smt2
   regress0/options/named_muted.smt2
   regress0/options/safe-ackermann-usort.smt2
   regress0/options/safe-bool-to-bv.smt2
