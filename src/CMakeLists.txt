@@ -854,6 +854,7 @@ libcvc5_add_sources(
   theory/quantifiers/eager/fingerprints.h
   theory/quantifiers/eager/lemma_proof_generator.cpp
   theory/quantifiers/eager/lemma_proof_generator.h
+  theory/quantifiers/eager/mam.cpp
   theory/quantifiers/eager/mam.h
   theory/quantifiers/eager/pending.cpp
   theory/quantifiers/eager/prop_core.cpp
