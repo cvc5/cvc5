@@ -71,7 +71,7 @@ class TaggedPtr
 
   /** Tag a pointer. */
   template <typename T>
-  static TaggedPtr tag(T* p, uintptr_t t)
+  [[maybe_unused]] static TaggedPtr tag(T* p, uintptr_t t)
   {
     Assert(t <= s_tagMask);
     Assert((reinterpret_cast<uintptr_t>(p) & s_tagMask) == 0)
@@ -95,7 +95,7 @@ class TaggedPtr
 
   /** The pointer, without its tag. */
   template <typename T>
-  T* untag() const
+  [[maybe_unused]] T* untag() const
   {
     return reinterpret_cast<T*>(d_data & ~s_tagMask);
   }
