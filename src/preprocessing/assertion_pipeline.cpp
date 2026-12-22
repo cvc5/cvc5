@@ -30,7 +30,6 @@ AssertionPipeline::AssertionPipeline(Env& env)
       d_pppg(nullptr),
       d_conflict(false),
       d_isRefutationUnsound(false),
-      d_isModelUnsound(false),
       d_isNegated(false)
 {
   d_false = nodeManager()->mkConst(false);
@@ -40,7 +39,6 @@ void AssertionPipeline::clear()
 {
   d_conflict = false;
   d_isRefutationUnsound = false;
-  d_isModelUnsound = false;
   d_isNegated = false;
   d_nodes.clear();
   d_iteSkolemMap.clear();
@@ -289,11 +287,9 @@ void AssertionPipeline::markRefutationUnsound()
   d_isRefutationUnsound = true;
 }
 
-void AssertionPipeline::markModelUnsound() { d_isModelUnsound = true; }
-
 void AssertionPipeline::markNegated()
 {
-  if (d_isRefutationUnsound || d_isModelUnsound)
+  if (d_isRefutationUnsound)
   {
     // disallow unintuitive uses of global negation.
     std::stringstream ss;

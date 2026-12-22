@@ -45,6 +45,7 @@ set(regress_0_tests
   regress0/arith/div.07.smt2
   regress0/arith/divisible-unsat.smt2
   regress0/arith/exp-in-model.smt2
+  regress0/arith/ext-rew-mixed-int-real-isolate.smt2
   regress0/arith/flatten_mon_iand.smt2
   regress0/arith/fuzz_3-eq.smtv1.smt2
   regress0/arith/incorrect1.smtv1.smt2
@@ -973,6 +974,9 @@ set(regress_0_tests
   regress0/ff/issue11932.smt2
   regress0/ff/issue11969.smt2
   regress0/ff/issue12627.smt2
+  regress0/ff/issue13409-bitsum-constant.smt2
+  regress0/ff/issue13409-bitsum-shared-bit.smt2
+  regress0/ff/issue13409-identity-disjunct.smt2
   regress0/ff/proj-issue705.smt2
   regress0/ff/proj-issue748-safe.smt2
   regress0/ff/randcompile-sound-3i-5t-circ.smt2
@@ -2019,6 +2023,7 @@ set(regress_0_tests
   regress0/quantifiers/issue13289-sygus-inst-ho-free-var.smt2
   regress0/quantifiers/issue8575-bv2nat.smt2
   regress0/quantifiers/issue8848-dvd-plus.smt2
+  regress0/quantifiers/nested-trigger-child.smt2
   regress0/quantifiers/nl-sqrt2-q.smt2
   regress0/quantifiers/cegqi-par-dt-simple.smt2
   regress0/quantifiers/clock-10.smt2
@@ -2114,6 +2119,7 @@ set(regress_0_tests
   regress0/quantifiers/macros-real-arg.smt2
   regress0/quantifiers/matching-lia-1arg.smt2
   regress0/quantifiers/mbqi-const-array.smt2
+  regress0/quantifiers/mbqi-mixed-int-real-isolate.smt2
   regress0/quantifiers/mbqi-simple.smt2
   regress0/quantifiers/merge-shadow.smt2
   regress0/quantifiers/miniscope-ite.smt2
@@ -2169,12 +2175,14 @@ set(regress_0_tests
   regress0/quantifiers/qcf-rel-dom-opt.smt2
   regress0/quantifiers/qcf-shared-subterms.smt2
   regress0/quantifiers/qe-closed-str-re.smt2
+  regress0/quantifiers/qe-mixed-int-real-isolate.smt2
   regress0/quantifiers/quant-model-simplification.smt2
   regress0/quantifiers/quant-qid-decl.smt2
   regress0/quantifiers/rew-to-scala.smt2
   regress0/quantifiers/selector-trigger.smt2
   regress0/quantifiers/simp-len.smt2
   regress0/quantifiers/simp-typ-test.smt2
+  regress0/quantifiers/simple-trigger-ground-arg.smt2
   regress0/quantifiers/sygus-inst-ho-nwf-grammar.smt2
   regress0/quantifiers/sygus-inst-ho-nwf-grammar-unsat.smt2
   regress0/quantifiers/ufnia-fv-delta.smt2
@@ -2770,6 +2778,12 @@ set(regress_0_tests
   regress0/strings/update-rev.smt2
   regress0/strings/update-rewrites-simple.smt2
   regress0/sygus/abduct-pponly.smt2
+  regress0/sygus/assert-define-fun-declare-var.sy
+  regress0/sygus/assert-free-var-conflict.sy
+  regress0/sygus/assert-free-var-define-fun.sy
+  regress0/sygus/assert-free-var-eq-rev.sy
+  regress0/sygus/assert-free-var-eq.sy
+  regress0/sygus/assert-free-var-lambda.sy
   regress0/sygus/assume-simple.sy
   regress0/sygus/array-grammar-select.sy
   regress0/sygus/ccp16.lus.sy
@@ -2779,6 +2793,8 @@ set(regress_0_tests
   regress0/sygus/constval-infeasible.sy
   regress0/sygus/const-var-test.sy
   regress0/sygus/declare-var-grammar-err.sy
+  regress0/sygus/define-fun-rec-free-var-synth-fun.sy
+  regress0/sygus/define-fun-rec-free-var.sy
   regress0/sygus/dt-no-syntax.sy
   regress0/sygus/dt-sel-parse1.sy
   regress0/sygus/feasible-trivial.sy

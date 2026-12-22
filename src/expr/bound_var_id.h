@@ -25,7 +25,6 @@ namespace cvc5::internal {
  */
 enum class BoundVarId
 {
-  NONE,
   /**
    * A bound variable for the witness term used to eliminate real algebraic
    * numbers.
@@ -100,11 +99,6 @@ enum class BoundVarId
    */
   STRINGS_SEQ_MODEL,
   /**
-   * Mapping to the variable used for binding the witness term for the
-   * EXISTS_STRING_LENGTH.
-   */
-  STRINGS_VALUE_FOR_LENGTH,
-  /**
    * Constructing a unique bound variable list for a lambda
    * corresponding to an array constant.
    */
@@ -117,14 +111,6 @@ enum class BoundVarId
    * They are eliminated by the rewriter.
    */
   ELIM_SHADOW,
-  /**
-   * Cached on (F, lit, a) where lit is the tested
-   * literal used for expanding a quantified datatype variable in quantified
-   * formula with body F, and a is the rational corresponding to the argument
-   * position of the variable, e.g. lit is ((_ is C) x) and x is
-   * replaced by (C y1 ... yn), where the argument position of yi is i.
-   */
-  QUANT_DT_EXPAND,
   /**
    * Cached on (q, v, i) where QuantDSplit::split is called
    * to split the variable v of q. We introduce bound variables, where the i^th

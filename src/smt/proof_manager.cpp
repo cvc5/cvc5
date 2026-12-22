@@ -167,7 +167,6 @@ PfManager::PfManager(Env& env)
     // we only try to eliminate TRUST if not macro level
     d_pfpp->setEliminateRule(ProofRule::TRUST);
   }
-  d_false = nodeManager()->mkConst(false);
 
   d_pppg = std::make_unique<PreprocessProofGenerator>(
       d_env, userContext(), "smt::PreprocessProofGenerator");
@@ -242,7 +241,7 @@ std::shared_ptr<ProofNode> PfManager::connectProofToAssertions(
   // level into proofs that are used in a lower user context level.
   if (!options().base.incrementalSolving)
   {
-    d_pfpp->setAssertions(assertions, false);
+    d_pfpp->setAssertions(assertions);
   }
   d_pfpp->process(pfn, d_pppg.get());
 

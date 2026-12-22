@@ -1,0 +1,12 @@
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "free variable"
+; EXPECT: free variable
+; EXIT: 1
+; Same as assert-free-var-eq.sy, with the sides of the equality swapped.
+(set-logic LIA)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(assert (= 0 x))
+(constraint (= (f x) x))
+(check-synth)

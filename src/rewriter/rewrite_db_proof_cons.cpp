@@ -55,7 +55,6 @@ RewriteDbProofCons::RewriteDbProofCons(Env& env, RewriteDb* db)
 {
   NodeManager* nm = nodeManager();
   d_true = nm->mkConst(true);
-  d_false = nm->mkConst(false);
 }
 
 bool RewriteDbProofCons::prove(CDProof* cdp,
@@ -1804,7 +1803,6 @@ Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,
     Node placeholder = context[0][0];
     Node body = context[1];
     Node currConc = body;
-    Node currContext = placeholder;
     std::vector<Node> rews;
     for (size_t i = 0, size = steps.size(); i < size; ++i)
     {

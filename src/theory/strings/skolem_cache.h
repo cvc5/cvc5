@@ -73,27 +73,9 @@ class SkolemCache
     SK_ID_VC_SPT,
     SK_ID_VC_SPT_REV,
     // a != "" ^ b != "" ^ len(a)!=len(b) ^ a ++ a' = b ++ b' =>
-    //    exists k1 k2. len( k1 )>0 ^ len( k2 )>0 ^
-    //                  ( a ++ k1 = b OR a = b ++ k2 )
-    // k1 is the variable for (a,b) and k2 is the skolem for (b,a).
-    SK_ID_V_SPT,
-    SK_ID_V_SPT_REV,
-    // a != "" ^ b != "" ^ len(a)!=len(b) ^ a ++ a' = b ++ b' =>
     //    exists k. len( k )>0 ^ ( a ++ k = b OR a = b ++ k )
     SK_ID_V_UNIFIED_SPT,
     SK_ID_V_UNIFIED_SPT_REV,
-    // a != ""  ^ b = "c" ^ a ++ a' != b ++ b' =>
-    //    exists k, k_rem.
-    //         len( k ) = 1 ^
-    //         ( ( a = k ++ k_rem ^ k != "c" ) OR ( a = "c" ++ k_rem ) )
-    SK_ID_DC_SPT,
-    SK_ID_DC_SPT_REM,
-    // a != ""  ^ b != "" ^ len( a ) != len( b ) ^ a ++ a' != b ++ b' =>
-    //    exists k_x k_y k_z.
-    //         ( len( k_y ) = len( a ) ^ len( k_x ) = len( b ) ^ len( k_z) > 0
-    //           ( a = k_x ++ k_z OR b = k_y ++ k_z ) )
-    SK_ID_DEQ_X,
-    SK_ID_DEQ_Y,
     // contains( a, b ) =>
     //    exists k_pre, k_post. a = k_pre ++ b ++ k_post ^
     //                          ~contains(k_pre ++ substr( b, 0, len(b)-1 ), b)

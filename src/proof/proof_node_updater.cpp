@@ -72,7 +72,6 @@ ProofNodeUpdater::ProofNodeUpdater(Env& env,
                                    bool autoSym)
     : EnvObj(env),
       d_cb(cb),
-      d_debugFreeAssumps(false),
       d_mergeSubproofs(mergeSubproofs),
       d_autoSym(autoSym)
 {
@@ -80,26 +79,6 @@ ProofNodeUpdater::ProofNodeUpdater(Env& env,
 
 void ProofNodeUpdater::process(std::shared_ptr<ProofNode> pf)
 {
-  if (d_debugFreeAssumps)
-  {
-    if (TraceIsOn("pfnu-debug"))
-    {
-      Trace("pfnu-debug2") << "Initial proof: " << *pf.get() << std::endl;
-      Trace("pfnu-debug") << "ProofNodeUpdater::process" << std::endl;
-      Trace("pfnu-debug") << "Expected free assumptions: " << std::endl;
-      for (const Node& fa : d_freeAssumps)
-      {
-        Trace("pfnu-debug") << "- " << fa << std::endl;
-      }
-      std::vector<Node> assump;
-      expr::getFreeAssumptions(pf.get(), assump);
-      Trace("pfnu-debug") << "Current free assumptions: " << std::endl;
-      for (const Node& fa : assump)
-      {
-        Trace("pfnu-debug") << "- " << fa << std::endl;
-      }
-    }
-  }
   processInternal(pf, d_freeAssumps);
 }
 
@@ -317,8 +296,6 @@ void ProofNodeUpdater::preSimplify(std::shared_ptr<ProofNode> cur)
       Node res = cur->getResult();
       std::vector<std::pair<size_t, std::shared_ptr<ProofNode>>> toProcess;
       toProcess.emplace_back(0, cur);
-      std::unordered_map<std::shared_ptr<ProofNode>, size_t> processed;
-      std::unordered_map<std::shared_ptr<ProofNode>, size_t>::iterator itp;
       do
       {
         std::pair<size_t, std::shared_ptr<ProofNode>> p = toProcess.back();
@@ -326,11 +303,6 @@ void ProofNodeUpdater::preSimplify(std::shared_ptr<ProofNode> cur)
         std::shared_ptr<ProofNode> cc = p.second;
         // do not traverse SCOPE
         if (cc->getRule() == ProofRule::SCOPE)
-        {
-          continue;
-        }
-        itp = processed.find(cc);
-        if (itp != processed.end() && p.first >= itp->second)
         {
           continue;
         }
@@ -362,7 +334,6 @@ void ProofNodeUpdater::preSimplify(std::shared_ptr<ProofNode> cur)
 }
 
 bool ProofNodeUpdater::updateProofNode(std::shared_ptr<ProofNode> cur,
-                                       const std::vector<Node>& fa,
                                        bool& continueUpdate,
                                        bool preVisit)
 {
@@ -387,29 +358,10 @@ bool ProofNodeUpdater::updateProofNode(std::shared_ptr<ProofNode> cur,
           : d_cb.updatePost(res, id, ccn, cur->getArguments(), &cpf))
   {
     std::shared_ptr<ProofNode> npn = cpf.getProofFor(res);
-    std::vector<Node> fullFa;
-    if (d_debugFreeAssumps)
-    {
-      expr::getFreeAssumptions(cur.get(), fullFa);
-      Trace("pfnu-debug") << "Original proof : " << *cur << std::endl;
-    }
     // then, update the original proof node based on this one
     Trace("pf-process-debug") << "Update node..." << std::endl;
     d_env.getProofNodeManager()->updateNode(cur.get(), npn.get());
     Trace("pf-process-debug") << "...update node finished." << std::endl;
-    if (d_debugFreeAssumps)
-    {
-      fullFa.insert(fullFa.end(), fa.begin(), fa.end());
-      // We have that npn is a node we occurring the final updated version of
-      // the proof. We can now debug based on the expected set of free
-      // assumptions.
-      Trace("pfnu-debug") << "Ensure updated closed..." << std::endl;
-      pfnEnsureClosedWrt(options(),
-                         npn.get(),
-                         fullFa,
-                         "pfnu-debug",
-                         "ProofNodeUpdater:postupdate");
-    }
     // since we updated, we pre-simplify again
     preSimplify(cur);
     Trace("pf-process-debug") << "..finished" << std::endl;
@@ -430,7 +382,7 @@ bool ProofNodeUpdater::runUpdate(std::shared_ptr<ProofNode> cur,
   {
     return false;
   }
-  return updateProofNode(cur, fa, continueUpdate, preVisit);
+  return updateProofNode(cur, continueUpdate, preVisit);
 }
 
 void ProofNodeUpdater::runFinalize(
@@ -512,15 +464,6 @@ void ProofNodeUpdater::runFinalize(
           cur.get(), cur->getRule(), newChildren, cur->getArguments());
     }
   }
-  if (d_debugFreeAssumps)
-  {
-    // We have that npn is a node we occurring the final updated version of
-    // the proof. We can now debug based on the expected set of free
-    // assumptions.
-    Trace("pfnu-debug") << "Ensure update closed..." << std::endl;
-    pfnEnsureClosedWrt(
-        options(), cur.get(), fa, "pfnu-debug", "ProofNodeUpdater:finalize");
-  }
 }
 
 bool ProofNodeUpdater::checkMergeProof(
@@ -552,13 +495,9 @@ bool ProofNodeUpdater::checkMergeProof(
   return false;
 }
 
-void ProofNodeUpdater::setFreeAssumptions(const std::vector<Node>& freeAssumps,
-                                          bool doDebug)
+void ProofNodeUpdater::setFreeAssumptions(const std::vector<Node>& freeAssumps)
 {
-  d_freeAssumps.clear();
-  d_freeAssumps.insert(
-      d_freeAssumps.end(), freeAssumps.begin(), freeAssumps.end());
-  d_debugFreeAssumps = doDebug;
+  d_freeAssumps = freeAssumps;
 }
 
 }  // namespace cvc5::internal

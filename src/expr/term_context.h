@@ -92,24 +92,6 @@ class RtfTermContext : public TermContext
 };
 
 /**
- * Simpler version of above that only computes whether we are inside a
- * quantifier.
- */
-class InQuantTermContext : public TermContext
-{
- public:
-  InQuantTermContext() {}
-  /** The initial value: not beneath a quantifier. */
-  uint32_t initialValue() const override;
-  /** Compute the value of the index^th child of t whose hash is tval */
-  uint32_t computeValue(TNode t, uint32_t tval, size_t index) const override;
-  /** get hash value from the flags */
-  static uint32_t getValue(bool inQuant);
-  /** get flags from the hash value */
-  static bool inQuant(uint32_t val);
-};
-
-/**
  * Polarity term context.
  *
  * This class computes the polarity of a term-context-sensitive term, which is
@@ -152,10 +134,6 @@ class PolarityTermContext : public TermContext
   /** Compute the value of the index^th child of t whose hash is tval */
   uint32_t computeValue(TNode t, uint32_t tval, size_t index) const override;
   /**
-   * Get hash value from the flags, where hasPol false means no polarity.
-   */
-  static uint32_t getValue(bool hasPol, bool pol);
-  /**
    * get flags from the hash value. If we have no polarity, both hasPol and pol
    * are set to false.
    */
@@ -163,8 +141,7 @@ class PolarityTermContext : public TermContext
 };
 
 /**
- * Similar to InQuantTermContext, but computes whether we are below a theory
- * leaf of given theory id.
+ * Compute whether we are below a leaf of the given theory.
  */
 class TheoryLeafTermContext : public TermContext
 {

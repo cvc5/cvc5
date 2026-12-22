@@ -15,7 +15,6 @@
 #pragma once
 
 #include "expr/node.h"
-#include "theory/arith/arith_preprocess.h"
 #include "theory/arith/arith_rewriter.h"
 #include "theory/arith/arith_subs.h"
 #include "theory/arith/branch_and_bound.h"
@@ -26,6 +25,7 @@
 #endif /* CVC5_USE_NORMALIZ */
 
 #include "theory/arith/linear/linear_solver.h"
+#include "theory/arith/operator_elim.h"
 #include "theory/arith/pp_rewrite_eq.h"
 #include "theory/arith/proof_checker.h"
 #include "theory/theory.h"
@@ -149,8 +149,6 @@ class TheoryArith : public Theory
    */
   bool sanityCheckIntegerModel();
 
-  /** Get the proof equality engine */
-  eq::ProofEqEngine* getProofEqEngine();
   /** Timer for ppRewrite */
   TimerStat d_ppRewriteTimer;
   /** The state object  */
@@ -181,8 +179,6 @@ class TheoryArith : public Theory
 
   /** The operator elimination utility */
   OperatorElim d_opElim;
-  /** The preprocess utility */
-  ArithPreprocess d_arithPreproc;
   /** The theory rewriter for this theory. */
   ArithRewriter d_rewriter;
 

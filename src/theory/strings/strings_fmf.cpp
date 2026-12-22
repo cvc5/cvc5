@@ -61,11 +61,6 @@ StringsFmf::StringSumLengthDecisionStrategy::StringSumLengthDecisionStrategy(
 {
 }
 
-bool StringsFmf::StringSumLengthDecisionStrategy::isInitialized()
-{
-  return !d_inputVarLsum.get().isNull();
-}
-
 void StringsFmf::StringSumLengthDecisionStrategy::initialize(
     const std::vector<Node>& vars)
 {

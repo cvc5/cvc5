@@ -67,7 +67,6 @@ class InstStrategyAutoGenTriggers : public InstStrategy
   std::map<Node, int> d_counter;
   /** single, multi triggers for each quantifier */
   std::map<Node, std::vector<Node> > d_patTerms[2];
-  std::map<Node, std::map<Node, bool> > d_patReqPol;
   /** The set of quantified formulas we have already made triggers for */
   std::unordered_set<Node> d_madeTriggers;
   // processed trigger this round
@@ -109,8 +108,6 @@ class InstStrategyAutoGenTriggers : public InstStrategy
                               QuantRelevance* qrlv);
   ~InstStrategyAutoGenTriggers() {}
 
-  /** get auto-generated trigger */
-  inst::Trigger* getAutoGenTrigger(Node q);
   /** identify */
   std::string identify() const override
   {

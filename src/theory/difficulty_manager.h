@@ -50,10 +50,6 @@ class DifficultyManager : protected EnvObj
    */
   void getDifficultyMap(std::map<Node, Node>& dmap, bool includeLemmas = false);
   /**
-   * Get the current difficulty for input formula or lemma n.
-   */
-  uint64_t getCurrentDifficulty(const Node& n) const;
-  /**
    * Notify lemma, for difficulty measurements based on lemmas, and to
    * subsequently track difficulty for lem. This increments the difficulty
    * of assertions that share literals with that lemma if the difficulty mode

@@ -67,28 +67,6 @@ T DefaultEqBB(TNode node, TBitblaster<T>* bb)
 }
 
 template <class T>
-T AdderUltBB(TNode node, TBitblaster<T>* bb)
-{
-  Trace("bitvector-bb") << "Bitblasting node " << node << "\n";
-  Assert(node.getKind() == Kind::BITVECTOR_ULT);
-  std::vector<T> a, b;
-  bb->bbTerm(node[0], a);
-  bb->bbTerm(node[1], b);
-  Assert(a.size() == b.size());
-
-  // a < b <=> ~ (add(a, ~b, 1).carry_out)
-  std::vector<T> not_b;
-  negateBits(b, not_b);
-  T carry = mkTrue<T>(node.getNodeManager());
-
-  for (unsigned i = 0; i < a.size(); ++i)
-  {
-    carry = mkOr(mkAnd(a[i], not_b[i]), mkAnd(mkXor(a[i], not_b[i]), carry));
-  }
-  return mkNot(carry);
-}
-
-template <class T>
 T DefaultUltBB(TNode node, TBitblaster<T>* bb)
 {
   Trace("bitvector-bb") << "Bitblasting node " << node << "\n";
@@ -644,34 +622,6 @@ void DefaultUremBB(TNode node, std::vector<T>& rem, TBitblaster<T>* bb)
 
   std::vector<T> q;
   UdivUremBB(node, q, rem, bb);
-}
-
-template <class T>
-void DefaultSdivBB(TNode node,
-                   CVC5_UNUSED std::vector<T>& bits,
-                   CVC5_UNUSED TBitblaster<T>* bb)
-{
-  Trace("bitvector") << "theory::bv:: Unimplemented kind " << node.getKind()
-                     << "\n";
-  Unimplemented();
-}
-template <class T>
-void DefaultSremBB(TNode node,
-                   CVC5_UNUSED std::vector<T>& bits,
-                   CVC5_UNUSED TBitblaster<T>* bb)
-{
-  Trace("bitvector") << "theory::bv:: Unimplemented kind " << node.getKind()
-                     << "\n";
-  Unimplemented();
-}
-template <class T>
-void DefaultSmodBB(TNode node,
-                   CVC5_UNUSED std::vector<T>& bits,
-                   CVC5_UNUSED TBitblaster<T>* bb)
-{
-  Trace("bitvector") << "theory::bv:: Unimplemented kind " << node.getKind()
-                     << "\n";
-  Unimplemented();
 }
 
 template <class T>

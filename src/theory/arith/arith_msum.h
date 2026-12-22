@@ -143,7 +143,12 @@ class ArithMSum
    *
    * This function returns 0 indicating a failure if msum does not contain
    * a (non-zero) monomial having variable v, or if veq_c must be non-null
-   * for an integer constraint and doCoeff is false.
+   * for an integer constraint and doCoeff is false. It also returns 0 if k is
+   * EQUAL, ([veq_c] * v) has integer type and val would have real type, since
+   * an equality of the above form would then require rounding val to an
+   * integer, which in general does not give a literal equivalent to
+   * ([msum] = 0). The other isolate method may be used in this case to
+   * obtain the solved form of v.
    */
   static int isolate(Node v,
                      const std::map<Node, Node>& msum,

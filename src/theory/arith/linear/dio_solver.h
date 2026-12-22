@@ -173,14 +173,6 @@ class DioSolver : protected EnvObj
   bool anyCoefficientExceedsMaximum(TrailIndex j) const;
 
   /**
-   * Is true if decomposeIndex has been used in this context.
-   */
-  context::CDO<bool> d_usedDecomposeIndex;
-
-  context::CDO<SubIndex> d_lastPureSubstitution;
-  context::CDO<SubIndex> d_pureSubstitionIter;
-
-  /**
    * Decomposition lemma queue.
    */
   context::CDQueue<TrailIndex> d_decompositionLemmaQueue;
@@ -188,14 +180,6 @@ class DioSolver : protected EnvObj
  public:
   /** Construct a Diophantine equation solver with the given context. */
   DioSolver(Env& env);
-
-  /** Returns true if the substitutions use no new variables. */
-  bool hasMorePureSubstitutions() const
-  {
-    return d_pureSubstitionIter < d_lastPureSubstitution;
-  }
-
-  Node nextPureSubstitution();
 
   /**
    * Adds an equality to the queue of the DioSolver.
@@ -348,12 +332,6 @@ class DioSolver : protected EnvObj
   {
     Assert(queueConditions(t));
     d_currentF.push_back(t);
-  }
-
-  void pushToQueueFront(TrailIndex t)
-  {
-    Assert(queueConditions(t));
-    d_currentF.push_front(t);
   }
 
   /**

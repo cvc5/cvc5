@@ -37,13 +37,12 @@ class TConvSeqProofGenerator : public ProofGenerator
    * @param pnm The proof node manager for constructing ProofNode objects.
    * @param ts The list of component term conversion generators that are
    * applied in sequence
-   * @param c The context that this class depends on. If none is provided,
-   * this class is context-independent.
+   * @param c The context for the converted terms.
    * @param name The name of this generator (for debugging).
    */
   TConvSeqProofGenerator(ProofNodeManager* pnm,
                          const std::vector<ProofGenerator*>& ts,
-                         context::Context* c = nullptr,
+                         context::Context* c,
                          std::string name = "TConvSeqProofGenerator");
   ~TConvSeqProofGenerator();
   /**

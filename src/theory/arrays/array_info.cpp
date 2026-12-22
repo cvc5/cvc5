@@ -21,8 +21,6 @@ namespace arrays {
 
 Info::Info(context::Context* c)
     : isNonLinear(c, false),
-      rIntro1Applied(c, false),
-      modelRep(c, TNode()),
       constArr(c, TNode()),
       weakEquivPointer(c, TNode()),
       weakEquivIndex(c, TNode()),
@@ -218,40 +216,6 @@ void ArrayInfo::setNonLinear(const TNode a)
   }
 }
 
-void ArrayInfo::setRIntro1Applied(const TNode a)
-{
-  Assert(a.getType().isArray());
-  Info* temp_info;
-  CNodeInfoMap::iterator it = info_map.find(a);
-  if (it == info_map.end())
-  {
-    temp_info = new Info(ct);
-    temp_info->rIntro1Applied = true;
-    info_map[a] = temp_info;
-  }
-  else
-  {
-    (*it).second->rIntro1Applied = true;
-  }
-}
-
-void ArrayInfo::setModelRep(const TNode a, const TNode b)
-{
-  Assert(a.getType().isArray());
-  Info* temp_info;
-  CNodeInfoMap::iterator it = info_map.find(a);
-  if (it == info_map.end())
-  {
-    temp_info = new Info(ct);
-    temp_info->modelRep = b;
-    info_map[a] = temp_info;
-  }
-  else
-  {
-    (*it).second->modelRep = b;
-  }
-}
-
 void ArrayInfo::setConstArr(const TNode a, const TNode constArr)
 {
   Assert(a.getType().isArray());
@@ -361,28 +325,6 @@ bool ArrayInfo::isNonLinear(const TNode a) const
     return (*it).second->isNonLinear;
   }
   return false;
-}
-
-bool ArrayInfo::rIntro1Applied(const TNode a) const
-{
-  CNodeInfoMap::const_iterator it = info_map.find(a);
-
-  if (it != info_map.end())
-  {
-    return (*it).second->rIntro1Applied;
-  }
-  return false;
-}
-
-const TNode ArrayInfo::getModelRep(const TNode a) const
-{
-  CNodeInfoMap::const_iterator it = info_map.find(a);
-
-  if (it != info_map.end())
-  {
-    return (*it).second->modelRep;
-  }
-  return TNode();
 }
 
 const TNode ArrayInfo::getConstArr(const TNode a) const

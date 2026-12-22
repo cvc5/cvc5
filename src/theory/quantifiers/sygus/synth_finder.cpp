@@ -150,7 +150,6 @@ void SynthFinder::initializeInternal(modes::FindSynthTarget fst,
     d_crd.reset(
         new CandidateRewriteDatabase(d_env,
                                      options().quantifiers.sygusRewSynthCheck,
-                                     false,
                                      true,
                                      options().quantifiers.sygusRewSynthRec));
     d_current = d_crd.get();

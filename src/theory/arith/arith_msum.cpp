@@ -273,7 +273,11 @@ int ArithMSum::isolate(
       }
       else if (vci && !vi)
       {
-        val = nm->mkNode(Kind::TO_INTEGER, val);
+        // Since val has real type, an equality of the required form would
+        // require rounding val to an integer. However, (= vc (to_int val)) is
+        // weaker than ([msum] = 0) when val is not integral, e.g. when val is
+        // (- r s) for reals r and s. Hence, we fail.
+        return 0;
       }
       AssertEqual(val.getType(), vc.getType())
           << val << " " << vc << " " << val.getType() << " " << vc.getType();

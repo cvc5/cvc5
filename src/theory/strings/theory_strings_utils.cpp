@@ -165,15 +165,6 @@ Node mkSuffix(Node t, Node n)
           Kind::SUB, NodeManager::mkNode(Kind::STRING_LENGTH, t), n));
 }
 
-Node mkPrefixExceptLen(Node t, Node n)
-{
-  NodeManager* nm = t.getNodeManager();
-  Node lent = nm->mkNode(Kind::STRING_LENGTH, t);
-  return nm->mkNode(
-      Kind::STRING_SUBSTR,
-      {t, nm->mkConstInt(Rational(0)), nm->mkNode(Kind::SUB, lent, n)});
-}
-
 Node mkSuffixOfLen(Node t, Node n)
 {
   Node lent = NodeManager::mkNode(Kind::STRING_LENGTH, t);
@@ -228,17 +219,6 @@ Node decomposeSubstrChain(Node s, std::vector<Node>& ss, std::vector<Node>& ls)
   std::reverse(ss.begin(), ss.end());
   std::reverse(ls.begin(), ls.end());
   return s;
-}
-
-Node mkSubstrChain(Node base,
-                   const std::vector<Node>& ss,
-                   const std::vector<Node>& ls)
-{
-  for (unsigned i = 0, size = ss.size(); i < size; i++)
-  {
-    base = NodeManager::mkNode(Kind::STRING_SUBSTR, base, ss[i], ls[i]);
-  }
-  return base;
 }
 
 Node mkConcatForConstSequence(const Node& c)
@@ -341,31 +321,6 @@ bool isUnboundedWildcard(const std::vector<Node>& rs, size_t start)
 
   return rs[i].getKind() == Kind::REGEXP_STAR
          && rs[i][0].getKind() == Kind::REGEXP_ALLCHAR;
-}
-
-bool isSimpleRegExp(Node r)
-{
-  Assert(r.getType().isRegExp());
-
-  std::vector<Node> v;
-  utils::getConcat(r, v);
-  for (const Node& n : v)
-  {
-    if (n.getKind() == Kind::STRING_TO_REGEXP)
-    {
-      if (!n[0].isConst())
-      {
-        return false;
-      }
-    }
-    else if (n.getKind() != Kind::REGEXP_ALLCHAR
-             && (n.getKind() != Kind::REGEXP_STAR
-                 || n[0].getKind() != Kind::REGEXP_ALLCHAR))
-    {
-      return false;
-    }
-  }
-  return true;
 }
 
 void getRegexpComponents(Node r, std::vector<Node>& result)
@@ -511,27 +466,6 @@ Node eagerReduce(Node t, SkolemCache* sc, uint32_t alphaCard)
     Node code_eq_neg1 = t.eqNode(nm->mkConstInt(Rational(-1)));
     Node code_range = mkCodeRange(t, alphaCard);
     lemma = nm->mkNode(Kind::ITE, code_len, code_range, code_eq_neg1);
-  }
-  else if (tk == Kind::SEQ_NTH)
-  {
-    if (t[0].getType().isString())
-    {
-      Node s = t[0];
-      Node n = t[1];
-      // start point is greater than or equal zero
-      Node c1 = nm->mkNode(Kind::GEQ, n, nm->mkConstInt(0));
-      // start point is less than end of string
-      Node c2 = nm->mkNode(Kind::GT, nm->mkNode(Kind::STRING_LENGTH, s), n);
-      // check whether this application of seq.nth is defined.
-      Node cond = nm->mkNode(Kind::AND, c1, c2);
-      Node code_range = mkCodeRange(t, alphaCard);
-      // the lemma for `seq.nth`
-      lemma = nm->mkNode(
-          Kind::ITE, cond, code_range, t.eqNode(nm->mkConstInt(Rational(-1))));
-      // IF: n >=0 AND n < len( s )
-      // THEN: 0 <= (seq.nth s n) < |A|
-      // ELSE: (seq.nth s n) = -1
-    }
   }
   else if (tk == Kind::STRING_INDEXOF || tk == Kind::STRING_INDEXOF_RE)
   {
