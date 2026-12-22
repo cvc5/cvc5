@@ -36,14 +36,19 @@
 
 #include "theory/quantifiers/eager/mam.h"
 
+#include <algorithm>
 #include <cstring>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "base/check.h"
-#include "expr/node.h"
+#include "expr/node_algorithm.h"
 #include "theory/quantifiers/eager/egraph.h"
 #include "theory/quantifiers/eager/enode.h"
+#include "theory/quantifiers/eager/quantifier_manager.h"
+#include "theory/quantifiers/eager/quantifier_normalizer.h"
+#include "theory/quantifiers/eager/smt_context.h"
 #include "theory/quantifiers/eager/trail.h"
 #include "util/hash.h"
 
@@ -71,7 +76,7 @@ class TaggedPtr
 
   /** Tag a pointer. */
   template <typename T>
-  [[maybe_unused]] static TaggedPtr tag(T* p, uintptr_t t)
+  static TaggedPtr tag(T* p, uintptr_t t)
   {
     Assert(t <= s_tagMask);
     Assert((reinterpret_cast<uintptr_t>(p) & s_tagMask) == 0)
@@ -110,6 +115,18 @@ class TaggedPtr
   /** The pointer or integer, with the tag in its low bits. */
   uintptr_t d_data;
 };
+
+/** True if the pattern subterm n contains no quantified variable. */
+bool isGroundPat(TNode n) { return !expr::hasBoundVar(n); }
+
+/** Internalize a ground pattern subterm and return its enode. */
+ENode* mkPatENode(SmtContext& ctx, QuantifierManager& qm, TNode qa, TNode n)
+{
+  ctx.internalize(n, false, qm.getGeneration(qa));
+  ENode* e = ctx.getEGraph().getENode(n);
+  Assert(e != nullptr);
+  return e;
+}
 
 // ---------------------------------------------------------------- auxiliary
 
@@ -700,6 +717,627 @@ class CodeTreeManager
   LabelHasher& d_lblHasher;
   /** Holds the instructions, and the trail of the changes to them. */
   TrailStack& d_trailStack;
+};
+
+// ----------------------------------------------------------------- compiler
+
+/**
+ * Compiles a pattern into a code tree. The registers of the compiler hold
+ * pattern subterms; the registers of the interpreter hold the enodes matched
+ * against them.
+ */
+class Compiler
+{
+ public:
+  /** Compile patterns to trees made with ctMg, and labels hashed with h. */
+  Compiler(SmtContext& ctx,
+           QuantifierManager& qm,
+           CodeTreeManager& ctMg,
+           LabelHasher& h)
+      : d_context(ctx),
+        d_qm(qm),
+        d_ctManager(ctMg),
+        d_lblHasher(h),
+        d_tree(nullptr),
+        d_numChoices(0)
+  {
+  }
+
+  /**
+   * Create a code tree for qa using the multi-pattern mp, with mp's
+   * firstIdx-th pattern as the head, i.e. the one processed first. The head
+   * must have arguments, and no pattern of mp may be a variable.
+   */
+  CodeTree* mkTree(TNode qa, TNode mp, size_t firstIdx, bool filterCandidates)
+  {
+    TNode p = mp[firstIdx];
+    uint16_t numArgs = static_cast<uint16_t>(p.getNumChildren());
+    CodeTree* r = d_ctManager.mkCodeTree(getDecl(p), numArgs, filterCandidates);
+    init(r, qa, mp, firstIdx);
+    linearise(r->d_root, firstIdx);
+    r->d_numChoices = d_numChoices;
+    return r;
+  }
+
+ private:
+  /** Which filter was generated for a register that is still to be bound. */
+  enum CheckMark
+  {
+    /** None. */
+    NOT_CHECKED,
+    /** A filter on a set of labels, shared with other patterns. */
+    CHECK_SET,
+    /** A filter on the label of the register only. */
+    CHECK_SINGLETON
+  };
+
+  /** Store the pattern subterm p in the register reg. */
+  void setRegister(uint32_t reg, TNode p)
+  {
+    if (reg >= d_registers.size())
+    {
+      d_registers.resize(reg + 1, Node::null());
+    }
+    d_registers[reg] = Node(p);
+  }
+
+  /** The pattern subterm in the register reg, or null if it has none. */
+  TNode getRegister(uint32_t reg) const
+  {
+    return reg < d_registers.size() ? TNode(d_registers[reg]) : TNode::null();
+  }
+
+  /** The mark of the register reg. */
+  CheckMark getCheckMark(uint32_t reg) const
+  {
+    return reg < d_mark.size() ? d_mark[reg] : NOT_CHECKED;
+  }
+
+  /** Set the mark of the register reg to cm. */
+  void setCheckMark(uint32_t reg, CheckMark cm)
+  {
+    if (reg >= d_mark.size())
+    {
+      d_mark.resize(reg + 1, NOT_CHECKED);
+    }
+    d_mark[reg] = cm;
+  }
+
+  /**
+   * Start compiling the multi-pattern mp of qa into t, with mp[firstIdx] as
+   * the head: its arguments are in registers 1, 2, ..., as INIT leaves them,
+   * and no variable is bound.
+   */
+  void init(CodeTree* t, TNode qa, TNode mp, size_t firstIdx)
+  {
+    d_tree = t;
+    d_qa = qa;
+    d_mp = mp;
+    d_numChoices = 0;
+    d_todo.clear();
+    std::fill(d_registers.begin(), d_registers.end(), Node::null());
+
+    TNode p = mp[firstIdx];
+    Assert(t->getRootLbl() == getDecl(p));
+    size_t numArgs = p.getNumChildren();
+    for (size_t i = 0; i < numArgs; ++i)
+    {
+      setRegister(i + 1, p[i]);
+      d_todo.push_back(i + 1);
+    }
+    size_t numDecls = qa[0].getNumChildren();
+    if (numDecls > d_vars.size())
+    {
+      d_vars.resize(numDecls, -1);
+    }
+    for (size_t j = 0; j < numDecls; ++j)
+    {
+      d_vars[j] = -1;
+    }
+  }
+
+  /**
+   * True if every argument of n is a variable that will already be bound at
+   * this point in the code sequence.
+   */
+  bool allArgsAreBoundVars(TNode n)
+  {
+    for (const Node& arg : n)
+    {
+      if (!isVar(arg))
+      {
+        return false;
+      }
+      if (d_vars[varIndex(arg)] == -1)
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Add the size and number of unbound variables of n to the arguments. */
+  void getStatsCore(TNode n, uint32_t& sz, uint32_t& numUnboundVars)
+  {
+    sz++;
+    if (isGroundPat(n))
+    {
+      return;
+    }
+    for (const Node& arg : n)
+    {
+      if (isVar(arg))
+      {
+        sz++;
+        if (d_vars[varIndex(arg)] == -1)
+        {
+          numUnboundVars++;
+        }
+      }
+      else if (isApp(arg))
+      {
+        getStatsCore(arg, sz, numUnboundVars);
+      }
+    }
+  }
+
+  /** The size and number of unbound variables of a pattern. */
+  void getStats(TNode n, uint32_t& sz, uint32_t& numUnboundVars)
+  {
+    sz = 0;
+    numUnboundVars = 0;
+    getStatsCore(n, sz, numUnboundVars);
+  }
+
+  /**
+   * Process the registers in d_todo. The ones that produce something other
+   * than a BIND are processed first, then a single BIND is produced. On
+   * return, d_todo holds the registers that still need a BIND plus the
+   * registers that BIND created. The new instructions are appended to d_seq.
+   */
+  void lineariseCore()
+  {
+    d_aux.clear();
+    Node firstApp;
+    uint32_t firstAppReg = 0;
+    uint32_t firstAppSz = 0;
+    uint32_t firstAppNumUnboundVars = 0;
+    // generate the non-BIND operations first
+    for (uint32_t reg : d_todo)
+    {
+      TNode p = getRegister(reg);
+      Assert(!isQuantifier(p));
+      if (isVar(p))
+      {
+        uint32_t varId = varIndex(p);
+        if (d_vars[varId] != -1)
+        {
+          d_seq.push_back(
+              d_ctManager.mkCompare(static_cast<uint32_t>(d_vars[varId]), reg));
+        }
+        else
+        {
+          d_vars[varId] = static_cast<int32_t>(reg);
+        }
+        continue;
+      }
+
+      Assert(isApp(p));
+
+      if (isGroundPat(p))
+      {
+        // Ground applications are constants: they are turned into enodes
+        // eagerly and only have to be compared.
+        ENode* e = mkPatENode(d_context, d_qm, d_qa, p);
+        d_seq.push_back(d_ctManager.mkCheck(reg, e));
+        // reset the mark: the register was fully processed
+        setCheckMark(reg, NOT_CHECKED);
+        continue;
+      }
+
+      auto itm = d_matchedExprs.find(p);
+      if (itm != d_matchedExprs.end() && reg != itm->second)
+      {
+        d_seq.push_back(d_ctManager.mkCompare(itm->second, reg));
+        setCheckMark(reg, NOT_CHECKED);
+        continue;
+      }
+      d_matchedExprs[p] = reg;
+
+      if (getCheckMark(reg) != CHECK_SINGLETON)
+      {
+        ApproxSet s(d_lblHasher(getDecl(p)));
+        d_seq.push_back(d_ctManager.mkFilter(FILTER, reg, s));
+        setCheckMark(reg, CHECK_SINGLETON);
+      }
+
+      if (!firstApp.isNull())
+      {
+        // Pick the best candidate for the single BIND: an application with no
+        // unbound variables is ideal, otherwise prefer the largest one, and
+        // among equally large ones the one with fewest unbound variables.
+        if (firstAppNumUnboundVars == 0)
+        {
+          d_aux.push_back(reg);
+        }
+        else
+        {
+          uint32_t sz;
+          uint32_t numUnboundVars;
+          getStats(p, sz, numUnboundVars);
+          if (numUnboundVars == 0 || sz > firstAppSz
+              || (sz == firstAppSz && numUnboundVars < firstAppNumUnboundVars))
+          {
+            d_aux.push_back(firstAppReg);
+            firstApp = p;
+            firstAppReg = reg;
+            firstAppSz = sz;
+            firstAppNumUnboundVars = numUnboundVars;
+          }
+          else
+          {
+            d_aux.push_back(reg);
+          }
+        }
+      }
+      else
+      {
+        firstApp = p;
+        firstAppReg = reg;
+        getStats(firstApp, firstAppSz, firstAppNumUnboundVars);
+      }
+    }
+
+    if (!firstApp.isNull())
+    {
+      // d_todo contained at least one non-ground application
+      TNode lbl = getDecl(firstApp);
+      uint16_t numArgs = static_cast<uint16_t>(firstApp.getNumChildren());
+      if (allArgsAreBoundVars(firstApp))
+      {
+        // Every argument is bound already, so the application only has to be
+        // looked up rather than branched over: IS_CGR instead of BIND.
+        std::vector<uint32_t> iregs;
+        for (uint16_t i = 0; i < numArgs; ++i)
+        {
+          TNode arg = firstApp[i];
+          Assert(isVar(arg));
+          Assert(d_vars[varIndex(arg)] != -1);
+          iregs.push_back(static_cast<uint32_t>(d_vars[varIndex(arg)]));
+        }
+        d_seq.push_back(
+            d_ctManager.mkIsCgr(lbl, firstAppReg, numArgs, iregs.data()));
+      }
+      else
+      {
+        uint32_t oreg = d_tree->d_numRegs;
+        d_tree->d_numRegs += numArgs;
+        for (uint16_t j = 0; j < numArgs; ++j)
+        {
+          setRegister(oreg + j, firstApp[j]);
+          d_aux.push_back(oreg + j);
+        }
+        d_seq.push_back(d_ctManager.mkBind(lbl, numArgs, firstAppReg, oreg));
+        d_numChoices++;
+      }
+      setCheckMark(firstAppReg, NOT_CHECKED);
+    }
+
+    // d_aux becomes the new todo list
+    d_todo.swap(d_aux);
+  }
+
+  /**
+   * The number of occurrences of bound variables in n. Sets hasUnboundVars if
+   * n has an unbound one, and leaves it unchanged otherwise.
+   */
+  uint32_t getNumBoundVarsCore(TNode n, bool& hasUnboundVars)
+  {
+    uint32_t r = 0;
+    if (isGroundPat(n))
+    {
+      return 0;
+    }
+    for (const Node& arg : n)
+    {
+      if (isVar(arg))
+      {
+        if (d_vars[varIndex(arg)] != -1)
+        {
+          r++;
+        }
+        else
+        {
+          hasUnboundVars = true;
+        }
+      }
+      else if (isApp(arg))
+      {
+        r += getNumBoundVarsCore(arg, hasUnboundVars);
+      }
+    }
+    return r;
+  }
+
+  /** As above, but hasUnboundVars is also set to false if n has none. */
+  uint32_t getNumBoundVars(TNode n, bool& hasUnboundVars)
+  {
+    hasUnboundVars = false;
+    return getNumBoundVarsCore(n, hasUnboundVars);
+  }
+
+  /**
+   * Compile a pattern all of whose variables are already bound, returning the
+   * register that will hold the enode congruent to it.
+   */
+  uint32_t genMpFilter(TNode n)
+  {
+    if (isGroundPat(n))
+    {
+      uint32_t oreg = d_tree->d_numRegs;
+      d_tree->d_numRegs += 1;
+      ENode* e = mkPatENode(d_context, d_qm, d_qa, n);
+      d_seq.push_back(d_ctManager.mkGetENode(oreg, e));
+      return oreg;
+    }
+
+    std::vector<uint32_t> iregs;
+    size_t numArgs = n.getNumChildren();
+    for (size_t i = 0; i < numArgs; ++i)
+    {
+      TNode arg = n[i];
+      if (isVar(arg))
+      {
+        Assert(d_vars[varIndex(arg)] != -1);
+        iregs.push_back(static_cast<uint32_t>(d_vars[varIndex(arg)]));
+      }
+      else
+      {
+        iregs.push_back(genMpFilter(arg));
+      }
+    }
+    uint32_t oreg = d_tree->d_numRegs;
+    d_tree->d_numRegs += 1;
+    d_seq.push_back(d_ctManager.mkGetCgr(getDecl(n),
+                                         isCommutative(n),
+                                         oreg,
+                                         static_cast<uint16_t>(numArgs),
+                                         iregs.data()));
+    return oreg;
+  }
+
+  /** Process the patterns of a multi-pattern other than firstIdx. */
+  void lineariseMultiPattern()
+  {
+    size_t numArgs = d_mp.getNumChildren();
+    for (size_t i = 1; i < numArgs; ++i)
+    {
+      // select the pattern with the most bound variables
+      Node best;
+      uint32_t bestNumBvars = 0;
+      size_t bestJ = 0;
+      bool foundBoundedMp = false;
+      for (size_t j = 0; j < numArgs; ++j)
+      {
+        if (d_mpAlreadyProcessed[j])
+        {
+          continue;
+        }
+        TNode p = d_mp[j];
+        bool hasUnboundVars = false;
+        uint32_t numBvars = getNumBoundVars(p, hasUnboundVars);
+        if (!hasUnboundVars)
+        {
+          best = p;
+          bestJ = j;
+          foundBoundedMp = true;
+          break;
+        }
+        if (best.isNull() || numBvars > bestNumBvars)
+        {
+          best = p;
+          bestNumBvars = numBvars;
+          bestJ = j;
+        }
+      }
+      if (best.isNull())
+      {
+        continue;
+      }
+      d_mpAlreadyProcessed[bestJ] = true;
+      TNode p = best;
+      TNode lbl = getDecl(p);
+      uint16_t numPArgs = static_cast<uint16_t>(p.getNumChildren());
+      ApproxSet s;
+      s.insert(d_lblHasher(lbl));
+
+      if (foundBoundedMp)
+      {
+        genMpFilter(p);
+        continue;
+      }
+      // Some variables are still unbound, so this pattern has to be searched
+      // over: CONTINUE.
+      uint32_t oreg = d_tree->d_numRegs;
+      d_tree->d_numRegs += numPArgs;
+      std::vector<TaggedPtr> joints;
+      // a joint of depth one is a bound variable or a ground term
+      bool hasDepth1Joint = false;
+      for (uint16_t j = 0; j < numPArgs; ++j)
+      {
+        TNode curr = p[j];
+        Assert(!isQuantifier(curr));
+        setRegister(oreg + j, curr);
+        d_todo.push_back(oreg + j);
+
+        if ((isVar(curr) && d_vars[varIndex(curr)] >= 0)
+            || (isApp(curr) && isGroundPat(curr)))
+        {
+          hasDepth1Joint = true;
+        }
+      }
+
+      if (hasDepth1Joint)
+      {
+        for (uint16_t j = 0; j < numPArgs; ++j)
+        {
+          TNode curr = p[j];
+          if (isVar(curr))
+          {
+            uint32_t varId = varIndex(curr);
+            if (d_vars[varId] >= 0)
+            {
+              joints.push_back(TaggedPtr::boxInt(
+                  static_cast<uint32_t>(d_vars[varId]), VAR_TAG));
+            }
+            else
+            {
+              joints.push_back(TaggedPtr());
+            }
+            continue;
+          }
+          Assert(isApp(curr));
+          if (isGroundPat(curr))
+          {
+            ENode* e = mkPatENode(d_context, d_qm, d_qa, curr);
+            joints.push_back(TaggedPtr::tag(e, GROUND_TERM_TAG));
+            continue;
+          }
+          joints.push_back(TaggedPtr());
+        }
+      }
+      else
+      {
+        // Only look for depth-two joints when there is no depth-one joint.
+        for (uint16_t j = 0; j < numPArgs; ++j)
+        {
+          TNode curr = p[j];
+          if (!isApp(curr))
+          {
+            joints.push_back(TaggedPtr());
+            continue;
+          }
+          size_t numArgs2 = curr.getNumChildren();
+          size_t k = 0;
+          for (; k < numArgs2; ++k)
+          {
+            TNode arg = curr[k];
+            if (!isVar(arg))
+            {
+              continue;
+            }
+            uint32_t varId = varIndex(arg);
+            if (d_vars[varId] < 0)
+            {
+              continue;
+            }
+            Joint2* newJoint =
+                d_ctManager.mkJoint2(getDecl(curr),
+                                     static_cast<uint32_t>(k),
+                                     static_cast<uint32_t>(d_vars[varId]));
+            joints.push_back(TaggedPtr::tag(newJoint, NESTED_VAR_TAG));
+            break;  // found a joint
+          }
+          if (k == numArgs2)
+          {
+            joints.push_back(TaggedPtr());  // no joint found
+          }
+        }
+      }
+      Assert(joints.size() == numPArgs);
+      d_seq.push_back(
+          d_ctManager.mkCont(lbl, numPArgs, oreg, s, joints.data()));
+      d_numChoices++;
+      while (!d_todo.empty())
+      {
+        lineariseCore();
+      }
+    }
+  }
+
+  /**
+   * Produce the instructions for the registers in d_todo and the patterns
+   * other than firstIdx, and append them to head, which is the last of its
+   * sequence. If the multi-pattern does not have every variable of the
+   * quantifier, nothing is appended.
+   */
+  void linearise(Instr* head, size_t firstIdx)
+  {
+    d_seq.clear();
+    d_matchedExprs.clear();
+    while (!d_todo.empty())
+    {
+      lineariseCore();
+    }
+
+    if (d_mp.getNumChildren() > 1)
+    {
+      d_mpAlreadyProcessed.assign(d_mp.getNumChildren(), false);
+      d_mpAlreadyProcessed[firstIdx] = true;
+      lineariseMultiPattern();
+    }
+
+    // the pattern must capture every variable
+    size_t numDecls = d_qa[0].getNumChildren();
+    for (size_t i = 0; i < numDecls; ++i)
+    {
+      if (d_vars[i] == -1)
+      {
+        return;
+      }
+    }
+
+    Assert(head->d_next == nullptr);
+
+    // Note d_vars is indexed by de Bruijn level, i.e. by declaration
+    // position, so no reversal is needed here or in YIELD.
+    std::vector<uint32_t> varRegs(numDecls);
+    for (size_t i = 0; i < numDecls; ++i)
+    {
+      varRegs[i] = static_cast<uint32_t>(d_vars[i]);
+    }
+    d_seq.push_back(d_ctManager.mkYield(
+        d_qa, static_cast<uint16_t>(numDecls), varRegs.data()));
+
+    for (Instr* curr : d_seq)
+    {
+      head->d_next = curr;
+      head = curr;
+    }
+  }
+
+  /** The core, which internalizes the ground subterms of the patterns. */
+  SmtContext& d_context;
+  /** Gives the generations of the quantifiers. */
+  QuantifierManager& d_qm;
+  /** Makes the trees and their instructions. */
+  CodeTreeManager& d_ctManager;
+  /** Hashes the labels of the patterns, for the filters. */
+  LabelHasher& d_lblHasher;
+  /** The pattern subterm in each register, or null. */
+  std::vector<Node> d_registers;
+  /** the registers that still have patterns to process */
+  std::vector<uint32_t> d_todo;
+  /** The next d_todo, while lineariseCore processes the current one. */
+  std::vector<uint32_t> d_aux;
+  /** -1 if the variable is unbound, otherwise the register holding it */
+  std::vector<int32_t> d_vars;
+  /** The quantifier whose pattern is compiled. */
+  Node d_qa;
+  /** The multi-pattern that is compiled. */
+  Node d_mp;
+  /** The tree it is compiled into. */
+  CodeTree* d_tree;
+  /** The number of branching instructions of d_tree, for its d_numChoices. */
+  uint32_t d_numChoices;
+  /** Which patterns of d_mp were compiled already. */
+  std::vector<bool> d_mpAlreadyProcessed;
+  /** The register of each non-ground application compiled so far. */
+  std::unordered_map<Node, uint32_t> d_matchedExprs;
+  /** The mark of each register. */
+  std::vector<CheckMark> d_mark;
+  /** The instructions produced by linearise, in order. */
+  std::vector<Instr*> d_seq;
 };
 
 }  // namespace
