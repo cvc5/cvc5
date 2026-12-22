@@ -204,6 +204,55 @@ class BasicRewriteRCons : protected EnvObj
   bool ensureProofMacroQuantPartitionConnectedFv(CDProof* cdp, const Node& eq);
   /**
    * Elaborate a rewrite eq that was proven by
+   * ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE.
+   *
+   * @param cdp The proof to add to.
+   * @param eq The rewrite proven by
+   * ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE.
+   * @return true if added a closed proof of eq to cdp.
+   */
+  bool ensureProofMacroQuantAggMiniscope(CDProof* cdp, const Node& eq);
+  /**
+   * Helper for ensureProofMacroQuantAggMiniscope. Let q be a quantified
+   * formula (forall X F), possibly with an annotation, and let R be the result
+   * of aggressive miniscoping on it. If a split is computed for q by
+   * QuantifiersRewriter::getAggressiveMiniscopeSplit, with variables
+   * Y, X1, X2 and disjuncts L, F1, F2 of F, this adds to cdp the proof:
+   *
+   *  ------------ QUANT_VAR_REORDERING
+   *  (= q Q1)         (= Q1 Q2)          (= Q2 R)
+   *  -------------------------------------------- TRANS
+   *                    (= q R)
+   *
+   * where Q1 is (forall (Y X1 X2) F), Q2 is (forall Y (forall (X1 X2) F)),
+   * (= Q1 Q2) is proven by QUANT_MERGE_PRENEX and SYMM, and (= Q2 R) is
+   * proven by CONG from (= B K'), which is proven by:
+   *
+   *  -------- ACI_NORM
+   *  (= F F')                                     P1         P2
+   *  -------- CONG  -------- QUANT_MINISCOPE_OR  ---------  ---------
+   *  (= B B')       (= B' K)                     (= M1 R1)  (= M2 R2)
+   *                                              -------------------- CONG
+   *                                                    (= K K')
+   *  ---------------------------------------------------------------- TRANS
+   *                             (= B K')
+   *
+   * where B is (forall (X1 X2) F), B' is (forall (X1 X2) F'), F' is
+   * (or L (or F1) (or F2)), Mi is (forall Xi (or Fi)), K is (or L M1 M2),
+   * K' is (or L R1 R2), and Pi is the proof of (= Mi Ri) added by a recursive
+   * call to this method. Steps that are reflexive are omitted, the
+   * quantification on Y is omitted if Y is empty, and M2, R2 are omitted if
+   * X2 is empty. If no split is computed, q is returned and no proof is
+   * added.
+   *
+   * @param cdp The proof to add to.
+   * @param q The quantified formula.
+   * @return The result R of aggressive miniscoping on q, or null if we failed
+   * to add a proof of (= q R).
+   */
+  Node proveQuantAggMiniscope(CDProof* cdp, const Node& q);
+  /**
+   * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ.
    *
    * @param cdp The proof to add to.
