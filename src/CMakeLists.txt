@@ -843,6 +843,7 @@ libcvc5_add_sources(
   theory/quantifiers/eager/bool_var_data.h
   theory/quantifiers/eager/cg_table.cpp
   theory/quantifiers/eager/cg_table.h
+  theory/quantifiers/eager/checker.cpp
   theory/quantifiers/eager/checker.h
   theory/quantifiers/eager/clause.h
   theory/quantifiers/eager/egraph.cpp
@@ -857,6 +858,7 @@ libcvc5_add_sources(
   theory/quantifiers/eager/pending.cpp
   theory/quantifiers/eager/prop_core.cpp
   theory/quantifiers/eager/prop_core.h
+  theory/quantifiers/eager/qi_queue.cpp
   theory/quantifiers/eager/qi_queue.h
   theory/quantifiers/eager/quantifier_manager.h
   theory/quantifiers/eager/quantifier_normalizer.cpp

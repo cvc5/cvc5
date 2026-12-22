@@ -135,9 +135,6 @@ class SmtContext final : protected EnvObj
   /** Whether the theory side has propagation work pending. */
   bool hasPendingTheoryWork() const;
 
-  /** Called at the start of a search. */
-  void initSearch();
-
   /**
    * The final check, when every relevant Boolean variable is assigned.
    * Returns true if it is done, and false if it made progress and the search
@@ -146,11 +143,11 @@ class SmtContext final : protected EnvObj
   bool finalCheck();
 
   /**
-   * Open a new scope: the Boolean side's, and the trail stack's, whose
-   * context holds the scoped data of the relevancy propagator, the queue and
-   * the fingerprints.
+   * Open a new scope. The trail stack saves the instantiation queue with
+   * the fingerprints, so matches left pending by an interrupted search can
+   * be processed again if their instances are undone by a pop.
    *
-   * Nothing may be pending (canPropagate) unless there is a conflict. A pop
+   * Other propagation must be complete unless there is a conflict. A pop
    * takes the literals that stay assigned as propagated
    * (PropCore::notifyPopped) and discards the queue of assigned atoms, so
    * work that was pending when a scope was pushed, and was done in that
@@ -159,10 +156,9 @@ class SmtContext final : protected EnvObj
   void pushScope();
 
   /**
-   * Backtrack numScopes scopes: discard the pending work of the quantifier
-   * manager, pop the Boolean side, then the trail stack (and its memory and
-   * context) and the propagation queues, and reassert the units of the
-   * scopes popped.
+   * Backtrack numScopes scopes. Discard pending matching work, pop the trail
+   * stack (including the instantiation queue and fingerprints), reset the
+   * propagation queues and reassert the units of the popped scopes.
    */
   void popScope(size_t numScopes);
 
