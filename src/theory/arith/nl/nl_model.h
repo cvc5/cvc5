@@ -176,6 +176,14 @@ class NlModel : protected EnvObj
   /** Return the substituted form of s */
   Node getSubstitutedForm(TNode s) const;
 
+  /**
+   * Have we assigned v in the current checkModel(...) call?
+   *
+   * This method returns true if variable v is in the domain of
+   * d_check_model_bounds or if it occurs in d_substitutions.
+   */
+  bool hasAssignment(Node v) const;
+
  private:
   /** Cache for concrete model values */
   std::map<Node, Node> d_concreteModelCache;
@@ -199,14 +207,6 @@ class NlModel : protected EnvObj
 
   /** Get the model value of n from the model object above */
   Node getValueInternal(TNode n);
-
-  /**
-   * Have we assigned v in the current checkModel(...) call?
-   *
-   * This method returns true if variable v is in the domain of
-   * d_check_model_bounds or if it occurs in d_substitutions.
-   */
-  bool hasAssignment(Node v) const;
 
   /**
    * Checks whether we have a linear model value for v, i.e. whether v is

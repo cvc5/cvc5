@@ -145,6 +145,10 @@ bool TranscendentalSolver::preprocessAssertionsCheckModel(
       {
         success = d_tstate.addModelBoundForPurifyTerm(
             tf, bounds.first, bounds.second);
+        if (success && tfs.first != Kind::PI)
+        {
+          success = fixArgumentValues(tf);
+        }
       }
       else
       {
@@ -161,6 +165,30 @@ bool TranscendentalSolver::preprocessAssertionsCheckModel(
   }
   // replace the assertions
   assertions = std::move(passertions);
+  return true;
+}
+
+bool TranscendentalSolver::fixArgumentValues(TNode tf)
+{
+  NlModel& model = d_tstate.d_model;
+  // the bounds for tf were computed based on this value
+  Node c = model.computeAbstractModelValue(tf[0]);
+  Assert(c.isConst());
+  Assert(d_tstate.d_funcCongClass.find(tf) != d_tstate.d_funcCongClass.end());
+  for (const Node& ctf : d_tstate.d_funcCongClass[tf])
+  {
+    Node a = ctf[0];
+    if (!a.isVar() || model.hasAssignment(a))
+    {
+      continue;
+    }
+    Trace("nl-ext-cm") << "...fix argument " << a << " of " << ctf << " to "
+                       << c << std::endl;
+    if (!model.addSubstitution(a, c))
+    {
+      return false;
+    }
+  }
   return true;
 }
 
