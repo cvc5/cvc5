@@ -3524,6 +3524,7 @@ set(regress_1_tests
   regress1/nl/issue12810-exp-approx-below.smt2
   regress1/nl/issue13002-exp-secant-above.smt2
   regress1/nl/issue13002-exp-secant-bound.smt2
+  regress1/nl/issue13407-coverings-coprime.smt2
   regress1/nl/issue3300-approx-sqrt-witness.smt2
   regress1/nl/issue3441.smt2
   regress1/nl/issue3617.smt2
