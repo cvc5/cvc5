@@ -219,7 +219,11 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
                               den,
                               nm->mkNode(Kind::ADD,
                                          v,
-                                         nm->mkConstInt(Rational(-1))))))})});
+                                         nm->mkConstInt(Rational(-1))))))}),
+             // division by zero is zero
+             nm->mkNode(Kind::IMPLIES,
+                        den.eqNode(nm->mkConstInt(Rational(0))),
+                        v.eqNode(nm->mkConstInt(Rational(0))))});
       }
       // add the skolem lemma to lems
       lems.emplace_back(lem, v);
@@ -258,10 +262,17 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
       {
         den = nm->mkNode(Kind::TO_REAL, den);
       }
+      Node zero = nm->mkConstReal(Rational(0));
+      Node denEq0 = den.eqNode(zero);
+      // (and (=> (not (= den 0)) (= (* den v) num)) (=> (= den 0) (= v 0)))
       Node lem = nm->mkNode(
-          Kind::IMPLIES,
-          {den.eqNode(mkZero(den.getType())).negate(),
-           nm->mkNode(Kind::EQUAL, nm->mkNode(Kind::MULT, den, v), num)});
+          Kind::AND,
+          nm->mkNode(
+              Kind::IMPLIES,
+              denEq0.notNode(),
+              nm->mkNode(Kind::EQUAL, nm->mkNode(Kind::MULT, den, v), num)),
+          // division by zero is zero
+          nm->mkNode(Kind::IMPLIES, denEq0, v.eqNode(zero)));
       lems.emplace_back(lem, v);
       return v;
       break;
