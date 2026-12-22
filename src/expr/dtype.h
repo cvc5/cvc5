@@ -513,10 +513,17 @@ class DType
   Cardinality computeCardinality(TypeNode t,
                                  std::vector<TypeNode>& processing,
                                  size_t& minRecIndex) const;
-  /** compute whether this datatype is a recursive singleton */
+  /**
+   * Compute whether t, which is an instance of this datatype, has exactly one
+   * value, under the assumption that the types in processing and the
+   * uninterpreted sorts added to u_assume have exactly one value. The flag
+   * isRec is set to true if t depends on a type in processing, that is, if
+   * its value is infinite.
+   */
   bool computeCardinalityRecSingleton(TypeNode t,
                                       std::vector<TypeNode>& processing,
-                                      std::vector<TypeNode>& u_assume) const;
+                                      std::vector<TypeNode>& u_assume,
+                                      bool& isRec) const;
   /** compute whether this datatype is well-founded */
   bool computeWellFounded(std::vector<TypeNode>& processing) const;
   /** compute ground term
@@ -627,7 +634,6 @@ class DType
 
   /** is this type a recursive singleton type?
    * The range of this map stores
-   * 0 if the field has not been computed,
    * 1 if this datatype is a recursive singleton type,
    * -1 if this datatype is not a recursive singleton type.
    * For definition of (co)recursive singleton, see

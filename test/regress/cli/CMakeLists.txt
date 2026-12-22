@@ -856,6 +856,13 @@ set(regress_0_tests
   regress0/datatypes/issue13326-dt-binary-split-diseq.smt2
   regress0/datatypes/issue13326-dt-binary-split-sel.smt2
   regress0/datatypes/issue13326-dt-binary-split.smt2
+  regress0/datatypes/issue13413-param-stream-bool.smt2
+  regress0/datatypes/issue13413-singleton-pair.smt2
+  regress0/datatypes/issue13413-singleton-qfdt.smt2
+  regress0/datatypes/issue13413-singleton-set-card.smt2
+  regress0/datatypes/issue13413-singleton-set-member.smt2
+  regress0/datatypes/issue13413-stream-heads-equal.smt2
+  regress0/datatypes/issue13413-stream-unit.smt2
   regress0/datatypes/issue12572-nullable-lift-no-arguments.smt2
   regress0/datatypes/jsat-2.6.smt2
   regress0/datatypes/list-bool.smt2
