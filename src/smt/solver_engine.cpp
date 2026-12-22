@@ -149,11 +149,6 @@ bool SolverEngine::isSmtModeSat() const
   SmtMode mode = getSmtMode();
   return mode == SmtMode::SAT || mode == SmtMode::SAT_UNKNOWN;
 }
-Result SolverEngine::getStatusOfLastCommand() const
-{
-  return d_state->getStatus();
-}
-
 void SolverEngine::finishInit()
 {
   if (d_state->isFullyInited())
@@ -1422,17 +1417,6 @@ Node SolverEngine::getValue(const Node& t, bool fromUser)
   return resultNode;
 }
 
-std::vector<Node> SolverEngine::getValues(const std::vector<Node>& exprs,
-                                          bool fromUser)
-{
-  std::vector<Node> result;
-  for (const Node& e : exprs)
-  {
-    result.push_back(getValue(e, fromUser));
-  }
-  return result;
-}
-
 std::vector<Node> SolverEngine::getModelDomainElements(TypeNode tn) const
 {
   Assert(tn.isUninterpretedSort());
@@ -1734,7 +1718,16 @@ void SolverEngine::checkProof()
     Assert(pe != nullptr);
     if (d_env->getOptions().proof.proofCheck == options::ProofCheckMode::EAGER)
     {
-      pe->checkProof(d_smtSolver->getAssertions().getAssertionList());
+      // Function definitions may be justified in proofs by their quantified
+      // formula, which we use in place of the definition if applicable.
+      Assertions& as = d_smtSolver->getAssertions();
+      std::vector<Node> assertions;
+      for (const Node& a : as.getAssertionList())
+      {
+        Node q = as.getDefinitionQuant(a);
+        assertions.push_back(q.isNull() ? a : q);
+      }
+      pe->checkProof(assertions);
     }
   }
   std::shared_ptr<ProofNode> pePfn = getAvailableSatProof();
@@ -2347,6 +2340,9 @@ void SolverEngine::resetAssertions()
 
   Trace("smt") << "SMT resetAssertions()" << endl;
 
+  // This does not recover from a failure, since it does not reset e.g. the
+  // theory engine. Check this before the context manager pops any levels.
+  d_smtSolver->checkUsable();
   d_ctxManager->notifyResetAssertions();
 
   // reset SmtSolver, which will construct a new prop engine

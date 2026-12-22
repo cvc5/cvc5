@@ -81,10 +81,6 @@ bool TheoryBV::needsEqualityEngine(EeSetupInfo& esi)
 
 void TheoryBV::finishInit()
 {
-  // these kinds are semi-evaluated in getModelValue (applications of this
-  // kind are treated as variables)
-  getValuation().setSemiEvaluatedKind(Kind::BITVECTOR_ACKERMANNIZE_UDIV);
-  getValuation().setSemiEvaluatedKind(Kind::BITVECTOR_ACKERMANNIZE_UREM);
   d_internal->finishInit();
 
   eq::EqualityEngine* ee = getEqualityEngine();
@@ -295,7 +291,9 @@ void TheoryBV::notifySharedTerm(TNode t) { d_internal->notifySharedTerm(t); }
 
 void TheoryBV::ppStaticLearn(TNode in, std::vector<TrustNode>& learned)
 {
-  if (in.getKind() == Kind::EQUAL)
+  // This lemma does not have proof support, hence it is guarded by an expert
+  // option.
+  if (options().bv.bvStaticLearnPow2 && in.getKind() == Kind::EQUAL)
   {
     // Only useful in combination with --bv-intro-pow2 on
     // QF_BV/pspace/power2sum benchmarks.

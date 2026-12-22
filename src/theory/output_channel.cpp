@@ -13,6 +13,7 @@
 #include "theory/output_channel.h"
 
 #include "expr/skolem_manager.h"
+#include "options/base_options.h"
 #include "prop/prop_engine.h"
 #include "theory/theory_engine.h"
 
@@ -36,7 +37,6 @@ OutputChannel::OutputChannel(StatisticsRegistry& sr,
                              TheoryEngine* engine,
                              theory::TheoryId theory)
     : d_engine(engine),
-      d_name(toString(theory)),
       d_statistics(sr, getStatsPrefix(theory)),
       d_theory(theory)
 {
@@ -47,7 +47,6 @@ OutputChannel::OutputChannel(StatisticsRegistry& sr,
                              const std::string& name,
                              size_t id)
     : d_engine(engine),
-      d_name(name),
       d_statistics(sr, name + "::"),
       d_theory(static_cast<TheoryId>(THEORY_NONE + id))
 {
@@ -91,6 +90,12 @@ void OutputChannel::preferPhase(TNode n, bool phase)
   Trace("theory") << "OutputChannel::preferPhase(" << n << ", " << phase << ")"
                   << std::endl;
   ++d_statistics.preferPhase;
+  if (d_engine->isOutputOn(OutputTag::THEORY_EVENTS))
+  {
+    d_engine->output(OutputTag::THEORY_EVENTS)
+        << "(phase " << d_engine->context()->getLevel() << " " << n << " "
+        << (phase ? "true" : "false") << ")" << std::endl;
+  }
   d_engine->getPropEngine()->preferPhase(n, phase);
 }
 

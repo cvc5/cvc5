@@ -57,11 +57,6 @@ class InteractiveShell
    */
   bool readAndExecCommands();
 
-  /**
-   * Return the internal parser being used.
-   */
-  cvc5::parser::InputParser* getParser() { return d_parser.get(); }
-
  private:
   main::CommandExecutor* d_cexec;
   Solver* d_solver;

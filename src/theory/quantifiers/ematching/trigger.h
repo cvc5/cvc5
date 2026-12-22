@@ -150,6 +150,12 @@ class Trigger : protected EnvObj
    * (! ... :pattern) attributes.
    */
   Node getInstPattern() const;
+  /**
+   * Get the nodes of this trigger as a single s-expression, in which the
+   * instantiation constants are replaced by the bound variables of the
+   * quantified formula.
+   */
+  const Node& getTriggerNode() const { return d_trNode; }
   /* A heuristic value indicating how active this generator is.
    *
    * This returns the number of ground terms for the match operators in terms

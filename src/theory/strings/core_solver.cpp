@@ -51,9 +51,7 @@ CoreSolver::CoreSolver(Env& env,
       d_extDeq(userContext()),
       d_modelUnsoundId(IncompleteId::NONE)
 {
-  d_zero = nodeManager()->mkConstInt(Rational(0));
   d_one = nodeManager()->mkConstInt(Rational(1));
-  d_neg_one = nodeManager()->mkConstInt(Rational(-1));
   d_true = nodeManager()->mkConst(true);
   d_false = nodeManager()->mkConst(false);
 }
@@ -520,8 +518,14 @@ Node CoreSolver::checkCycles(Node eqc,
           {
             Trace("strings-cycle") << eqc << " cycle: " << ncy << " at " << n
                                    << "[" << i << "] : " << nc << std::endl;
-            d_im.addToExplanation(n, eqc, exp);
-            d_im.addToExplanation(nr, nc, exp);
+            // Record each edge of the cycle as a pair: its component is equal
+            // to the next representative, and the current representative
+            // is equal to its concatenation. Keep reflexive equalities so proof
+            // reconstruction can identify the pairs, with the main equality
+            // last. The pairs are ordered from the end of the cycle back to
+            // its start.
+            exp.push_back(nc.eqNode(nr));
+            exp.push_back(eqc.eqNode(n));
             if (ncy == eqc)
             {
               // can infer all other components must be empty
@@ -2603,23 +2607,6 @@ void CoreSolver::checkLengthsEqc()
         ei->d_normalizedLength.set(eq);
         d_im.sendInference(ant, eq, InferenceId::STRINGS_LEN_NORM, false, true);
       }
-    }
-  }
-}
-
-void CoreSolver::checkRegisterTermsNormalForms()
-{
-  const std::vector<Node>& seqc = d_bsolver.getStringLikeEqc();
-  for (const Node& eqc : seqc)
-  {
-    NormalForm& nfi = getNormalForm(eqc);
-    // check if there is a length term for this equivalence class
-    EqcInfo* ei = d_state.getOrMakeEqcInfo(eqc, false);
-    Node lt = ei ? ei->d_lengthTerm : Node::null();
-    if (lt.isNull())
-    {
-      Node c = d_termReg.mkNConcat(nfi.d_nf, eqc.getType());
-      d_termReg.registerTerm(c);
     }
   }
 }

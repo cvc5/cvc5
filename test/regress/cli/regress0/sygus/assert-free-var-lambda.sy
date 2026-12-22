@@ -1,0 +1,15 @@
+; REQUIRES: unrestricted-mode
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "free variable"
+; EXPECT: free variable
+; EXIT: 1
+; The assertion has the function to synthesize f as a free variable, hence it
+; is rejected. Previously, in non-incremental mode, builds without assertions
+; processed it as a definition of f and printed infeasible.
+(set-logic HO_LIA)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(assert (= f (lambda ((y Int)) 0)))
+(constraint (= (f x) x))
+(check-synth)

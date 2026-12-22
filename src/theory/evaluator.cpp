@@ -723,25 +723,6 @@ EvalResult Evaluator::evalInternal(
           }
           break;
         }
-        case Kind::SEQ_NTH:
-        {
-          // only strings evaluate
-          Assert(currNode[0].getType().isString());
-          const String& s = results[currNode[0]].d_str;
-          Integer s_len(s.size());
-          Integer i = results[currNode[1]].d_rat.getNumerator();
-          if (i.strictlyNegative() || i >= s_len)
-          {
-            results[currNode] = EvalResult(Rational(-1));
-          }
-          else
-          {
-            results[currNode] =
-                EvalResult(Rational(s.getVec()[i.toUnsignedInt()]));
-          }
-          break;
-        }
-
         case Kind::STRING_UPDATE:
         {
           const String& s = results[currNode[0]].d_str;
@@ -790,7 +771,10 @@ EvalResult Evaluator::evalInternal(
           const String& x = results[currNode[1]].d_str;
           Integer i = results[currNode[2]].d_rat.getNumerator();
 
-          if (i.strictlyNegative())
+          // We check the start against the length of s first, since
+          // toUnsignedInt below takes it modulo 2^32. The empty string occurs
+          // at the length of s, which String::find handles.
+          if (i.strictlyNegative() || i > s_len)
           {
             results[currNode] = EvalResult(Rational(-1));
           }

@@ -125,8 +125,6 @@ class TermDb : public QuantifiersUtil
    * matched with via E-matching, and can be used in entailment tests below.
    */
   void addTerm(Node n);
-  /** notification when master equality engine merges two classes*/
-  void eqNotifyMerge(TNode t1, TNode t2);
   /** Get the currently added ground terms of the given type */
   DbList* getOrMkDbListForType(TypeNode tn);
   /** Get the currently added ground terms for the given operator */
@@ -232,10 +230,6 @@ class TermDb : public QuantifiersUtil
   QuantifiersRegistry& d_qreg;
   /** Whether we are tracking relevant terms */
   bool d_trackRlv;
-  /** A context for the data structures below, when not context-dependent */
-  context::Context d_termsContext;
-  /** The context we are using for the data structures below */
-  context::Context* d_termsContextUse;
   /** terms processed */
   NodeSet d_processed;
   /** map from types to ground terms for that type */

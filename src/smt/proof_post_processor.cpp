@@ -53,7 +53,6 @@ void ProofPostprocessCallback::initializeUpdate(ProofGenerator* pppg)
 {
   d_pppg = pppg;
   d_assumpToProof.clear();
-  d_wfAssumptions.clear();
   d_pc = d_env.getProofNodeManager()->getChecker();
 }
 
@@ -189,8 +188,6 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
   Trace("smt-proof-pp-debug") << "Expand macro " << id << std::endl;
   if (id == ProofRule::TRUST)
   {
-    TrustId tid;
-    getTrustId(args[0], tid);
     // maybe we can show it rewrites to true based on rewriting
     // modulo original forms (MACRO_SR_PRED_INTRO).
     TheoryProofStepBuffer psb(d_pc);
@@ -277,6 +274,25 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
         cdp->addStep(eq, ProofRule::MACRO_REWRITE, {}, rargs);
       }
       tchildren.push_back(eq);
+    }
+    if (!res.isNull() && res.getKind() == Kind::EQUAL && res[0] == t
+        && res[1] != tr)
+    {
+      // The step was recorded with an expected conclusion, which is not
+      // required to coincide with the result of applying the substitution
+      // and rewriting here. For example, TrustSubstitutionMap computes its
+      // conclusion based on substitutions whose ranges were rewritten
+      // beforehand, and the rewriter is not guaranteed to give the same
+      // normal form in both cases. We justify the remaining equality with a
+      // trusted step, which the DSL proof reconstruction may fill in later.
+      // Otherwise, the expected conclusion would be unproven here.
+      Trace("smt-proof-pp")
+          << "...MACRO_SR_EQ_INTRO conclusion mismatch for " << t
+          << ": computed " << tr << ", expected " << res[1] << std::endl;
+      Node eq = tr.eqNode(res[1]);
+      cdp->addTrustedStep(eq, TrustId::MACRO_SR_EQ_INTRO_MISMATCH, {}, {});
+      tchildren.push_back(eq);
+      tr = res[1];
     }
     if (t == tr)
     {
@@ -1147,10 +1163,9 @@ void ProofPostprocess::setEliminateAllTrustedRules()
   d_elimTrustedRules = true;
 }
 
-void ProofPostprocess::setAssertions(const std::vector<Node>& assertions,
-                                     bool doDebug)
+void ProofPostprocess::setAssertions(const std::vector<Node>& assertions)
 {
-  d_updater.setFreeAssumptions(assertions, doDebug);
+  d_updater.setFreeAssumptions(assertions);
 }
 
 }  // namespace smt

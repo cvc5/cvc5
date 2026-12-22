@@ -412,20 +412,6 @@ class TheoryEngine : protected EnvObj
   Node getCandidateModelValue(TNode var);
 
   /**
-   * Get relevant assertions. This returns a set of assertions that are
-   * currently asserted to this TheoryEngine that propositionally entail the
-   * (preprocessed) input formula and all theory lemmas that have been marked
-   * NEEDS_JUSTIFY. For more details on this, see relevance_manager.h.
-   *
-   * This method updates success to false if the set of relevant assertions
-   * is not available. This may occur if we are not in SAT mode, if the
-   * relevance manager is disabled (see option::relevanceFilter) or if the
-   * relevance manager failed to compute relevant assertions due to an internal
-   * error.
-   */
-  std::unordered_set<TNode> getRelevantAssertions(bool& success);
-
-  /**
    * Get difficulty map, which populates dmap, mapping preprocessed assertions
    * to a value that estimates their difficulty for solving the current problem.
    *
@@ -609,16 +595,12 @@ class TheoryEngine : protected EnvObj
    * context level or below). For details, see theory_inference_manager.
    */
   context::CDO<bool> d_modelUnsound;
-  /** The theory and identifier that (most recently) set model unsound */
-  context::CDO<theory::TheoryId> d_modelUnsoundTheory;
   context::CDO<theory::IncompleteId> d_modelUnsoundId;
   /**
    * True if a theory has notified us of refutation unsoundness (at this user
    * context level or below).
    */
   context::CDO<bool> d_refutationUnsound;
-  /** The theory and identifier that (most recently) set incomplete */
-  context::CDO<theory::TheoryId> d_refutationUnsoundTheory;
   context::CDO<theory::IncompleteId> d_refutationUnsoundId;
 
   /**
@@ -702,6 +684,23 @@ class TheoryEngine : protected EnvObj
   std::vector<theory::TheoryEngineModule*> d_modules;
   /** Conflict processor */
   std::unique_ptr<theory::ConflictProcessor> d_cp;
+  /**
+   * Prints a pop event for -o theory-events whenever the SAT context is
+   * popped, with the level after the pop.
+   */
+  class TheoryEventsPopNotify : public context::ContextNotifyObj
+  {
+   public:
+    TheoryEventsPopNotify(Env& env);
+
+   protected:
+    void contextNotifyPop() override;
+
+   private:
+    Env& d_env;
+  };
+  /** The pop notification object, allocated if -o theory-events is on. */
+  std::unique_ptr<TheoryEventsPopNotify> d_eventsPopNotify;
   /** User plugin modules */
   std::vector<std::unique_ptr<theory::PluginModule>> d_userPlugins;
 

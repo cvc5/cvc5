@@ -77,9 +77,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_rewriter(env.getNodeManager(), env.getRewriter()),
       d_state(env, valuation),
       d_im(env, *this, d_state),
-      d_literalsToPropagate(context()),
-      d_literalsToPropagateIndex(context(), 0),
-      d_isPreRegistered(context()),
       d_mayEqualEqualityEngine(env, context(), name + "mayEqual", true),
       d_notify(*this),
       d_checker(nodeManager()),
@@ -89,7 +86,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_RowQueue(context()),
       d_RowAlreadyAdded(userContext()),
       d_sharedArrays(context()),
-      d_sharedOther(context()),
       d_sharedTerms(context(), false),
       d_reads(context()),
       d_constReadsList(context()),
@@ -97,8 +93,6 @@ TheoryArrays::TheoryArrays(Env& env,
       d_contextPopper(context(), d_constReadsContext),
       d_decisionRequests(context()),
       d_permRef(context()),
-      d_modelConstraints(context()),
-      d_lemmasSaved(context()),
       d_defValues(context()),
       d_readTableContext(new context::Context()),
       d_arrayMerges(context()),
@@ -320,20 +314,13 @@ TrustNode TheoryArrays::ppRewrite(TNode term,
   Kind k = term.getKind();
   if (!options().arrays.arraysExp)
   {
-    if (k == Kind::EQ_RANGE || k == Kind::STORE_ALL)
+    if (k == Kind::STORE_ALL)
     {
       std::stringstream ss;
       ss << "Term of kind `" << k
          << "` not supported in default mode, try `--arrays-exp`.";
       throw LogicException(ss.str());
     }
-  }
-  // see if we need to expand definitions
-  Node texp = d_rewriter.expandDefinition(term);
-  if (!texp.isNull())
-  {
-    // do not track proofs here
-    return TrustNode::mkTrustRewrite(term, texp, nullptr);
   }
   if (!d_preprocess)
   {
@@ -747,9 +734,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
   {
     // Notice that array terms may be added to its equality engine before
     // being preregistered in the central equality engine architecture.
-    // Prior to this, an assertion in this case was:
-    // Assert(nk != Kind::SELECT
-    //         || d_isPreRegistered.find(node) != d_isPreRegistered.end());
     return;
   }
   d_equalityEngine->addTerm(node);
@@ -763,8 +747,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
 
       // The may equal needs the store
       d_mayEqualEqualityEngine.addTerm(store);
-
-      Assert((d_isPreRegistered.insert(node), true));
 
       Assert(d_equalityEngine->getRepresentative(store) == store);
       d_infoMap.addIndex(store, node[1]);
@@ -841,7 +823,6 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
 
       d_infoMap.addStore(node, node);
       d_infoMap.addInStore(a, node);
-      d_infoMap.setModelRep(node, node);
 
       // Add-Store for Weak Equivalence
       if (options().arrays.arraysWeakEquivalence)
@@ -917,9 +898,6 @@ void TheoryArrays::notifySharedTerm(TNode t)
   }
   else
   {
-#ifdef CVC5_ASSERTIONS
-    d_sharedOther.insert(t);
-#endif
     d_sharedTerms = true;
   }
 }
@@ -1516,7 +1494,6 @@ void TheoryArrays::notifyFact(TNode atom, bool pol, TNode fact, bool isInternal)
     {
       Trace("pf::array") << "Check: Kind::NOT: array theory NOT making a skolem"
                          << std::endl;
-      d_modelConstraints.push_back(fact);
     }
   }
 }

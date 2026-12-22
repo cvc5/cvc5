@@ -1,0 +1,8 @@
+; DISABLE-TESTER: dump
+; REQUIRES: no-competition
+; EXPECT-ERROR: (error "ERROR: the grammar of f does not derive any finite term")
+; EXIT: 1
+(set-logic LIA)
+(synth-fun f () Bool ((B Bool)) ((B Bool ((not B)))))
+(constraint f)
+(check-synth)

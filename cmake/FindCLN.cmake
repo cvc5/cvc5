@@ -101,20 +101,13 @@ if(NOT CLN_FOUND_SYSTEM)
   set(CLN_CFLAGS "-O2")
   set(CLN_CXXFLAGS "-O2")
 
-  if(CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_MACOS)
+  if(CMAKE_CROSSCOMPILING)
     set(CONFIGURE_OPTS
       --host=${TOOLCHAIN_PREFIX}
       --build=${CMAKE_HOST_SYSTEM_PROCESSOR})
 
     set(CONFIGURE_ENV ${CONFIGURE_ENV} ${CMAKE_COMMAND} -E
       env "CC_FOR_BUILD=cc")
-    if (CMAKE_CROSSCOMPILING_MACOS)
-      set(CONFIGURE_ENV
-        ${CONFIGURE_ENV}
-        env "LDFLAGS=-arch ${CMAKE_OSX_ARCHITECTURES}")
-      set(CLN_CFLAGS "${CLN_CFLAGS} --target=${TOOLCHAIN_PREFIX}")
-      set(CLN_CXXFLAGS "${CLN_CXXFLAGS} --target=${TOOLCHAIN_PREFIX}")
-    endif()
   else()
     set(CONFIGURE_OPTS --build=${BUILD_TRIPLET}) # Defined in Helpers
   endif()
@@ -128,7 +121,7 @@ if(NOT CLN_FOUND_SYSTEM)
   ExternalProject_Add(
     CLN-EP
     ${COMMON_EP_CONFIG}
-    URL "https://www.ginac.de/CLN/cln-${CLN_VERSION}.tar.bz2"
+    URL https://raw.githubusercontent.com/cvc5/cvc5-deps/main/cln-${CLN_VERSION}.tar.bz2
     URL_HASH SHA256=7c7ed8474958337e4df5bb57ea5176ad0365004cbb98b621765bc4606a10d86b
     DOWNLOAD_NAME cln.tar.bz2
     CONFIGURE_COMMAND

@@ -235,6 +235,7 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
     case ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS:
     case ProofRewriteRule::MACRO_STR_SPLIT_CTN:
     case ProofRewriteRule::MACRO_STR_COMPONENT_CTN:
+    case ProofRewriteRule::MACRO_STR_COMPONENT_NCTN:
     case ProofRewriteRule::MACRO_STR_CONST_NCTN_CONCAT:
     case ProofRewriteRule::MACRO_STR_IN_RE_INCLUSION:
       handledMacro = d_strRewElab.ensureProofFor(cdp, id, eq);
@@ -740,7 +741,6 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
   Assert(!newVars.empty());
   Node bvl = nm->mkNode(Kind::BOUND_VAR_LIST, newVars);
   body2 = nm->mkNode(Kind::FORALL, bvl, body2);
-  Node umergeq = nm->mkNode(Kind::FORALL, eq[0][0], body2);
   Node beq = body1.eqNode(body2);
   // We set up the elaboration as follows:
   //
@@ -750,11 +750,16 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
   // --------------------------------------------------------------- TRANS
   // forall X. F = forall XY. G
   //
-  // where the free assumption can be proven by miniscoping.
-  std::vector<Node> cargs;
-  ProofRule cr = expr::getCongRule(eq[0], cargs);
-  Node eqq = eq[0].eqNode(umergeq);
-  cdp->addStep(eqq, cr, {beq}, cargs);
+  // where the free assumption can be proven by miniscoping. Note that the
+  // instantiation attributes of forall X. F, if any, are carried by the
+  // CONG step and dropped by the MERGE_PRENEX step.
+  Node eqq = expr::proveCong(d_env, cdp, eq[0], {Node::null(), beq});
+  if (eqq.isNull())
+  {
+    Trace("brc-macro") << "Failed cong step" << std::endl;
+    return false;
+  }
+  Node umergeq = eqq[1];
   theory::Rewriter* rr = d_env.getRewriter();
   Node mergeq =
       rr->rewriteViaRule(ProofRewriteRule::QUANT_MERGE_PRENEX, umergeq);
@@ -774,6 +779,26 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
   std::vector<Node> toProcess;
   std::unordered_set<Node> processed;
   toProcess.push_back(eqqrs);
+  // Adds a proof of eqc, an equality between quantified formulas that are
+  // equivalent up to renaming variables. The right hand side may additionally
+  // have unused variables and instantiation attributes, which were dropped when
+  // prenexing.
+  auto addAlphaEquivSubgoal = [&](const Node& eqc) {
+    Node buv = rr->rewriteViaRule(ProofRewriteRule::QUANT_UNUSED_VARS, eqc[1]);
+    if (buv.isNull() || buv.getKind() != Kind::FORALL)
+    {
+      // just add subgoal, likely alpha equivalence
+      cdp->addTrustedStep(eqc, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+      return;
+    }
+    Node eqa = eqc[0].eqNode(buv);
+    cdp->addTrustedStep(eqa, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+    Node equv = eqc[1].eqNode(buv);
+    cdp->addTheoryRewriteStep(equv, ProofRewriteRule::QUANT_UNUSED_VARS);
+    Node equvs = buv.eqNode(eqc[1]);
+    cdp->addStep(equvs, ProofRule::SYMM, {equv}, {});
+    cdp->addStep(eqc, ProofRule::TRANS, {eqa, equvs}, {});
+  };
   while (!toProcess.empty())
   {
     Node currEq = toProcess.back();
@@ -783,6 +808,14 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
       continue;
     }
     processed.insert(currEq);
+    if (currEq[0].getKind() == Kind::FORALL
+        && currEq[1].getKind() == Kind::FORALL)
+    {
+      // This is the case when we prenexed a quantified formula directly,
+      // e.g. forall X. forall Y. G, where the outer one has attributes.
+      addAlphaEquivSubgoal(currEq);
+      continue;
+    }
     if (currEq[0].getKind() != Kind::FORALL)
     {
       Trace("brc-macro") << "Unexpected subgoal" << std::endl;
@@ -851,8 +884,7 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
         }
         if (eqc[1].getKind() == Kind::FORALL)
         {
-          // just add subgoal, likely alpha equivalence
-          cdp->addTrustedStep(eqc, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+          addAlphaEquivSubgoal(eqc);
           continue;
         }
         // maybe the result of QUANT_UNUSED_VARS?
@@ -866,8 +898,8 @@ bool BasicRewriteRCons::ensureProofMacroQuantPrenex(CDProof* cdp,
         // otherwise recursely prove
         toProcess.push_back(eqc);
       }
-      cargs.clear();
-      cr = expr::getCongRule(body2ms, cargs);
+      std::vector<Node> cargs;
+      ProofRule cr = expr::getCongRule(body2ms, cargs);
       Node eqqb = body2ms.eqNode(currEq[1]);
       cdp->addStep(eqqb, cr, cpremises, cargs);
       cdp->addStep(currEq, ProofRule::TRANS, {eqqm, eqqb}, {});
@@ -886,7 +918,6 @@ bool BasicRewriteRCons::ensureProofMacroQuantPartitionConnectedFv(
   Node q = eq[0];
   Assert(q.getKind() == Kind::FORALL);
   Node origBody = q[1];
-  std::unordered_set<Node> obvs(q[0].begin(), q[0].end());
   std::vector<Node> newBodyDisj;
   Assert(eq[1].getKind() == Kind::OR);
   std::vector<Node> newVars;
@@ -1364,9 +1395,13 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
   Trace("brc-macro") << "Eliminated lits: " << elimLits << std::endl;
   Trace("brc-macro") << "Keep lits: " << keepLits << std::endl;
   NodeManager* nm = nodeManager();
-  if (eq[0][0].getNumChildren() > 1)
+  size_t nvars = eq[0][0].getNumChildren();
+  if (nvars > 1 || !keepLits.empty())
   {
-    // note that keepLits may be empty, e.g. for
+    // We first prove (forall x F) = G, where x is the eliminated variable and
+    // G is the disjunction of the kept literals, by miniscoping and a
+    // recursive call to this method. If there are other variables Y, we then
+    // add them back. Note that keepLits may be empty, e.g. for
     // forall xy. x > y ---> forall y. false
     Node bvle = nm->mkNode(Kind::BOUND_VAR_LIST, elimVar);
     Node kdisj = nm->mkOr(keepLits);
@@ -1439,6 +1474,16 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
     Trace("brc-macro") << "...rewrite (simple) to " << mq[1] << std::endl;
     Node eqBody = lhsq.eqNode(mq[1]);
     cdp->addStep(eqBody, ProofRule::TRANS, transEq, {});
+    if (nvars == 1)
+    {
+      // no other variables, e.g. forall x. (x > y or P) ---> P
+      if (eqBody != eq)
+      {
+        Trace("brc-macro") << "...failed eq " << eqBody << std::endl;
+        return false;
+      }
+      return true;
+    }
     transEq.clear();
     Assert(eq[1].getKind() == Kind::FORALL);
 
@@ -1476,7 +1521,8 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimIneq(CDProof* cdp,
     cdp->addStep(eq, ProofRule::TRANS, transEq, {});
     return true;
   }
-  // in the single variable case, the quantified formula is equivalent to false
+  // in the single variable case with no kept literals, the quantified formula
+  // is equivalent to false
   if (eq[1] != nm->mkConst(false))
   {
     Trace("brc-macro") << "...unexpected rhs " << eq[1] << std::endl;
@@ -2226,14 +2272,6 @@ bool BasicRewriteRCons::proveIneqWeaken(CDProof* cdp,
   return true;
 }
 
-Node BasicRewriteRCons::proveSymm(CDProof* cdp, const Node& eq)
-{
-  Assert(eq.getKind() == Kind::EQUAL);
-  Node eqs = eq[1].eqNode(eq[0]);
-  cdp->addStep(eqs, ProofRule::SYMM, {eq}, {});
-  return eqs;
-}
-
 Node BasicRewriteRCons::proveCong(CDProof* cdp,
                                   const Node& n,
                                   const std::vector<Node>& premises)
@@ -2262,24 +2300,6 @@ Node BasicRewriteRCons::proveCong(CDProof* cdp,
     cdp->addStep(eq, cr, cpremises, cargs);
   }
   return eq;
-}
-
-Node BasicRewriteRCons::proveDualImplication(CDProof* cdp,
-                                             const Node& impl,
-                                             const Node& implrev)
-{
-  Assert(impl.getKind() == Kind::IMPLIES && implrev.getKind() == Kind::IMPLIES
-         && impl[0] == implrev[1] && impl[1] == implrev[0]);
-  NodeManager* nm = nodeManager();
-  Node dualImpl = nm->mkNode(Kind::AND, impl, implrev);
-  cdp->addStep(dualImpl, ProofRule::AND_INTRO, {impl, implrev}, {});
-  Node eqfinal = impl[0].eqNode(impl[1]);
-  Node dualImplEq = nm->mkNode(Kind::EQUAL, dualImpl, eqfinal);
-  Trace("brc-macro") << "- dual implication subgoal " << dualImplEq
-                     << std::endl;
-  cdp->addTrustedStep(dualImplEq, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
-  cdp->addStep(eqfinal, ProofRule::EQ_RESOLVE, {dualImpl, dualImplEq}, {});
-  return eqfinal;
 }
 
 bool BasicRewriteRCons::tryTheoryRewrite(CDProof* cdp,

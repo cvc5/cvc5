@@ -51,7 +51,6 @@ TheoryArith::TheoryArith(Env& env, OutputChannel& out, Valuation valuation)
       d_liaStarExtension(nullptr),
 #endif /* CVC5_USE_NORMALIZ */
       d_opElim(d_env),
-      d_arithPreproc(env, d_im, d_opElim),
       d_rewriter(nodeManager(), d_opElim, options().arith.arithExp),
       d_arithModelCacheSet(false),
       d_checker(nodeManager())
@@ -224,7 +223,7 @@ TrustNode TheoryArith::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
   // introduce non-standard arithmetic terms appearing in grammars.
   // call eliminate operators. In contrast to expandDefinitions, we eliminate
   // *all* extended arithmetic operators here, including total ones.
-  return d_arithPreproc.eliminate(atom, lems, false);
+  return d_opElim.eliminate(atom, lems, false);
 }
 
 TrustNode TheoryArith::ppStaticRewrite(TNode atom)
@@ -518,6 +517,12 @@ void TheoryArith::notifyRestart() { d_internal.notifyRestart(); }
 
 void TheoryArith::presolve()
 {
+  // Clear lemmas that were buffered in a previous call to check-sat but never
+  // sent, e.g. since we backtracked before reaching a last call effort check.
+  // Their proofs may have been deallocated by a user pop, and the presolve of
+  // the non-linear extension below sends all pending lemmas.
+  d_im.clearPending();
+  d_im.clearWaitingLemmas();
   d_internal.presolve();
   if (d_nonlinearExtension != nullptr)
   {
@@ -590,11 +595,6 @@ Node TheoryArith::getCandidateModelValue(TNode var)
 std::pair<bool, Node> TheoryArith::entailmentCheck(TNode lit)
 {
   return d_internal.entailmentCheck(lit);
-}
-
-eq::ProofEqEngine* TheoryArith::getProofEqEngine()
-{
-  return d_im.getProofEqEngine();
 }
 
 void TheoryArith::updateModelCache(std::set<Node>& termSet)

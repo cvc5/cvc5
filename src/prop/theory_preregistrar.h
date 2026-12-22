@@ -26,8 +26,6 @@ class TheoryEngine;
 
 namespace prop {
 
-class CDCLTSatSolver;
-class CnfStream;
 class TheoryPreregistrarNotify;
 
 /**
@@ -39,43 +37,21 @@ class TheoryPreregistrar : protected EnvObj
   friend TheoryPreregistrarNotify;
 
  public:
-  TheoryPreregistrar(Env& env,
-                     TheoryEngine* te,
-                     CDCLTSatSolver* ss,
-                     CnfStream* cs);
-  virtual ~TheoryPreregistrar();
-  /** Do we need to be informed of activated skolem definitions? */
-  virtual bool needsActiveSkolemDefs() const;
-  /** theory check */
-  virtual void check();
-  /** Notify assertion */
-  virtual void addAssertion(TNode n, TNode skolem, bool isLemma);
-  /** Notify that skolem definitions have become active */
-  virtual void notifyActiveSkolemDefs(std::vector<TNode>& defs);
+  TheoryPreregistrar(Env& env, TheoryEngine* te);
+  ~TheoryPreregistrar();
   /**
    * Notify that a SAT literal for atom n has been allocated in the SAT solver.
    * @param n The node to preregister.
    */
-  virtual void notifySatLiteral(TNode n);
+  void notifySatLiteral(TNode n);
   /**
    * Callback to notify that the SAT solver backtracked.
    */
-  virtual void notifyBacktrack();
-  /**
-   * Notify that n is asserted from SAT solver, return true if we should
-   * assert n to the theory engine.
-   *
-   * An example of when this method returns false is when n is a Boolean
-   * variable that does not have skolem function id PURIFY (which marks that
-   * it requires sending to the theory). Note we only
-   * call this method for such terms when the TRACK_AND_NOTIFY(_VAR) policy
-   * is used in the CNF stream.
-   */
-  virtual bool notifyAsserted(TNode n);
+  void notifyBacktrack();
+  /** Preregister the atom of n on assertion in lazy mode. */
+  void notifyAsserted(TNode n);
 
  private:
-  /** pre-register to theory */
-  void preRegisterToTheory(const std::vector<TNode>& toPreregister);
   /** Theory engine */
   TheoryEngine* d_theoryEngine;
   /**
@@ -87,11 +63,11 @@ class TheoryPreregistrar : protected EnvObj
    * This cache is cleared on user context pop.
    */
   std::vector<std::pair<Node, uint32_t>> d_sat_literals;
-  /* Notifies on SAT context pop. */
+  /** Clears the cache on user context pop. */
   std::unique_ptr<TheoryPreregistrarNotify> d_notify;
 };
 
 }  // namespace prop
 }  // namespace cvc5::internal
 
-#endif /* CVC5__PROP__PREREGISTER_RLV_H */
+#endif /* CVC5__PROP__THEORY_PREREGISTRAR_H */

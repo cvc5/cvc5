@@ -12,15 +12,11 @@
 
 #include "theory/quantifiers/term_enumeration.h"
 
-#include "theory/quantifiers/quant_bound_inference.h"
-
 using namespace cvc5::internal::kind;
 
 namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
-
-TermEnumeration::TermEnumeration(QuantifiersBoundInference* qbi) : d_qbi(qbi) {}
 
 Node TermEnumeration::getEnumerateTerm(TypeNode tn, unsigned index)
 {
@@ -48,26 +44,6 @@ Node TermEnumeration::getEnumerateTerm(TypeNode tn, unsigned index)
     ++d_typ_enum[teIndex];
   }
   return d_enum_terms[tn][index];
-}
-
-bool TermEnumeration::getDomain(TypeNode tn, std::vector<Node>& dom)
-{
-  if (!d_qbi || !d_qbi->mayComplete(tn))
-  {
-    return false;
-  }
-  Node curre;
-  unsigned counter = 0;
-  do
-  {
-    curre = getEnumerateTerm(tn, counter);
-    counter++;
-    if (!curre.isNull())
-    {
-      dom.push_back(curre);
-    }
-  } while (!curre.isNull());
-  return true;
 }
 
 }  // namespace quantifiers

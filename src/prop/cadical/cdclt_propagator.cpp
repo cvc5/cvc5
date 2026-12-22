@@ -257,8 +257,7 @@ bool CadicalPropagator::cb_check_found_model(
   // we interrupt the check to force the SAT solver to extend the model with
   // the new variables.
   size_t size = d_var_info.size();
-  bool requirePhase, stopSearch;
-  d_proxy->getNextDecisionRequest(requirePhase, stopSearch);
+  d_proxy->getNextTheoryDecisionRequest();
   if (d_var_info.size() != size)
   {
     Trace("cadical::propagator") << "cb::check_found_model end: new "
@@ -353,6 +352,24 @@ int CadicalPropagator::cb_decide()
       if (!d_found_solution)
       {
         Trace("cadical::propagator") << "No solution found yet" << std::endl;
+        // Returning 0 lets CaDiCaL decide on its own before it imports the
+        // lemmas of the model check. Theory decision requests of these lemmas
+        // must go first for model soundness, e.g., the CEGQI counterexample
+        // literal must not be propagated to false by a decision on its lemma.
+        // The decision engine is only queried on the next call.
+        lit = d_proxy->getNextTheoryDecisionRequest();
+        if (lit == undefSatLiteral)
+        {
+          break;
+        }
+        if (value(lit) == SAT_VALUE_UNKNOWN)
+        {
+          Trace("cadical::propagator") << "cb::decide: " << lit << std::endl;
+          return toCadicalLit(lit);
+        }
+        Trace("cadical::propagator")
+            << "cb::decide: skip already assigned " << lit << std::endl;
+        ++d_stats.cbDecideSkipped;
         break;
       }
       Trace("cadical::propagator") << "Found solution" << std::endl;

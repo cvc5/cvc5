@@ -60,7 +60,6 @@ enum RewriteRuleId
   NorEliminate,
   XnorEliminate,
   SdivEliminate,
-  UdivEliminate,
   SmodEliminate,
   SremEliminate,
   ZeroExtendEliminate,
@@ -77,9 +76,6 @@ enum RewriteRuleId
   /// ground term evaluation
   EvalEquals,
   EvalConcat,
-  EvalAnd,
-  EvalOr,
-  EvalXor,
   EvalNot,
   EvalMult,
   EvalAdd,
@@ -93,8 +89,6 @@ enum RewriteRuleId
   EvalUle,
   EvalExtract,
   EvalSignExtend,
-  EvalRotateLeft,
-  EvalRotateRight,
   EvalNeg,
   EvalSlt,
   EvalSltBv,
@@ -119,11 +113,6 @@ enum RewriteRuleId
   LshrByConst,
   AshrByConst,
   AndOrXorConcatPullUp,
-  NegEliminate,
-  OrEliminate,
-  XorEliminate,
-  OrZero,
-  OrOne,
   XorOnes,
   XorZero,
   NotIdemp,
@@ -148,7 +137,6 @@ enum RewriteRuleId
 
   UltOne,
   UltOnes,
-  SltZero,
   SltSelf,
   MergeSignExtend,
   SignExtendEqConst,
@@ -159,11 +147,8 @@ enum RewriteRuleId
   /// normalization rules
   ExtractNot,
   ExtractSignExtend,
-  DoubleNeg,
-  NegMult,
   NegSub,
   NegAdd,
-  NotConcat,
   FlattenAssocCommut,
   FlattenAssocCommutNoDuplicates,
   AddCombineLikeTerms,
@@ -178,7 +163,6 @@ enum RewriteRuleId
   BitwiseSlicing,
   // rules to simplify bitblasting
   UltAddOne,
-  ConcatToMult,
   MultSltMult,
   BitConst,
 };
@@ -192,9 +176,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case ConcatExtractMerge: out << "ConcatExtractMerge"; return out;
     case ConcatConstantMerge: out << "ConcatConstantMerge"; return out;
     case AndOrXorConcatPullUp: out << "AndOrXorConcatPullUp"; return out;
-    case NegEliminate: out << "NegEliminate"; return out;
-    case OrEliminate: out << "OrEliminate"; return out;
-    case XorEliminate: out << "XorEliminate"; return out;
     case ExtractExtract: out << "ExtractExtract"; return out;
     case ExtractWhole: out << "ExtractWhole"; return out;
     case ExtractConcat: out << "ExtractConcat"; return out;
@@ -220,9 +201,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case ZeroExtendEliminate: out << "ZeroExtendEliminate"; return out;
     case EvalEquals: out << "EvalEquals"; return out;
     case EvalConcat: out << "EvalConcat"; return out;
-    case EvalAnd: out << "EvalAnd"; return out;
-    case EvalOr: out << "EvalOr"; return out;
-    case EvalXor: out << "EvalXor"; return out;
     case EvalNot: out << "EvalNot"; return out;
     case EvalMult: out << "EvalMult"; return out;
     case EvalAdd: out << "EvalAdd"; return out;
@@ -242,8 +220,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case EvalEagerAtom: out << "EvalEagerAtom"; return out;
     case EvalExtract: out << "EvalExtract"; return out;
     case EvalSignExtend: out << "EvalSignExtend"; return out;
-    case EvalRotateLeft: out << "EvalRotateLeft"; return out;
-    case EvalRotateRight: out << "EvalRotateRight"; return out;
     case EvalNeg: out << "EvalNeg"; return out;
     case BvIteConstCond: out << "BvIteConstCond"; return out;
     case BvIteEqualChildren: out << "BvIteEqualChildren"; return out;
@@ -258,8 +234,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case LshrByConst: out << "LshrByConst"; return out;
     case AshrByConst: out << "AshrByConst"; return out;
     case ExtractNot: out << "ExtractNot"; return out;
-    case DoubleNeg: out << "DoubleNeg"; return out;
-    case NotConcat: out << "NotConcat"; return out;
     case UltZero: out << "UltZero"; return out;
     case UleZero: out << "UleZero"; return out;
     case ZeroUle: out << "ZeroUle"; return out;
@@ -298,7 +272,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case MultDistribConst: out << "MultDistribConst"; return out;
     case SolveEq: out << "SolveEq"; return out;
     case BitwiseEq: out << "BitwiseEq"; return out;
-    case NegMult: out << "NegMult"; return out;
     case NegSub: out << "NegSub"; return out;
     case AndSimplify: out << "AndSimplify"; return out;
     case OrSimplify: out << "OrSimplify"; return out;
@@ -317,7 +290,6 @@ inline std::ostream& operator<<(std::ostream& out, RewriteRuleId ruleId)
     case ExtractSignExtend: out << "ExtractSignExtend"; return out;
     case MultDistrib: out << "MultDistrib"; return out;
     case UltAddOne: out << "UltAddOne"; return out;
-    case ConcatToMult: out << "ConcatToMult"; return out;
     case MultSltMult: out << "MultSltMult"; return out;
     case BitConst: out << "BitConst"; return out;
     default: Unreachable();
@@ -363,132 +335,6 @@ class RewriteRule
       return node;
     }
   }
-};
-
-/** Have to list all the rewrite rules to get the statistics out */
-struct AllRewriteRules
-{
-  RewriteRule<EmptyRule> rule00;
-  RewriteRule<ConcatFlatten> rule01;
-  RewriteRule<ConcatExtractMerge> rule02;
-  RewriteRule<ConcatConstantMerge> rule03;
-  RewriteRule<ExtractExtract> rule04;
-  RewriteRule<ExtractWhole> rule05;
-  RewriteRule<ExtractConcat> rule06;
-  RewriteRule<ExtractConstant> rule07;
-  RewriteRule<FailEq> rule08;
-  RewriteRule<SimplifyEq> rule09;
-  RewriteRule<ReflexivityEq> rule10;
-  RewriteRule<UgtEliminate> rule11;
-  RewriteRule<SgtEliminate> rule12;
-  RewriteRule<UgeEliminate> rule13;
-  RewriteRule<SgeEliminate> rule14;
-  RewriteRule<NegMult> rule15;
-  RewriteRule<NegSub> rule16;
-  RewriteRule<RepeatEliminate> rule17;
-  RewriteRule<RotateLeftEliminate> rule18;
-  RewriteRule<RotateRightEliminate> rule19;
-  RewriteRule<NandEliminate> rule20;
-  RewriteRule<NorEliminate> rule21;
-  RewriteRule<SdivEliminate> rule22;
-  RewriteRule<SremEliminate> rule23;
-  RewriteRule<SmodEliminate> rule24;
-  RewriteRule<EvalConcat> rule25;
-  RewriteRule<EvalAnd> rule26;
-  RewriteRule<EvalOr> rule27;
-  RewriteRule<EvalXor> rule28;
-  RewriteRule<EvalNot> rule29;
-  RewriteRule<EvalSlt> rule30;
-  RewriteRule<EvalMult> rule31;
-  RewriteRule<EvalAdd> rule32;
-  RewriteRule<XorSimplify> rule33;
-  RewriteRule<EvalUdiv> rule34;
-  RewriteRule<EvalUrem> rule35;
-  RewriteRule<EvalShl> rule36;
-  RewriteRule<EvalLshr> rule37;
-  RewriteRule<EvalAshr> rule38;
-  RewriteRule<EvalUlt> rule39;
-  RewriteRule<EvalUle> rule40;
-  RewriteRule<EvalSle> rule41;
-  RewriteRule<EvalExtract> rule43;
-  RewriteRule<EvalSignExtend> rule44;
-  RewriteRule<EvalRotateLeft> rule45;
-  RewriteRule<EvalRotateRight> rule46;
-  RewriteRule<EvalEquals> rule47;
-  RewriteRule<EvalNeg> rule48;
-  RewriteRule<ShlByConst> rule50;
-  RewriteRule<LshrByConst> rule51;
-  RewriteRule<AshrByConst> rule52;
-  RewriteRule<ExtractNot> rule54;
-  RewriteRule<DoubleNeg> rule56;
-  RewriteRule<NotConcat> rule57;
-  RewriteRule<UltZero> rule68;
-  RewriteRule<UleZero> rule69;
-  RewriteRule<ZeroUle> rule70;
-  RewriteRule<ZeroExtendEliminate> rule73;
-  RewriteRule<UleMax> rule74;
-  RewriteRule<SleEliminate> rule77;
-  RewriteRule<SubEliminate> rule82;
-  RewriteRule<XorOnes> rule83;
-  RewriteRule<XorZero> rule84;
-  RewriteRule<MultSlice> rule85;
-  RewriteRule<FlattenAssocCommutNoDuplicates> rule86;
-  RewriteRule<MultPow2> rule87;
-  RewriteRule<ExtractMultLeadingBit> rule88;
-  RewriteRule<NegIdemp> rule91;
-  RewriteRule<UdivPow2> rule92;
-  RewriteRule<UdivZero> rule93;
-  RewriteRule<UdivOne> rule94;
-  RewriteRule<UremPow2> rule95;
-  RewriteRule<UremOne> rule96;
-  RewriteRule<UremSelf> rule97;
-  RewriteRule<ShiftZero> rule98;
-  RewriteRule<XnorEliminate> rule100;
-  RewriteRule<NotIdemp> rule102;
-  RewriteRule<UleSelf> rule103;
-  RewriteRule<FlattenAssocCommut> rule104;
-  RewriteRule<AddCombineLikeTerms> rule105;
-  RewriteRule<MultSimplify> rule106;
-  RewriteRule<MultDistribConst> rule107;
-  RewriteRule<AndSimplify> rule108;
-  RewriteRule<OrSimplify> rule109;
-  RewriteRule<NegAdd> rule110;
-  RewriteRule<SolveEq> rule112;
-  RewriteRule<BitwiseEq> rule113;
-  RewriteRule<UltOne> rule114;
-  RewriteRule<MultDistrib> rule118;
-  RewriteRule<UltAddOne> rule119;
-  RewriteRule<ConcatToMult> rule120;
-  RewriteRule<RedorEliminate> rule122;
-  RewriteRule<RedandEliminate> rule123;
-  RewriteRule<SignExtendEqConst> rule124;
-  RewriteRule<SignExtendUltConst> rule126;
-  RewriteRule<ZeroExtendUltConst> rule127;
-  RewriteRule<MultSltMult> rule128;
-  RewriteRule<BvComp> rule130;
-  RewriteRule<BvIteConstCond> rule131;
-  RewriteRule<BvIteEqualChildren> rule132;
-  RewriteRule<BvIteConstChildren> rule133;
-  RewriteRule<BvIteEqualCond> rule134;
-  RewriteRule<BvIteMergeThenIf> rule135;
-  RewriteRule<BvIteMergeElseIf> rule136;
-  RewriteRule<BvIteMergeThenElse> rule137;
-  RewriteRule<BvIteMergeElseElse> rule138;
-  RewriteRule<AndOrXorConcatPullUp> rule139;
-  RewriteRule<NegEliminate> rule140;
-  RewriteRule<OrEliminate> rule141;
-  RewriteRule<XorEliminate> rule142;
-  RewriteRule<SdivEliminate> rule143;
-  RewriteRule<SremEliminate> rule144;
-  RewriteRule<SmodEliminate> rule145;
-  RewriteRule<UgtUrem> rule146;
-  RewriteRule<UltOnes> rule147;
-  RewriteRule<UaddoEliminate> rule148;
-  RewriteRule<SaddoEliminate> rule149;
-  RewriteRule<UmuloEliminate> rule150;
-  RewriteRule<SmuloEliminate> rule151;
-  RewriteRule<UsuboEliminate> rule152;
-  RewriteRule<SsuboEliminate> rule153;
 };
 
 template <>

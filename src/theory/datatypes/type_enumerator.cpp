@@ -12,9 +12,12 @@
 
 #include "theory/datatypes/type_enumerator.h"
 
+#include <sstream>
+
 #include "expr/ascription_type.h"
 #include "expr/codatatype_bound_variable.h"
 #include "expr/dtype_cons.h"
+#include "smt/logic_exception.h"
 #include "theory/datatypes/datatypes_rewriter.h"
 #include "theory/datatypes/theory_datatypes_utils.h"
 
@@ -252,6 +255,16 @@ void DatatypesEnumerator::init()
     // find the "zero" term via mkGroundTerm
     Trace("dt-enum-debug") << "make ground term..." << std::endl;
     Trace("dt-enum-debug") << "done : " << d_zeroTerm << std::endl;
+    if (d_zeroTerm.isNull())
+    {
+      // No ground value exists, so the datatype is not well-founded. Calling
+      // the increment function below would construct a child enumerator for
+      // the same type and recurse without bound.
+      std::stringstream ss;
+      ss << "Cannot enumerate values of non-well-founded datatype "
+         << d_datatype.getName();
+      throw LogicException(ss.str());
+    }
     Assert(d_zeroTerm.getKind() == Kind::APPLY_CONSTRUCTOR);
     d_has_debruijn = 0;
   }

@@ -49,7 +49,6 @@ libcvc5_add_sources(
   options/option_exception.h
   options/options_handler.cpp
   options/options_handler.h
-  options/options_listener.h
   options/options_public.h
   preprocessing/assertion_pipeline.cpp
   preprocessing/assertion_pipeline.h
@@ -295,7 +294,6 @@ libcvc5_add_sources(
   prop/sat_solver.h
   prop/sat_solver_factory.cpp
   prop/sat_solver_factory.h
-  prop/sat_solver_types.cpp
   prop/sat_solver_types.h
   prop/skolem_def_manager.cpp
   prop/skolem_def_manager.h
@@ -392,8 +390,6 @@ libcvc5_add_sources(
   theory/arith/arith_msum.h
   theory/arith/arith_poly_norm.cpp
   theory/arith/arith_poly_norm.h
-  theory/arith/arith_preprocess.cpp
-  theory/arith/arith_preprocess.h
   theory/arith/arith_proof_rcons.cpp
   theory/arith/arith_proof_rcons.h
   theory/arith/arith_proof_utilities.cpp
@@ -842,10 +838,36 @@ libcvc5_add_sources(
   theory/quantifiers/cegqi/nested_qe.h
   theory/quantifiers/cegqi/vts_term_cache.cpp
   theory/quantifiers/cegqi/vts_term_cache.h
-  theory/quantifiers/conjecture_generator.cpp
-  theory/quantifiers/conjecture_generator.h
   theory/quantifiers/dynamic_rewrite.cpp
   theory/quantifiers/dynamic_rewrite.h
+  theory/quantifiers/eager/bool_var_data.h
+  theory/quantifiers/eager/cg_table.cpp
+  theory/quantifiers/eager/cg_table.h
+  theory/quantifiers/eager/checker.h
+  theory/quantifiers/eager/clause.h
+  theory/quantifiers/eager/egraph.cpp
+  theory/quantifiers/eager/egraph.h
+  theory/quantifiers/eager/enode.cpp
+  theory/quantifiers/eager/enode.h
+  theory/quantifiers/eager/fingerprints.cpp
+  theory/quantifiers/eager/fingerprints.h
+  theory/quantifiers/eager/lemma_proof_generator.cpp
+  theory/quantifiers/eager/lemma_proof_generator.h
+  theory/quantifiers/eager/mam.h
+  theory/quantifiers/eager/pending.cpp
+  theory/quantifiers/eager/prop_core.cpp
+  theory/quantifiers/eager/prop_core.h
+  theory/quantifiers/eager/qi_queue.h
+  theory/quantifiers/eager/quantifier_manager.h
+  theory/quantifiers/eager/quantifier_normalizer.cpp
+  theory/quantifiers/eager/quantifier_normalizer.h
+  theory/quantifiers/eager/relevancy.cpp
+  theory/quantifiers/eager/relevancy.h
+  theory/quantifiers/eager/smt_context.h
+  theory/quantifiers/eager/statistics.h
+  theory/quantifiers/eager/trail.h
+  theory/quantifiers/eager/watch_list.cpp
+  theory/quantifiers/eager/watch_list.h
   theory/quantifiers/ematching/candidate_generator.cpp
   theory/quantifiers/ematching/candidate_generator.h
   theory/quantifiers/ematching/ho_trigger.cpp
@@ -924,6 +946,10 @@ libcvc5_add_sources(
   theory/quantifiers/ieval/term_evaluator.h
   theory/quantifiers/index_trie.cpp
   theory/quantifiers/index_trie.h
+  theory/quantifiers/induction/conjecture_generator.cpp
+  theory/quantifiers/induction/conjecture_generator.h
+  theory/quantifiers/induction/e_match.cpp
+  theory/quantifiers/induction/e_match.h
   theory/quantifiers/inst_match.cpp
   theory/quantifiers/inst_match.h
   theory/quantifiers/inst_match_trie.cpp

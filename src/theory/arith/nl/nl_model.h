@@ -263,8 +263,6 @@ class NlModel : protected EnvObj
   Node d_one;
   Node d_two;
   Node d_true;
-  Node d_false;
-  Node d_null;
   /**
    * lower and upper bounds for check model
    *

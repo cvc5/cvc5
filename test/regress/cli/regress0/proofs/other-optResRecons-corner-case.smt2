@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; COMMAND-LINE: --no-early-exit --check-proofs --proof-granularity=theory-rewrite --proof-check=lazy --dag-thresh=0
 ; EXIT: 0
 ; SCRUBBER: grep -v -E '.*'

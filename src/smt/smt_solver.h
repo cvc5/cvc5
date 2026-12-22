@@ -45,6 +45,7 @@ class QuantifiersEngine;
 namespace smt {
 
 struct SolverEngineStatistics;
+class IllegalChecker;
 
 /**
  * A solver for SMT queries.
@@ -111,6 +112,12 @@ class SmtSolver : protected EnvObj
   Assertions& getAssertions();
   //------------------------------------------ end access methods
   /**
+   * Validate the active inputs and install the assumptions of the new query.
+   */
+  void setAssumptions(const std::vector<Node>& assumptions);
+  /** Reject work after an error may have left the solver partially updated. */
+  void checkUsable() const;
+  /**
    * Preprocess the assertions. This calls the preprocessor on the assertions
    * d_asserts and records d_ppAssertions / d_ppSkolemMap if necessary.
    */
@@ -138,10 +145,16 @@ class SmtSolver : protected EnvObj
   bool trackPreprocessedAssertions() const;
   /** Finish initialization of preprocessor */
   void finishInitPreprocessor();
+  /** Record a failure and unwind the decision trail. */
+  void recordFailure();
   /** The preprocessor of this SMT solver */
   Preprocessor d_pp;
   /** Assertions manager */
   Assertions d_asserts;
+  /** Validates the assertions for the active logic and options. */
+  std::unique_ptr<IllegalChecker> d_illegalChecker;
+  /** Whether processing or solving failed after changing internal state. */
+  bool d_failed = false;
   /** Reference to the statistics of SolverEngine */
   SolverEngineStatistics& d_stats;
   /** The theory engine */

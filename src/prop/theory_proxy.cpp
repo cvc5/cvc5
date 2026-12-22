@@ -46,7 +46,6 @@ TheoryProxy::TheoryProxy(Env& env,
       d_propEngine(propEngine),
       d_cnfStream(nullptr),
       d_decisionEngine(nullptr),
-      d_trackActiveSkDefs(false),
       d_dmTrackActiveSkDefs(false),
       d_inSolve(false),
       d_theoryEngine(theoryEngine),
@@ -85,7 +84,6 @@ void TheoryProxy::finishInit(CDCLTSatSolver* ss, CnfStream* cs)
         == options::JutificationSkolemRlvMode::ASSERT)
     {
       d_dmTrackActiveSkDefs = true;
-      d_trackActiveSkDefs = true;
     }
   }
   else
@@ -93,12 +91,7 @@ void TheoryProxy::finishInit(CDCLTSatSolver* ss, CnfStream* cs)
     d_decisionEngine.reset(new decision::DecisionEngineEmpty(d_env));
   }
   // make the theory preregistrar
-  d_prr.reset(new TheoryPreregistrar(d_env, d_theoryEngine, ss, cs));
-  // compute if we need to track skolem definitions
-  if (d_prr->needsActiveSkolemDefs())
-  {
-    d_trackActiveSkDefs = true;
-  }
+  d_prr.reset(new TheoryPreregistrar(d_env, d_theoryEngine));
   if (options().theory.lemmaInprocess != options::LemmaInprocessMode::NONE)
   {
     d_lemip.reset(new LemmaInprocess(d_env, cs, *d_zll.get()));
@@ -156,7 +149,7 @@ void TheoryProxy::notifyInputFormulas(
     {
       notifySkolemDefinition(assertions[i], skolem);
     }
-    notifyAssertion(assertions[i], skolem, false);
+    notifyAssertion(assertions[i], skolem);
   }
 
   // the zero-level learner needs to be notified of the input assertions, to
@@ -173,10 +166,7 @@ void TheoryProxy::notifySkolemDefinition(Node a, TNode skolem)
   d_skdm->notifySkolemDefinition(skolem, a);
 }
 
-void TheoryProxy::notifyAssertion(Node a,
-                                  TNode skolem,
-                                  bool isLemma,
-                                  bool local)
+void TheoryProxy::notifyAssertion(Node a, TNode skolem, bool local)
 {
   // ignore constants
   if (a.isConst())
@@ -197,17 +187,12 @@ void TheoryProxy::notifyAssertion(Node a,
   }
   // Otherwise, it is a skolem definition that will be activated dynamically
   // in TheoryProxy::theoryCheck.
-
-  // notify the preregistrar
-  d_prr->addAssertion(a, skolem, isLemma);
 }
 
 void TheoryProxy::theoryCheck(theory::Theory::Effort effort)
 {
   Trace("theory-proxy") << "TheoryProxy: check " << effort << std::endl;
   d_activatedSkDefs = false;
-  // check with the preregistrar
-  d_prr->check();
   TNode assertion;
   int32_t alevel;
   while (!d_queue.empty())
@@ -227,18 +212,11 @@ void TheoryProxy::theoryCheck(theory::Theory::Effort effort)
       }
     }
     // notify the preregister utility, which may trigger new preregistrations
-    if (!d_prr->notifyAsserted(assertion))
-    {
-      // the preregistrar determined we should not assert this assertion, which
-      // can be the case for Boolean variables that we are notified about for
-      // the purposes of updating justification when using preregistration
-      // mode relevant.
-      continue;
-    }
+    d_prr->notifyAsserted(assertion);
     // now, assert to theory engine
     Trace("prereg") << "assert: " << assertion << std::endl;
     d_theoryEngine->assertFact(assertion);
-    if (d_trackActiveSkDefs)
+    if (d_dmTrackActiveSkDefs)
     {
       Assert(d_skdm != nullptr);
       // Assertion makes all skolems in assertion active,
@@ -249,11 +227,7 @@ void TheoryProxy::theoryCheck(theory::Theory::Effort effort)
       {
         // notify the decision engine of the skolem definitions that have become
         // active due to the assertion.
-        if (d_dmTrackActiveSkDefs)
-        {
-          d_decisionEngine->addLocalAssertions(activeSkolemDefs);
-        }
-        d_prr->notifyActiveSkolemDefs(activeSkolemDefs);
+        d_decisionEngine->addLocalAssertions(activeSkolemDefs);
         // if we are doing a FULL effort check (propagating with no remaining
         // decisions) and a new skolem definition becomes active, then the SAT
         // assignment is not complete.
@@ -393,19 +367,23 @@ void TheoryProxy::enqueueTheoryLiteral(const SatLiteral& l)
   d_queue.push(std::make_pair(literalNode, context()->getLevel() - 1));
 }
 
+SatLiteral TheoryProxy::getNextTheoryDecisionRequest()
+{
+  TNode n = d_theoryEngine->getNextDecisionRequest();
+  return n.isNull() ? undefSatLiteral : d_cnfStream->getLiteral(n);
+}
+
 SatLiteral TheoryProxy::getNextDecisionRequest(bool& requirePhase,
                                                bool& stopSearch)
 {
   Trace("theory-proxy") << "TheoryProxy: getNextDecisionRequest" << std::endl;
   requirePhase = false;
   stopSearch = false;
-  SatLiteral res = undefSatLiteral;
-  TNode n = d_theoryEngine->getNextDecisionRequest();
-  if (!n.isNull())
+  SatLiteral res = getNextTheoryDecisionRequest();
+  if (res != undefSatLiteral)
   {
     Trace("theory-proxy") << "... return next theory decision" << std::endl;
     requirePhase = true;
-    res = d_cnfStream->getLiteral(n);
   }
   else
   {

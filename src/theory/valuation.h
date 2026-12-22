@@ -249,6 +249,13 @@ class Valuation
   context::CDList<Assertion>::const_iterator factsBegin(TheoryId tid);
   /** The beginning iterator of facts for theory tid.*/
   context::CDList<Assertion>::const_iterator factsEnd(TheoryId tid);
+  /**
+   * Notify that atom is the atom of an internal fact, i.e. one that is
+   * asserted directly to an equality engine and hence does not appear in the
+   * facts of any theory. This marks the terms of atom as relevant in the
+   * quantifiers term database.
+   */
+  void notifyInternalFact(TNode atom);
 }; /* class Valuation */
 
 }  // namespace theory

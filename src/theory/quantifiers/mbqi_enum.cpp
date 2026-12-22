@@ -556,6 +556,15 @@ bool MbqiEnum::constructInstantiation(
       queryCheck = queryCurr.substitute(v, TNode(retc));
       queryCheck = rewrite(queryCheck);
       Trace("mbqi-enum-model") << "...check " << queryCheck << std::endl;
+      // The model values in the query may contain terms that the subsolver
+      // rejects, e.g. a constant array when arraysExp is disabled. If so, we
+      // cannot check candidates for this quantified formula.
+      if (expr::hasSubtermKinds(d_parent.d_nonClosedKinds, queryCheck))
+      {
+        Trace("mbqi-enum") << "...query has non-closed kinds, fail"
+                           << std::endl;
+        return false;
+      }
       Result r = d_parent.checkWithSubsolverSimple(queryCheck, ssi);
       success = (r != Result::UNSAT);
       if (success)

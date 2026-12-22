@@ -74,12 +74,6 @@ void TermRegistry::addQuantifierBody(TNode n) { addTermInternal(n, true); }
 
 void TermRegistry::eqNotifyNewClass(TNode t) { addTermInternal(t, false); }
 
-void TermRegistry::eqNotifyMerge(TNode t1, TNode t2)
-{
-  // notify the term database
-  d_termDb->eqNotifyMerge(t1, t2);
-}
-
 void TermRegistry::addTermInternal(TNode n, bool withinQuant)
 {
   // don't add terms in quantifier bodies

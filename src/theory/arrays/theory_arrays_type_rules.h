@@ -44,16 +44,6 @@ struct ArrayStoreTypeRule
   static bool computeIsConst(NodeManager* nodeManager, TNode n);
 };
 
-struct ArrayLambdaTypeRule
-{
-  static TypeNode preComputeType(NodeManager* nm, TNode n);
-
-  static TypeNode computeType(NodeManager* nodeManager,
-                              TNode n,
-                              bool check,
-                              std::ostream* errOut);
-};
-
 struct ArraysProperties
 {
   static Cardinality computeCardinality(TypeNode type);
@@ -61,16 +51,6 @@ struct ArraysProperties
   static bool isWellFounded(TypeNode type);
 
   static Node mkGroundTerm(TypeNode type);
-};
-
-struct ArrayEqRangeTypeRule
-{
-  static TypeNode preComputeType(NodeManager* nm, TNode n);
-
-  static TypeNode computeType(NodeManager* nodeManager,
-                              TNode n,
-                              bool check,
-                              std::ostream* errOut);
 };
 
 }  // namespace arrays

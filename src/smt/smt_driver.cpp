@@ -16,10 +16,8 @@
 #include "options/main_options.h"
 #include "options/smt_options.h"
 #include "options/theory_options.h"
-#include "prop/prop_engine.h"
 #include "smt/context_manager.h"
 #include "smt/env.h"
-#include "smt/logic_exception.h"
 #include "smt/smt_solver.h"
 #include "theory/theory_engine.h"
 
@@ -31,7 +29,6 @@ SmtDriver::SmtDriver(Env& env, SmtSolver& smt, ContextManager* ctx)
       d_smt(smt),
       d_ctx(ctx),
       d_ap(env),
-      d_illegalChecker(env),
       d_hasAssumptions(false),
       d_modelVerifier(env),
       d_satFromModelVerify(false)
@@ -54,83 +51,54 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
   {
     d_ctx->notifyCheckSat(hasAssumptions);
   }
+  d_smt.setAssumptions(assumptions);
   d_hasAssumptions = hasAssumptions;
-  Assertions& as = d_smt.getAssertions();
+
   Result result;
-  try
+  Trace("smt") << "SmtSolver::check()" << std::endl;
+
+  ResourceManager* rm = d_env.getResourceManager();
+  // if we are already out of (cumulative) resources, or termination has
+  // been requested
+  if (rm->out())
   {
-    // then, initialize the assertions
-    as.setAssumptions(assumptions);
-
-    // the assertions are now finalized, we call the illegal checker to
-    // verify that any new assertions are legal
-    d_illegalChecker.checkAssertions(as);
-
-    // make the check, where notice smt engine should be fully inited by now
-
-    Trace("smt") << "SmtSolver::check()" << std::endl;
-
-    ResourceManager* rm = d_env.getResourceManager();
-    // if we are already out of (cumulative) resources, or termination has
-    // been requested
-    if (rm->out())
+    UnknownExplanation why = UnknownExplanation::INTERRUPTED;
+    if (rm->outOfResources())
     {
-      UnknownExplanation why = UnknownExplanation::INTERRUPTED;
-      if (rm->outOfResources())
-      {
-        why = UnknownExplanation::RESOURCEOUT;
-      }
-      else if (rm->outOfTime())
-      {
-        why = UnknownExplanation::TIMEOUT;
-      }
-      result = Result(Result::UNKNOWN, why);
+      why = UnknownExplanation::RESOURCEOUT;
     }
-    else
+    else if (rm->outOfTime())
     {
-      bool checkAgain = true;
-      do
-      {
-        // get the next assertions, store in d_ap
-        getNextAssertionsInternal(d_ap);
-        // check sat based on the driver strategy
-        result = checkSatNext(d_ap);
-        // if we were asked to check again
-        if (result.getStatus() == Result::UNKNOWN
-            && result.getUnknownExplanation()
-                   == UnknownExplanation::REQUIRES_CHECK_AGAIN)
-        {
-          // finish init to construct new theory/prop engine
-          d_smt.finishInit();
-        }
-        else
-        {
-          checkAgain = false;
-        }
-      } while (checkAgain);
+      why = UnknownExplanation::TIMEOUT;
     }
+    result = Result(Result::UNKNOWN, why);
   }
-  catch (const LogicException& e)
+  else
   {
-    // The exception may have been throw during solving, backtrack to reset the
-    // decision level to the level expected after this method finishes
-    d_smt.getPropEngine()->resetTrail();
-    throw;
-  }
-  catch (const TypeCheckingExceptionPrivate& e)
-  {
-    // The exception has been throw during solving, backtrack to reset the
-    // decision level to the level expected after this method finishes. Note
-    // that we do not expect type checking exceptions to occur during solving.
-    // However, if they occur due to a bug, we don't want to additionally cause
-    // an assertion failure.
-    d_smt.getPropEngine()->resetTrail();
-    throw;
+    bool checkAgain = true;
+    do
+    {
+      // get the next assertions, store in d_ap
+      getNextAssertionsInternal(d_ap);
+      // check sat based on the driver strategy
+      result = checkSatNext(d_ap);
+      // if we were asked to check again
+      if (result.getStatus() == Result::UNKNOWN
+          && result.getUnknownExplanation()
+                 == UnknownExplanation::REQUIRES_CHECK_AGAIN)
+      {
+        // finish init to construct new theory/prop engine
+        d_smt.finishInit();
+      }
+      else
+      {
+        checkAgain = false;
+      }
+    } while (checkAgain);
   }
   // Check whether an unknown result can be strengthened to "sat", which is the
   // case if the candidate model can be verified to satisfy the input
-  // assertions. Note this is done before the context is popped below, so that
-  // the assumptions of this call are taken into account.
+  // assertions and assumptions before the next call pops their context.
   if (options().smt.modelVerify)
   {
     if (result.getStatus() == Result::UNKNOWN && verifyUnknownModel(result))
@@ -141,10 +109,6 @@ Result SmtDriver::checkSat(const std::vector<Node>& assumptions)
       result = Result(Result::SAT);
       d_satFromModelVerify = true;
     }
-  }
-  if (d_ctx)
-  {
-    d_ctx->notifyCheckSatResult(hasAssumptions);
   }
   return result;
 }

@@ -150,7 +150,7 @@ class PropPfManager : protected EnvObj
    * engine's proof with the preprocessing proof) and these changes survive for
    * a next check-sat call.
    */
-  void checkProof(const context::CDList<Node>& assertions);
+  void checkProof(const std::vector<Node>& assertions);
 
   /** Normalizes a clause node and registers it in the SAT proof manager.
    *

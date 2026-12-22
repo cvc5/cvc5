@@ -329,7 +329,6 @@ const static std::unordered_map<Kind, std::pair<internal::Kind, std::string>>
         KIND_ENUM(Kind::SELECT, internal::Kind::SELECT),
         KIND_ENUM(Kind::STORE, internal::Kind::STORE),
         KIND_ENUM(Kind::CONST_ARRAY, internal::Kind::STORE_ALL),
-        KIND_ENUM(Kind::EQ_RANGE, internal::Kind::EQ_RANGE),
         /* Datatypes -------------------------------------------------------- */
         KIND_ENUM(Kind::APPLY_SELECTOR, internal::Kind::APPLY_SELECTOR),
         KIND_ENUM(Kind::APPLY_CONSTRUCTOR, internal::Kind::APPLY_CONSTRUCTOR),
@@ -4587,6 +4586,16 @@ bool Datatype::isWellFounded() const
   CVC5_API_TRY_CATCH_END;
 }
 
+bool Datatype::hasNestedRecursion() const
+{
+  CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK_NOT_NULL;
+  //////// all checks before this line
+  return d_dtype->hasNestedRecursion();
+  ////////
+  CVC5_API_TRY_CATCH_END;
+}
+
 bool Datatype::isNull() const
 {
   CVC5_API_TRY_CATCH_BEGIN;
@@ -6839,7 +6848,6 @@ void Solver::resetInternal()
   d_slv.reset();
   d_slv.reset(
       new internal::SolverEngine(d_tm.d_nm.get(), d_originalOptions.get()));
-  d_slv->setSolver(this);
   d_rng.reset(new internal::Random(d_slv->getOptions().driver.seed));
   // connect the terminator to the new engine
   if (d_terminator != nullptr)
@@ -7980,10 +7988,10 @@ Term Solver::declarePool(const std::string& symbol,
   CVC5_API_SOLVER_CHECK_TERMS(initValue);
   //////// all checks before this line
   internal::TypeNode setType = d_tm.d_nm->mkSetType(*sort.d_type);
-  internal::Node pool = d_tm.mkVarHelper(setType, symbol);
+  // Pools are global symbols, so we use a constant rather than a variable.
+  internal::Node pool = d_tm.mkConstHelper(setType, symbol, true);
   std::vector<internal::Node> initv = Term::termVectorToNodes(initValue);
   d_slv->declarePool(pool, initv);
-  d_tm.increment_vars_consts_stats(setType, true);
   return Term(d_tm.d_nm, pool);
   ////////
   CVC5_API_TRY_CATCH_END;

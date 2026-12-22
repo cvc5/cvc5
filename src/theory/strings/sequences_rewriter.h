@@ -227,6 +227,8 @@ class SequencesRewriter : public TheoryRewriter
                                            StringsEntail& sent);
   /** Rewrite based on MACRO_STR_IN_RE_INCLUSION */
   Node rewriteViaMacroStrInReInclusion(const Node& n);
+  /** Rewrite based on MACRO_STR_COMPONENT_NCTN */
+  Node rewriteViaMacroStrComponentNctn(const Node& n);
   /** Rewrite based on MACRO_STR_SPLIT_CTN */
   Node rewriteViaMacroStrSplitCtn(const Node& n);
   /** Rewrite based on STR_INDEXOF_RE_EVAL */
@@ -385,12 +387,6 @@ class SequencesRewriter : public TheoryRewriter
    */
   Node rewritePrefixSuffix(Node node);
 
-  /** rewrite str.to_code
-   * This is the entry point for post-rewriting terms n of the form
-   *   str.to_code( t )
-   * Returns the rewritten form of node.
-   */
-  Node rewriteStringToCode(Node node);
   /** rewrite seq.unit
    * This is the entry point for post-rewriting terms n of the form
    *   seq.unit( t )

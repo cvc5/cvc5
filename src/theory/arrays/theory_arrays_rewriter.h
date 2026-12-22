@@ -48,12 +48,6 @@ class TheoryArraysRewriter : public TheoryRewriter
                                 TNode node,
                                 Cardinality indexCard);
 
-  /* Expands the eqrange predicate (eqrange a b i j) to the quantified formula
-   * (forall ((x T))
-   *  (=> (and (<= i x) (<= x j)) (= (select a x) (select b x)))).
-   */
-  static Node expandEqRange(NodeManager* nm, TNode node);
-
   RewriteResponse postRewrite(TNode node) override;
 
   RewriteResponse preRewrite(TNode node) override;
@@ -66,8 +60,6 @@ class TheoryArraysRewriter : public TheoryRewriter
    * cannot be rewritten.
    */
   Node rewriteViaRule(ProofRewriteRule id, const Node& n) override;
-
-  Node expandDefinition(Node node) override;
 
   /**
    * Puts array constant node into normal form. This is so that array constants

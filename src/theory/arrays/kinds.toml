@@ -49,14 +49,6 @@ comment   = "array store; first parameter is an array term, second is the store 
 typerule  = "::cvc5::internal::theory::arrays::ArrayStoreTypeRule"
 construle = "::cvc5::internal::theory::arrays::ArrayStoreTypeRule"
 
-# eqrange a b i j  \forall k. i <= k <= j -> a[k] = b[k]
-[[kinds]]
-type = "operator"
-name     = "EQ_RANGE"
-children = 4
-comment  = "equality of two arrays over an index range lower/upper"
-typerule = "::cvc5::internal::theory::arrays::ArrayEqRangeTypeRule"
-
 # storeall t e  is  \all i in indexType(t) <= e
 [[kinds]]
 type      = "constant"
@@ -67,15 +59,3 @@ hasher    = "::cvc5::internal::ArrayStoreAllHashFunction"
 header    = "expr/array_store_all.h"
 comment   = "array store-all; payload is an instance of the cvc5::internal::ArrayStoreAll class (this is not supported by arrays decision procedure yet, but it is used for returned array models)"
 typerule  = "::cvc5::internal::theory::arrays::ArrayStoreTypeRule"
-
-# used internally for substitutions in models (e.g. the Boolean terms converter)
-# The (single) argument is a lambda(x:T):U.  Type of the array lambda is
-# Array T of U.  Thus ARRAY_LAMBDA LAMBDA(x:INT) . (read a x) is the same array
-# as a.  ARRAY_LAMBDA LAMBDA(x:INT) . (read a (- x 1)) is the same array as
-# as a shifted over one.
-[[kinds]]
-type     = "operator"
-name     = "ARRAY_LAMBDA"
-children = 1
-comment  = "array lambda (internal-only symbol)"
-typerule = "::cvc5::internal::theory::arrays::ArrayLambdaTypeRule"

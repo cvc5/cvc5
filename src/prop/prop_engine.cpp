@@ -392,11 +392,11 @@ void PropEngine::assertLemmasInternal(
   if (!trn.isNull())
   {
     // notify the theory proxy of the lemma
-    d_theoryProxy->notifyAssertion(trn.getProven(), TNode::null(), true, local);
+    d_theoryProxy->notifyAssertion(trn.getProven(), TNode::null(), local);
   }
   for (const theory::SkolemLemma& lem : ppLemmas)
   {
-    d_theoryProxy->notifyAssertion(lem.getProven(), lem.d_skolem, true, local);
+    d_theoryProxy->notifyAssertion(lem.getProven(), lem.d_skolem, local);
   }
   Trace("prop") << "Finish " << trn << std::endl;
 }
@@ -810,7 +810,7 @@ bool PropEngine::properExplanation(TNode node, TNode expl) const
   return true;
 }
 
-void PropEngine::checkProof(const context::CDList<Node>& assertions)
+void PropEngine::checkProof(const std::vector<Node>& assertions)
 {
   if (!d_env.isSatProofProducing())
   {

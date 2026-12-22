@@ -195,6 +195,10 @@ class Theory : protected EnvObj
    * asserted.
    */
   bool d_checkEarlyExit;
+  /** Whether -o theory-events is on, cached since assertFact is hot. */
+  bool d_outputTheoryEvents;
+  /** Print the assert event for -o theory-events. */
+  void printAssertEvent(TNode assertion);
 
   /**
    * Are proofs enabled?
@@ -420,6 +424,10 @@ class Theory : protected EnvObj
     Trace("theory") << "Theory<" << getId() << ">::assertFact["
                     << context()->getLevel() << "](" << assertion << ", "
                     << (isPreregistered ? "true" : "false") << ")" << std::endl;
+    if (d_outputTheoryEvents)
+    {
+      printAssertEvent(assertion);
+    }
     d_facts.push_back(Assertion(assertion, isPreregistered));
   }
 
@@ -813,8 +821,6 @@ class Theory : protected EnvObj
   /** The care graph the theory will use during combination. */
   CareGraph* d_careGraph;
 
-  /** Pointer to the decision manager. */
-  DecisionManager* d_decManager;
 }; /* class Theory */
 
 std::ostream& operator<<(std::ostream& os, theory::Theory::Effort level);

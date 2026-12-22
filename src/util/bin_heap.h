@@ -310,14 +310,6 @@ class BinaryHeap
     swap(i, j, at_i, at_j);
   }
 
-  inline void swapPointers(HElement* at_i, HElement* at_j)
-  {
-    // still works if at_i == at_j
-    size_t i = at_i->d_pos;
-    size_t j = at_j->d_pos;
-    swap(i, j, at_i, at_j);
-  }
-
   inline void swap(size_t i, size_t j, HElement* at_i, HElement* at_j)
   {
     // still works if i == j

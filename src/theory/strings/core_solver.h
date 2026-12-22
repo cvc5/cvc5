@@ -207,13 +207,6 @@ class CoreSolver : public InferSideEffectProcess, protected EnvObj
    * shown to be helpful.
    */
   void checkLengthsEqc();
-  /** check register terms for normal forms
-   *
-   * This calls registerTerm(str.++(t1, ..., tn ), 3) on the normal forms
-   * (t1, ..., tn) of all string equivalence classes { s1, ..., sm } such that
-   * there does not exist a term of the form str.len(si) in the current context.
-   */
-  void checkRegisterTermsNormalForms();
   //-----------------------end inference steps
 
   //--------------------------- query functions
@@ -280,6 +273,12 @@ class CoreSolver : public InferSideEffectProcess, protected EnvObj
   //--------------------------end for checkFlatForm
 
   //--------------------------for checkCycles
+  /**
+   * Search for a cycle starting at eqc. When returning a cycle representative,
+   * exp contains pairs (= component next-representative),
+   * (= current-representative concatenation) in reverse traversal order.
+   * Reflexive equalities are retained to preserve the pairs for proofs.
+   */
   Node checkCycles(Node eqc, std::vector<Node>& curr, std::vector<Node>& exp);
   //--------------------------end for checkCycles
 
@@ -468,11 +467,7 @@ class CoreSolver : public InferSideEffectProcess, protected EnvObj
   /** Commonly used constants */
   Node d_true;
   Node d_false;
-  Node d_zero;
   Node d_one;
-  Node d_neg_one;
-  /** empty vector (used for trivial explanations) */
-  std::vector<Node> d_emptyVec;
   /**
    * The list of equivalence classes of type string. These are ordered based
    * on the ordering described in checkCycles.

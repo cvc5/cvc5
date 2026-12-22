@@ -561,6 +561,24 @@ cdef class Datatype:
         """
         return self.cdt.isWellFounded()
 
+    def hasNestedRecursion(self):
+        """
+            Determine if this datatype has nested recursion.
+
+            A datatype has nested recursion if, in the sorts of its selectors,
+            it occurs beneath a sort constructor that is not a datatype, either
+            directly or through other datatypes. For example, a datatype ``D``
+            with a selector of sort ``(Array Int D)`` has nested recursion. If
+            this datatype is parametric, occurrences of its instances are also
+            considered.
+
+            Datatypes with nested recursion are only supported with the expert
+            option ``dt-nested-rec``.
+
+            :return: True if this datatype has nested recursion.
+        """
+        return self.cdt.hasNestedRecursion()
+
     def isNull(self):
         """
             :return: True if this Datatype is a null object.
@@ -3525,6 +3543,19 @@ cdef class Solver:
             .. code-block:: smtlib
 
                 ( declare-pool <symbol> <sort> ( <term>* ) )
+
+            The returned pool has sort (Set S), where S is the given sort, but
+            it can only be used in quantifier annotations: as a child of
+            :py:obj:`Kind.INST_POOL`, or as the second child of
+            :py:obj:`Kind.INST_ADD_TO_POOL` or
+            :py:obj:`Kind.SKOLEM_ADD_TO_POOL`. Using it as a set is an error:
+
+            .. code-block:: smtlib
+
+                (declare-pool L Int (0 1 2))
+                (declare-fun P (Int) Bool)
+                (assert (forall ((x Int)) (! (P x) :pool (L)))) ; ok
+                (assert (set.member 0 L))                       ; error
 
             .. warning::
 

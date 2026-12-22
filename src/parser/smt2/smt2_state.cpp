@@ -39,8 +39,6 @@ void Smt2State::addArithmeticOperators()
 {
   addOperator(Kind::ADD, "+");
   addOperator(Kind::SUB, "-");
-  // SUB is converted to NEG if there is only a single operand
-  ParserState::addOperator(Kind::NEG);
   addOperator(Kind::MULT, "*");
   addOperator(Kind::LT, "<");
   addOperator(Kind::LEQ, "<=");
@@ -139,14 +137,9 @@ void Smt2State::addFiniteFieldOperators()
 
 void Smt2State::addDatatypesOperators()
 {
-  ParserState::addOperator(Kind::APPLY_CONSTRUCTOR);
-  ParserState::addOperator(Kind::APPLY_TESTER);
-  ParserState::addOperator(Kind::APPLY_SELECTOR);
-
   addIndexedOperator(Kind::APPLY_TESTER, "is");
   if (!strictModeEnabled())
   {
-    ParserState::addOperator(Kind::APPLY_UPDATER);
     addIndexedOperator(Kind::APPLY_UPDATER, "update");
     // Tuple projection is both indexed and non-indexed (when indices are empty)
     addOperator(Kind::TUPLE_PROJECT, "tuple.project");
@@ -285,9 +278,6 @@ void Smt2State::addSepOperators()
   addOperator(Kind::SEP_STAR, "sep");
   addOperator(Kind::SEP_PTO, "pto");
   addOperator(Kind::SEP_WAND, "wand");
-  ParserState::addOperator(Kind::SEP_STAR);
-  ParserState::addOperator(Kind::SEP_PTO);
-  ParserState::addOperator(Kind::SEP_WAND);
 }
 
 void Smt2State::addCoreSymbols()
@@ -327,13 +317,11 @@ void Smt2State::addOperator(Kind kind, const std::string& name)
 {
   Trace("parser") << "Smt2State::addOperator( " << kind << ", " << name << " )"
                   << std::endl;
-  ParserState::addOperator(kind);
   d_operatorKindMap[name] = kind;
 }
 
 void Smt2State::addIndexedOperator(Kind tKind, const std::string& name)
 {
-  ParserState::addOperator(tKind);
   d_indexedOpKindMap[name] = tKind;
 }
 
@@ -348,11 +336,6 @@ void Smt2State::addSkolemId(SkolemId skolemID, const std::string& name)
 {
   addOperator(Kind::SKOLEM, name);
   d_skolemMap[name] = skolemID;
-}
-
-bool Smt2State::isIndexedOperatorEnabled(const std::string& name) const
-{
-  return d_indexedOpKindMap.find(name) != d_indexedOpKindMap.end();
 }
 
 Kind Smt2State::getOperatorKind(const std::string& name) const
@@ -781,11 +764,6 @@ void Smt2State::setLogic(std::string name)
     addSkolemSymbols();
   }
 
-  if (d_logic.isTheoryEnabled(internal::theory::THEORY_UF))
-  {
-    ParserState::addOperator(Kind::APPLY_UF);
-  }
-
   if (d_logic.isHigherOrder())
   {
     addOperator(Kind::HO_APPLY, "@");
@@ -854,7 +832,6 @@ void Smt2State::setLogic(std::string name)
   {
     addOperator(Kind::SELECT, "select");
     addOperator(Kind::STORE, "store");
-    addOperator(Kind::EQ_RANGE, "eqrange");
   }
 
   if (d_logic.isTheoryEnabled(internal::theory::THEORY_BV))
@@ -1045,12 +1022,6 @@ Grammar* Smt2State::mkGrammar(const std::vector<Term>& boundVars,
 }
 
 bool Smt2State::sygus() const { return d_isSygus; }
-
-bool Smt2State::hasGrammars() const
-{
-  return sygus() || d_solver->getOption("produce-abducts") == "true"
-         || d_solver->getOption("produce-interpolants") == "true";
-}
 
 bool Smt2State::usingFreshBinders() const { return d_freshBinders; }
 

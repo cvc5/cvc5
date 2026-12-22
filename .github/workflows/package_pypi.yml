@@ -30,7 +30,6 @@ jobs:
         name:
           - manylinux-x86_64
           - manylinux-aarch64
-          - macos-x86_64
           - macos-arm64
           - windows-x86_64
           - windows-arm64
@@ -43,10 +42,6 @@ jobs:
           - name: manylinux-aarch64
             os: ubuntu-24.04-arm
             arch: aarch64
-            shell: bash
-          - name: macos-x86_64
-            os: macos-15-intel
-            macos-target: 10.13
             shell: bash
           - name: macos-arm64
             os: macos-15
@@ -111,7 +106,7 @@ jobs:
       run: echo "bin=$(cygpath -m $(dirname $(which cc)))" >> $GITHUB_OUTPUT
 
     - name: Build wheels
-      uses: pypa/cibuildwheel@v4.2.0
+      uses: pypa/cibuildwheel@v4.3.5
       with:
         package-dir: ./build/src/api/python/
       env:

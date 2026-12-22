@@ -30,7 +30,7 @@ ProofLoggerCpc::ProofLoggerCpc(Env& env,
       // we use thresh 1 since terms may come incrementally and would benefit
       // from previous eager letification
       d_eop(env, d_atp, pm->getRewriteDatabase(), 1),
-      d_eout(out, d_eop.getLetBinding(), "@t", false),
+      d_eout(out, d_eop.getLetBinding(), false),
       d_ppLogged(false),
       d_numLemmasPrinted(0)
 {
@@ -39,6 +39,10 @@ ProofLoggerCpc::ProofLoggerCpc(Env& env,
   options::ioutils::applyOutputLanguage(out, Language::LANG_SMTLIB_V2_6);
   options::ioutils::applyPrintArithLitToken(out, true);
   options::ioutils::applyPrintSkolemDefinitions(out, true);
+  // Eunoia proofs may not contain let. Sharing of terms is handled by the
+  // define commands printed by the proof printer, hence we never let SMT-LIB
+  // printing letify terms.
+  options::ioutils::applyDagThresh(out, 0);
 }
 
 ProofLoggerCpc::~ProofLoggerCpc() {}

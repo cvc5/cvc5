@@ -98,7 +98,6 @@ ExtTheory::ExtTheory(Env& env, ExtTheoryCallback& p, TheoryInferenceManager& im)
       d_has_extf(context()),
       d_lemmas(userContext())
 {
-  d_true = nodeManager()->mkConst(true);
 }
 
 // Gets all leaf terms in n.

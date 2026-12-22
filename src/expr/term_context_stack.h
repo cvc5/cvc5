@@ -15,14 +15,13 @@
 #ifndef CVC5__EXPR__TERM_CONTEXT_STACK_H
 #define CVC5__EXPR__TERM_CONTEXT_STACK_H
 
-#include "expr/term_context_node.h"
+#include "expr/node.h"
 
 namespace cvc5::internal {
 
-/**
- * A stack for term-context-sensitive terms. Its main advantage is that
- * it does not rely on explicit construction of TCtxNode for efficiency.
- */
+class TermContext;
+
+/** A stack of terms paired with their context identifiers. */
 class TCtxStack
 {
  public:
@@ -40,7 +39,7 @@ class TCtxStack
    */
   void pushChild(Node t, uint32_t tval, size_t index);
   /**
-   * Push the operator of t to the stack, where tval is the term context has
+   * Push the operator of t to the stack, where tval is the term context hash
    * of t.
    */
   void pushOp(Node t, uint32_t tval);
@@ -48,16 +47,10 @@ class TCtxStack
   void push(Node t, uint32_t tval);
   /** Pop a term from the context */
   void pop();
-  /** Clear the stack */
-  void clear();
-  /** Return the size of the stack */
-  size_t size() const;
   /** Return true if the stack is empty */
   bool empty() const;
   /** Get the current stack element */
   std::pair<Node, uint32_t> getCurrent() const;
-  /** Get the current stack element, node version */
-  TCtxNode getCurrentNode() const;
 
  private:
   /** The stack */

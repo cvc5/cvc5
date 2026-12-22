@@ -1306,6 +1306,14 @@ bool SetDefaults::incompatibleWithIncremental(const LogicInfo& logic,
     reason << "deep restarts";
     return true;
   }
+  if (opts.theory.lemmaInprocess != options::LemmaInprocessMode::NONE)
+  {
+    // lemma inprocessing simplifies lemmas based on literals learned in the
+    // current user context, hence the resulting lemmas may not be valid after
+    // that context is popped.
+    reason << "lemma inprocessing";
+    return true;
+  }
   if (opts.parallel.computePartitions > 1)
   {
     reason << "compute partitions";

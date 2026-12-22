@@ -217,40 +217,6 @@ bool ArrayStoreTypeRule::computeIsConst(CVC5_UNUSED NodeManager* nodeManager,
   return true;
 }
 
-TypeNode ArrayLambdaTypeRule::preComputeType(CVC5_UNUSED NodeManager* nm,
-                                             CVC5_UNUSED TNode n)
-{
-  return TypeNode::null();
-}
-TypeNode ArrayLambdaTypeRule::computeType(NodeManager* nodeManager,
-                                          TNode n,
-                                          bool check,
-                                          std::ostream* errOut)
-{
-  Assert(n.getKind() == Kind::ARRAY_LAMBDA);
-  TypeNode lamType = n[0].getTypeOrNull();
-  if (check)
-  {
-    if (n[0].getKind() != Kind::LAMBDA)
-    {
-      if (errOut)
-      {
-        (*errOut) << "array lambda arg is non-lambda";
-      }
-      return TypeNode::null();
-    }
-  }
-  if (lamType.getNumChildren() != 2)
-  {
-    if (errOut)
-    {
-      (*errOut) << "array lambda arg is not unary lambda";
-    }
-    return TypeNode::null();
-  }
-  return nodeManager->mkArrayType(lamType[0], lamType[1]);
-}
-
 Cardinality ArraysProperties::computeCardinality(TypeNode type)
 {
   Assert(type.getKind() == Kind::ARRAY_TYPE);
@@ -286,80 +252,6 @@ Node ArraysProperties::mkGroundTerm(TypeNode type)
   // Thus, we must simply return a fresh Skolem here, using the same utility
   // as that of uninterpreted sorts.
   return builtin::SortProperties::mkGroundTerm(type);
-}
-
-TypeNode ArrayEqRangeTypeRule::preComputeType(CVC5_UNUSED NodeManager* nm,
-                                              CVC5_UNUSED TNode n)
-{
-  return nm->booleanType();
-}
-
-TypeNode ArrayEqRangeTypeRule::computeType(NodeManager* nodeManager,
-                                           TNode n,
-                                           bool check,
-                                           std::ostream* errOut)
-{
-  Assert(n.getKind() == Kind::EQ_RANGE);
-  if (check)
-  {
-    TypeNode n0_type = n[0].getTypeOrNull();
-    TypeNode n1_type = n[1].getTypeOrNull();
-    if (!n0_type.isMaybeKind(Kind::ARRAY_TYPE))
-    {
-      if (errOut)
-      {
-        (*errOut) << "first operand of eqrange is not an array";
-      }
-      return TypeNode::null();
-    }
-    if (!n1_type.isMaybeKind(Kind::ARRAY_TYPE))
-    {
-      if (errOut)
-      {
-        (*errOut) << "second operand of eqrange is not an array";
-      }
-      return TypeNode::null();
-    }
-    if (!n0_type.isComparableTo(n1_type))
-    {
-      if (errOut)
-      {
-        (*errOut) << "array types do not match";
-      }
-      return TypeNode::null();
-    }
-    TypeNode indexType = n0_type.getArrayIndexType();
-    TypeNode indexRangeType1 = n[2].getTypeOrNull();
-    TypeNode indexRangeType2 = n[3].getTypeOrNull();
-    if (!indexRangeType1.isComparableTo(indexType))
-    {
-      if (errOut)
-      {
-        (*errOut) << "eqrange lower index type does not match array index type";
-      }
-      return TypeNode::null();
-    }
-    if (!indexRangeType2.isComparableTo(indexType))
-    {
-      if (errOut)
-      {
-        (*errOut) << "eqrange upper index type does not match array index type";
-      }
-      return TypeNode::null();
-    }
-    if (!indexType.isMaybeKind(Kind::BITVECTOR_TYPE)
-        && !indexType.isMaybeKind(Kind::FLOATINGPOINT_TYPE)
-        && !indexType.isRealOrInt())
-    {
-      if (errOut)
-      {
-        (*errOut) << "eqrange only supports bit-vectors, floating-points, "
-                     "integers, and reals as index type";
-      }
-      return TypeNode::null();
-    }
-  }
-  return nodeManager->booleanType();
 }
 
 }  // namespace arrays

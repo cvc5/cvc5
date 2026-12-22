@@ -170,8 +170,11 @@ bool MacroRewriteElaborator::ensureProofForConcatMerge(CDProof* cdp,
         }
         else
         {
-          // an adjacent extract, but one that did not merge
-          curr[0] = currRew[0];
+          // An adjacent extract, but one that did not merge. We undo the
+          // concatenation of next to curr[0]. Note that curr[0] must be the
+          // original (unmerged) term, as it is related to the input by
+          // ACI_NORM below, whereas currRew[0] is its merged form.
+          curr[0] = curr[0][0];
         }
       }
       else

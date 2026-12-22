@@ -89,16 +89,10 @@ Node SkolemCache::mkTypedSkolemCached(
     }
     break;
     // these are eliminated by normalizeStringSkolem
-    case SK_ID_V_SPT:
-    case SK_ID_V_SPT_REV:
     case SK_ID_VC_SPT:
     case SK_ID_VC_SPT_REV:
     case SK_ID_C_SPT:
     case SK_ID_C_SPT_REV:
-    case SK_ID_DC_SPT:
-    case SK_ID_DC_SPT_REM:
-    case SK_ID_DEQ_X:
-    case SK_ID_DEQ_Y:
     case SK_FIRST_CTN_PRE:
     case SK_FIRST_CTN_POST:
     case SK_PREFIX:
@@ -153,13 +147,13 @@ SkolemCache::normalizeStringSkolem(StringSkolemId id, Node a, Node b)
                      {d_nm->mkNode(Kind::STRING_LENGTH, pre),
                       d_nm->mkNode(Kind::STRING_LENGTH, b)});
   }
-  else if (id == SK_ID_V_SPT || id == SK_ID_C_SPT)
+  else if (id == SK_ID_C_SPT)
   {
     // SK_ID_*_SPT(x, y) ---> SK_SUFFIX_REM(x, (str.len y))
     id = SK_SUFFIX_REM;
     b = d_nm->mkNode(Kind::STRING_LENGTH, b);
   }
-  else if (id == SK_ID_V_SPT_REV || id == SK_ID_C_SPT_REV)
+  else if (id == SK_ID_C_SPT_REV)
   {
     // SK_ID_*_SPT_REV(x, y) ---> SK_PREFIX(x, (- (str.len x) (str.len y)))
     id = SK_PREFIX;
@@ -181,32 +175,6 @@ SkolemCache::normalizeStringSkolem(StringSkolemId id, Node a, Node b)
         Kind::SUB,
         {d_nm->mkNode(Kind::STRING_LENGTH, a), d_nm->mkConstInt(Rational(1))});
   }
-  else if (id == SK_ID_DC_SPT)
-  {
-    // SK_ID_DC_SPT(x, y) ---> SK_PREFIX(x, 1)
-    id = SK_PREFIX;
-    b = d_nm->mkConstInt(Rational(1));
-  }
-  else if (id == SK_ID_DC_SPT_REM)
-  {
-    // SK_ID_DC_SPT_REM(x, y) ---> SK_SUFFIX_REM(x, 1)
-    id = SK_SUFFIX_REM;
-    b = d_nm->mkConstInt(Rational(1));
-  }
-  else if (id == SK_ID_DEQ_X)
-  {
-    // SK_ID_DEQ_X(x, y) ---> SK_PREFIX(y, (str.len x))
-    id = SK_PREFIX;
-    Node aOld = a;
-    a = b;
-    b = d_nm->mkNode(Kind::STRING_LENGTH, aOld);
-  }
-  else if (id == SK_ID_DEQ_Y)
-  {
-    // SK_ID_DEQ_Y(x, y) ---> SK_PREFIX(x, (str.len y))
-    id = SK_PREFIX;
-    b = d_nm->mkNode(Kind::STRING_LENGTH, b);
-  }
   else if (id == SK_FIRST_CTN_PRE)
   {
     // SK_FIRST_CTN_PRE(x,y) ---> SK_PREFIX(x, indexof(x,y,0))
@@ -224,8 +192,8 @@ SkolemCache::normalizeStringSkolem(StringSkolemId id, Node a, Node b)
     Node tb = isRev ? utils::mkPrefix(b, d_nm->mkNode(Kind::SUB, lb, la))
                     : utils::mkSuffix(b, la);
     id = SK_PURIFY;
-    // SK_ID_V_UNIFIED_SPT(x,y) --->
-    //   ite(len(x) >= len(y), substr(x,0,str.len(y)), substr(y,0,str.len(x))
+    // Take the unmatched suffix of the longer string, or its prefix
+    // when splitting from the right.
     a = d_nm->mkNode(Kind::ITE, d_nm->mkNode(Kind::GEQ, la, lb), ta, tb);
     b = Node::null();
   }

@@ -185,13 +185,6 @@ class SimplexDecisionProcedure : protected EnvObj
   /** Reports a conflict to on the output channel. */
   void reportConflict(ArithVar basic);
 
-  /**
-   * Checks a basic variable, b, to see if it is in conflict.
-   * If a conflict is discovered a node summarizing the conflict is returned.
-   * Otherwise, Node::null() is returned.
-   */
-  bool maybeGenerateConflictForBasic(ArithVar basic) const;
-
   /** Returns true if a tracked basic variable has a conflict on it. */
   bool checkBasicForConflict(ArithVar b) const;
 

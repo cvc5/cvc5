@@ -497,8 +497,11 @@ std::pair<Node, Node> decomposeRelation(NodeManager* nm,
   Node ar = a.getKind() == Kind::TO_REAL ? a[0] : a;
   Node br = b.getKind() == Kind::TO_REAL ? b[0] : b;
   rewriter::Sum sum;
-  rewriter::addToSum(sum, ar, false);
-  rewriter::addToSum(sum, br, true);
+  // We use addToSumNoMixed to match the rewrites MACRO_ARITH_INT_EQ_CONFLICT
+  // and MACRO_ARITH_INT_GEQ_TIGHTEN, which drop TO_REAL when collecting
+  // monomials, e.g. so that (to_real x) and (to_real (* -1 x)) are combined.
+  rewriter::addToSumNoMixed(sum, ar, false);
+  rewriter::addToSumNoMixed(sum, br, true);
   // decompose the sum into a non-constant and constant part
   normalizeGCDLCM(sum);
   RealAlgebraicNumber constant = removeConstant(sum);

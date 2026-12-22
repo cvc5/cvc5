@@ -475,8 +475,6 @@ class BasicRewriteRCons : protected EnvObj
    * @return true if tgt was successfully proven from src.
    */
   bool proveIneqWeaken(CDProof* cdp, const Node& src, const Node& tgt);
-  /** Prove symmetry of equality eq, in particular eq[1] == eq[0]. */
-  Node proveSymm(CDProof* cdp, const Node& eq);
   /**
    * Prove congruence for left hand side term n.
    * If n is a term of the form (f t1 ... tn), this proves
@@ -494,13 +492,6 @@ class BasicRewriteRCons : protected EnvObj
   Node proveCong(CDProof* cdp,
                  const Node& n,
                  const std::vector<Node>& premises);
-  /**
-   * Assuming cdp has proofs of (=> A B) and (=> B A), this ensures we
-   * have a proof of (= A B).
-   */
-  Node proveDualImplication(CDProof* cdp,
-                            const Node& impl,
-                            const Node& implRev);
   /**
    * Try THEORY_REWRITE with theory::TheoryRewriteCtx ctx.
    */
