@@ -97,7 +97,12 @@ void ArraySolver::checkArrayEager()
     Kind k = n.getKind();
     if (k == Kind::STRING_UPDATE)
     {
-      updateTerms.push_back(n);
+      // as in checkTerms, only consider update terms handled by the procedure,
+      // i.e. those that update exactly one element. Others are reduced.
+      if (d_termReg.isHandledUpdateOrSubstr(n))
+      {
+        updateTerms.push_back(n);
+      }
     }
     else if (k == Kind::SEQ_NTH)
     {
