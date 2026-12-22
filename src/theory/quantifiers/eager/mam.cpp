@@ -747,9 +747,26 @@ class Compiler
    * Create a code tree for qa using the multi-pattern mp, with mp's
    * firstIdx-th pattern as the head, i.e. the one processed first. The head
    * must have arguments, and no pattern of mp may be a variable.
+   *
+   * The caller must also ensure the following. Z3 has the first two from its
+   * pattern validator.
+   * - The patterns have no binders, i.e. neither quantifiers nor any other
+   *   closure, such as LAMBDA, WITNESS or a set comprehension. The compiler
+   *   would take the variables of a binder for variables of qa, or for
+   *   applications without arguments.
+   * - The patterns bind every variable of qa. A variable is bound where it is
+   *   an argument of an application. An occurrence as the operator of an
+   *   APPLY_UF does not count, since only the arguments are matched.
+   * - qa is normalized at depth 0 (see QuantifierNormalizer), so that the
+   *   variables of the patterns have the indices 0, ..., n-1, where n is the
+   *   number of variables of qa.
    */
   CodeTree* mkTree(TNode qa, TNode mp, size_t firstIdx, bool filterCandidates)
   {
+    for (const Node& pat : mp)
+    {
+      Assert(!expr::hasClosure(pat)) << "binder in the pattern " << pat;
+    }
     TNode p = mp[firstIdx];
     uint16_t numArgs = static_cast<uint16_t>(p.getNumChildren());
     CodeTree* r = d_ctManager.mkCodeTree(getDecl(p), numArgs, filterCandidates);
@@ -832,6 +849,7 @@ class Compiler
     }
     for (size_t j = 0; j < numDecls; ++j)
     {
+      Assert(varIndex(qa[0][j]) == j) << qa << " is not normalized at depth 0";
       d_vars[j] = -1;
     }
   }
@@ -1258,8 +1276,9 @@ class Compiler
   /**
    * Produce the instructions for the registers in d_todo and the patterns
    * other than firstIdx, and append them to head, which is the last of its
-   * sequence. If the multi-pattern does not have every variable of the
-   * quantifier, nothing is appended.
+   * sequence. The multi-pattern must bind every variable of the quantifier,
+   * see mkTree. Otherwise this is an assertion failure, and without assertions
+   * nothing is appended, so that the pattern never matches.
    */
   void linearise(Instr* head, size_t firstIdx)
   {
@@ -1283,6 +1302,8 @@ class Compiler
     {
       if (d_vars[i] == -1)
       {
+        DebugUnhandled() << "the pattern " << d_mp << " does not bind "
+                         << d_qa[0][i] << " of " << d_qa;
         return;
       }
     }
