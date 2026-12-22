@@ -182,8 +182,8 @@ bool TranscendentalSolver::fixArgumentValues(TNode tf)
     {
       continue;
     }
-    Trace("nl-ext-cm") << "...fix argument " << a << " of " << ctf << " to " << c
-                       << std::endl;
+    Trace("nl-ext-cm") << "...fix argument " << a << " of " << ctf << " to "
+                       << c << std::endl;
     if (!model.addSubstitution(a, c))
     {
       return false;

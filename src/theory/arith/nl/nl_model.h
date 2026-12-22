@@ -208,7 +208,6 @@ class NlModel : protected EnvObj
   /** Get the model value of n from the model object above */
   Node getValueInternal(TNode n);
 
-
   /**
    * Checks whether we have a linear model value for v, i.e. whether v is
    * contained in d_arithVal. If so, we also store the value that v is mapped
