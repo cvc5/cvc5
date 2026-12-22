@@ -277,6 +277,13 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
         return Node::null();
       }
       std::vector<Node> vars(n[0].begin(), n[0].end());
+      // computing the split assumes that all variables occur in the body
+      std::vector<Node> activeVars;
+      computeArgVec(vars, activeVars, n[1]);
+      if (activeVars.size() != vars.size())
+      {
+        return Node::null();
+      }
       Node nret = computeAggressiveMiniscoping(vars, n[1]);
       // only applies if a split was computed, otherwise nret is the
       // quantified formula n without its annotation (if any)
