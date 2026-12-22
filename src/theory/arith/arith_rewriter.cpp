@@ -1295,7 +1295,8 @@ RewriteResponse ArithRewriter::postRewritePIAnd(TNode t)
       // (piand k 0 y) ---> 0
       return RewriteResponse(REWRITE_DONE, nm->mkConstInt(Rational(0)));
     }
-    if (!t[0].isConst())
+    if (!t[0].isConst()
+        || !t[0].getConst<Rational>().getNumerator().fitsUnsignedInt())
     {
       continue;
     }
@@ -1321,23 +1322,41 @@ RewriteResponse ArithRewriter::postRewritePIAnd(TNode t)
   // if constant, we eliminate
   if (t[0].isConst() && t[1].isConst() && t[2].isConst())
   {
-    size_t bsize = t[0].getConst<Rational>().getNumerator().toUnsignedInt();
-    Node iToBvop = nm->mkConst(IntToBitVector(bsize));
-    Node arg1 = nm->mkNode(Kind::INT_TO_BITVECTOR, iToBvop, t[1]);
-    Node arg2 = nm->mkNode(Kind::INT_TO_BITVECTOR, iToBvop, t[2]);
-    Node bvand = nm->mkNode(Kind::BITVECTOR_AND, arg1, arg2);
-    Node ret = nm->mkNode(Kind::BITVECTOR_UBV_TO_INT, bvand);
-    return RewriteResponse(REWRITE_AGAIN_FULL, ret);
+    const Integer& k = t[0].getConst<Rational>().getNumerator();
+    if (k.fitsUnsignedInt())
+    {
+      size_t bsize = k.toUnsignedInt();
+      Node iToBvop = nm->mkConst(IntToBitVector(bsize));
+      Node arg1 = nm->mkNode(Kind::INT_TO_BITVECTOR, iToBvop, t[1]);
+      Node arg2 = nm->mkNode(Kind::INT_TO_BITVECTOR, iToBvop, t[2]);
+      Node bvand = nm->mkNode(Kind::BITVECTOR_AND, arg1, arg2);
+      Node ret = nm->mkNode(Kind::BITVECTOR_UBV_TO_INT, bvand);
+      return RewriteResponse(REWRITE_AGAIN_FULL, ret);
+    }
+    const Integer& x = t[1].getConst<Rational>().getNumerator();
+    const Integer& y = t[2].getConst<Rational>().getNumerator();
+    // If the width k does not fit in 32 bits, we do not compute 2^k. If the
+    // arguments are smaller in absolute value than 2^k and one of them is
+    // non-negative, then the result is the bitwise and of the arguments, where
+    // negative arguments are in two's complement. Otherwise, e.g. the result
+    // is 2^k + (x & y) when both are negative, which we do not compute.
+    if ((x.sgn() >= 0 || y.sgn() >= 0) && Integer(uint64_t(x.length())) < k
+        && Integer(uint64_t(y.length())) < k)
+    {
+      return RewriteResponse(REWRITE_DONE,
+                             nm->mkConstInt(Rational(x.bitwiseAnd(y))));
+    }
   }
-  else if (t[1] > t[2])
+  if (t[1] > t[2])
   {
     // (piand k x y) ---> (piand k y x) if x > y by node ordering
     Node ret = nm->mkNode(Kind::PIAND, t[0], t[2], t[1]);
     return RewriteResponse(REWRITE_AGAIN, ret);
   }
-  else if (t[1] == t[2])
+  else if (t[1] == t[2] && t[0].isConst())
   {
-    // (piand k x x) ---> (mod x 2^k)
+    // (piand k x x) ---> (mod x 2^k), where note k > 0 since otherwise we
+    // rewrote to zero above.
     Node twok = nm->mkNode(Kind::POW2, t[0]);
     Node ret = nm->mkNode(Kind::INTS_MODULUS, t[1], twok);
     return RewriteResponse(REWRITE_AGAIN, ret);

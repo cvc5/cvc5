@@ -1392,6 +1392,9 @@ set(regress_0_tests
   regress0/nl/issue9661.smt2
   regress0/nl/issue12296.smt2
   regress0/nl/issue13334-stale-pending-lemma.smt2
+  regress0/nl/issue13410-piand-same-args-sat.smt2
+  regress0/nl/issue13410-piand-same-args.smt2
+  regress0/nl/issue13410-piand-wide.smt2
   regress0/nl/lazard-spurious-root.smt2
   regress0/nl/magnitude-wrong-1020-m.smt2
   regress0/nl/mult-po.smt2
