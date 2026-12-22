@@ -1300,6 +1300,8 @@ RewriteResponse ArithRewriter::postRewritePIAnd(TNode t)
       continue;
     }
     size_t bsize = t[0].getConst<Rational>().getNumerator().toUnsignedInt();
+    // Note that twok is not in rewritten form when t[0] is constant, hence we
+    // must return REWRITE_AGAIN_FULL when using it below.
     Node twok = nm->mkNode(Kind::POW2, t[0]);
     Node maxsign = nm->mkConstInt(Rational(Integer(2).pow(bsize) - 1));
     if (t[i].getConst<Rational>().getNumerator()
@@ -1309,12 +1311,12 @@ RewriteResponse ArithRewriter::postRewritePIAnd(TNode t)
       if (i == 1)
       {
         Node ret = nm->mkNode(Kind::INTS_MODULUS, t[2], twok);
-        return RewriteResponse(REWRITE_AGAIN, ret);
+        return RewriteResponse(REWRITE_AGAIN_FULL, ret);
       }
       else if (i == 2)
       {
         Node ret = nm->mkNode(Kind::INTS_MODULUS, t[1], twok);
-        return RewriteResponse(REWRITE_AGAIN, ret);
+        return RewriteResponse(REWRITE_AGAIN_FULL, ret);
       }
     }
   }
@@ -1340,7 +1342,7 @@ RewriteResponse ArithRewriter::postRewritePIAnd(TNode t)
     // (piand k x x) ---> (mod x 2^k)
     Node twok = nm->mkNode(Kind::POW2, t[0]);
     Node ret = nm->mkNode(Kind::INTS_MODULUS, t[1], twok);
-    return RewriteResponse(REWRITE_AGAIN, ret);
+    return RewriteResponse(REWRITE_AGAIN_FULL, ret);
   }
   return RewriteResponse(REWRITE_DONE, t);
 }
