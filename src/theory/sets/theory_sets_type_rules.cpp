@@ -752,6 +752,14 @@ TypeNode RelBinaryOperatorTypeRule::computeType(NodeManager* nodeManager,
     }
     else if (n.getKind() == Kind::RELATION_PRODUCT)
     {
+      if (firstTupleTypes.empty() || secondTupleTypes.empty())
+      {
+        if (errOut)
+        {
+          (*errOut) << "Product requires non-nullary relations";
+        }
+        return TypeNode::null();
+      }
       newTupleTypes.insert(
           newTupleTypes.end(), firstTupleTypes.begin(), firstTupleTypes.end());
       newTupleTypes.insert(newTupleTypes.end(),

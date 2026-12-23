@@ -2231,6 +2231,9 @@ set(regress_0_tests
   regress0/rels/iden_0.cvc.smt2
   regress0/rels/iden_1.cvc.smt2
   regress0/rels/issue11903-join-unit-tuple.smt2
+  regress0/rels/issue13414-join-image-count.smt2
+  regress0/rels/issue13414-product-unit-tuple.smt2
+  regress0/rels/issue13414-table-product-unit-tuple.smt2
   regress0/rels/join-eq-u-sat.cvc.smt2
   regress0/rels/join-eq-u.cvc.smt2
   regress0/rels/joinImg_0.cvc.smt2
