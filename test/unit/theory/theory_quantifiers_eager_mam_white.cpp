@@ -20,9 +20,18 @@
 #include "expr/node.h"
 #include "smt/env.h"
 #include "test_smt.h"
-// The compiler and the interpreter are local to mam.cpp, and nothing uses them
-// yet. Once mam.cpp implements Mam, these tests should use that instead.
+// The compiler and the interpreter are local to mam.cpp, which does not
+// implement Mam yet. Once it does, these tests should use that instead. Until
+// then, ignore that MamImpl has members whose types are local to a file that is
+// included.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wsubobject-linkage"
+#endif
 #include "theory/quantifiers/eager/mam.cpp"
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace cvc5::internal {
 
@@ -284,6 +293,27 @@ TEST_F(TestTheoryWhiteQuantifiersEagerMam, is_cgr_commutative)
   checkIsCgr(Kind::ADD, {0, 1}, {{0, 1}, {1, 0}});
   checkIsCgr(Kind::ADD, {0, 0}, {{0, 0}});
   checkIsCgr(Kind::SUB, {0, 1}, {{0, 1}});
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, can_compile)
+{
+  QuantifierNormalizer qn(d_nodeManager.get());
+  Node x = qn.mkVar(0, d_int);
+  Node y = qn.mkVar(1, d_int);
+  Node q =
+      d_nodeManager->mkNode(Kind::FORALL,
+                            d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x, y),
+                            x.eqNode(y));
+  auto canCompile = [&](std::vector<Node> args, size_t numArgs) {
+    args.resize(numArgs, x);
+    Node p = d_nodeManager->mkNode(Kind::ADD, args);
+    return MamImpl::canCompile(q, d_nodeManager->mkNode(Kind::INST_PATTERN, p));
+  };
+  // the instructions have 16 bits for the number of arguments
+  EXPECT_TRUE(canCompile({x, y}, 65535));
+  EXPECT_FALSE(canCompile({x, y}, 65536));
+  // y is not bound
+  EXPECT_FALSE(canCompile({x}, 2));
 }
 
 }  // namespace test
