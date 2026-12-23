@@ -41,8 +41,13 @@ bool SmtContext::internalizeInstance(TNode, const std::vector<Node>&, uint32_t)
 
 void SmtContext::internalize(TNode, bool, uint32_t) { Unreachable(); }
 
-// Remove this stub when quantifier_manager.cpp lands.
+// Remove these stubs when quantifier_manager.cpp lands.
 uint32_t QuantifierManager::getGeneration(TNode) const { Unreachable(); }
+
+bool QuantifierManager::addInstance(TNode, size_t, ENode* const*, uint32_t)
+{
+  Unreachable();
+}
 
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal
