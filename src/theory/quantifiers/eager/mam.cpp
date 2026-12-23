@@ -386,7 +386,8 @@ struct Yield : public Instr
 
 /**
  * Test that the class of register d_ireg has an application of d_label to the
- * registers in iregsPtr, up to congruence.
+ * registers in iregsPtr, up to congruence. As in congruentApps, these may be in
+ * either order if the application is commutative.
  */
 struct IsCgr : public Instr
 {
@@ -2092,6 +2093,13 @@ class Interpreter
   /**
    * Whether n is an application of lbl with numExpectedArgs arguments that is
    * the root of its congruence class.
+   *
+   * As in Z3, this may miss matches if lbl is commutative. Congruence ignores
+   * the order of the arguments, but the code that follows a BIND does not, and
+   * the root may have them in another order than an application that matches.
+   * For example, if b1 = b2 and (bvadd c b2) is the root of (bvadd b1 c), then
+   * the pattern (f (bvadd x c)) does not match (f (bvadd b1 c)). The tests of
+   * isCgr in execute, mkDepth1Vector and mkDepth2Vector have the same effect.
    */
   static bool isFApp(const ENode* n, TNode lbl, uint16_t numExpectedArgs)
   {
@@ -2161,7 +2169,12 @@ class Interpreter
             break;
           }
         }
-        if (i == numArgs)
+        // Unlike in Z3, the arguments may be in either order if n is
+        // commutative, as in congruentApps. The rewriter orders them, so they
+        // may be swapped even in an instance of the pattern.
+        if (i == numArgs
+            || (n->isCommutative() && n->getArg(0)->getRoot() == d_args[1]
+                && n->getArg(1)->getRoot() == d_args[0]))
         {
           updateMaxGeneration(n);
           return true;
