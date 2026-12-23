@@ -38,11 +38,13 @@
 
 #include <algorithm>
 #include <cstring>
+#include <ostream>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "base/check.h"
+#include "base/output.h"
 #include "expr/node_algorithm.h"
 #include "theory/quantifiers/eager/egraph.h"
 #include "theory/quantifiers/eager/enode.h"
@@ -722,9 +724,9 @@ class CodeTreeManager
 // ----------------------------------------------------------------- compiler
 
 /**
- * Compiles a pattern into a code tree. The registers of the compiler hold
- * pattern subterms; the registers of the interpreter hold the enodes matched
- * against them.
+ * Compiles a pattern into a code tree, reusing as much of an existing tree as
+ * it can. The registers of the compiler hold pattern subterms; the registers
+ * of the interpreter hold the enodes matched against them.
  */
 class Compiler
 {
@@ -739,7 +741,8 @@ class Compiler
         d_ctManager(ctMg),
         d_lblHasher(h),
         d_tree(nullptr),
-        d_numChoices(0)
+        d_numChoices(0),
+        d_isTmpTree(false)
   {
   }
 
@@ -763,10 +766,6 @@ class Compiler
    */
   CodeTree* mkTree(TNode qa, TNode mp, size_t firstIdx, bool filterCandidates)
   {
-    for (const Node& pat : mp)
-    {
-      Assert(!expr::hasClosure(pat)) << "binder in the pattern " << pat;
-    }
     TNode p = mp[firstIdx];
     uint16_t numArgs = static_cast<uint16_t>(p.getNumChildren());
     CodeTree* r = d_ctManager.mkCodeTree(getDecl(p), numArgs, filterCandidates);
@@ -774,6 +773,45 @@ class Compiler
     linearise(r->d_root, firstIdx);
     r->d_numChoices = d_numChoices;
     return r;
+  }
+
+  /**
+   * Insert a pattern into tree, which was made by mkTree for a pattern with the
+   * same symbol. The other arguments are as for mkTree, and the caller must
+   * ensure the same about them. If isTmpTree is false, the changes to the tree
+   * are undone when the scope is popped.
+   */
+  void insert(
+      CodeTree* tree, TNode qa, TNode mp, size_t firstIdx, bool isTmpTree)
+  {
+    if (tree->expectedNumArgs() != mp[firstIdx].getNumChildren())
+    {
+      // The arity has to be checked because of the n-ary + and * operators:
+      // the E-matching engine was built when every application of a symbol
+      // had the symbol's arity. A pattern with an unexpected arity is
+      // ignored, which is not ideal but avoids a crash.
+      Trace("eager-mam-newpat")
+          << "  ARITY MISMATCH for " << getDecl(mp[firstIdx])
+          << ": tree expects " << tree->expectedNumArgs() << " but pattern has "
+          << mp[firstIdx].getNumChildren() << std::endl;
+      return;
+    }
+    d_isTmpTree = isTmpTree;
+    if (!isTmpTree)
+    {
+      d_ctManager.saveNumRegs(tree);
+    }
+    init(tree, qa, mp, firstIdx);
+    d_numChoices = tree->d_numChoices;
+    insert(tree->d_root, firstIdx);
+    if (d_numChoices > tree->d_numChoices)
+    {
+      if (!isTmpTree)
+      {
+        d_ctManager.saveNumChoices(tree);
+      }
+      tree->d_numChoices = d_numChoices;
+    }
   }
 
  private:
@@ -827,6 +865,10 @@ class Compiler
    */
   void init(CodeTree* t, TNode qa, TNode mp, size_t firstIdx)
   {
+    for (const Node& pat : mp)
+    {
+      Assert(!expr::hasClosure(pat)) << "binder in the pattern " << pat;
+    }
     d_tree = t;
     d_qa = qa;
     d_mp = mp;
@@ -1327,6 +1369,515 @@ class Compiler
     }
   }
 
+  /**
+   * Set the next instruction of instr, which is in d_tree. The change is
+   * recorded on the trail unless the tree is a temporary one.
+   */
+  void setNext(Instr* instr, Instr* newNext)
+  {
+    if (d_isTmpTree)
+    {
+      instr->d_next = newNext;
+    }
+    else
+    {
+      d_ctManager.setNext(instr, newNext);
+    }
+  }
+
+  /**
+   * The nodes at the bottom of a code tree can have very many children, and
+   * most of them will not be compatible. Cap how many trivial sequences are
+   * traversed looking for one.
+   */
+  static constexpr size_t s_findBestChildThreshold = 64;
+  /** A sequence this short with no branching counts as "too simple". */
+  static constexpr size_t s_simpleSeqThreshold = 4;
+
+  /**
+   * The branch most compatible with the registers, among firstChild and its
+   * alternatives, or null if none is compatible or the search is given up.
+   */
+  Choose* findBestChild(Choose* firstChild)
+  {
+    size_t numTooSimple = 0;
+    Choose* bestChild = nullptr;
+    uint32_t maxCompatibility = 0;
+    Choose* currChild = firstChild;
+    while (currChild != nullptr)
+    {
+      bool simple = false;
+      uint32_t currCompatibility = getCompatibilityMeasure(currChild, simple);
+      if (simple)
+      {
+        numTooSimple++;
+        if (numTooSimple > s_findBestChildThreshold)
+        {
+          // it is unlikely that a compatible node will be found
+          return nullptr;
+        }
+      }
+      if (currCompatibility > maxCompatibility)
+      {
+        bestChild = currChild;
+        maxCompatibility = currCompatibility;
+      }
+      currChild = currChild->d_alt;
+    }
+    return bestChild;
+  }
+
+  /**
+   * An instruction is compatible if the pattern being inserted needs it too, so
+   * that the pattern can share it. A BIND is if its input register holds a
+   * non-ground application of its symbol.
+   */
+  bool isCompatible(Bind* instr) const
+  {
+    TNode n = getRegister(instr->d_ireg);
+    return !n.isNull()
+           && isApp(n)
+           // binding a ground term would be wasteful, and the rest of the
+           // code assumes it does not happen
+           && !isGroundPat(n) && getDecl(n) == instr->d_label
+           && n.getNumChildren() == instr->d_numArgs;
+  }
+
+  /** A COMPARE is compatible if its registers hold the same subterm. */
+  bool isCompatible(Compare* instr) const
+  {
+    TNode r1 = getRegister(instr->d_reg1);
+    return !r1.isNull() && r1 == getRegister(instr->d_reg2);
+  }
+
+  /**
+   * A CHECK is compatible if its register holds a ground term that is equal to
+   * its enode.
+   */
+  bool isCompatible(Check* instr) const
+  {
+    TNode r = getRegister(instr->d_reg);
+    if (r.isNull() || !isApp(r) || !isGroundPat(r))
+    {
+      return false;
+    }
+    ENode* nPrime = mkPatENode(d_context, d_qm, d_qa, r);
+    // Comparing the roots is safe, because the modifications to the code tree
+    // are chronological.
+    return instr->d_enode->getRoot() == nPrime->getRoot();
+  }
+
+  /**
+   * The label hash of the pattern in register reg. A ground application is
+   * viewed as a constant, so its enode's own label hash is used.
+   */
+  uint32_t getPatLblHash(uint32_t reg) const
+  {
+    TNode p = getRegister(reg);
+    Assert(!p.isNull());
+    Assert(isApp(p));
+    if (isGroundPat(p))
+    {
+      ENode* e = mkPatENode(d_context, d_qm, d_qa, p);
+      if (!e->hasLblHash())
+      {
+        e->setLblHash(d_context.getTrailStack());
+      }
+      return e->getLblHash();
+    }
+    return d_lblHasher(getDecl(p));
+  }
+
+  /**
+   * A check is semi compatible if it accesses a register that was not
+   * processed yet, holding a ground term whose label hash matches. A CFILTER
+   * is created in that case.
+   */
+  bool isSemiCompatible(Check* instr) const
+  {
+    uint32_t reg = instr->d_reg;
+    // The enode may not have a label hash even though updateFilters ran
+    // first: it can be a ground subterm of a maximal ground term, and only
+    // the maximal ones get a hash there.
+    if (!instr->d_enode->hasLblHash())
+    {
+      instr->d_enode->setLblHash(d_context.getTrailStack());
+    }
+    TNode r = getRegister(reg);
+    return !r.isNull()
+           // no point filtering a register another filter already checked
+           && getCheckMark(reg) == NOT_CHECKED && isGroundPat(r)
+           && getPatLblHash(reg) == instr->d_enode->getLblHash();
+  }
+
+  /**
+   * A FILTER is compatible if its register holds a non-ground application whose
+   * label hash it has. Ground terms are for CFILTER.
+   */
+  bool isCompatible(Filter* instr) const
+  {
+    uint32_t reg = instr->d_reg;
+    TNode r = getRegister(reg);
+    if (!r.isNull() && isApp(r) && !isGroundPat(r))
+    {
+      return instr->d_lblSet.mayContain(getPatLblHash(reg));
+    }
+    return false;
+  }
+
+  /** As above, for a CFILTER, whose register must hold a ground term. */
+  bool isCfilterCompatible(Filter* instr) const
+  {
+    uint32_t reg = instr->d_reg;
+    TNode r = getRegister(reg);
+    // only ground terms are considered in CFILTERs
+    if (!r.isNull() && isGroundPat(r))
+    {
+      return instr->d_lblSet.mayContain(getPatLblHash(reg));
+    }
+    return false;
+  }
+
+  /**
+   * A FILTER is semi compatible if it is for a register that holds a non-ground
+   * application and was not filtered yet. It becomes compatible by adding the
+   * label hash of the application.
+   */
+  bool isSemiCompatible(Filter* instr) const
+  {
+    uint32_t reg = instr->d_reg;
+    TNode r = getRegister(reg);
+    return !r.isNull() && getCheckMark(reg) == NOT_CHECKED && isApp(r)
+           && !isGroundPat(r);
+  }
+
+  /**
+   * How many instructions in the branch starting at child are compatible with
+   * the patterns in the registers of d_todo. Sets simple if the branch has no
+   * branching and few instructions.
+   */
+  uint32_t getCompatibilityMeasure(Choose* child, bool& simple)
+  {
+    simple = true;
+    d_toReset.clear();
+    uint32_t weight = 0;
+    size_t numInstr = 0;
+    Instr* curr = child->d_next;
+    while (curr != nullptr && curr->d_opcode != CHOOSE
+           && curr->d_opcode != NOOP)
+    {
+      numInstr++;
+      switch (curr->d_opcode)
+      {
+        case BIND:
+          if (isCompatible(static_cast<Bind*>(curr)))
+          {
+            // a BIND weighs more than a COMPARE or a CHECK
+            weight += 4;
+            Bind* b = static_cast<Bind*>(curr);
+            TNode n = getRegister(b->d_ireg);
+            uint32_t oreg = b->d_oreg;
+            uint16_t numArgs = b->d_numArgs;
+            Assert(n.getNumChildren() == numArgs);
+            for (uint16_t i = 0; i < numArgs; ++i)
+            {
+              setRegister(oreg + i, n[i]);
+              d_toReset.push_back(oreg + i);
+            }
+          }
+          break;
+        case COMPARE:
+          if (isCompatible(static_cast<Compare*>(curr)))
+          {
+            weight += 2;
+          }
+          break;
+        case CHECK:
+          if (isCompatible(static_cast<Check*>(curr)))
+          {
+            weight += 2;
+          }
+          else if (isSemiCompatible(static_cast<Check*>(curr)))
+          {
+            weight += 1;
+          }
+          break;
+        case CFILTER:
+          if (isCfilterCompatible(static_cast<Filter*>(curr)))
+          {
+            weight += 2;
+          }
+          break;
+        case FILTER:
+          if (isCompatible(static_cast<Filter*>(curr)))
+          {
+            weight += 2;
+          }
+          else if (isSemiCompatible(static_cast<Filter*>(curr)))
+          {
+            weight += 1;
+          }
+          break;
+        default: break;
+      }
+      curr = curr->d_next;
+    }
+    if (numInstr > s_simpleSeqThreshold
+        || (curr != nullptr && curr->d_opcode == CHOOSE))
+    {
+      simple = false;
+    }
+    for (uint32_t r : d_toReset)
+    {
+      setRegister(r, TNode::null());
+    }
+    return weight;
+  }
+
+  /**
+   * Insert the pattern in the registers of d_todo, and the patterns other than
+   * firstMpIdx, into the sequence after head. The instructions compatible with
+   * the pattern are shared, and the sequence branches for the rest.
+   */
+  void insert(Instr* head, size_t firstMpIdx)
+  {
+    for (;;)
+    {
+      d_compatible.clear();
+      d_incompatible.clear();
+      Instr* curr = head->d_next;
+      Instr* last = head;
+      while (curr != nullptr && curr->d_opcode != CHOOSE
+             && curr->d_opcode != NOOP)
+      {
+        switch (curr->d_opcode)
+        {
+          case BIND:
+          {
+            Bind* bnd = static_cast<Bind*>(curr);
+            if (isCompatible(bnd))
+            {
+              uint32_t ireg = bnd->d_ireg;
+              Assert(todoContains(ireg));
+              eraseTodo(ireg);
+              setCheckMark(ireg, NOT_CHECKED);
+              d_compatible.push_back(curr);
+              TNode app = getRegister(ireg);
+              uint32_t oreg = bnd->d_oreg;
+              uint16_t numArgs = bnd->d_numArgs;
+              for (uint16_t i = 0; i < numArgs; ++i)
+              {
+                setRegister(oreg + i, app[i]);
+                d_todo.push_back(oreg + i);
+              }
+            }
+            else
+            {
+              d_incompatible.push_back(curr);
+            }
+            break;
+          }
+          case CHECK:
+          {
+            Check* chk = static_cast<Check*>(curr);
+            if (isCompatible(chk))
+            {
+              uint32_t reg = chk->d_reg;
+              Assert(todoContains(reg));
+              eraseTodo(reg);
+              setCheckMark(reg, NOT_CHECKED);
+              d_compatible.push_back(curr);
+            }
+            else if (isSemiCompatible(chk))
+            {
+              uint32_t reg = chk->d_reg;
+              // isSemiCompatible gave the enode a label hash
+              uint32_t h1 = chk->d_enode->getLblHash();
+              uint32_t h2 = getPatLblHash(reg);
+              ApproxSet s(h1);
+              s.insert(h2);
+              Filter* newInstr = d_ctManager.mkFilter(CFILTER, reg, s);
+              setCheckMark(reg, CHECK_SET);
+              d_compatible.push_back(newInstr);
+              d_incompatible.push_back(curr);
+            }
+            else
+            {
+              d_incompatible.push_back(curr);
+            }
+            break;
+          }
+          case COMPARE:
+            if (isCompatible(static_cast<Compare*>(curr)))
+            {
+              // Only the second register is done. If they hold a variable,
+              // the first one stays in d_todo, and lineariseCore binds the
+              // variable to it, or compares it with the register that the
+              // variable is bound to. Z3 instead binds the variable here and
+              // drops the first register even if the variable is bound to
+              // another one. This loses an equality: f(X, X, X, X) inserted
+              // into the tree of f(X, X, Y, Y) would match f(a, a, b, b).
+              uint32_t reg2 = static_cast<Compare*>(curr)->d_reg2;
+              Assert(todoContains(reg2));
+              eraseTodo(reg2);
+              setCheckMark(reg2, NOT_CHECKED);
+              d_compatible.push_back(curr);
+            }
+            else
+            {
+              d_incompatible.push_back(curr);
+            }
+            break;
+          case CFILTER:
+            if (isCfilterCompatible(static_cast<Filter*>(curr)))
+            {
+              uint32_t reg = static_cast<Filter*>(curr)->d_reg;
+              Assert(static_cast<Filter*>(curr)->d_lblSet.size() == 1);
+              setCheckMark(reg, CHECK_SINGLETON);
+              d_compatible.push_back(curr);
+            }
+            else
+            {
+              d_incompatible.push_back(curr);
+            }
+            break;
+          case FILTER:
+          {
+            Filter* flt = static_cast<Filter*>(curr);
+            if (isCompatible(flt))
+            {
+              uint32_t reg = flt->d_reg;
+              Assert(todoContains(reg));
+              if (flt->d_lblSet.size() == 1)
+              {
+                setCheckMark(reg, CHECK_SINGLETON);
+              }
+              else
+              {
+                setCheckMark(reg, CHECK_SET);
+              }
+              d_compatible.push_back(curr);
+            }
+            else if (isSemiCompatible(flt))
+            {
+              uint32_t reg = flt->d_reg;
+              Assert(todoContains(reg));
+              uint32_t h = getPatLblHash(reg);
+              setCheckMark(reg, CHECK_SET);
+              const ApproxSet& s = flt->d_lblSet;
+              if (s.size() > 1)
+              {
+                d_ctManager.insertNewLblHash(flt, h);
+                d_compatible.push_back(curr);
+              }
+              else
+              {
+                Assert(s.size() == 1);
+                ApproxSet newS(s);
+                newS.insert(h);
+                Filter* newInstr = d_ctManager.mkFilter(FILTER, reg, newS);
+                d_compatible.push_back(newInstr);
+                d_incompatible.push_back(curr);
+              }
+            }
+            else
+            {
+              d_incompatible.push_back(curr);
+            }
+            break;
+          }
+          default: d_incompatible.push_back(curr); break;
+        }
+        last = curr;
+        curr = curr->d_next;
+      }
+
+      if (d_incompatible.empty())
+      {
+        // the sequence starting at head is fully compatible
+        if (curr == nullptr)
+        {
+          // A sequence ends with a YIELD, which is never compatible, or with a
+          // CHOOSE.
+          DebugUnhandled() << "incomplete code tree for " << d_mp;
+          return;
+        }
+        Assert(curr->d_opcode == CHOOSE);
+        Choose* firstChild = static_cast<Choose*>(curr);
+        Choose* bestChild = findBestChild(firstChild);
+        if (bestChild == nullptr)
+        {
+          // There is no compatible child. The sequence
+          //   head -> c1 -> ... -> (cn == last) -> firstChild
+          // becomes
+          //   head -> c1 -> ... -> (cn == last) -> newChild
+          //   newChild: CHOOSE(firstChild) -> linearise
+          Choose* newChild = d_ctManager.mkChoose(firstChild);
+          d_numChoices++;
+          setNext(last, newChild);
+          linearise(newChild, firstMpIdx);
+          return;
+        }
+        head = bestChild;
+        // continue from bestChild
+      }
+      else
+      {
+        Assert(head->isInit() || !d_compatible.empty());
+        // Suppose the sequence is
+        //   head -> c1 -> i1 -> c2 -> c3 -> i2 -> firstChildHead
+        // where the c_j are compatible and the i_j are not. It becomes
+        //   head -> c1 -> c2 -> c3 -> newChildHead1
+        //   newChildHead1: CHOOSE(newChildHead2) -> i1 -> i2 -> firstChildHead
+        //   newChildHead2: NOOP -> linearise()
+        Instr* firstChildHead = curr;
+        Choose* newChildHead2 = d_ctManager.mkNoop();
+        Choose* newChildHead1 = d_ctManager.mkChoose(newChildHead2);
+        d_numChoices++;
+        curr = head;
+        for (Instr* instr : d_compatible)
+        {
+          setNext(curr, instr);
+          curr = instr;
+        }
+        setNext(curr, newChildHead1);
+        curr = newChildHead1;
+        for (Instr* inc : d_incompatible)
+        {
+          if (curr == newChildHead1)
+          {
+            // newChildHead1 is new, so no trail entry is needed
+            curr->d_next = inc;
+          }
+          else
+          {
+            setNext(curr, inc);
+          }
+          curr = inc;
+        }
+        setNext(curr, firstChildHead);
+        linearise(newChildHead2, firstMpIdx);
+        return;
+      }
+    }
+  }
+
+  /** Remove reg from d_todo, if it is there. */
+  void eraseTodo(uint32_t reg)
+  {
+    auto it = std::find(d_todo.begin(), d_todo.end(), reg);
+    if (it != d_todo.end())
+    {
+      d_todo.erase(it);
+    }
+  }
+
+  /** True if reg is in d_todo. */
+  bool todoContains(uint32_t reg) const
+  {
+    return std::find(d_todo.begin(), d_todo.end(), reg) != d_todo.end();
+  }
+
   /** The core, which internalizes the ground subterms of the patterns. */
   SmtContext& d_context;
   /** Gives the generations of the quantifiers. */
@@ -1351,12 +1902,20 @@ class Compiler
   CodeTree* d_tree;
   /** The number of branching instructions of d_tree, for its d_numChoices. */
   uint32_t d_numChoices;
+  /** True if d_tree is temporary, so that changes to it need no trail. */
+  bool d_isTmpTree;
   /** Which patterns of d_mp were compiled already. */
   std::vector<bool> d_mpAlreadyProcessed;
   /** The register of each non-ground application compiled so far. */
   std::unordered_map<Node, uint32_t> d_matchedExprs;
   /** The mark of each register. */
   std::vector<CheckMark> d_mark;
+  /** The registers that getCompatibilityMeasure has to reset. */
+  std::vector<uint32_t> d_toReset;
+  /** The instructions of the current sequence that insert shares, in order. */
+  std::vector<Instr*> d_compatible;
+  /** Those that it does not share, in order. */
+  std::vector<Instr*> d_incompatible;
   /** The instructions produced by linearise, in order. */
   std::vector<Instr*> d_seq;
 };
