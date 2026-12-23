@@ -14,6 +14,8 @@
 
 #include <cmath>
 
+#include "expr/bound_var_manager.h"
+#include "theory/arith/nl/poly_conversion.h"
 #include "theory/bv/theory_bv_utils.h"
 #include "util/bitvector.h"
 
@@ -396,6 +398,24 @@ Node ubvToIntRange(TNode node)
   Node zero = nm->mkConstInt(Rational(0));
   Node ub = nm->mkConstInt(Rational(Integer(2).pow(size)));
   return mkInRange(node, zero, ub);
+}
+
+Node mkWitnessForRealAlgebraicNumber(CVC5_UNUSED const Node& n)
+{
+  Assert(n.getKind() == Kind::REAL_ALGEBRAIC_NUMBER);
+  Node w;
+#ifdef CVC5_POLY_IMP
+  NodeManager* nm = n.getNodeManager();
+  BoundVarManager* bvm = nm->getBoundVarManager();
+  Node v = bvm->mkBoundVar(
+      BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS, n, "i", nm->realType());
+  w = PolyConverter::ran_to_node(
+      n.getOperator().getConst<RealAlgebraicNumber>(), v);
+#endif
+  // it should not be possible to define real algebraic numbers unless poly
+  // is enabled
+  Assert(!w.isNull());
+  return w;
 }
 
 }  // namespace arith

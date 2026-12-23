@@ -22,7 +22,6 @@
 #include "smt/env.h"
 #include "smt/logic_exception.h"
 #include "theory/arith/arith_utilities.h"
-#include "theory/arith/nl/poly_conversion.h"
 #include "theory/rewriter.h"
 #include "theory/theory.h"
 
@@ -471,21 +470,6 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
       // the skolem lemma is for the purification skolem
       lems.emplace_back(lem, var);
       return var;
-    }
-    case Kind::REAL_ALGEBRAIC_NUMBER:
-    {
-      BoundVarManager* bvm = nm->getBoundVarManager();
-      Node v = bvm->mkBoundVar(
-          BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS, node, "i", nm->realType());
-      Node w;
-#ifdef CVC5_POLY_IMP
-      w = PolyConverter::ran_to_node(
-          node.getOperator().getConst<RealAlgebraicNumber>(), v);
-#endif
-      // it should not be possible to define real algebraic numbers unless poly
-      // is enabled
-      Assert(!w.isNull());
-      return w;
     }
     // these are handled by rewriting
     default: break;

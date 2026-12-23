@@ -60,6 +60,12 @@ IllegalChecker::IllegalChecker(Env& e)
   {
     d_illegalKinds.insert(Kind::STORE_ALL);
   }
+  if (logicInfo().isTheoryEnabled(theory::THEORY_ARITH))
+  {
+    // Real algebraic numbers are only permitted in models. Modules that use
+    // model values in queries or lemmas must eliminate them, e.g. MBQI.
+    d_illegalKinds.insert(Kind::REAL_ALGEBRAIC_NUMBER);
+  }
   if (logicInfo().isTheoryEnabled(theory::THEORY_ARITH)
       && !options().arith.arithExp)
   {

@@ -20,6 +20,7 @@
 #include <unordered_set>
 
 #include "context/cdhashset.h"
+#include "proof/valid_witness_proof_generator.h"
 #include "theory/quantifiers/mbqi_enum.h"
 #include "theory/quantifiers/quant_module.h"
 #include "theory/smt_engine_subsolver.h"
@@ -118,7 +119,8 @@ class InstStrategyMbqi : public QuantifiersModule
   /**
    * Try instantiation. This attempts to add the instantiation mvs for q,
    * where mvs may require post-processing, e.g. to map from uninterpreted
-   * sort values to canonical skolems.
+   * sort values to canonical skolems. Real algebraic numbers in mvs are
+   * replaced by skolems, where a lemma is added stating their existence.
    *
    * @param q The quantified formula.
    * @param mvs The vector of terms to instantiate with.
@@ -132,12 +134,21 @@ class InstStrategyMbqi : public QuantifiersModule
                         const std::vector<Node>& mvs,
                         InferenceId id,
                         const std::map<Node, Node>& mvToFreshVar);
+  /**
+   * Purify real algebraic numbers in query. These may occur in model values,
+   * but cannot be asserted to a subsolver. We replace each of them by a skolem
+   * k, and conjoin the constraint that k is the root of its defining polynomial
+   * in its isolating interval.
+   */
+  Node purifyRealAlgebraicNumbers(const Node& query);
   /** Check with subsolver, which takes into account options */
   Result checkWithSubsolverSimple(Node query, const SubsolverSetupInfo& info);
   /** The quantified formulas that we succeeded in checking */
   std::unordered_set<Node> d_quantChecked;
   /** Kinds that cannot appear in queries */
   std::unordered_set<Kind, kind::KindHashFunction> d_nonClosedKinds;
+  /** Proves existentials for witnesses eliminated from instantiations */
+  std::unique_ptr<ValidWitnessProofGenerator> d_vwpg;
   /** Submodule for sygus enum */
   std::unique_ptr<MbqiEnum> d_msenum;
   /** The options for subsolver calls */

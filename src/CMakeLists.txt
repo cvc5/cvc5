@@ -979,6 +979,7 @@ libcvc5_add_sources(
   theory/quantifiers/oracle_checker.h
   theory/quantifiers/oracle_engine.cpp
   theory/quantifiers/oracle_engine.h
+  theory/quantifiers/preprocess_elim_witness_converter.h
   theory/quantifiers/proof_checker.cpp
   theory/quantifiers/proof_checker.h
   theory/quantifiers/quant_bound_inference.cpp
