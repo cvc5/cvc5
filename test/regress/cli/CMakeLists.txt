@@ -1952,6 +1952,7 @@ set(regress_0_tests
   regress0/proofs/str-replace-re-emp-re.smt2
   regress0/proofs/str-rpl-nctn-nested-strip.smt2
   regress0/proofs/str-rpl-nctn-strip-mset-nss.smt2
+  regress0/proofs/str-strip-endpoints-ctn-both-ends.smt2
   regress0/proofs/str-strip-endpoints-ctn-suffix-symbolic-pattern.smt2
   regress0/proofs/str-strip-endpoints-overlap-long-pattern.smt2
   regress0/proofs/str-strip-endpoints-replace-from-int.smt2

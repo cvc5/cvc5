@@ -1651,9 +1651,11 @@ bool MacroRewriteElaborator::ensureProofForStripEndpointsStepwise(
           // The strip-char-post rules apply to a first argument
           // (str.++ t c) where t is not flattened, hence we do not prove it
           // via a rewrite (whose proof would flatten t), but instead group
-          // the first argument and apply the rule directly.
+          // the first argument and apply the rule directly. For str.replace,
+          // we do not handle the case where a prefix was already stripped,
+          // since that prefix remains in front of the current term.
           if ((k != Kind::STRING_CONTAINS && k != Kind::STRING_REPLACE)
-              || !Word::isEmpty(pre))
+              || (k == Kind::STRING_REPLACE && !Word::isEmpty(pre)))
           {
             return false;
           }
