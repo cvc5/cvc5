@@ -52,6 +52,8 @@ InstStrategyMbqi::InstStrategyMbqi(Env& env,
   d_nonClosedKinds.insert(Kind::UNINTERPRETED_SORT_VALUE);
   // may appear in certain models e.g. strings of excessive length
   d_nonClosedKinds.insert(Kind::WITNESS);
+  // may appear in models of non-linear real arithmetic (see wishue #143)
+  d_nonClosedKinds.insert(Kind::REAL_ALGEBRAIC_NUMBER);
 
   if (options().quantifiers.mbqiEnum)
   {

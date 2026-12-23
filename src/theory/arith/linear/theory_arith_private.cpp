@@ -1122,6 +1122,12 @@ bool TheoryArithPrivate::ppAssert(TrustNode tin,
       // normalized to a Boolean constant, no substitution
       return false;
     }
+    if (expr::hasSubtermKind(Kind::REAL_ALGEBRAIC_NUMBER, inn))
+    {
+      // Real algebraic numbers cannot be asserted. We do not solve here, so
+      // that OperatorElim throws a logic exception for this equality.
+      return false;
+    }
     Comparison cmp = Comparison::parseNormalForm(inn);
 
     Polynomial left = cmp.getLeft();

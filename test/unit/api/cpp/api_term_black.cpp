@@ -1218,6 +1218,14 @@ TEST_F(TestApiBlackTerm, getRealAlgebraicNumber)
     Term yc = d_tm.mkConst(realsort, "y");
     ASSERT_THROW(vx.getRealAlgebraicNumberDefiningPolynomial(yc),
                  CVC5ApiException);
+    // real algebraic numbers cannot be asserted
+    for (Kind k : {Kind::EQUAL, Kind::LT})
+    {
+      Solver slv(d_tm);
+      slv.setLogic("QF_NRA");
+      slv.assertFormula(d_tm.mkTerm(k, {x, vx}));
+      ASSERT_THROW(slv.checkSat(), CVC5ApiException);
+    }
   }
 #endif
 }

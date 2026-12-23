@@ -1,10 +1,9 @@
 ; REQUIRES: unrestricted-mode
 ; COMMAND-LINE: --no-cegqi --mbqi
-; EXPECT: unsat
+; EXPECT: unknown
 ; REQUIRES: poly
-; DISABLE-TESTER: cpc
-; MBQI instantiates with a real algebraic number here, which cannot be
-; expressed in external proof formats (see wishue #143).
+; This benchmark is unsat, but MBQI must instantiate with a real algebraic
+; number to show this, which is not supported (see wishue #143).
 (set-logic NRA)
 (set-info :status unsat)
 (assert (forall ((x Real)) (or (< x 0.0) (not (= (* x x) 2.0)))))
