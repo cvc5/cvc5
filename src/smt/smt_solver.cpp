@@ -107,6 +107,19 @@ void SmtSolver::finishInit()
 
 void SmtSolver::resetAssertions()
 {
+  d_asserts.setAssumptions({});
+  d_pp.clearLearnedLiterals();
+  if (!options().base.incrementalSolving)
+  {
+    // The theories may maintain query-dependent data outside of the user
+    // context (e.g., the instantiation trie). Recreate them in this case.
+    d_pp.cleanup();
+    d_propEngine.reset(nullptr);
+    d_theoryEngine.reset(nullptr);
+    finishInit();
+    return;
+  }
+
   /* Create new PropEngine.
    * First force destruction of referenced PropEngine to enforce that
    * statistics are unregistered by the obsolete PropEngine object before

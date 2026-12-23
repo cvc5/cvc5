@@ -1046,6 +1046,9 @@ class CVC5_EXPORT SolverEngine
    */
   const Options& options() const;
 
+  /** Create the SMT driver and set up the global context. */
+  void initSmtDriver();
+
   /**
    * Return true if the given term is a valid closed term, which can be used as
    * an argument to, e.g., assert, get-value, block-model-values, etc.

@@ -63,6 +63,13 @@ void SolverEngineState::notifyAssertion()
   notifyDefinition();
 }
 
+void SolverEngineState::notifyResetAssertions()
+{
+  d_queryMade = false;
+  d_statusSolver = nullptr;
+  d_smtMode = SmtMode::ASSERT;
+}
+
 void SolverEngineState::checkMultipleQueries() const
 {
   if (d_queryMade && !options().base.incrementalSolving)

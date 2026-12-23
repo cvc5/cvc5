@@ -202,23 +202,7 @@ void SolverEngine::finishInit()
   Trace("smt-debug") << "SolverEngine::finishInit" << std::endl;
   d_smtSolver->finishInit();
 
-  // make SMT solver driver based on options
-  if (options().smt.deepRestartMode != options::DeepRestartMode::NONE)
-  {
-    d_smtDriver.reset(new SmtDriverDeepRestarts(
-        *d_env.get(), *d_smtSolver.get(), d_ctxManager.get()));
-  }
-  else
-  {
-    ContextManager* ctx = d_ctxManager.get();
-    // deep restarts not enabled
-    d_smtDriver.reset(
-        new SmtDriverSingleCall(*d_env.get(), *d_smtSolver.get(), ctx));
-  }
-
-  // global push/pop around everything, to ensure proper destruction
-  // of context-dependent data structures
-  d_ctxManager->setup(d_smtDriver.get());
+  initSmtDriver();
 
   // subsolvers
   if (d_env->getOptions().smt.produceAbducts)
@@ -244,6 +228,25 @@ void SolverEngine::finishInit()
   // store that we are finished initializing
   d_state->markFinishInit();
   Trace("smt-debug") << "SolverEngine::finishInit done" << std::endl;
+}
+
+void SolverEngine::initSmtDriver()
+{
+  // Make the SMT solver driver based on options.
+  if (options().smt.deepRestartMode != options::DeepRestartMode::NONE)
+  {
+    d_smtDriver.reset(new SmtDriverDeepRestarts(
+        *d_env.get(), *d_smtSolver.get(), d_ctxManager.get()));
+  }
+  else
+  {
+    d_smtDriver.reset(new SmtDriverSingleCall(
+        *d_env.get(), *d_smtSolver.get(), d_ctxManager.get()));
+  }
+
+  // Global push/pop around everything, to ensure proper destruction of
+  // context-dependent data structures.
+  d_ctxManager->setup(d_smtDriver.get());
 }
 
 void SolverEngine::shutdown()
@@ -2352,13 +2355,15 @@ void SolverEngine::resetAssertions()
 
   Trace("smt") << "SMT resetAssertions()" << endl;
 
-  // This does not recover from a failure, since it does not reset e.g. the
-  // theory engine. Check this before the context manager pops any levels.
+  // This does not recover from a failure. Check this before the context
+  // manager pops any levels.
   d_smtSolver->checkUsable();
   d_ctxManager->notifyResetAssertions();
 
-  // reset SmtSolver, which will construct a new prop engine
+  // Reset the SMT solver and driver before pushing the global context again.
   d_smtSolver->resetAssertions();
+  initSmtDriver();
+  d_state->notifyResetAssertions();
 }
 
 void SolverEngine::interrupt()

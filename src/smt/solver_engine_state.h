@@ -68,6 +68,11 @@ class SolverEngineState : protected EnvObj
    */
   void notifyAssertion();
   /**
+   * Notify that the assertions have been reset, allowing a new query even
+   * when not solving incrementally and invalidating the previous result.
+   */
+  void notifyResetAssertions();
+  /**
    * Notify that we are about to call check-sat. This call is made prior to
    * initializing the assertions.
    */
@@ -154,7 +159,8 @@ class SolverEngineState : protected EnvObj
   bool isFullyInited() const;
   /**
    * @return True if a call to check-sat, check-synth, get-qe or
-   * get-qe-disjunct has been made and completed. Other calls (e.g.,
+   * get-qe-disjunct has been made and completed since the last reset of the
+   * assertions. Other calls (e.g.,
    * get-interpolant, get-abduct) do not impact this, since they are handled
    * independently via subsolvers.
    */
@@ -188,7 +194,8 @@ class SolverEngineState : protected EnvObj
   /**
    * Whether or not a query has been made, which corresponds to when a
    * checkSatisfiability() or a quantifier elimination query has already been
-   * made through the SolverEngine. If true, and incrementalSolving is false,
+   * made through the SolverEngine since the last reset of the assertions.
+   * If true, and incrementalSolving is false,
    * then attempting an additional query will fail with a ModalException
    * during notifyCheckSat or notifyGetQuantElim.
    */

@@ -2183,6 +2183,7 @@ set(regress_0_tests
   regress0/quantifiers/qe-closed-str-re.smt2
   regress0/quantifiers/qe-query-after-check-sat-assuming.smt2
   regress0/quantifiers/qe-query-incremental.smt2
+  regress0/quantifiers/qe-query-reset-assertions.smt2
   regress0/quantifiers/qe-query-then-check-sat-assuming.smt2
   regress0/quantifiers/qe-mixed-int-real-isolate.smt2
   regress0/quantifiers/quant-model-simplification.smt2

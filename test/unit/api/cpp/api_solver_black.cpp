@@ -2279,6 +2279,34 @@ TEST_F(TestApiBlackSolver, resetAssertions)
   d_solver->checkSatAssuming({slt, ule});
 }
 
+TEST_F(TestApiBlackSolver, resetAssertionsNonIncremental)
+{
+  d_solver->setOption("incremental", "false");
+  d_solver->setOption("produce-models", "true");
+  d_solver->setLogic("LIA");
+
+  Term a = d_tm.mkConst(d_int, "a");
+  Term x = d_tm.mkVar(d_int, "x");
+  Term body = d_tm.mkTerm(Kind::AND,
+                          {d_tm.mkTerm(Kind::GT, {x, a}),
+                           d_tm.mkTerm(Kind::LT, {x, d_tm.mkInteger(10)})});
+  Term q =
+      d_tm.mkTerm(Kind::EXISTS, {d_tm.mkTerm(Kind::VARIABLE_LIST, {x}), body});
+  Term qe = d_solver->getQuantifierElimination(q);
+  ASSERT_FALSE(qe.isBooleanValue());
+  d_solver->resetAssertions();
+  // Reuse the same quantified formula to exercise the instantiation cache.
+  ASSERT_EQ(qe, d_solver->getQuantifierElimination(q));
+  d_solver->resetAssertions();
+  ASSERT_TRUE(
+      d_solver->checkSatAssuming(d_tm.mkTerm(Kind::LT, {a, d_tm.mkInteger(0)}))
+          .isSat());
+  ASSERT_NO_THROW(d_solver->getValue(a));
+  d_solver->resetAssertions();
+  ASSERT_THROW(d_solver->getValue(a), CVC5ApiRecoverableException);
+  ASSERT_TRUE(d_solver->checkSat().isSat());
+}
+
 TEST_F(TestApiBlackSolver, declareSygusVar)
 {
   d_solver->setOption("sygus", "true");
