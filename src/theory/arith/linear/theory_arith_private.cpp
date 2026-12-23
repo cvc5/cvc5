@@ -1928,6 +1928,46 @@ ArithVar TheoryArithPrivate::nextIntegerViolation(bool assumeBounds) const
 {
   ArithVar numVars = d_partialModel.getNumberOfVariables();
   ArithVar v = d_nextIntegerCheckVar;
+  if (numVars > 0 && v < numVars
+      && d_preregisteredNodes.size() < static_cast<size_t>(numVars))
+  {
+    // d_nextIntegerCheckVar is the first variable in round-robin order, which
+    // we check first, since it is often still the violating variable
+    if (isIntegerInput(v) && !d_partialModel.integralAssignment(v)
+        && (assumeBounds || d_partialModel.assignmentIsConsistent(v)))
+    {
+      return v;
+    }
+    // Only variables whose node is preregistered in the current context are
+    // integer inputs, see isIntegerInput. We consider them via the set of
+    // preregistered nodes if it is smaller than the set of all variables,
+    // which is typically the case in incremental mode, since variables of
+    // previous queries are kept. Among the violating variables, we return the
+    // first one in round-robin order starting at d_nextIntegerCheckVar, as the
+    // scan over all variables below does.
+    ArithVar best = ARITHVAR_SENTINEL;
+    ArithVar bestDist = numVars;
+    for (const Node& n : d_preregisteredNodes)
+    {
+      if (!d_partialModel.hasArithVar(n))
+      {
+        continue;
+      }
+      ArithVar x = d_partialModel.asArithVar(n);
+      if (d_partialModel.isIntegerInput(x)
+          && !d_partialModel.integralAssignment(x)
+          && (assumeBounds || d_partialModel.assignmentIsConsistent(x)))
+      {
+        ArithVar dist = x >= v ? x - v : x + numVars - v;
+        if (dist < bestDist)
+        {
+          best = x;
+          bestDist = dist;
+        }
+      }
+    }
+    return best;
+  }
   if (numVars > 0)
   {
     const ArithVar rrEnd = d_nextIntegerCheckVar;
@@ -4534,6 +4574,44 @@ Rational TheoryArithPrivate::deltaValueForTotalOrder() const
     relevantDeltaValues.insert(val);
   }
 
+  // If all relevant values have a zero infinitesimal part, every value of
+  // delta preserves the order, see DeltaRational::seperatingDelta, and the
+  // result is min / 2 = 1. We check this first since it is much cheaper than
+  // sorting the values of all variables. This is the common case for integer
+  // problems, and it matters in incremental mode, where the variables of
+  // previous queries are kept.
+  bool allStandard = true;
+  for (const DeltaRational& dr : relevantDeltaValues)
+  {
+    if (!dr.infinitesimalIsZero())
+    {
+      allStandard = false;
+      break;
+    }
+  }
+  // the partial model tracks whether a variable has a non-standard
+  // assignment or bound, so that we do not have to check all variables here
+  allStandard = allStandard && !d_partialModel.hasNonStandardValues();
+#ifdef CVC5_ASSERTIONS
+  if (allStandard)
+  {
+    for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
+    {
+      ArithVar v = *vi;
+      Assert(d_partialModel.getAssignment(v).infinitesimalIsZero());
+      Assert(!d_partialModel.hasLowerBound(v)
+             || d_partialModel.getLowerBound(v).infinitesimalIsZero());
+      Assert(!d_partialModel.hasUpperBound(v)
+             || d_partialModel.getUpperBound(v).infinitesimalIsZero());
+    }
+  }
+#endif
+  if (allStandard)
+  {
+    Assert(min == Rational(2));
+    return min / Rational(2);
+  }
+
   for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
   {
     ArithVar v = *vi;
@@ -4598,16 +4676,21 @@ void TheoryArithPrivate::collectModelValues(
   // This is not very good for user push/pop....
   // Revisit when implementing push/pop
   NodeManager* nm = nodeManager();
-  for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
+  // We consider the terms of termSet that have a variable, rather than all
+  // variables, since in incremental mode the variables of previous queries are
+  // kept, and most variables are not in termSet.
+  for (const Node& term : termSet)
   {
-    ArithVar v = *vi;
+    if (!d_partialModel.hasArithVar(term))
+    {
+      continue;
+    }
+    ArithVar v = d_partialModel.asArithVar(term);
 
     if (!isAuxiliaryVariable(v))
     {
-      Node term = d_partialModel.asNode(v);
-
-      if ((theoryOf(term) == THEORY_ARITH || shared.find(term) != shared.end())
-          && termSet.find(term) != termSet.end())
+      Assert(d_partialModel.asNode(v) == term);
+      if (theoryOf(term) == THEORY_ARITH || shared.find(term) != shared.end())
       {
         const DeltaRational& mod = d_partialModel.getAssignment(v);
         Rational qmodel = mod.substituteDelta(delta);
