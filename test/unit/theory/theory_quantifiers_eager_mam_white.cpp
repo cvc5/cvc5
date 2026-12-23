@@ -7,20 +7,21 @@
  * directory for licensing information.
  * ****************************************************************************
  *
- * Unit tests for the pattern compiler of the eager E-matching core.
+ * Unit tests for the matching machine of the eager E-matching core.
  */
 
 #include <algorithm>
 #include <cstddef>
 #include <memory>
+#include <new>
 #include <utility>
 #include <vector>
 
 #include "expr/node.h"
 #include "smt/env.h"
 #include "test_smt.h"
-// The compiler is local to mam.cpp, and nothing uses it yet. Once mam.cpp
-// implements Mam, these tests should use that instead.
+// The compiler and the interpreter are local to mam.cpp, and nothing uses them
+// yet. Once mam.cpp implements Mam, these tests should use that instead.
 #include "theory/quantifiers/eager/mam.cpp"
 
 namespace cvc5::internal {
@@ -194,6 +195,64 @@ class TestTheoryWhiteQuantifiersEagerMam : public TestSmt
     }
   }
 
+  /**
+   * Check for which arguments IS_CGR finds the application of k to the
+   * variables with indices args.first and args.second, among three variables.
+   * It should be the pairs of indices in expected.
+   */
+  void checkIsCgr(Kind k,
+                  std::pair<size_t, size_t> args,
+                  const std::vector<std::pair<size_t, size_t>>& expected)
+  {
+    // As in checkTree, but the interpreter also gets the E-graph from the
+    // context, so that is constructed in the memory for it.
+    alignas(SmtContext) std::byte ctxMem[sizeof(SmtContext)];
+    alignas(QuantifierManager) std::byte qmMem[sizeof(QuantifierManager)];
+    SmtContext& ctx = *reinterpret_cast<SmtContext*>(ctxMem);
+    QuantifierManager& qm = *reinterpret_cast<QuantifierManager*>(qmMem);
+
+    Env& env = d_slvEngine->getEnv();
+    Statistics stats(env.getStatisticsRegistry());
+    TrailStack trail;
+    EGraph* egraph = new (&ctx.getEGraph()) EGraph(env, ctx, trail, stats);
+    {
+      LabelHasher hasher(*egraph);
+      CodeTreeManager ctm(hasher, trail);
+      Interpreter interpreter(ctx, qm);
+
+      std::vector<Node> vars;
+      std::vector<ENode*> enodes;
+      for (const char* name : {"a", "b", "c"})
+      {
+        vars.push_back(d_nodeManager->mkVar(name, d_int));
+        enodes.push_back(
+            egraph->mkENode(vars.back(), 0, false, false, true, 0));
+      }
+      Node app = d_nodeManager->mkNode(k, vars[args.first], vars[args.second]);
+      ENode* e = egraph->mkENode(app, 0, false, false, true, 0);
+
+      // register 0 holds the application, and 1 and 2 the arguments
+      std::vector<uint32_t> iregs{1, 2};
+      const IsCgr* instr = ctm.mkIsCgr(getDecl(app), 0, 2, iregs.data());
+      std::vector<std::pair<size_t, size_t>> found;
+      for (size_t i = 0; i < enodes.size(); ++i)
+      {
+        for (size_t j = 0; j < enodes.size(); ++j)
+        {
+          interpreter.d_registers = {e, enodes[i], enodes[j]};
+          if (interpreter.execIsCgr(instr))
+          {
+            found.emplace_back(i, j);
+          }
+        }
+      }
+      EXPECT_EQ(found, expected) << "for " << app;
+      // undo the changes to the E-graph before it is destroyed
+      trail.reset();
+    }
+    egraph->~EGraph();
+  }
+
   /** The number of variables of a pattern, see checkTree. */
   static uint32_t numVars(const std::vector<uint32_t>& pattern)
   {
@@ -217,6 +276,14 @@ TEST_F(TestTheoryWhiteQuantifiersEagerMam, insert_shared_compare_reordered)
   // the first two, so the last pattern shares it first. It then has to share
   // the comparison of the first argument with the third too.
   checkTree({{0, 0, 1, 1}, {0, 0, 0, 0}, {0, 1, 2, 2}, {0, 0, 0, 0}});
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, is_cgr_commutative)
+{
+  // the arguments of a commutative application may be in either order
+  checkIsCgr(Kind::ADD, {0, 1}, {{0, 1}, {1, 0}});
+  checkIsCgr(Kind::ADD, {0, 0}, {{0, 0}});
+  checkIsCgr(Kind::SUB, {0, 1}, {{0, 1}});
 }
 
 }  // namespace test

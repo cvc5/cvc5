@@ -38,6 +38,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 #include <ostream>
 #include <unordered_map>
 #include <unordered_set>
@@ -51,6 +52,7 @@
 #include "theory/quantifiers/eager/quantifier_manager.h"
 #include "theory/quantifiers/eager/quantifier_normalizer.h"
 #include "theory/quantifiers/eager/smt_context.h"
+#include "theory/quantifiers/eager/statistics.h"
 #include "theory/quantifiers/eager/trail.h"
 #include "util/hash.h"
 
@@ -102,7 +104,7 @@ class TaggedPtr
 
   /** The pointer, without its tag. */
   template <typename T>
-  [[maybe_unused]] T* untag() const
+  T* untag() const
   {
     return reinterpret_cast<T*>(d_data & ~s_tagMask);
   }
@@ -384,7 +386,8 @@ struct Yield : public Instr
 
 /**
  * Test that the class of register d_ireg has an application of d_label to the
- * registers in iregsPtr, up to congruence.
+ * registers in iregsPtr, up to congruence. As in congruentApps, these may be in
+ * either order if the application is commutative.
  */
 struct IsCgr : public Instr
 {
@@ -1919,6 +1922,793 @@ class Compiler
   /** The instructions produced by linearise, in order. */
   std::vector<Instr*> d_seq;
 };
+
+// -------------------------------------------------------------- interpreter
+
+/** A pool of reusable enode vectors, standing in for Z3's pool<>. */
+class ENodeVectorPool
+{
+ public:
+  /** An empty vector, which stays owned by the pool. */
+  ENodeVector* mk()
+  {
+    if (d_free.empty())
+    {
+      d_vectors.push_back(std::make_unique<ENodeVector>());
+      return d_vectors.back().get();
+    }
+    ENodeVector* r = d_free.back();
+    d_free.pop_back();
+    r->clear();
+    return r;
+  }
+
+  /** Make v, which mk returned, available to mk again. */
+  void recycle(ENodeVector* v) { d_free.push_back(v); }
+
+ private:
+  /** All vectors made so far. */
+  std::vector<std::unique_ptr<ENodeVector>> d_vectors;
+  /** Those that mk may return. */
+  std::vector<ENodeVector*> d_free;
+};
+
+/** The state a CONTINUE backtrack point has to remember. */
+struct ContState
+{
+  /** The vector of the candidates, or null if they are not from the pool. */
+  ENodeVector* d_toRecycle;
+  /** The current candidate. */
+  ENode* const* d_it;
+  /** The end of the candidates. */
+  ENode* const* d_end;
+};
+
+/** An instruction that has further alternatives to try. */
+struct BacktrackPoint
+{
+  /** The instruction, a CHOOSE, BIND or CONTINUE. */
+  const Instr* d_instr;
+  /** The value of d_maxGeneration to restore. */
+  uint32_t d_oldMaxGeneration;
+  union
+  {
+    /** For BIND, the current application. */
+    ENode* d_curr;
+    /** For CONTINUE. */
+    ContState d_rest;
+  };
+};
+
+/**
+ * Runs code trees on enodes, and reports the matches to the quantifier
+ * manager. The registers hold enodes. Each instruction either succeeds and
+ * goes on with the next one, or fails and resumes the last backtrack point.
+ *
+ * The code that the compiler makes writes a register before it reads it, so a
+ * register that is read is never null. Z3 checks for null registers, which it
+ * has due to higher-order matching.
+ */
+class Interpreter
+{
+ public:
+  Interpreter(SmtContext& ctx, QuantifierManager& qm)
+      : d_context(ctx),
+        d_egraph(ctx.getEGraph()),
+        d_qm(qm),
+        d_top(0),
+        d_pc(nullptr),
+        d_maxGeneration(0),
+        d_currMaxGeneration(0),
+        d_numArgs(0),
+        d_oreg(0),
+        d_n1(nullptr),
+        d_n2(nullptr),
+        d_app(nullptr),
+        d_b(nullptr)
+  {
+    d_args.resize(s_initArgsSize, nullptr);
+  }
+
+  /** Make room for the registers and backtrack points of t. */
+  void init(CodeTree* t)
+  {
+    if (d_registers.size() < t->getNumRegs())
+    {
+      d_registers.resize(t->getNumRegs(), static_cast<ENode*>(nullptr));
+    }
+    if (d_bindings.size() < t->getNumRegs())
+    {
+      d_bindings.resize(t->getNumRegs(), static_cast<ENode*>(nullptr));
+    }
+    if (d_backtrackStack.size() < t->getNumChoices())
+    {
+      d_backtrackStack.resize(t->getNumChoices());
+    }
+  }
+
+  /**
+   * Run t on its candidates. Returns false if it was interrupted, in which case
+   * there may be further matches.
+   */
+  bool execute(CodeTree* t)
+  {
+    d_context.getStats().d_numMamExecs++;
+    init(t);
+    // the candidates of a tree that filters them (one of the inverted path
+    // index) may repeat, and are marked to be matched once
+    bool filter = t->filterCandidates();
+    bool ok = true;
+    for (ENode* app : t->getCandidates())
+    {
+      if ((filter && app->isMarked()) || !app->isCgr())
+      {
+        continue;
+      }
+      if (d_context.resourceLimitsExceeded() || !executeCore(t, app))
+      {
+        ok = false;
+        break;
+      }
+      if (filter)
+      {
+        app->setMark();
+      }
+    }
+    if (filter)
+    {
+      cleanup(t);
+    }
+    return ok;
+  }
+
+  /**
+   * Run t on n, which must be relevant. Returns false if it was interrupted.
+   * init(t) must be invoked before executeCore.
+   */
+  bool executeCore(CodeTree* t, ENode* n);
+
+ private:
+  /** The initial size of d_args. */
+  static constexpr size_t s_initArgsSize = 16;
+
+  /** Unmark the candidates of t. */
+  void cleanup(CodeTree* t)
+  {
+    for (ENode* app : t->getCandidates())
+    {
+      if (app->isMarked())
+      {
+        app->unsetMark();
+      }
+    }
+  }
+
+  /** Take the generation of n, which the current match uses, into account. */
+  void updateMaxGeneration(ENode* n)
+  {
+    d_maxGeneration = std::max(d_maxGeneration, d_egraph.getGeneration(n));
+  }
+
+  /**
+   * Whether n is an application of lbl with numExpectedArgs arguments that is
+   * the root of its congruence class.
+   *
+   * As in Z3, this may miss matches if lbl is commutative. Congruence ignores
+   * the order of the arguments, but the code that follows a BIND does not, and
+   * the root may have them in another order than an application that matches.
+   * For example, if b1 = b2 and (bvadd c b2) is the root of (bvadd b1 c), then
+   * the pattern (f (bvadd x c)) does not match (f (bvadd b1 c)). The tests of
+   * isCgr in execute, mkDepth1Vector and mkDepth2Vector have the same effect.
+   */
+  static bool isFApp(const ENode* n, TNode lbl, uint16_t numExpectedArgs)
+  {
+    return n->getDecl() == lbl && n->isCgr()
+           && n->getNumArgs() == numExpectedArgs;
+  }
+
+  /**
+   * The first enode for which isFApp holds in the equivalence class of curr,
+   * starting from curr, or null if there is none. The arity has to be given
+   * explicitly because of the n-ary operators, whose applications may have any
+   * number of arguments.
+   */
+  ENode* getFirstFApp(TNode lbl, uint16_t numExpectedArgs, ENode* curr)
+  {
+    if (isFApp(curr, lbl, numExpectedArgs))
+    {
+      updateMaxGeneration(curr);
+      return curr;
+    }
+    return getNextFApp(lbl, numExpectedArgs, curr, curr);
+  }
+
+  /** The next one after curr, where the search started from first. */
+  ENode* getNextFApp(TNode lbl,
+                     uint16_t numExpectedArgs,
+                     ENode* first,
+                     ENode* curr)
+  {
+    for (curr = curr->getNext(); curr != first; curr = curr->getNext())
+    {
+      if (isFApp(curr, lbl, numExpectedArgs))
+      {
+        updateMaxGeneration(curr);
+        return curr;
+      }
+    }
+    return nullptr;
+  }
+
+  /** Run an IS_CGR; false means backtrack. */
+  bool execIsCgr(const IsCgr* pc)
+  {
+    uint16_t numArgs = pc->d_numArgs;
+    ENode* n = d_registers[pc->d_ireg];
+    Assert(n != nullptr);
+    TNode f = pc->d_label;
+    ENode* first = n;
+    const uint32_t* iregs = pc->iregsPtr();
+    if (numArgs > d_args.size())
+    {
+      d_args.resize(numArgs, nullptr);
+    }
+    for (uint16_t i = 0; i < numArgs; ++i)
+    {
+      d_args[i] = d_registers[iregs[i]]->getRoot();
+    }
+    do
+    {
+      if (n->getDecl() == f && n->getNumArgs() == numArgs)
+      {
+        uint16_t i = 0;
+        for (; i < numArgs; ++i)
+        {
+          if (n->getArg(i)->getRoot() != d_args[i])
+          {
+            break;
+          }
+        }
+        // Unlike in Z3, the arguments may be in either order if n is
+        // commutative, as in congruentApps. The rewriter orders them, so they
+        // may be swapped even in an instance of the pattern.
+        if (i == numArgs
+            || (n->isCommutative() && n->getArg(0)->getRoot() == d_args[1]
+                && n->getArg(1)->getRoot() == d_args[0]))
+        {
+          updateMaxGeneration(n);
+          return true;
+        }
+      }
+      n = n->getNext();
+    } while (n != first);
+    return false;
+  }
+
+  /**
+   * The relevant f-parents of the class of n in which it is the i-th argument.
+   */
+  ENodeVector* mkDepth1Vector(ENode* n, TNode f, uint16_t i)
+  {
+    ENodeVector* v = d_pool.mk();
+    n = n->getRoot();
+    for (ENode* p : n->getParents())
+    {
+      if (p->getDecl() == f && i < p->getNumArgs()
+          && d_context.getPropCore().isRelevant(p->getExpr()) && p->isCgr()
+          && p->getArg(i)->getRoot() == n)
+      {
+        v->push_back(p);
+      }
+    }
+    return v;
+  }
+
+  /**
+   * The relevant f-parents, in which the parent is the i-th argument, of each
+   * relevant g-parent of the register of j2 where that register is argument
+   * j2->d_argPos. Here g is j2->d_decl. An enode occurs several times if
+   * several g-parents are equal. Returns null if the register has no parents.
+   */
+  ENodeVector* mkDepth2Vector(Joint2* j2, TNode f, uint16_t i)
+  {
+    ENode* n = d_registers[j2->d_reg]->getRoot();
+    if (n->getNumParents() == 0)
+    {
+      return nullptr;
+    }
+    ENodeVector* v = d_pool.mk();
+    for (ENode* p : n->getParents())
+    {
+      if (p->getDecl() == j2->d_decl
+          && d_context.getPropCore().isRelevant(p->getExpr())
+          && p->getNumArgs() > j2->d_argPos && p->isCgr()
+          && p->getArg(j2->d_argPos)->getRoot() == n)
+      {
+        // p is in the joint
+        ENode* pr = p->getRoot();
+        for (ENode* p2 : pr->getParents())
+        {
+          if (p2->getDecl() == f
+              && d_context.getPropCore().isRelevant(p2->getExpr())
+              && p2->isCgr() && i < p2->getNumArgs()
+              && p2->getArg(i)->getRoot() == pr)
+          {
+            v->push_back(p2);
+          }
+        }
+      }
+    }
+    return v;
+  }
+
+  /**
+   * Collect the candidates for c, from the joint that has the fewest, and add a
+   * backtrack point for them. Returns the first candidate with expectedNumArgs
+   * arguments, or null, without adding a backtrack point, if there is none.
+   */
+  ENode* initContinue(const Cont* c, uint16_t expectedNumArgs);
+
+  /**
+   * Move st to the next relevant application with numArgs arguments, from
+   * where it is. The applications may be the whole enode list of the label,
+   * which is not necessarily relevant. Returns false at the end.
+   */
+  bool seekContApp(ContState& st, uint16_t numArgs) const
+  {
+    for (; st.d_it != st.d_end; ++st.d_it)
+    {
+      ENode* curr = *st.d_it;
+      if (curr->getNumArgs() == numArgs
+          && d_context.getPropCore().isRelevant(curr->getExpr()))
+      {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Drop all backtrack points. */
+  void clearBacktrackStack()
+  {
+    for (; d_top > 0; --d_top)
+    {
+      const BacktrackPoint& bp = d_backtrackStack[d_top - 1];
+      if (bp.d_instr->d_opcode == CONTINUE && bp.d_rest.d_toRecycle != nullptr)
+      {
+        d_pool.recycle(bp.d_rest.d_toRecycle);
+      }
+    }
+  }
+
+  /**
+   * Report a match to the quantifier manager. It only records the match, so the
+   * enodes do not change while a tree is run.
+   */
+  void onMatch(TNode q,
+               size_t numBindings,
+               ENode* const* bindings,
+               uint32_t maxGeneration)
+  {
+    d_context.getStats().d_numMamMatches++;
+    d_qm.addInstance(q, numBindings, bindings, maxGeneration);
+  }
+
+  /** Tells which enodes are relevant, and when to stop. */
+  SmtContext& d_context;
+  /** The E-graph that is matched against. */
+  EGraph& d_egraph;
+  /** Receives the matches. */
+  QuantifierManager& d_qm;
+  /** The registers of the code. */
+  ENodeVector d_registers;
+  /** The bindings of a match, in declaration order. */
+  ENodeVector d_bindings;
+  /** The arguments that IS_CGR and GET_CGR look for. */
+  ENodeVector d_args;
+  /** The backtrack points, of which the first d_top are in use. */
+  std::vector<BacktrackPoint> d_backtrackStack;
+  /** The number of backtrack points in use. */
+  size_t d_top;
+  /** The instruction to run next. */
+  const Instr* d_pc;
+  /** The maximum generation of the enodes that the current match uses. */
+  uint32_t d_maxGeneration;
+
+  // Temporaries of executeCore, which are members since its jumps may not
+  // cross their initialization.
+  uint32_t d_currMaxGeneration;
+  uint16_t d_numArgs;
+  uint32_t d_oreg;
+  ENode* d_n1;
+  ENode* d_n2;
+  ENode* d_app;
+  const Bind* d_b;
+
+  /** The vectors for the candidates of CONTINUE. */
+  ENodeVectorPool d_pool;
+};
+
+ENode* Interpreter::initContinue(const Cont* c, uint16_t expectedNumArgs)
+{
+  TNode lbl = c->d_label;
+  size_t minSz = d_egraph.getNumENodesOf(lbl);
+  uint16_t numArgs = c->d_numArgs;
+  const TaggedPtr* joints = c->jointsPtr();
+  // A quick filter: give up if any joint has no parents at all.
+  for (uint16_t i = 0; i < numArgs; ++i)
+  {
+    TaggedPtr bare = joints[i];
+    ENode* n = nullptr;
+    switch (bare.getTag())
+    {
+      case NULL_TAG:
+      case NESTED_VAR_TAG: continue;
+      case GROUND_TERM_TAG: n = bare.untag<ENode>(); break;
+      case VAR_TAG: n = d_registers[bare.unboxInt()]; break;
+    }
+    Assert(n != nullptr);
+    ENode* r = n->getRoot();
+    if (r->getPlbls().emptyIntersection(c->d_lblSet))
+    {
+      return nullptr;
+    }
+    if (r->getNumParents() == 0)
+    {
+      return nullptr;
+    }
+  }
+  // Walk the joints and keep the one that yields the fewest candidates.
+  ENodeVector* bestV = nullptr;
+  for (uint16_t i = 0; i < numArgs; ++i)
+  {
+    TaggedPtr bare = joints[i];
+    ENodeVector* currV = nullptr;
+    switch (bare.getTag())
+    {
+      case NULL_TAG: currV = nullptr; break;
+      case GROUND_TERM_TAG:
+        currV = mkDepth1Vector(bare.untag<ENode>(), lbl, i);
+        break;
+      case VAR_TAG:
+        currV = mkDepth1Vector(d_registers[bare.unboxInt()], lbl, i);
+        break;
+      case NESTED_VAR_TAG:
+        currV = mkDepth2Vector(bare.untag<Joint2>(), lbl, i);
+        break;
+    }
+    if (currV != nullptr)
+    {
+      if (currV->size() < minSz
+          && (bestV == nullptr || currV->size() < bestV->size()))
+      {
+        if (bestV != nullptr)
+        {
+          d_pool.recycle(bestV);
+        }
+        bestV = currV;
+        if (bestV->empty())
+        {
+          d_pool.recycle(bestV);
+          return nullptr;
+        }
+      }
+      else
+      {
+        d_pool.recycle(currV);
+      }
+    }
+  }
+  BacktrackPoint& bp = d_backtrackStack[d_top];
+  bp.d_instr = c;
+  bp.d_oldMaxGeneration = d_maxGeneration;
+  ContState& bpRest = bp.d_rest;
+  if (bestV == nullptr)
+  {
+    const ENodeVector& all = d_egraph.enodesOf(lbl);
+    bpRest.d_toRecycle = nullptr;
+    bpRest.d_it = all.data();
+    bpRest.d_end = all.data() + all.size();
+  }
+  else
+  {
+    Assert(!bestV->empty());
+    bpRest.d_toRecycle = bestV;
+    bpRest.d_it = bestV->data();
+    bpRest.d_end = bestV->data() + bestV->size();
+  }
+  if (!seekContApp(bpRest, expectedNumArgs))
+  {
+    if (bestV != nullptr)
+    {
+      bpRest.d_toRecycle = nullptr;
+      d_pool.recycle(bestV);
+    }
+    return nullptr;
+  }
+  d_top++;
+  updateMaxGeneration(*(bpRest.d_it));
+  return *(bpRest.d_it);
+}
+
+bool Interpreter::executeCore(CodeTree* t, ENode* n)
+{
+  size_t sinceLastCheck = 0;
+
+  // It makes no sense to process an irrelevant enode.
+  Assert(d_context.getPropCore().isRelevant(n->getExpr()));
+
+  d_maxGeneration = d_egraph.getGeneration(n);
+
+  d_pc = t->getRoot();
+  d_registers[0] = n;
+  d_top = 0;
+
+main_loop:
+
+  if (d_pc == nullptr)
+  {
+    goto backtrack;
+  }
+
+  switch (d_pc->d_opcode)
+  {
+    case INIT:
+      // the root of the tree t, which holds the expected number of arguments
+      d_app = d_registers[0];
+      if (d_app->getNumArgs() != t->expectedNumArgs())
+      {
+        goto backtrack;
+      }
+      d_numArgs = static_cast<uint16_t>(d_app->getNumArgs());
+      for (uint16_t i = 0; i < d_numArgs; ++i)
+      {
+        d_registers[i + 1] = d_app->getArg(i);
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case COMPARE:
+      d_n1 = d_registers[static_cast<const Compare*>(d_pc)->d_reg1];
+      d_n2 = d_registers[static_cast<const Compare*>(d_pc)->d_reg2];
+      Assert(d_n1 != nullptr && d_n2 != nullptr);
+      if (d_n1->getRoot() != d_n2->getRoot())
+      {
+        goto backtrack;
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case CHECK:
+      d_n1 = d_registers[static_cast<const Check*>(d_pc)->d_reg];
+      d_n2 = static_cast<const Check*>(d_pc)->d_enode;
+      Assert(d_n1 != nullptr && d_n2 != nullptr);
+      // A dynamically generated pattern may be a ground if-then-else, in
+      // which case the equality check is skipped.
+      if (d_n1->getRoot() != d_n2->getRoot()
+          && d_n2->getExpr().getKind() != Kind::ITE)
+      {
+        goto backtrack;
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+      // CFILTER and FILTER are treated differently by the compiler: two
+      // CFILTERs with different label sets are never merged. CFILTER
+      // combines CHECKs, FILTER combines BINDs.
+    case CFILTER:
+    case FILTER:
+      d_n1 = d_registers[static_cast<const Filter*>(d_pc)->d_reg]->getRoot();
+      if (static_cast<const Filter*>(d_pc)->d_lblSet.emptyIntersection(
+              d_n1->getLbls()))
+      {
+        goto backtrack;
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case CHOOSE:
+      d_backtrackStack[d_top].d_instr = d_pc;
+      d_backtrackStack[d_top].d_oldMaxGeneration = d_maxGeneration;
+      d_top++;
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case NOOP:
+      Assert(static_cast<const Choose*>(d_pc)->d_alt == nullptr);
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case BIND:
+    {
+      const Bind* bi = static_cast<const Bind*>(d_pc);
+      d_n1 = d_registers[bi->d_ireg];
+      Assert(d_n1 != nullptr);
+      d_oreg = bi->d_oreg;
+      d_currMaxGeneration = d_maxGeneration;
+      d_app = getFirstFApp(bi->d_label, bi->d_numArgs, d_n1);
+      if (d_app == nullptr)
+      {
+        goto backtrack;
+      }
+      d_backtrackStack[d_top].d_instr = d_pc;
+      d_backtrackStack[d_top].d_oldMaxGeneration = d_currMaxGeneration;
+      d_backtrackStack[d_top].d_curr = d_app;
+      d_top++;
+      for (uint16_t i = 0; i < bi->d_numArgs; ++i)
+      {
+        d_registers[d_oreg + i] = d_app->getArg(i);
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+    }
+
+    case YIELD:
+    {
+      const Yield* y = static_cast<const Yield*>(d_pc);
+      const uint32_t* bnds = y->bindingsPtr();
+      d_numArgs = y->d_numBindings;
+      // No reversal: the registers are indexed by de Bruijn level, which is
+      // already declaration order. See the note at the top of this file.
+      for (uint16_t i = 0; i < d_numArgs; ++i)
+      {
+        d_bindings[i] = d_registers[bnds[i]];
+      }
+      d_maxGeneration =
+          std::max(d_maxGeneration,
+                   d_egraph.getMaxGeneration(d_numArgs, d_bindings.data()));
+      if (d_context.getCancelFlag())
+      {
+        clearBacktrackStack();
+        return false;
+      }
+      onMatch(y->d_qa, d_numArgs, d_bindings.data(), d_maxGeneration);
+      goto backtrack;
+    }
+
+    case GET_ENODE:
+      d_registers[static_cast<const GetENodeInstr*>(d_pc)->d_oreg] =
+          static_cast<const GetENodeInstr*>(d_pc)->d_enode;
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case GET_CGR:
+    {
+      const GetCgr* c = static_cast<const GetCgr*>(d_pc);
+      d_numArgs = c->d_numArgs;
+      if (d_numArgs > d_args.size())
+      {
+        d_args.resize(d_numArgs, nullptr);
+      }
+      const uint32_t* iregs = c->iregsPtr();
+      for (uint16_t i = 0; i < d_numArgs; ++i)
+      {
+        d_args[i] = d_registers[iregs[i]];
+        if (c->d_lblSet.emptyIntersection(d_args[i]->getRoot()->getPlbls()))
+        {
+          goto backtrack;
+        }
+      }
+      d_n1 = d_egraph.getENodeEqTo(
+          c->d_label, c->d_commutative, d_numArgs, d_args.data());
+      if (d_n1 == nullptr
+          || !d_context.getPropCore().isRelevant(d_n1->getExpr()))
+      {
+        goto backtrack;
+      }
+      updateMaxGeneration(d_n1);
+      d_registers[c->d_oreg] = d_n1;
+      d_pc = d_pc->d_next;
+      goto main_loop;
+    }
+
+    case IS_CGR:
+      if (!execIsCgr(static_cast<const IsCgr*>(d_pc)))
+      {
+        goto backtrack;
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+
+    case CONTINUE:
+    {
+      const Cont* c = static_cast<const Cont*>(d_pc);
+      d_numArgs = c->d_numArgs;
+      d_oreg = c->d_oreg;
+      d_app = initContinue(c, d_numArgs);
+      if (d_app == nullptr)
+      {
+        goto backtrack;
+      }
+      for (uint16_t i = 0; i < d_numArgs; ++i)
+      {
+        d_registers[d_oreg + i] = d_app->getArg(i);
+      }
+      d_pc = d_pc->d_next;
+      goto main_loop;
+    }
+  }
+
+backtrack:
+  if (d_top == 0)
+  {
+    return true;  // no more alternatives
+  }
+  {
+    BacktrackPoint& bp = d_backtrackStack[d_top - 1];
+    d_maxGeneration = bp.d_oldMaxGeneration;
+
+    if (sinceLastCheck++ > 100)
+    {
+      sinceLastCheck = 0;
+      if (d_context.resourceLimitsExceeded())
+      {
+        // a soft timeout
+        clearBacktrackStack();
+        return false;
+      }
+    }
+
+    switch (bp.d_instr->d_opcode)
+    {
+      case CHOOSE:
+        d_pc = static_cast<const Choose*>(bp.d_instr)->d_alt;
+        Assert(d_pc != nullptr);
+        d_top--;
+        goto main_loop;
+
+      case BIND:
+      {
+        d_b = static_cast<const Bind*>(bp.d_instr);
+        d_n1 = d_registers[d_b->d_ireg];
+        d_app = getNextFApp(d_b->d_label, d_b->d_numArgs, d_n1, bp.d_curr);
+        if (d_app == nullptr)
+        {
+          d_top--;
+          goto backtrack;
+        }
+        bp.d_curr = d_app;
+        d_oreg = d_b->d_oreg;
+        for (uint16_t i = 0; i < d_b->d_numArgs; ++i)
+        {
+          d_registers[d_oreg + i] = d_app->getArg(i);
+        }
+        d_pc = d_b->d_next;
+        goto main_loop;
+      }
+
+      case CONTINUE:
+      {
+        ContState& bpRest = bp.d_rest;
+        const Cont* c = static_cast<const Cont*>(bp.d_instr);
+        ++bpRest.d_it;
+        if (seekContApp(bpRest, c->d_numArgs))
+        {
+          d_app = *bpRest.d_it;
+          updateMaxGeneration(d_app);
+          d_numArgs = c->d_numArgs;
+          d_oreg = c->d_oreg;
+          for (uint16_t i = 0; i < d_numArgs; ++i)
+          {
+            d_registers[d_oreg + i] = d_app->getArg(i);
+          }
+          d_pc = c->d_next;
+          goto main_loop;
+        }
+        // the continue failed
+        if (bpRest.d_toRecycle != nullptr)
+        {
+          d_pool.recycle(bpRest.d_toRecycle);
+        }
+        d_top--;
+        goto backtrack;
+      }
+
+      default: Unreachable();
+    }
+  }
+  return false;
+}
 
 }  // namespace
 
