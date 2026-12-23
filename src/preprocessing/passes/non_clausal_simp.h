@@ -79,6 +79,17 @@ class NonClausalSimp : public PreprocessingPass
   /** the learned literal preprocess proof generator */
   std::unique_ptr<smt::PreprocessProofGenerator> d_llpg;
   /**
+   * The context of the trust substitution maps created by applyInternal. These
+   * maps are not modified after the call that creates them, and their lifetime
+   * is determined by d_tsubsList, so they do not need to depend on the user
+   * context. Using this context, which is never pushed or popped, instead of
+   * the user context avoids registering their caches to be notified on every
+   * user pop: d_tsubsList only shrinks on pops below the level where the maps
+   * were added, so in incremental runs the maps of all calls at the base level
+   * would otherwise accumulate and make each pop linear in their number.
+   */
+  context::Context d_tsubsContext;
+  /**
    * A context-dependent list of trust substitution maps, which are required
    * for storing proofs.
    */

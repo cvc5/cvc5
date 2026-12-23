@@ -131,5 +131,24 @@ TEST_F(TestMainBlackInteractiveShell, repeated_empty_lines)
   /* Might return up to four empties, might return nothing */
   countCommands(shell, 0, 3);
 }
+
+TEST_F(TestMainBlackInteractiveShell, recover_from_illegal_assumption)
+{
+  d_solver->setOption("incremental", "true");
+  *d_sin << "(set-logic ALL)\n"
+         << "(declare-const s (Set Int))\n"
+         << "(declare-fun f (Int) Int)\n"
+         << "(check-sat-assuming ((= s (set.map f s))))\n"
+         << "(check-sat)\n"
+         << std::flush;
+  InteractiveShell shell(d_cexec.get(), *d_sin, *d_sout);
+  testing::internal::CaptureStdout();
+  countCommands(shell, 5, 5);
+  std::string out = testing::internal::GetCapturedStdout();
+  ASSERT_NE(
+      out.find("Function terms are only supported with higher-order logic"),
+      std::string::npos);
+  ASSERT_NE(out.find("\nsat\n"), std::string::npos);
+}
 }  // namespace test
 }  // namespace cvc5::internal

@@ -408,10 +408,6 @@ class TermDbSygus : protected EnvObj
    */
   bool canConstructKind(TypeNode tn, Kind k, std::vector<TypeNode>& argts);
 
-  Node getSygusNormalized(Node n,
-                          std::map<TypeNode, int>& var_count,
-                          std::map<Node, Node>& subs);
-  Node getNormalized(TypeNode t, Node prog);
   /** get anchor */
   static Node getAnchor(Node n);
   static unsigned getAnchorDepth(Node n);

@@ -451,11 +451,6 @@ Node RemoveTermFormulas::getAxiomFor(Node n)
   return Node::null();
 }
 
-ProofGenerator* RemoveTermFormulas::getTConvProofGenerator()
-{
-  return d_tpg.get();
-}
-
 bool RemoveTermFormulas::isProofEnabled() const { return d_tpg != nullptr; }
 
 }  // namespace cvc5::internal

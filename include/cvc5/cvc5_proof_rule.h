@@ -3493,6 +3493,27 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_PARTITION_CONNECTED_FV),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Quantifiers -- Macro aggressive miniscoping**
+   *
+   * .. math::
+   *
+   *   \forall X.\> F_1 \vee \ldots \vee F_n = G
+   *
+   * where :math:`G` is the result of aggressive miniscoping of the left hand
+   * side. This partitions :math:`X` into :math:`Y, X_1, X_2` and the
+   * disjuncts into :math:`L, F_{X_1}, F_{X_2}` such that the disjuncts in
+   * :math:`L` have no free variables in :math:`X_1 \cup X_2`, the disjuncts in
+   * :math:`F_{X_1}` have no free variables in :math:`X_2` and the disjuncts in
+   * :math:`F_{X_2}` have no free variables in :math:`X_1`. Then, :math:`G` is
+   * :math:`\forall Y.\> \bigvee L \vee G_1 \vee G_2` where :math:`G_i` is
+   * the result of aggressive miniscoping on
+   * :math:`\forall X_i.\> \bigvee F_{X_i}`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_QUANT_AGG_MINISCOPE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Quantifiers -- Macro variable elimination equality**
    *
    * .. math::

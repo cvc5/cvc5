@@ -12,6 +12,7 @@
 
 #include "theory/quantifiers/term_pools.h"
 
+#include "theory/quantifiers/quantifiers_attributes.h"
 #include "theory/quantifiers/quantifiers_state.h"
 
 namespace cvc5::internal {
@@ -80,6 +81,7 @@ std::string TermPools::identify() const { return "TermPools"; }
 
 void TermPools::registerPool(Node p, const std::vector<Node>& initValue)
 {
+  p.setAttribute(PoolAttribute(), true);
   TermPoolDomain& d = d_pools[p];
   d.initialize();
   for (const Node& i : initValue)

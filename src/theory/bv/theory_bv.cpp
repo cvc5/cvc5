@@ -81,10 +81,6 @@ bool TheoryBV::needsEqualityEngine(EeSetupInfo& esi)
 
 void TheoryBV::finishInit()
 {
-  // these kinds are semi-evaluated in getModelValue (applications of this
-  // kind are treated as variables)
-  getValuation().setSemiEvaluatedKind(Kind::BITVECTOR_ACKERMANNIZE_UDIV);
-  getValuation().setSemiEvaluatedKind(Kind::BITVECTOR_ACKERMANNIZE_UREM);
   d_internal->finishInit();
 
   eq::EqualityEngine* ee = getEqualityEngine();

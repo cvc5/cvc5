@@ -366,20 +366,6 @@ Node FirstOrderModel::getModelBasisOpTerm(Node op)
   return d_model_basis_op_term[op];
 }
 
-Node FirstOrderModel::getModelBasis(Node q, Node n)
-{
-  // make model basis
-  if (d_model_basis_terms.find(q) == d_model_basis_terms.end())
-  {
-    for (unsigned j = 0; j < q[0].getNumChildren(); j++)
-    {
-      d_model_basis_terms[q].push_back(getModelBasisTerm(q[0][j].getType()));
-    }
-  }
-  Node gn = d_qreg.substituteInstConstants(n, q, d_model_basis_terms[q]);
-  return gn;
-}
-
 void FirstOrderModel::computeModelBasisArgAttribute(Node n)
 {
   if (!n.hasAttribute(ModelBasisArgAttribute()))

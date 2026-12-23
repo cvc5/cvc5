@@ -50,8 +50,6 @@ class ExampleInfer
    * for example if n is ( f(0) = 1 ^ f(0) = 2 ).
    */
   bool initialize(Node n, const std::vector<Node>& candidates);
-  /** does the conjecture have examples for all candidates? */
-  bool isExamples() const { return d_isExamples; }
   /**
    * Is the enumerator e associated with examples? This is true if the
    * function-to-synthesize associated with e is only applied to concrete
@@ -109,8 +107,6 @@ class ExampleInfer
       bool pol);
   /** Pointer to the node manager */
   NodeManager* d_nm;
-  /** is this an examples conjecture for all functions-to-synthesize? */
-  bool d_isExamples;
   /**
    * For each candidate variable f (a function-to-synthesize), whether the
    * conjecture has examples for that function. In other words, all occurrences

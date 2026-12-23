@@ -32,6 +32,8 @@ ArithVariables::ArithVariables(context::Context* c,
       d_numberOfVariables(0),
       d_pool(),
       d_released(),
+      d_numNonStandardAssignments(0),
+      d_numNonStandardBounds(0),
       d_nodeToArithVarMap(),
       d_boundsQueue(),
       d_enqueueingBoundCounts(true),
@@ -210,6 +212,57 @@ bool ArithVariables::VarInfo::setAssignment(const DeltaRational& a,
   return lbChanged || ubChanged;
 }
 
+namespace {
+/** Whether c is a constraint whose value has a non-zero infinitesimal part */
+bool isNonStandardBound(ConstraintP c)
+{
+  return c != NullConstraint && !c->getValue().infinitesimalIsZero();
+}
+}  // namespace
+
+bool ArithVariables::setAssignmentCounted(VarInfo& vi,
+                                          const DeltaRational& a,
+                                          BoundsInfo& prev)
+{
+  bool wasNonStandard = !vi.d_assignment.infinitesimalIsZero();
+  bool ret = vi.setAssignment(a, prev);
+  bool isNonStandard = !vi.d_assignment.infinitesimalIsZero();
+  if (wasNonStandard != isNonStandard)
+  {
+    isNonStandard ? ++d_numNonStandardAssignments
+                  : --d_numNonStandardAssignments;
+  }
+  return ret;
+}
+
+bool ArithVariables::setLowerBoundCounted(VarInfo& vi,
+                                          ConstraintP c,
+                                          BoundsInfo& prev)
+{
+  bool wasNonStandard = isNonStandardBound(vi.d_lb);
+  bool ret = vi.setLowerBound(c, prev);
+  bool isNonStandard = isNonStandardBound(vi.d_lb);
+  if (wasNonStandard != isNonStandard)
+  {
+    isNonStandard ? ++d_numNonStandardBounds : --d_numNonStandardBounds;
+  }
+  return ret;
+}
+
+bool ArithVariables::setUpperBoundCounted(VarInfo& vi,
+                                          ConstraintP c,
+                                          BoundsInfo& prev)
+{
+  bool wasNonStandard = isNonStandardBound(vi.d_ub);
+  bool ret = vi.setUpperBound(c, prev);
+  bool isNonStandard = isNonStandardBound(vi.d_ub);
+  if (wasNonStandard != isNonStandard)
+  {
+    isNonStandard ? ++d_numNonStandardBounds : --d_numNonStandardBounds;
+  }
+  return ret;
+}
+
 void ArithVariables::releaseArithVar(ArithVar v)
 {
   VarInfo& vi = d_vars.get(v);
@@ -333,6 +386,14 @@ ArithVar ArithVariables::allocateVariable()
   {
     varX = d_pool.back();
     d_pool.pop_back();
+    // the assignment of varX is reset below, which we account for here
+    const VarInfo& old = d_vars[varX];
+    Assert(old.d_lb == NullConstraint && old.d_ub == NullConstraint);
+    if (!old.d_assignment.infinitesimalIsZero())
+    {
+      Assert(d_numNonStandardAssignments > 0);
+      --d_numNonStandardAssignments;
+    }
   }
   else
   {
@@ -399,7 +460,7 @@ void ArithVariables::setAssignment(ArithVar x, const DeltaRational& r)
   invalidateDelta();
 
   BoundsInfo prev;
-  if (vi.setAssignment(r, prev))
+  if (setAssignmentCounted(vi, r, prev))
   {
     addToBoundQueue(x, prev);
   }
@@ -426,7 +487,7 @@ void ArithVariables::setAssignment(ArithVar x,
   invalidateDelta();
   VarInfo& vi = d_vars.get(x);
   BoundsInfo prev;
-  if (vi.setAssignment(r, prev))
+  if (setAssignmentCounted(vi, r, prev))
   {
     addToBoundQueue(x, prev);
   }
@@ -528,7 +589,7 @@ void ArithVariables::setLowerBoundConstraint(ConstraintP c)
   VarInfo& vi = d_vars.get(x);
   pushLowerBound(vi);
   BoundsInfo prev;
-  if (vi.setLowerBound(c, prev))
+  if (setLowerBoundCounted(vi, c, prev))
   {
     addToBoundQueue(x, prev);
   }
@@ -551,7 +612,7 @@ void ArithVariables::setUpperBoundConstraint(ConstraintP c)
   VarInfo& vi = d_vars.get(x);
   pushUpperBound(vi);
   BoundsInfo prev;
-  if (vi.setUpperBound(c, prev))
+  if (setUpperBoundCounted(vi, c, prev))
   {
     addToBoundQueue(x, prev);
   }
@@ -642,7 +703,7 @@ void ArithVariables::clearSafeAssignments(bool revert)
     {
       VarInfo& vi = d_vars.get(atBack);
       BoundsInfo prev;
-      if (vi.setAssignment(d_safeAssignment[atBack], prev))
+      if (setAssignmentCounted(vi, d_safeAssignment[atBack], prev))
       {
         addToBoundQueue(atBack, prev);
       }
@@ -724,7 +785,7 @@ void ArithVariables::popUpperBound(AVCPair* c)
   ArithVar x = c->first;
   VarInfo& vi = d_vars.get(x);
   BoundsInfo prev;
-  if (vi.setUpperBound(c->second, prev))
+  if (setUpperBoundCounted(vi, c->second, prev))
   {
     addToBoundQueue(x, prev);
   }
@@ -736,7 +797,7 @@ void ArithVariables::popLowerBound(AVCPair* c)
   ArithVar x = c->first;
   VarInfo& vi = d_vars.get(x);
   BoundsInfo prev;
-  if (vi.setLowerBound(c->second, prev))
+  if (setLowerBoundCounted(vi, c->second, prev))
   {
     addToBoundQueue(x, prev);
   }

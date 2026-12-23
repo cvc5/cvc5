@@ -33,7 +33,6 @@ std::ostream& operator<<(std::ostream& out, WitnessReq wr)
 
 WitnessFormGenerator::WitnessFormGenerator(Env& env)
     : EnvObj(env),
-      d_rewriter(env.getRewriter()),
       d_tcpg(env,
              nullptr,
              TConvPolicy::FIXPOINT,
@@ -41,8 +40,7 @@ WitnessFormGenerator::WitnessFormGenerator(Env& env)
              "WfGenerator::TConvProofGenerator",
              nullptr,
              true),
-      d_wintroPf(env, nullptr, nullptr, "WfGenerator::LazyCDProof"),
-      d_pskPf(env, nullptr, "WfGenerator::PurifySkolemProof")
+      d_wintroPf(env, nullptr, nullptr, "WfGenerator::LazyCDProof")
 {
   d_true = nodeManager()->mkConst(true);
 }
@@ -100,8 +98,6 @@ Node WitnessFormGenerator::convertToWitnessForm(Node t)
         {
           curw = SkolemManager::getUnpurifiedForm(cur);
           Node eq = cur.eqNode(curw);
-          // equality between a variable and its unpurified form
-          d_eqs.insert(eq);
           // ------- SKOLEM_INTRO
           // k = t
           d_wintroPf.addStep(eq, ProofRule::SKOLEM_INTRO, {}, {cur});
@@ -157,11 +153,6 @@ WitnessReq WitnessFormGenerator::requiresWitnessFormIntro(Node t,
                                                           MethodId idr) const
 {
   return requiresWitnessFormTransform(t, d_true, idr);
-}
-
-const std::unordered_set<Node>& WitnessFormGenerator::getWitnessFormEqs() const
-{
-  return d_eqs;
 }
 
 }  // namespace smt

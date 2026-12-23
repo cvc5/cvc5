@@ -73,7 +73,6 @@ InstStrategyStatus InstStrategyUserPatterns::process(
   {
     return InstStrategyStatus::STATUS_UNKNOWN;
   }
-  d_counter[q]++;
 
   Trace("inst-alg") << "-> User-provided instantiate " << q << "..."
                     << std::endl;

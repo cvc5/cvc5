@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; COMMAND-LINE: --proof-granularity=theory-rewrite --check-proofs -o trusted-proof-steps
 ; SCRUBBER: grep -E ':trust-id SUBS_EQ'
 ; EXIT: 0

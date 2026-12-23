@@ -121,6 +121,24 @@ class ArithVariables
   // There must be NO outstanding assertions
   std::vector<ArithVar> d_pool;
   std::vector<ArithVar> d_released;
+  /**
+   * The number of variables, including released ones that have not been
+   * reclaimed yet, whose assignment has a non-zero infinitesimal part.
+   */
+  size_t d_numNonStandardAssignments;
+  /**
+   * The number of lower and upper bounds of variables, including released
+   * ones, whose value has a non-zero infinitesimal part.
+   */
+  size_t d_numNonStandardBounds;
+  /** Calls vi.setAssignment, maintaining d_numNonStandardAssignments */
+  bool setAssignmentCounted(VarInfo& vi,
+                            const DeltaRational& a,
+                            BoundsInfo& prev);
+  /** Calls vi.setLowerBound, maintaining d_numNonStandardBounds */
+  bool setLowerBoundCounted(VarInfo& vi, ConstraintP c, BoundsInfo& prev);
+  /** Calls vi.setUpperBound, maintaining d_numNonStandardBounds */
+  bool setUpperBoundCounted(VarInfo& vi, ConstraintP c, BoundsInfo& prev);
   // std::list<ArithVar>::iterator d_releasedIterator;
 
   // Reverse Map from Node to ArithVar
@@ -194,6 +212,16 @@ class ArithVariables
 
   /* Is the variable both input and not auxiliary? */
   bool isIntegerInput(ArithVar x) const;
+
+  /**
+   * Whether the assignment or a bound of some variable may have a non-zero
+   * infinitesimal part. If this returns false, no variable has one. This may
+   * return true when only released variables have one.
+   */
+  bool hasNonStandardValues() const
+  {
+    return d_numNonStandardAssignments > 0 || d_numNonStandardBounds > 0;
+  }
 
  private:
   typedef std::pair<ArithVar, ConstraintP> AVCPair;

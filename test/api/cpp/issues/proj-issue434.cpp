@@ -46,12 +46,13 @@ int main(void)
   Term t1035 = tm.mkTerm(Kind::XOR, {t1034, t632});
   Term t1037 = tm.mkTerm(Kind::APPLY_UF, {t135, t1035});
   Term t1039 = tm.mkTerm(Kind::APPLY_UF, {t731, t1037});
-  Term t1040 = solver.defineFun("_f45", {t1014}, t1039.getSort(), t1039);
-  Term t1072 = tm.mkTerm(Kind::APPLY_UF, {t1040, t510});
-  Term t1073 = tm.mkTerm(Kind::APPLY_UF, {t73, t1072});
-  // the query has free variables, and should throw an exception
+  // the body of _f45 has the free variable _f37_1, and the query has free
+  // variables, which should throw an exception
   try
   {
+    Term t1040 = solver.defineFun("_f45", {t1014}, t1039.getSort(), t1039);
+    Term t1072 = tm.mkTerm(Kind::APPLY_UF, {t1040, t510});
+    Term t1073 = tm.mkTerm(Kind::APPLY_UF, {t73, t1072});
     solver.checkSatAssuming({t1073, t510});
   }
   catch (CVC5ApiException& e)
