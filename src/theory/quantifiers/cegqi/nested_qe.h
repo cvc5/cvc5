@@ -62,13 +62,14 @@ class NestedQe
    * Do nested quantifier elimination. Returns a formula that is equivalent to
    * q and has no nested quantification. If keepTopLevel is false, then the
    * returned formula is quantifier-free. Otherwise, it is a quantified formula
-   * with no nested quantification.
+   * with no nested quantification. If nested quantifier elimination fails,
+   * this returns q itself.
    */
   static Node doNestedQe(Env& env, Node q, bool keepTopLevel = false);
   /**
    * Run quantifier elimination on quantified formula q, where q has no nested
    * quantification. This method invokes a subsolver for performing quantifier
-   * elimination.
+   * elimination. If quantifier elimination fails, this returns q itself.
    */
   static Node doQe(Env& env, Node q);
 

@@ -40,7 +40,8 @@ class ContextManager : protected EnvObj
   ~ContextManager() {}
   /**
    * Notify that we are resetting the assertions, called when a reset-assertions
-   * command is issued by the user.
+   * command is issued by the user. Pop all context levels. The caller must
+   * call setup again once the solver has been reset.
    */
   void notifyResetAssertions();
   /**

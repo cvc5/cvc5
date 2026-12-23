@@ -2134,6 +2134,7 @@ set(regress_0_tests
   regress0/quantifiers/mix-simp.smt2
   regress0/quantifiers/nested-delta.smt2
   regress0/quantifiers/nested-inf.smt2
+  regress0/quantifiers/nested-qe-rlimit.smt2
   regress0/quantifiers/partial-trigger.smt2
   regress0/quantifiers/pre-skolem-pattern.smt2
   regress0/quantifiers/prenex-attr-qid.smt2
@@ -2180,6 +2181,10 @@ set(regress_0_tests
   regress0/quantifiers/qcf-rel-dom-opt.smt2
   regress0/quantifiers/qcf-shared-subterms.smt2
   regress0/quantifiers/qe-closed-str-re.smt2
+  regress0/quantifiers/qe-query-after-check-sat-assuming.smt2
+  regress0/quantifiers/qe-query-incremental.smt2
+  regress0/quantifiers/qe-query-reset-assertions.smt2
+  regress0/quantifiers/qe-query-then-check-sat-assuming.smt2
   regress0/quantifiers/qe-mixed-int-real-isolate.smt2
   regress0/quantifiers/quant-model-simplification.smt2
   regress0/quantifiers/quant-qid-decl.smt2

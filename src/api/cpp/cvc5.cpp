@@ -7954,6 +7954,11 @@ std::string Solver::getModel(const std::vector<Sort>& sorts,
 Term Solver::getQuantifierElimination(const Term& q) const
 {
   CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK(!d_slv->isQueryMade()
+                 || d_slv->getOptions().base.incrementalSolving)
+      << "cannot make multiple queries unless incremental solving is enabled "
+         "(try --"
+      << internal::options::base::longName::incrementalSolving << ")";
   CVC5_API_SOLVER_CHECK_TERM(q);
   ensureWellFormedTerm(q);
   //////// all checks before this line
@@ -7965,6 +7970,11 @@ Term Solver::getQuantifierElimination(const Term& q) const
 Term Solver::getQuantifierEliminationDisjunct(const Term& q) const
 {
   CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK(!d_slv->isQueryMade()
+                 || d_slv->getOptions().base.incrementalSolving)
+      << "cannot make multiple queries unless incremental solving is enabled "
+         "(try --"
+      << internal::options::base::longName::incrementalSolving << ")";
   CVC5_API_SOLVER_CHECK_TERM(q);
   ensureWellFormedTerm(q);
   //////// all checks before this line

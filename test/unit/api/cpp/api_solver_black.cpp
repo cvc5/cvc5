@@ -1847,9 +1847,33 @@ TEST_F(TestApiBlackSolver, getQuantifierElimination)
   ASSERT_THROW(d_solver->getQuantifierElimination(forallFv), CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
@@ -1874,9 +1898,36 @@ TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
                CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, declareSepHeap)
@@ -2226,6 +2277,34 @@ TEST_F(TestApiBlackSolver, resetAssertions)
   Term slt = d_tm.mkTerm(Kind::BITVECTOR_SLT, {srem, one});
   d_solver->resetAssertions();
   d_solver->checkSatAssuming({slt, ule});
+}
+
+TEST_F(TestApiBlackSolver, resetAssertionsNonIncremental)
+{
+  d_solver->setOption("incremental", "false");
+  d_solver->setOption("produce-models", "true");
+  d_solver->setLogic("LIA");
+
+  Term a = d_tm.mkConst(d_int, "a");
+  Term x = d_tm.mkVar(d_int, "x");
+  Term body = d_tm.mkTerm(Kind::AND,
+                          {d_tm.mkTerm(Kind::GT, {x, a}),
+                           d_tm.mkTerm(Kind::LT, {x, d_tm.mkInteger(10)})});
+  Term q =
+      d_tm.mkTerm(Kind::EXISTS, {d_tm.mkTerm(Kind::VARIABLE_LIST, {x}), body});
+  Term qe = d_solver->getQuantifierElimination(q);
+  ASSERT_FALSE(qe.isBooleanValue());
+  d_solver->resetAssertions();
+  // Reuse the same quantified formula to exercise the instantiation cache.
+  ASSERT_EQ(qe, d_solver->getQuantifierElimination(q));
+  d_solver->resetAssertions();
+  ASSERT_TRUE(
+      d_solver->checkSatAssuming(d_tm.mkTerm(Kind::LT, {a, d_tm.mkInteger(0)}))
+          .isSat());
+  ASSERT_NO_THROW(d_solver->getValue(a));
+  d_solver->resetAssertions();
+  ASSERT_THROW(d_solver->getValue(a), CVC5ApiRecoverableException);
+  ASSERT_TRUE(d_solver->checkSat().isSat());
 }
 
 TEST_F(TestApiBlackSolver, declareSygusVar)

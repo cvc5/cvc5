@@ -42,6 +42,17 @@ cvc5 1.5.1 prerelease
   `./contrib/get-kairos-checker`. The regression tester `cpc-logos` is
   replaced by `cpc-kairos`.
 
+- `get-qe` and `get-qe-disjunct` (`Solver::getQuantifierElimination()` and
+  `Solver::getQuantifierEliminationDisjunct()`) now count as queries. Without
+  incremental solving, they raise an error if another query (e.g.,
+  `check-sat`, `check-sat-assuming` or `get-qe`) was made since the last
+  `reset-assertions`, and a later query without a reset raises an error.
+  Previously, the query of `get-qe` remained asserted when not solving
+  incrementally, so later answers could be wrong.
+
+- `reset-assertions` now permits another query without incremental solving
+  and invalidates the result of the previous query.
+
 - The minimum value of `--strings-alpha-card` is now 128 so the string
   alphabet includes all ASCII characters required by Ethos.
 
