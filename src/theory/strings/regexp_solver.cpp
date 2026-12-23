@@ -12,13 +12,16 @@
 
 #include "theory/strings/regexp_solver.h"
 
+#include <algorithm>
 #include <cmath>
 
+#include "options/base_options.h"
 #include "options/strings_options.h"
 #include "smt/logic_exception.h"
 #include "theory/ext_theory.h"
 #include "theory/strings/term_registry.h"
 #include "theory/strings/theory_strings_utils.h"
+#include "theory/strings/word_map.h"
 #include "util/statistics_value.h"
 
 using namespace cvc5::internal::kind;
@@ -40,7 +43,8 @@ RegExpSolver::RegExpSolver(Env& env,
       d_csolver(cs),
       d_esolver(es),
       d_statistics(stats),
-      d_regexp_opr(env, tr.getSkolemCache())
+      d_regexp_opr(env, tr.getSkolemCache()),
+      d_mapMisses(userContext())
 {
   d_emptyString = nodeManager()->mkConst(cvc5::internal::String(""));
   d_emptyRegexp = nodeManager()->mkNode(Kind::REGEXP_NONE);
@@ -161,6 +165,84 @@ void RegExpSolver::checkMembershipsEager()
     // unfold it
     doUnfold(n);
   }
+}
+
+bool RegExpSolver::checkMapConflicts(const std::set<Node>& relevant)
+{
+  if (!options().strings.stringRegexpMapConflict
+      || options().base.safeMode != options::SafeMode::UNRESTRICTED)
+  {
+    return false;
+  }
+  // A map may have been reduced during an earlier check-sat. Look at
+  // current terms and current equalities, not just unreduced applications.
+  std::vector<Node> terms;
+  std::map<Node, std::vector<Node>> mems;
+  for (const Node& n : relevant)
+  {
+    if (n.getKind() == Kind::STRING_REPLACE_ALL && d_state.hasTerm(n))
+    {
+      terms.push_back(n);
+    }
+    else if (n.getKind() == Kind::STRING_IN_REGEXP
+             && n[1].getKind() == Kind::REGEXP_CONCAT && d_state.hasTerm(n)
+             && d_state.areEqual(n, d_true))
+    {
+      mems[n[0]].push_back(n);
+    }
+  }
+  if (mems.empty())
+  {
+    return false;
+  }
+  // Base terms and intermediate images can all share one output class,
+  // e.g. under a decision x = "". Prefer outer maps but do not use a
+  // single arbitrary representative to discard other pairs.
+  std::map<std::pair<Node, Node>, std::vector<Node>> groups;
+  std::reverse(terms.begin(), terms.end());
+  for (const Node& t : terms)
+  {
+    TNode x = word_map::input(t);
+    if (x.isNull())
+    {
+      continue;
+    }
+    auto it = mems.find(x);
+    if (it == mems.end())
+    {
+      continue;
+    }
+    Node rep = d_state.getRepresentative(t);
+    auto& peers = groups[{x, rep}];
+    if (peers.size() == 16)
+    {
+      continue;
+    }
+    for (const Node& other : peers)
+    {
+      Node eq = other.eqNode(t);
+      for (const Node& m : it->second)
+      {
+        Node key = m.andNode(eq);
+        if (d_mapMisses.find(key) != d_mapMisses.end())
+        {
+          continue;
+        }
+        std::vector<Node> args;
+        if (word_map::prove(m, eq, args, *resourceManager()))
+        {
+          d_im.conflictExp(InferenceId::STRINGS_RE_MAP_CONFLICT,
+                           ProofRule::RE_MAP_CONFLICT,
+                           {m, eq},
+                           args);
+          return true;
+        }
+        d_mapMisses.insert(key);
+      }
+    }
+    peers.push_back(t);
+  }
+  return false;
 }
 
 bool RegExpSolver::shouldUnfold(Theory::Effort e, bool pol) const

@@ -16,6 +16,7 @@
 #define CVC5__THEORY__STRINGS__REGEXP_SOLVER_H
 
 #include <map>
+#include <set>
 
 #include "context/cdhashset.h"
 #include "context/cdlist.h"
@@ -69,6 +70,9 @@ class RegExpSolver : protected EnvObj
    * reductions or simplifications.
    */
   void checkMembershipsEager();
+
+  /** Check equal word maps on the current full-effort term set. */
+  bool checkMapConflicts(const std::set<Node>& relevant);
 
  private:
   /** compute asserted memberships, store in d_assertedMems */
@@ -167,6 +171,8 @@ class RegExpSolver : protected EnvObj
   Node getNormalSymRegExp(Node r, std::vector<Node>& nf_exp);
   /** regular expression operation module */
   RegExpOpr d_regexp_opr;
+  /** Unsuccessful searches, independent of the current SAT assignment. */
+  NodeSet d_mapMisses;
   /** Asserted memberships, cached during a full effort check */
   std::map<Node, std::vector<Node>> d_assertedMems;
 }; /* class TheoryStrings */
