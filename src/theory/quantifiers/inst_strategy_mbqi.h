@@ -134,6 +134,13 @@ class InstStrategyMbqi : public QuantifiersModule
                         const std::vector<Node>& mvs,
                         InferenceId id,
                         const std::map<Node, Node>& mvToFreshVar);
+  /**
+   * Purify real algebraic numbers in query. These may occur in model values,
+   * but cannot be asserted to a subsolver. We replace each of them by a skolem
+   * k, and conjoin the constraint that k is the root of its defining polynomial
+   * in its isolating interval.
+   */
+  Node purifyRealAlgebraicNumbers(const Node& query);
   /** Check with subsolver, which takes into account options */
   Result checkWithSubsolverSimple(Node query, const SubsolverSetupInfo& info);
   /** The quantified formulas that we succeeded in checking */

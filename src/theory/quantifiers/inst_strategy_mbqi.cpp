@@ -60,6 +60,40 @@ class ElimRanNodeConverter : public PreprocessElimWitnessNodeConverter
   }
 };
 
+/**
+ * Replaces real algebraic numbers by their purification skolems, and collects
+ * the constraints that define these skolems. In contrast to the above class,
+ * the constraints are quantifier-free, since it is used for subsolver queries,
+ * where it is not necessary to justify that the skolems exist.
+ */
+class PurifyRanNodeConverter : public NodeConverter
+{
+ public:
+  PurifyRanNodeConverter(NodeManager* nm) : NodeConverter(nm) {}
+  Node postConvert(Node n) override
+  {
+    if (n.getKind() != Kind::REAL_ALGEBRAIC_NUMBER)
+    {
+      return n;
+    }
+    Node w = arith::mkWitnessForRealAlgebraicNumber(n);
+    if (w.getKind() != Kind::WITNESS)
+    {
+      // the number is rational, w is its value
+      return w;
+    }
+    Node k = d_nm->getSkolemManager()->mkPurifySkolem(n);
+    d_constraints.push_back(w[1].substitute(TNode(w[0][0]), TNode(k)));
+    return k;
+  }
+  /** Get the constraints for the skolems introduced by this class */
+  const std::vector<Node>& getConstraints() const { return d_constraints; }
+
+ private:
+  /** The constraints */
+  std::vector<Node> d_constraints;
+};
+
 }  // namespace
 
 InstStrategyMbqi::InstStrategyMbqi(Env& env,
@@ -320,7 +354,7 @@ void InstStrategyMbqi::process(Node q)
 
   // make the query
   Node query = nm->mkAnd(constraints);
-  query = extendedRewrite(query);
+  query = purifyRealAlgebraicNumbers(extendedRewrite(query));
 
   std::unique_ptr<SolverEngine> mbqiChecker;
   SubsolverSetupInfo ssi(d_env, d_subOptions);
@@ -752,10 +786,24 @@ Node InstStrategyMbqi::mkMbqiSkolem(const Node& t)
       InternalSkolemId::MBQI_INPUT, t.getType(), {t});
 }
 
+Node InstStrategyMbqi::purifyRealAlgebraicNumbers(const Node& query)
+{
+  if (!expr::hasSubtermKind(Kind::REAL_ALGEBRAIC_NUMBER, query))
+  {
+    return query;
+  }
+  NodeManager* nm = nodeManager();
+  PurifyRanNodeConverter prc(nm);
+  std::vector<Node> conj{prc.convert(query)};
+  const std::vector<Node>& cs = prc.getConstraints();
+  conj.insert(conj.end(), cs.begin(), cs.end());
+  return nm->mkAnd(conj);
+}
+
 Result InstStrategyMbqi::checkWithSubsolverSimple(
     Node query, const SubsolverSetupInfo& info)
 {
-  query = extendedRewrite(query);
+  query = purifyRealAlgebraicNumbers(extendedRewrite(query));
   if (!options().quantifiers.mbqiNestedCheck
       && expr::hasSubtermKind(Kind::FORALL, query))
   {

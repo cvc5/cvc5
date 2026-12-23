@@ -22,6 +22,7 @@
 #include "smt/env.h"
 #include "smt/logic_exception.h"
 #include "theory/arith/arith_utilities.h"
+#include "theory/arith/nl/poly_conversion.h"
 #include "theory/rewriter.h"
 #include "theory/theory.h"
 
@@ -473,27 +474,18 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
     }
     case Kind::REAL_ALGEBRAIC_NUMBER:
     {
-      if (partialOnly)
-      {
-        // not eliminating total operators
-        return node;
-      }
-      // Real algebraic numbers may be asserted, e.g. when a model value is used
-      // in an MBQI subsolver query. We replace them by a purification skolem
-      // k, with the lemma that k is the root of the defining polynomial in the
-      // isolating interval of the number.
-      Node w = mkWitnessForRealAlgebraicNumber(node);
-      if (w.getKind() != Kind::WITNESS)
-      {
-        // the number is rational, w is its value
-        return w;
-      }
-      // the defining polynomial is non-linear
-      wasNonLinear = true;
-      Node var = sm->mkPurifySkolem(node);
-      Node lem = w[1].substitute(TNode(w[0][0]), TNode(var));
-      lems.emplace_back(lem, var);
-      return var;
+      BoundVarManager* bvm = nm->getBoundVarManager();
+      Node v = bvm->mkBoundVar(
+          BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS, node, "i", nm->realType());
+      Node w;
+#ifdef CVC5_POLY_IMP
+      w = PolyConverter::ran_to_node(
+          node.getOperator().getConst<RealAlgebraicNumber>(), v);
+#endif
+      // it should not be possible to define real algebraic numbers unless poly
+      // is enabled
+      Assert(!w.isNull());
+      return w;
     }
     // these are handled by rewriting
     default: break;
