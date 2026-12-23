@@ -1280,8 +1280,8 @@ TrustNode TheoryStrings::ppStaticRewrite(TNode atom)
     {
       NodeManager* nm = nodeManager();
       Node ret = nm->mkNode(Kind::AND,
-                            nm->mkNode(Kind::STRING_CONTAINS, atom[0][0], y),
-                            nm->mkNode(Kind::STRING_CONTAINS, atom[0][2], y));
+                            {nm->mkNode(Kind::STRING_CONTAINS, atom[0][0], y),
+                             nm->mkNode(Kind::STRING_CONTAINS, atom[0][2], y)});
       return TrustNode::mkTrustRewrite(atom, ret, d_psrewPg.get());
     }
   }
@@ -1292,7 +1292,7 @@ TrustNode TheoryStrings::ppStaticRewrite(TNode atom)
     // (str.<= s t) and (str.<= t s) are based on the same atom.
     NodeManager* nm = nodeManager();
     Node leq = nm->mkNode(Kind::STRING_LEQ, atom[1], atom[0]);
-    Node ret = nm->mkNode(Kind::OR, atom[0].eqNode(atom[1]), leq.notNode());
+    Node ret = nm->mkNode(Kind::OR, {atom[0].eqNode(atom[1]), leq.notNode()});
     return TrustNode::mkTrustRewrite(atom, ret, d_psrewPg.get());
   }
   return TrustNode::null();

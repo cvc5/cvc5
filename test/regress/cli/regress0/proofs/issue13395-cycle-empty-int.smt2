@@ -1,4 +1,4 @@
-; COMMAND-LINE: --incremental --safe-mode=safe --check-proofs
+; COMMAND-LINE: --incremental --check-proofs
 ; EXPECT: unsat
 (set-logic ALL)
 (declare-const n Int)

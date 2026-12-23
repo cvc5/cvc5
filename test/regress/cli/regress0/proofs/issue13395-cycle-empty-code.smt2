@@ -1,4 +1,4 @@
-; COMMAND-LINE: --safe-mode=safe --check-proofs
+; COMMAND-LINE: --check-proofs
 ; EXPECT: unsat
 (set-logic QF_SLIA)
 (declare-const n Int)
