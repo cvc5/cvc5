@@ -76,13 +76,19 @@ SpectrumOpt spectrum(const Node& t, uint8_t depth = 5);
 bool zeroConstraint(const Node& fact)
 {
   SpectrumOpt r = spectrum(fact);
-  return r.has_value() && r->degree == 1 && r->val0.getValue() == 0;
+  // Note that the degree is an upper bound, hence we also require the value at
+  // 1 to be non-zero, which excludes the zero polynomial.
+  return r.has_value() && r->degree == 1 && r->val0.getValue() == 0
+         && r->val1.getValue() != 0;
 }
 
 bool oneConstraint(const Node& fact)
 {
   SpectrumOpt r = spectrum(fact);
-  return r.has_value() && r->degree == 1 && r->val1.getValue() == 0;
+  // Note that the degree is an upper bound, hence we also require the value at
+  // 0 to be non-zero, which excludes the zero polynomial.
+  return r.has_value() && r->degree == 1 && r->val1.getValue() == 0
+         && r->val0.getValue() != 0;
 }
 
 std::optional<Node> bitConstraint(const Node& fact)

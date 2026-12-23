@@ -62,11 +62,6 @@ prop::SatValue JustifyCache::lookupValue(TNode n)
   return SAT_VALUE_UNKNOWN;
 }
 
-bool JustifyCache::hasValue(TNode n) const
-{
-  return d_justified.find(n) != d_justified.end();
-}
-
 void JustifyCache::setValue(const Node& n, prop::SatValue value)
 {
   d_justified.insert(n, value);

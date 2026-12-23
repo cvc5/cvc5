@@ -92,19 +92,6 @@ class ProofCnfStream : protected EnvObj
    */
   void getBooleanVariables(std::vector<TNode>& outputVariables) const;
 
-  /**
-   * Dump dimacs of the given clauses to the given output stream.
-   * For details, see cnf_stream.h.
-   */
-  void dumpDimacs(std::ostream& out, const std::vector<Node>& clauses);
-  /**
-   * Same as above, but also prints additional "auxiliary unit" clauses.
-   * For details, see cnf_stream.h.
-   */
-  void dumpDimacs(std::ostream& out,
-                  const std::vector<Node>& clauses,
-                  const std::vector<Node>& auxUnits);
-
  private:
   /**
    * Same as above, except that uses the saved d_removable flag. It calls the

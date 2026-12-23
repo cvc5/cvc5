@@ -113,11 +113,6 @@ class PreprocessProofGenerator : protected EnvObj, public ProofGenerator
   std::string identify() const override;
 
  private:
-  /**
-   * Possibly check pedantic failure for null proof generator provided
-   * to this class.
-   */
-  void checkEagerPedantic(TrustId r);
   /** A dummy context used by this class if none is provided */
   context::Context d_context;
   /** The context used here */

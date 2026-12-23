@@ -49,6 +49,9 @@ cvc5 1.5.1 prerelease
   query raises an error. Previously, the query of `get-qe` remained asserted
   when not solving incrementally, so later answers could be wrong.
 
+- The minimum value of `--strings-alpha-card` is now 128 so the string
+  alphabet includes all ASCII characters required by Ethos.
+
 cvc5 1.5.0
 ==========
 

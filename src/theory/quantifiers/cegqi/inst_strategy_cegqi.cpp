@@ -477,12 +477,10 @@ void InstStrategyCegqi::process(Node q, int e)
   {
     CegInstantiator* cinst = getInstantiator(q);
     Trace("inst-alg") << "-> Run cegqi for " << q << std::endl;
-    d_curr_quant = q;
     if (!cinst->check())
     {
       d_incomplete_check = true;
     }
-    d_curr_quant = Node::null();
   }
 
   // now, process the bounding lemmas for virtual terms

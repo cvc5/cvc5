@@ -189,8 +189,6 @@ class ValueCollection
  public:
   ValueCollection();
 
-  static ValueCollection mkFromConstraint(ConstraintP c);
-
   bool hasLowerBound() const;
   bool hasUpperBound() const;
   bool hasEquality() const;
@@ -893,8 +891,6 @@ class Constraint
    */
   bool antecentListIsEmpty() const;
 
-  bool antecedentListLengthIsOne() const;
-
   /** Return true if every element in b has a proof. */
   static bool allHaveProof(const ConstraintCPVec& b);
 
@@ -1097,9 +1093,6 @@ class ConstraintDatabase : protected EnvObj
   /** Assumes that antecedents have already been pushed. */
   void pushConstraintRule(const ConstraintRule& crp);
 
-  /** Returns true if all of the entries of the vector are empty. */
-  static bool emptyDatabase(const std::vector<PerVariableDatabase>& vec);
-
   /** Map from nodes to arithvars. */
   const ArithVariables& d_avariables;
 
@@ -1113,9 +1106,6 @@ class ConstraintDatabase : protected EnvObj
   ProofNodeManager* d_pnm;
 
   RaiseConflict d_raiseConflict;
-
-  const Rational d_one;
-  const Rational d_negOne;
 
   friend class Constraint;
 
@@ -1183,11 +1173,6 @@ class ConstraintDatabase : protected EnvObj
   ConstraintP getBestImpliedBound(ArithVar v,
                                   ConstraintType t,
                                   const DeltaRational& r) const;
-
-  /** Returns the constraint, if it exists */
-  ConstraintP lookupConstraint(ArithVar v,
-                               ConstraintType t,
-                               const DeltaRational& r) const;
 
   /**
    * Returns a constraint with the variable v, the constraint type t and the

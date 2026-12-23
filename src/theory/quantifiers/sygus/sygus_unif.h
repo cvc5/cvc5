@@ -130,9 +130,6 @@ class SygusUnif : protected EnvObj
    * is conditional, then this function returns false.
    */
   bool useStrContainsEnumeratorExclude(Node e);
-  /** cache for the above function */
-  std::map<Node, bool> d_use_str_contains_eexc;
-
   //------------------------------ constructing solutions
   /** implementation-dependent initialize construct solution
    *

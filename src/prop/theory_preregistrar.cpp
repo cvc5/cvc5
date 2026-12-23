@@ -13,9 +13,6 @@
 #include "prop/theory_preregistrar.h"
 
 #include "options/prop_options.h"
-#include "prop/cnf_stream.h"
-#include "prop/prop_engine.h"
-#include "prop/sat_solver.h"
 #include "theory/theory_engine.h"
 
 namespace cvc5::internal {
@@ -45,10 +42,7 @@ class TheoryPreregistrarNotify : public context::ContextNotifyObj
 
 /* -------------------------------------------------------------------------- */
 
-TheoryPreregistrar::TheoryPreregistrar(Env& env,
-                                       TheoryEngine* te,
-                                       CVC5_UNUSED CDCLTSatSolver* ss,
-                                       CVC5_UNUSED CnfStream* cs)
+TheoryPreregistrar::TheoryPreregistrar(Env& env, TheoryEngine* te)
     : EnvObj(env),
       d_theoryEngine(te),
       d_notify(new TheoryPreregistrarNotify(env, *this))
@@ -56,21 +50,6 @@ TheoryPreregistrar::TheoryPreregistrar(Env& env,
 }
 
 TheoryPreregistrar::~TheoryPreregistrar() {}
-
-bool TheoryPreregistrar::needsActiveSkolemDefs() const { return false; }
-
-void TheoryPreregistrar::check() {}
-
-void TheoryPreregistrar::addAssertion(CVC5_UNUSED TNode n,
-                                      CVC5_UNUSED TNode skolem,
-                                      CVC5_UNUSED bool isLemma)
-{
-}
-
-void TheoryPreregistrar::notifyActiveSkolemDefs(
-    CVC5_UNUSED std::vector<TNode>& defs)
-{
-}
 
 void TheoryPreregistrar::notifySatLiteral(TNode n)
 {
@@ -120,29 +99,18 @@ void TheoryPreregistrar::notifyBacktrack()
   }
 }
 
-bool TheoryPreregistrar::notifyAsserted(TNode n)
+void TheoryPreregistrar::notifyAsserted(TNode n)
 {
   // if eager, we've already preregistered it
   if (options().prop.preRegisterMode == options::PreRegisterMode::EAGER)
   {
-    return true;
+    return;
   }
   // otherwise, we always ensure it is preregistered now, which does nothing
   // if it is already preregistered
   TNode natom = n.getKind() == Kind::NOT ? n[0] : n;
   Trace("prereg") << "preregister (lazy): " << natom << std::endl;
   d_theoryEngine->preRegister(natom);
-  return true;
-}
-
-void TheoryPreregistrar::preRegisterToTheory(
-    const std::vector<TNode>& toPreregister)
-{
-  for (TNode n : toPreregister)
-  {
-    Trace("prereg") << "preregister: " << n << std::endl;
-    d_theoryEngine->preRegister(n);
-  }
 }
 
 }  // namespace prop

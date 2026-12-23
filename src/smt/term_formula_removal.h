@@ -100,14 +100,6 @@ class RemoveTermFormulas : protected EnvObj
                      bool fixedPoint = false);
 
   /**
-   * Get proof generator that is responsible for all proofs for removing term
-   * formulas from nodes. When proofs are enabled, the returned trust node
-   * of the run method use this proof generator (the trust nodes in newAsserts
-   * do not use this generator).
-   */
-  ProofGenerator* getTConvProofGenerator();
-
-  /**
    * Get axiom for term n. This returns the axiom that this class uses to
    * eliminate the term n, which is determined by its top-most symbol. For
    * example, if n is (ite n1 n2 n3), this returns the formula:
@@ -126,14 +118,6 @@ class RemoveTermFormulas : protected EnvObj
    * returns the null node.
    */
   TrustNode runCurrent(TNode node, bool inTerm, TrustNode& newLem);
-
-  /**
-   * Is k a skolem introduced for purifying a Boolean term? This impacts whether
-   * k is treated as a theory atom.
-   * @param k The term in question.
-   * @return true if k is a Boolean term skolem.
-   */
-  bool isBooleanTermSkolem(const Node& k) const;
 
  private:
   typedef context::CDInsertHashMap<

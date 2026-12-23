@@ -1336,14 +1336,12 @@ MatchGen::MatchGen(
     Env& env, QuantConflictFind* p, QuantInfo* qi, Node n, bool isVar)
     : EnvObj(env),
       d_tgt(),
-      d_tgt_orig(),
       d_wasSet(),
       d_n(),
       d_type(),
       d_type_not(),
       d_parent(p),
       d_qi(qi),
-      d_matched_basis(),
       d_binding()
 {
   // initialize temporary
@@ -1710,7 +1708,6 @@ void MatchGen::reset(bool tgt)
   d_qni_bound.clear();
   d_child_counter = -1;
   d_use_children = true;
-  d_tgt_orig = d_tgt;
 
   // set up processing matches
   if (d_type == typ_invalid)
@@ -1776,7 +1773,6 @@ void MatchGen::reset(bool tgt)
     {
       d_qn.push_back(qni);
     }
-    d_matched_basis = false;
   }
   else if (d_type == typ_tsym || d_type == typ_tconstraint)
   {

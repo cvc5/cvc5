@@ -109,8 +109,6 @@ class FullModelChecker : public QModelBuilder
   /** A set of quantified formulas that cannot be handled by model-based
    * quantifier instantiation */
   std::unordered_set<Node> d_unhandledQuant;
-  std::map<TypeNode, Node> d_array_cond;
-  std::map<Node, Node> d_array_term_cond;
   std::map<Node, std::vector<int> > d_star_insts;
   //--------------------for preinitialization
   /** preInitializeType
@@ -130,8 +128,6 @@ class FullModelChecker : public QModelBuilder
   std::map<TypeNode, Node> d_preinitialized_eqc;
   /** map from types to whether we have called the method above */
   std::map<TypeNode, bool> d_preinitialized_types;
-  //--------------------end for preinitialization
-  Node normalizeArgReps(FirstOrderModelFmc* fm, Node op, Node n);
   /**
    * Exhaustively instantiate quantified formula q based on condition c, which
    * indicate the domain to instantiate.
@@ -202,8 +198,6 @@ class FullModelChecker : public QModelBuilder
 
   /** process build model */
   bool preProcessBuildModel(TheoryModel* m) override;
-
-  bool useSimpleModels();
 
  private:
   /**

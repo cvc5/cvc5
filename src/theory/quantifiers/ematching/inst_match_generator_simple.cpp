@@ -158,8 +158,28 @@ void InstMatchGeneratorSimple::addInstantiations(InstMatch& m,
     int v = d_var_num[argIndex];
     if (v != -1)
     {
+      // For f(x, c), follow the edge for c before binding x. This avoids
+      // calling the instantiation evaluator for every f(a, b) with b != c.
+      size_t next = argIndex + 1;
+      Node ground;
+      if (next < d_match_pattern.getNumChildren()
+          && d_match_pattern[next].getKind() != Kind::INST_CONSTANT)
+      {
+        ground = d_qstate.getRepresentative(d_match_pattern[next]);
+        ++next;
+      }
       for (std::pair<const TNode, TNodeTrie>& tt : tat->d_data)
       {
+        TNodeTrie* child = &tt.second;
+        if (!ground.isNull())
+        {
+          auto it = child->d_data.find(ground);
+          if (it == child->d_data.end())
+          {
+            continue;
+          }
+          child = &it->second;
+        }
         Node t = tt.first;
         // using representatives, just check if equal
         Assert(t.getType() == d_match_pattern_arg_types[argIndex]);
@@ -172,7 +192,7 @@ void InstMatchGeneratorSimple::addInstantiations(InstMatch& m,
         {
           break;
         }
-        addInstantiations(m, addedLemmas, argIndex + 1, &(tt.second));
+        addInstantiations(m, addedLemmas, next, child);
         if (!wasSet)
         {
           m.reset(v);

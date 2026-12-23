@@ -402,8 +402,6 @@ class Matrix
 
   std::vector<RowIndex> d_pool;
 
-  T d_zero;
-
  public:
   /**
    * Constructs an empty Matrix.
@@ -414,19 +412,7 @@ class Matrix
         d_mergeBuffer(),
         d_rowInMergeBuffer(ROW_INDEX_SENTINEL),
         d_entriesInUse(0),
-        d_entries(),
-        d_zero(0)
-  {
-  }
-
-  Matrix(const T& zero)
-      : d_rows(),
-        d_columns(),
-        d_mergeBuffer(),
-        d_rowInMergeBuffer(ROW_INDEX_SENTINEL),
-        d_entriesInUse(0),
-        d_entries(),
-        d_zero(zero)
+        d_entries()
   {
   }
 
@@ -436,8 +422,7 @@ class Matrix
         d_mergeBuffer(m.d_mergeBuffer),
         d_rowInMergeBuffer(m.d_rowInMergeBuffer),
         d_entriesInUse(m.d_entriesInUse),
-        d_entries(m.d_entries),
-        d_zero(m.d_zero)
+        d_entries(m.d_entries)
   {
     d_columns.clear();
     for (typename ColumnTable::const_iterator c = m.d_columns.begin(),
@@ -466,7 +451,6 @@ class Matrix
     d_rowInMergeBuffer = (m.d_rowInMergeBuffer);
     d_entriesInUse = (m.d_entriesInUse);
     d_entries = (m.d_entries);
-    d_zero = (m.d_zero);
     d_columns.clear();
     for (typename ColumnTable::const_iterator c = m.d_columns.begin(),
                                               cend = m.d_columns.end();
@@ -926,9 +910,6 @@ class Matrix
 
  public:
   uint32_t size() const { return d_entriesInUse; }
-  uint32_t getNumEntriesInTableau() const { return d_entries.size(); }
-  uint32_t getEntryCapacity() const { return d_entries.capacity(); }
-
   void manipulateRowEntry(RowIndex row,
                           ArithVar col,
                           const T& c,
@@ -975,64 +956,7 @@ class Matrix
     releaseRowIndex(rid);
   }
 
-  double densityMeasure() const
-  {
-    Assert(numNonZeroEntriesByRow() == numNonZeroEntries());
-    Assert(numNonZeroEntriesByCol() == numNonZeroEntries());
-
-    uint32_t n = getNumRows();
-    if (n == 0)
-    {
-      return 1.0;
-    }
-    else
-    {
-      uint32_t s = numNonZeroEntries();
-      uint32_t m = d_columns.size();
-      uint32_t divisor = (n * (m - n + 1));
-
-      Assert(n >= 1);
-      Assert(m >= n);
-      Assert(divisor > 0);
-      Assert(divisor >= s);
-
-      return (double(s)) / divisor;
-    }
-  }
-
-  void loadSignQueries(RowIndex rid, DenseMap<int>& target) const
-  {
-    RowIterator i = getRow(rid).begin(), i_end = getRow(rid).end();
-    for (; i != i_end; ++i)
-    {
-      const MatrixEntry<T>& entry = *i;
-      target.set(entry.getColVar(), entry.getCoefficient().sgn());
-    }
-  }
-
  protected:
-  uint32_t numNonZeroEntries() const { return size(); }
-
-  uint32_t numNonZeroEntriesByRow() const
-  {
-    uint32_t rowSum = 0;
-    for (RowIndex rid = 0, N = d_rows.size(); rid < N; ++rid)
-    {
-      rowSum += getRowLength(rid);
-    }
-    return rowSum;
-  }
-
-  uint32_t numNonZeroEntriesByCol() const
-  {
-    uint32_t colSum = 0;
-    for (ArithVar v = 0, N = d_columns.size(); v < N; ++v)
-    {
-      colSum += getColLength(v);
-    }
-    return colSum;
-  }
-
   bool debugNoZeroCoefficients(RowIndex ridx)
   {
     for (RowIterator i = getRow(ridx).begin(); !i.atEnd(); ++i)
@@ -1077,16 +1001,6 @@ class Matrix
     Trace("tableau") << std::endl;
     return count;
   }
-  uint32_t debugCountRowLength(RowIndex ridx)
-  {
-    uint32_t count = 0;
-    for (RowIterator i = getRow(ridx).begin(); !i.atEnd(); ++i)
-    {
-      ++count;
-    }
-    return count;
-  }
-
 }; /* class Matrix<T> */
 
 }  // namespace arith::linear

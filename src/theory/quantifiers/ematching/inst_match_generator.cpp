@@ -311,7 +311,18 @@ int InstMatchGenerator::getMatch(Node t, InstMatch& m)
   Assert(!quantifiers::TermUtil::hasInstConstAttr(t));
   // notice that t may have a different kind or operator from our match
   // pattern, e.g. for APPLY_SELECTOR triggers.
-  // first, check if ground arguments are not equal, or a match is in conflict
+  // Check that each nested pattern has a candidate in the required
+  // equivalence class before binding variables in the parent. For f(x, g(y)),
+  // this avoids evaluating x when the second argument cannot match g.
+  for (size_t i = 0, n = d_children.size(); i < n; ++i)
+  {
+    if (!d_children[i]->reset(t[d_children_index[i]])
+        || d_qstate.isInConflict())
+    {
+      return -1;
+    }
+  }
+  // Check ground arguments and bind immediate variables.
   Trace("matching-debug2") << "Setting immediate matches..." << std::endl;
   for (size_t i = 0, size = d_match_pattern.getNumChildren(); i < size; i++)
   {
@@ -429,22 +440,8 @@ int InstMatchGenerator::getMatch(Node t, InstMatch& m)
   int ret_val = -1;
   if (success)
   {
-    Trace("matching-debug2") << "Reset children..." << std::endl;
-    // now, fit children into match
-    // we will be requesting candidates for matching terms for each child
-    for (size_t i = 0, size = d_children.size(); i < size; i++)
-    {
-      if (!d_children[i]->reset(t[d_children_index[i]]))
-      {
-        success = false;
-        break;
-      }
-    }
-    if (success)
-    {
-      Trace("matching-debug2") << "Continue next " << d_next << std::endl;
-      ret_val = continueNextMatch(m);
-    }
+    Trace("matching-debug2") << "Continue next " << d_next << std::endl;
+    ret_val = continueNextMatch(m);
   }
   if (ret_val < 0)
   {

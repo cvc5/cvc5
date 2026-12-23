@@ -376,7 +376,6 @@ Node AletheNodeConverter::postConvert(Node n)
     case Kind::ARRAY_TYPE:
     case Kind::SELECT:
     case Kind::STORE:
-    case Kind::ARRAY_LAMBDA:
     /* from quantifiers */
     case Kind::EXISTS:
     case Kind::BOUND_VAR_LIST:
@@ -435,8 +434,6 @@ Node AletheNodeConverter::postConvert(Node n)
     case Kind::BITVECTOR_SGT:
     case Kind::BITVECTOR_ULTBV:
     case Kind::BITVECTOR_SLTBV:
-    case Kind::BITVECTOR_ACKERMANNIZE_UDIV:
-    case Kind::BITVECTOR_ACKERMANNIZE_UREM:
     case Kind::BITVECTOR_BIT_OP:
     case Kind::BITVECTOR_EXTRACT_OP:
     case Kind::BITVECTOR_EXTRACT:

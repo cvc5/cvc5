@@ -16,12 +16,12 @@
 #define CVC5__THEORY__QUANTIFIERS__QUANTIFIERS_MODULES_H
 
 #include "theory/quantifiers/alpha_equivalence.h"
-#include "theory/quantifiers/conjecture_generator.h"
 #include "theory/quantifiers/ematching/instantiation_engine.h"
 #include "theory/quantifiers/fmf/bounded_integers.h"
 #include "theory/quantifiers/fmf/full_model_check.h"
 #include "theory/quantifiers/fmf/model_builder.h"
 #include "theory/quantifiers/fmf/model_engine.h"
+#include "theory/quantifiers/induction/conjecture_generator.h"
 #include "theory/quantifiers/inst_strategy_enumerative.h"
 #include "theory/quantifiers/inst_strategy_mbqi.h"
 #include "theory/quantifiers/inst_strategy_pool.h"
@@ -84,7 +84,7 @@ class QuantifiersModules
   /** Sub-conflict strategy */
   std::unique_ptr<InstStrategySubConflict> d_issc;
   /** subgoal generator */
-  std::unique_ptr<ConjectureGenerator> d_sg_gen;
+  std::unique_ptr<induction::ConjectureGenerator> d_sg_gen;
   /** ceg instantiation */
   std::unique_ptr<SynthEngine> d_synth_e;
   /** full saturation */

@@ -178,7 +178,6 @@ class CegisCoreConnective : public Cegis
  private:
   /** common constants */
   Node d_true;
-  Node d_false;
   /** The first-order datatype variable for the function-to-synthesize */
   TNode d_candidate;
   /**

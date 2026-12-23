@@ -98,6 +98,12 @@ class SygusSolver : protected EnvObj
   std::vector<Node> getSygusAssumptions() const;
 
   /**
+   * @return The declared sygus variables, including those introduced for
+   * invariant constraints, and the functions to synthesize.
+   */
+  std::vector<Node> getSygusSymbols() const;
+
+  /**
    * Add an invariant constraint.
    *
    * Invariant constraints are not explicitly declared: they are given in terms

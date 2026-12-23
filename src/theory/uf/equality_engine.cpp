@@ -386,14 +386,19 @@ void EqualityEngine::addTermInternal(TNode t, bool isOperator)
     result = getNodeId(tOp);
     // Add all the children and Curryfy
     bool isInterpreted = isInterpretedFunctionKind(tk);
-    for (unsigned i = 0; i < t.getNumChildren(); ++i)
+    FunctionApplicationType prefixType =
+        isInterpreted ? APP_PREFIX_INTERPRETED : APP_PREFIX_UNINTERPRETED;
+    FunctionApplicationType fullType =
+        isInterpreted ? APP_INTERPRETED : APP_UNINTERPRETED;
+    for (size_t i = 0, nchild = t.getNumChildren(); i < nchild; ++i)
     {
       // Add the child
       addTermInternal(t[i]);
       EqualityNodeId tiId = getNodeId(t[i]);
-      // Add the application
+      // Add the application. Note that only the last one represents t, the
+      // others are prefixes, which must not be merged with actual terms.
       result = newApplicationNode(
-          t, result, tiId, isInterpreted ? APP_INTERPRETED : APP_UNINTERPRETED);
+          t, result, tiId, i + 1 < nchild ? prefixType : fullType);
     }
     d_isInternal[result] = false;
     d_isConstant[result] = t.isConst();

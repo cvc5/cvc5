@@ -203,7 +203,34 @@ class QuantifiersRewriter : public TheoryRewriter
                           QAttributes& qa,
                           bool miniscopeConj,
                           bool miniscopeFv) const;
+  /**
+   * Compute aggressive miniscoping of the quantified formula with variables
+   * args and body.
+   */
   Node computeAggressiveMiniscoping(std::vector<Node>& args, Node body) const;
+  /**
+   * Computes one step of aggressive miniscoping of the quantified formula with
+   * variables args and body, where body is a disjunction. If this returns
+   * true, then args is partitioned into qvsh, qvl1 and qvl2, and the
+   * disjuncts of body are partitioned into qlitsh, qlit1 and qlit2, where
+   * qvl1 and qlit1 are non-empty, the disjuncts in qlit1 have no free
+   * variable in qvl2, the disjuncts in qlit2 have no free variable in qvl1,
+   * the disjuncts in qlitsh have no free variable in qvl1 or qvl2, and qlit2
+   * is empty iff qvl2 is empty. Aggressive miniscoping then returns
+   *   (forall qvsh (or qlitsh M1 M2))
+   * where M1 (resp. M2) is the result of aggressive miniscoping on
+   * (forall qvl1 (or qlit1)) (resp. (forall qvl2 (or qlit2))), and M2 is
+   * omitted if qlit2 is empty, and the outer quantifier is omitted if qvsh
+   * is empty. All output vectors should be empty when this method is called.
+   */
+  bool getAggressiveMiniscopeSplit(const std::vector<Node>& args,
+                                   const Node& body,
+                                   std::vector<Node>& qvsh,
+                                   std::vector<Node>& qlitsh,
+                                   std::vector<Node>& qvl1,
+                                   std::vector<Node>& qlit1,
+                                   std::vector<Node>& qvl2,
+                                   std::vector<Node>& qlit2) const;
   /**
    * This function removes top-level quantifiers from subformulas of body
    * appearing with overall polarity pol. It adds quantified variables that

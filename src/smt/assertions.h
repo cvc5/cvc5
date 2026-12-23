@@ -127,7 +127,10 @@ class Assertions : protected EnvObj
    * free variables. By construction, assertions from the smt2 parser are
    * guaranteed not to have free variables. However, other cases such as
    * assertions from the SyGuS parser may have free variables (say if the
-   * input contains an assert or define-fun-rec command).
+   * input contains an assert or define-fun-rec command). If maybeHasFv is
+   * true, we throw a ModalException if n has free variables after expanding
+   * the definitions it uses, unless n is a function definition that is
+   * processed as a substitution.
    */
   void addFormula(TNode n, bool isFunDef, bool maybeHasFv);
   /**

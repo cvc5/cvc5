@@ -146,8 +146,6 @@ class InstStrategyCegqi : public QuantifiersModule
    * class.
    */
   std::map<Node, std::unique_ptr<DecisionStrategy>> d_dstrat;
-  /** the current quantified formula we are processing */
-  Node d_curr_quant;
   //---------------------- for vts delta minimization
   /**
    * Whether we will use vts delta minimization. If this flag is true, we
