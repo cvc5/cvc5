@@ -1253,7 +1253,12 @@ Node SolverEngine::getValue(const Node& t, bool fromUser)
   SolverEngine* ssolver = d_state->getStatusSolver();
   if (ssolver != nullptr)
   {
-    return ssolver->getValue(t, fromUser);
+    // The other solver engine was given our preprocessed assertions, from
+    // which the symbols we solved by top-level substitutions were eliminated.
+    // Hence, it may assign arbitrary values to these symbols, and we ask it
+    // for the value of the solved form of t instead.
+    Node ts = d_smtSolver->getPreprocessor()->applySubstitutions(t);
+    return ssolver->getValue(ts, fromUser);
   }
   ensureWellFormedTerm(t, "get value");
   Trace("smt") << "SMT getValue(" << t << ")" << endl;
@@ -1453,8 +1458,21 @@ std::string SolverEngine::getModel(const std::vector<TypeNode>& declaredSorts,
   SolverEngine* ssolver = d_state->getStatusSolver();
   if (ssolver != nullptr)
   {
-    return ssolver->getModel(declaredSorts, declaredFuns);
+    // As in getValue, the value of each declared symbol is the value of its
+    // solved form in the model of the other solver engine.
+    std::vector<Node> solvedFuns = declaredFuns;
+    d_smtSolver->getPreprocessor()->applySubstitutions(solvedFuns);
+    return ssolver->getModelInternal(declaredSorts, declaredFuns, solvedFuns);
   }
+  return getModelInternal(declaredSorts, declaredFuns, declaredFuns);
+}
+
+std::string SolverEngine::getModelInternal(
+    const std::vector<TypeNode>& declaredSorts,
+    const std::vector<Node>& declaredFuns,
+    const std::vector<Node>& valueTerms)
+{
+  Assert(declaredFuns.size() == valueTerms.size());
   // !!! Note that all methods called here should have a version at the API
   // level. This is to ensure that the information associated with a model is
   // completely accessible by the user. This is currently not rigorously
@@ -1473,14 +1491,19 @@ std::string SolverEngine::getModel(const std::vector<TypeNode>& declaredSorts,
   }
   bool usingModelCores =
       (opts.smt.modelCoresMode != options::ModelCoresMode::NONE);
-  for (const Node& n : declaredFuns)
+  for (size_t i = 0, nfuns = declaredFuns.size(); i < nfuns; i++)
   {
+    const Node& n = declaredFuns[i];
     if (usingModelCores && !tm->isModelCoreSymbol(n))
     {
       // skip if not in model core
       continue;
     }
-    Node value = tm->getValue(n);
+    // As in getValue, we must expand definitions in the solved form of the
+    // term, e.g. so that a division by zero is evaluated via its skolem
+    // function.
+    Node v = d_smtSolver->getPreprocessor()->applySubstitutions(valueTerms[i]);
+    Node value = tm->getValue(d_expDef->expandDefinitions(v));
     m.addDeclarationTerm(n, value);
   }
   // for separation logic

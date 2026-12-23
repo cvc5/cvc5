@@ -1145,6 +1145,7 @@ set(regress_0_tests
   regress0/fp/wrong-model.smt2
   regress0/fuzz_1.smtv1.smt2
   regress0/fuzz_3.smtv1.smt2
+  regress0/get-model-div-by-zero.smt2
   regress0/get-value-div-0.smt2
   regress0/get-value-incremental.smt2
   regress0/get-value-ints.smt2
@@ -2897,6 +2898,9 @@ set(regress_0_tests
   regress0/test9.cvc.smt2
   regress0/timeout_core_empty.smt2
   regress0/timeout_core_simple.smt2
+  regress0/to-core-assuming-model-subs.smt2
+  regress0/to-core-model-div-by-zero.smt2
+  regress0/to-core-model-subs.smt2
   regress0/to-core-model.smt2
   regress0/to-core-proof.smt2
   regress0/to-core-uc.smt2
