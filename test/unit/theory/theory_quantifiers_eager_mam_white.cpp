@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <memory>
 #include <new>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -253,6 +254,138 @@ class TestTheoryWhiteQuantifiersEagerMam : public TestSmt
     egraph->~EGraph();
   }
 
+  /** Add the quantified formulas that the code from instr yields to quants. */
+  static void getYields(const Instr* instr, std::vector<Node>& quants)
+  {
+    for (; instr != nullptr; instr = instr->d_next)
+    {
+      if (instr->d_opcode == CHOOSE)
+      {
+        getYields(static_cast<const Choose*>(instr)->d_alt, quants);
+      }
+      else if (instr->d_opcode == YIELD)
+      {
+        quants.push_back(static_cast<const Yield*>(instr)->d_qa);
+      }
+    }
+  }
+
+  /**
+   * Add the quantified formulas that the code trees at the ends of the paths of
+   * t yield to quants, each with the number of arguments its tree is for.
+   */
+  static void getPathYields(const PathTree* t,
+                            std::vector<std::pair<uint32_t, Node>>& quants)
+  {
+    for (; t != nullptr; t = t->d_sibling)
+    {
+      if (t->d_code != nullptr)
+      {
+        EXPECT_EQ(t->d_code->expectedNumArgs(), t->d_numArgs);
+        std::vector<Node> qs;
+        getYields(t->d_code->getRoot(), qs);
+        for (const Node& q : qs)
+        {
+          quants.emplace_back(t->d_code->expectedNumArgs(), q);
+        }
+      }
+      getPathYields(t->d_firstChild, quants);
+    }
+  }
+
+  /**
+   * Add a pattern (+ (f_0 x) (f_1 y) ... (f_{n-1} y)) to an index for each n in
+   * numArgs, in this order, where the numbers are distinct and at least two.
+   * Check that the index has code for each of them, until it is popped.
+   */
+  void checkIndexNumArgs(const std::vector<uint32_t>& numArgs)
+  {
+    // As in checkIsCgr, but the index gets more from the context.
+    alignas(SmtContext) std::byte ctxMem[sizeof(SmtContext)];
+    alignas(QuantifierManager) std::byte qmMem[sizeof(QuantifierManager)];
+    SmtContext& ctx = *reinterpret_cast<SmtContext*>(ctxMem);
+    QuantifierManager& qm = *reinterpret_cast<QuantifierManager*>(qmMem);
+
+    Env& env = d_slvEngine->getEnv();
+    Statistics* stats =
+        new (&ctx.getStats()) Statistics(env.getStatisticsRegistry());
+    TrailStack* trail = new (&ctx.getTrailStack()) TrailStack();
+    EGraph* egraph = new (&ctx.getEGraph()) EGraph(env, ctx, *trail, *stats);
+    {
+      LabelHasher hasher(*egraph);
+      CodeTreeManager ctm(hasher, *trail);
+      Compiler compiler(ctx, qm, ctm, hasher);
+      PatternIndex index(ctx, qm, compiler, hasher);
+      auto getPcYields = [&index]() {
+        std::vector<std::pair<uint32_t, Node>> quants;
+        for (const auto& row : index.d_pc)
+        {
+          for (const PathTree* t : row)
+          {
+            getPathYields(t, quants);
+          }
+        }
+        std::sort(quants.begin(), quants.end());
+        return quants;
+      };
+
+      QuantifierNormalizer qn(d_nodeManager.get());
+      Node x = qn.mkVar(0, d_int);
+      Node y = qn.mkVar(1, d_int);
+      TypeNode ft = d_nodeManager->mkFunctionType(d_int, d_int);
+      std::vector<Node> fs;
+      std::vector<Node> quants;
+      std::vector<std::pair<uint32_t, Node>> expected;
+      trail->pushScope();
+      for (uint32_t n : numArgs)
+      {
+        std::vector<Node> args;
+        for (uint32_t i = 0; i < n; ++i)
+        {
+          if (i == fs.size())
+          {
+            fs.push_back(d_nodeManager->mkVar("f_" + std::to_string(i), ft));
+          }
+          args.push_back(
+              d_nodeManager->mkNode(Kind::APPLY_UF, fs[i], i == 0 ? x : y));
+        }
+        Node p = d_nodeManager->mkNode(Kind::ADD, args);
+        Node mp = d_nodeManager->mkNode(Kind::INST_PATTERN, p);
+        Node q = d_nodeManager->mkNode(
+            Kind::FORALL,
+            d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x, y),
+            p.eqNode(x),
+            d_nodeManager->mkNode(Kind::INST_PATTERN_LIST, mp));
+        quants.push_back(q);
+        EXPECT_TRUE(index.addPattern(q, mp));
+        // there is a path from each argument of the pattern
+        expected.insert(expected.end(), n, {n, q});
+      }
+      std::sort(expected.begin(), expected.end());
+
+      TNode add = d_nodeManager->operatorOf(Kind::ADD);
+      for (size_t i = 0; i < numArgs.size(); ++i)
+      {
+        CodeTree* t = index.d_trees.getCodeTreeFor(add, numArgs[i]);
+        ASSERT_NE(t, nullptr) << "for " << numArgs[i] << " arguments";
+        std::vector<Node> yields;
+        getYields(t->getRoot(), yields);
+        EXPECT_EQ(yields, std::vector<Node>{quants[i]});
+      }
+      EXPECT_EQ(getPcYields(), expected);
+
+      trail->popScope(1);
+      for (uint32_t n : numArgs)
+      {
+        EXPECT_EQ(index.d_trees.getCodeTreeFor(add, n), nullptr);
+      }
+      EXPECT_TRUE(getPcYields().empty());
+    }
+    egraph->~EGraph();
+    trail->~TrailStack();
+    stats->~Statistics();
+  }
+
   /** The number of variables of a pattern, see checkTree. */
   static uint32_t numVars(const std::vector<uint32_t>& pattern)
   {
@@ -284,6 +417,82 @@ TEST_F(TestTheoryWhiteQuantifiersEagerMam, is_cgr_commutative)
   checkIsCgr(Kind::ADD, {0, 1}, {{0, 1}, {1, 0}});
   checkIsCgr(Kind::ADD, {0, 0}, {{0, 0}});
   checkIsCgr(Kind::SUB, {0, 1}, {{0, 1}});
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, can_compile)
+{
+  QuantifierNormalizer qn(d_nodeManager.get());
+  Node x = qn.mkVar(0, d_int);
+  Node y = qn.mkVar(1, d_int);
+  Node q =
+      d_nodeManager->mkNode(Kind::FORALL,
+                            d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x, y),
+                            x.eqNode(y));
+  auto canCompile = [&](std::vector<Node> args, size_t numArgs) {
+    args.resize(numArgs, x);
+    Node p = d_nodeManager->mkNode(Kind::ADD, args);
+    return PatternIndex::canCompile(
+        q, d_nodeManager->mkNode(Kind::INST_PATTERN, p));
+  };
+  // the instructions have 16 bits for the number of arguments
+  EXPECT_TRUE(canCompile({x, y}, 65535));
+  EXPECT_FALSE(canCompile({x, y}, 65536));
+  // y is not bound
+  EXPECT_FALSE(canCompile({x}, 2));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, can_compile_equality)
+{
+  QuantifierNormalizer qn(d_nodeManager.get());
+  TypeNode boolType = d_nodeManager->booleanType();
+  Node x = qn.mkVar(0, d_int);
+  Node a = d_nodeManager->mkVar("a", d_int);
+  Node b = d_nodeManager->mkVar("b", d_int);
+  Node k = d_nodeManager->mkVar(
+      "k", d_nodeManager->mkFunctionType({boolType, d_int}, d_int));
+  Node q = d_nodeManager->mkNode(Kind::FORALL,
+                                 d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, x),
+                                 x.eqNode(a));
+  auto canCompile = [&](Node atom) {
+    Node p = d_nodeManager->mkNode(Kind::APPLY_UF, k, atom, x);
+    return PatternIndex::canCompile(
+        q, d_nodeManager->mkNode(Kind::INST_PATTERN, p));
+  };
+  // the E-graph does not collect the equalities that may match (= x a)
+  EXPECT_FALSE(canCompile(x.eqNode(a)));
+  EXPECT_TRUE(canCompile(d_nodeManager->mkNode(Kind::LT, x, a)));
+  // a ground equality is a single enode
+  EXPECT_TRUE(canCompile(b.eqNode(a)));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, can_compile_variable_operator)
+{
+  QuantifierNormalizer qn(d_nodeManager.get());
+  TypeNode ft = d_nodeManager->mkFunctionType(d_int, d_int);
+  Node f = qn.mkVar(0, ft);
+  Node x = qn.mkVar(1, d_int);
+  Node g = d_nodeManager->mkVar("g", ft);
+  Node h = d_nodeManager->mkVar("h", d_nodeManager->mkFunctionType(ft, d_int));
+  Node hf = d_nodeManager->mkNode(Kind::APPLY_UF, h, f);
+  Node q =
+      d_nodeManager->mkNode(Kind::FORALL,
+                            d_nodeManager->mkNode(Kind::BOUND_VAR_LIST, f, x),
+                            hf.eqNode(x));
+  auto canCompile = [&](Node op) {
+    Node p = d_nodeManager->mkNode(Kind::APPLY_UF, op, x);
+    return PatternIndex::canCompile(
+        q, d_nodeManager->mkNode(Kind::INST_PATTERN, p, hf));
+  };
+  // f is bound by (h f), but no ground term has the operator f
+  EXPECT_FALSE(canCompile(f));
+  EXPECT_TRUE(canCompile(g));
+}
+
+TEST_F(TestTheoryWhiteQuantifiersEagerMam, index_num_args)
+{
+  // the patterns share a symbol, and the paths from their common arguments
+  checkIndexNumArgs({2, 3});
+  checkIndexNumArgs({3, 2});
 }
 
 }  // namespace test

@@ -38,14 +38,18 @@
 
 #include <algorithm>
 #include <cstring>
+#include <deque>
+#include <limits>
 #include <memory>
 #include <ostream>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "base/check.h"
 #include "base/output.h"
+#include "context/cdhashset.h"
 #include "expr/node_algorithm.h"
 #include "theory/quantifiers/eager/egraph.h"
 #include "theory/quantifiers/eager/enode.h"
@@ -780,25 +784,19 @@ class Compiler
 
   /**
    * Insert a pattern into tree, which was made by mkTree for a pattern with the
-   * same symbol. The other arguments are as for mkTree, and the caller must
-   * ensure the same about them. If isTmpTree is false, the changes to the tree
-   * are undone when the scope is popped.
+   * same symbol and the same number of arguments. The latter has to be ensured
+   * separately, since applications of n-ary symbols such as + and * differ in
+   * it. The other arguments are as for mkTree, and the caller must ensure the
+   * same about them. If isTmpTree is false, the changes to the tree are undone
+   * when the scope is popped.
    */
   void insert(
       CodeTree* tree, TNode qa, TNode mp, size_t firstIdx, bool isTmpTree)
   {
-    if (tree->expectedNumArgs() != mp[firstIdx].getNumChildren())
-    {
-      // The arity has to be checked because of the n-ary + and * operators:
-      // the E-matching engine was built when every application of a symbol
-      // had the symbol's arity. A pattern with an unexpected arity is
-      // ignored, which is not ideal but avoids a crash.
-      Trace("eager-mam-newpat")
-          << "  ARITY MISMATCH for " << getDecl(mp[firstIdx])
-          << ": tree expects " << tree->expectedNumArgs() << " but pattern has "
-          << mp[firstIdx].getNumChildren() << std::endl;
-      return;
-    }
+    Assert(tree->expectedNumArgs() == mp[firstIdx].getNumChildren())
+        << "tree for " << tree->getRootLbl() << " expects "
+        << tree->expectedNumArgs() << " arguments but the pattern is "
+        << mp[firstIdx];
     d_isTmpTree = isTmpTree;
     if (!isTmpTree)
     {
@@ -2709,6 +2707,870 @@ backtrack:
   }
   return false;
 }
+
+// ----------------------------------------------------- func label -> tree
+
+/**
+ * A mapping from a function symbol and a number of arguments to the code tree
+ * of the patterns whose head is an application of that symbol to that many
+ * arguments. These trees are run on the applications that become relevant.
+ *
+ * Z3 has one tree for each symbol, and ignores the patterns whose number of
+ * arguments differs from that of the first one. This matters more for cvc5,
+ * where the applications of the associative operators are n-ary.
+ */
+class CodeTreeMap
+{
+ public:
+  /** An empty map, whose trees are made by c and are popped with s. */
+  CodeTreeMap(SmtContext& ctx, Compiler& c, TrailStack& s)
+      : d_context(ctx),
+        d_egraph(ctx.getEGraph()),
+        d_compiler(c),
+        d_trailStack(s)
+  {
+  }
+
+  ~CodeTreeMap()
+  {
+    for (const std::vector<CodeTree*>& trees : d_trees)
+    {
+      for (CodeTree* t : trees)
+      {
+        delete t;
+      }
+    }
+  }
+
+  /**
+   * Add a pattern to the code tree map, where mp is used as a pattern for q
+   * and firstIdx is the index of the head of the multi-pattern mp. Does
+   * nothing if the head is ground. The pattern is removed when the scope is
+   * popped.
+   */
+  void addPattern(TNode q, TNode mp, size_t firstIdx)
+  {
+    Assert(firstIdx < mp.getNumChildren());
+    TNode p = mp[firstIdx];
+    if (isGroundPat(p))
+    {
+      return;
+    }
+    TNode lbl = getDecl(p);
+    CodeTree* t = getCodeTreeFor(lbl, p.getNumChildren());
+    if (t == nullptr)
+    {
+      uint32_t lblId = d_egraph.getDeclId(lbl);
+      if (d_trees.size() < lblId + 1)
+      {
+        d_trees.resize(lblId + 1);
+      }
+      t = d_compiler.mkTree(q, mp, firstIdx, false);
+      d_trees[lblId].push_back(t);
+      d_context.getStats().d_numMamTrees++;
+      Trace("eager-mam-order")
+          << "mkTree for " << lbl << " lvl=" << d_context.getScopeLevel()
+          << std::endl;
+      Trace("eager-mam-tree") << "tree for " << lbl << std::endl;
+      Assert(t->expectedNumArgs() == p.getNumChildren());
+      d_trailStack.push(MkTreeTrail(d_trees, lblId));
+    }
+    else
+    {
+      Trace("eager-mam-newpat")
+          << "  insert into existing tree for " << lbl << std::endl;
+      d_compiler.insert(t, q, mp, firstIdx, false);
+    }
+  }
+
+  /**
+   * The code tree for the applications of lbl to numArgs arguments, or null if
+   * there is none.
+   */
+  CodeTree* getCodeTreeFor(TNode lbl, size_t numArgs) const
+  {
+    uint32_t lblId = d_egraph.getDeclIdOption(lbl);
+    if (lblId < d_trees.size())
+    {
+      for (CodeTree* t : d_trees[lblId])
+      {
+        if (t->expectedNumArgs() == numArgs)
+        {
+          return t;
+        }
+      }
+    }
+    return nullptr;
+  }
+
+ private:
+  /** Delete the last tree created for a label when its scope is popped. */
+  class MkTreeTrail : public Trail
+  {
+   public:
+    /** Delete the last tree of t[id] when undone. */
+    MkTreeTrail(std::vector<std::vector<CodeTree*>>& t, uint32_t id)
+        : d_trees(t), d_lblId(id)
+    {
+    }
+
+    /** Delete the tree, and remove it from those of the label. */
+    void undo() override
+    {
+      std::vector<CodeTree*>& trees = d_trees[d_lblId];
+      Assert(!trees.empty());
+      delete trees.back();
+      trees.pop_back();
+    }
+
+   private:
+    /** The trees of the map. */
+    std::vector<std::vector<CodeTree*>>& d_trees;
+    /** The id of the label. */
+    uint32_t d_lblId;
+  };
+
+  /** The context, for its statistics. */
+  SmtContext& d_context;
+  /** Assigns the ids of the labels. */
+  EGraph& d_egraph;
+  /** Makes the trees. */
+  Compiler& d_compiler;
+  /**
+   * The trees of each label, by its id, one for each number of arguments. Most
+   * labels have at most one.
+   */
+  std::vector<std::vector<CodeTree*>> d_trees;
+  /** Undoes the changes to the map. */
+  TrailStack& d_trailStack;
+};
+
+// ------------------------------------- path trees AKA inverted path index
+
+/**
+ * A temporary object encoding a path of the form
+ *
+ *   f.1 -> g.2 -> h.0
+ *
+ * used to update the inverted path index. For the path above, given an enode
+ * n, follow the parents p_0 of n that are f-applications and in which n is
+ * the second argument; then for each such p_0 follow the parents p_1 of p_0
+ * that are g-applications and in which p_0 is the third argument; finally
+ * follow the p_2 parents of p_1 that are h-applications and in which p_1 is
+ * the first argument.
+ *
+ * To improve the filtering power of the index a ground argument is stored as
+ * well when there is one, giving paths of the form
+ *
+ *   f.1:t.2 -> g.2 -> h.0:s.1
+ *
+ * The extra pairs t.2 and s.1 are an extra filter on the parents: only the
+ * f-parents whose third argument is equal to t are of interest.
+ *
+ * Each step also has the number of arguments of the application in the pattern,
+ * since only the parents with as many arguments are of interest. This is not in
+ * Z3, and matters for the n-ary symbols, see CodeTreeMap.
+ */
+struct Path
+{
+  /**
+   * The step from argument argIdx of an application of lbl to numArgs arguments
+   * to that application, then child.
+   */
+  Path(TNode lbl,
+       uint16_t numArgs,
+       uint16_t argIdx,
+       uint16_t groundArgIdx,
+       ENode* groundArg,
+       size_t patIdx,
+       Path* child)
+      : d_label(lbl),
+        d_numArgs(numArgs),
+        d_argIdx(argIdx),
+        d_groundArgIdx(groundArgIdx),
+        d_groundArg(groundArg),
+        d_patternIdx(patIdx),
+        d_child(child)
+  {
+    Assert(groundArg != nullptr || groundArgIdx == 0);
+  }
+
+  /** The symbol of the parents to follow. */
+  TNode d_label;
+  /** The number of arguments of the parents to follow. */
+  uint16_t d_numArgs;
+  /** The argument of the parents to follow them from. */
+  uint16_t d_argIdx;
+  /** The argument that has to be equal to d_groundArg, if that is not null. */
+  uint16_t d_groundArgIdx;
+  /** The first ground argument of the application, or null if it has none. */
+  ENode* d_groundArg;
+  /** The index in the multi-pattern of the pattern the path is in. */
+  size_t d_patternIdx;
+  /** The rest of the path, or null if the parents are candidates. */
+  Path* d_child;
+};
+
+/**
+ * Whether p1 and p2, two paths of the same multi-pattern, are the same. Their
+ * numbers of arguments and ground arguments are not compared, as they depend on
+ * the rest.
+ */
+bool isEqual(const Path* p1, const Path* p2)
+{
+  for (;;)
+  {
+    if (p1->d_label != p2->d_label || p1->d_argIdx != p2->d_argIdx
+        || p1->d_patternIdx != p2->d_patternIdx
+        || (p1->d_child == nullptr) != (p2->d_child == nullptr))
+    {
+      return false;
+    }
+    if (p1->d_child == nullptr && p2->d_child == nullptr)
+    {
+      return true;
+    }
+    p1 = p1->d_child;
+    p2 = p2->d_child;
+  }
+}
+
+using Paths = std::vector<Path*>;
+
+/**
+ * The inverted path index: a set of paths that share their prefixes, with a
+ * code tree at the end of each. See the comment on Path.
+ *
+ * A path tree is a list of siblings, the alternatives for a step, each of
+ * which has a list of children, the alternatives for the step after it. They
+ * are allocated by the trail stack.
+ */
+struct PathTree
+{
+  /** The first step of p, without code, siblings and children. */
+  PathTree(Path* p, LabelHasher& h)
+      : d_label(p->d_label),
+        d_numArgs(p->d_numArgs),
+        d_argIdx(p->d_argIdx),
+        d_groundArgIdx(p->d_groundArgIdx),
+        d_groundArg(p->d_groundArg),
+        d_code(nullptr),
+        d_filter(h(p->d_label)),
+        d_sibling(nullptr),
+        d_firstChild(nullptr),
+        d_todo(nullptr)
+  {
+  }
+
+  /** The step, as in Path. */
+  TNode d_label;
+  uint16_t d_numArgs;
+  uint16_t d_argIdx;
+  uint16_t d_groundArgIdx;
+  ENode* d_groundArg;
+  /**
+   * The code to run on the parents that this step leads to, or null if no path
+   * ends here.
+   */
+  CodeTree* d_code;
+  /** If this is the first of its siblings, the hashes of all their labels. */
+  ApproxSet d_filter;
+  /** The next alternative for this step, or null. */
+  PathTree* d_sibling;
+  /** The first alternative for the next step, or null. */
+  PathTree* d_firstChild;
+  /** The enodes to follow this step from, while candidates are collected. */
+  ENodeVector* d_todo;
+};
+
+/** The path trees for a pair of labels. See PatternIndex::d_pp. */
+using PathTreePair = std::pair<PathTree*, PathTree*>;
+
+// ---------------------------------------------------------- pattern index
+
+/**
+ * The code trees of the patterns, and the index that finds the trees to run and
+ * the applications to run them on.
+ *
+ * A pattern is compiled into the code tree for its head, which is run on the
+ * applications that become relevant, and into code trees in the inverted
+ * path index, which are run on the applications that may match due to a merge.
+ * A merge can give a new match in two ways.
+ * - A subterm f(..., t, ...) of the pattern, where t is not a variable, has a
+ *   parent in one class and an enode that may match t in the other. The paths
+ *   from t to the head are in d_pc.
+ * - A variable occurs twice in the pattern, and has a parent for each of these
+ *   occurrences in a different class. The paths from both occurrences to their
+ *   heads are in d_pp.
+ *
+ * In Z3, this is part of mam_impl.
+ */
+class PatternIndex
+{
+ public:
+  /** An empty index, whose trees are made by c, with labels hashed by h. */
+  PatternIndex(SmtContext& ctx,
+               QuantifierManager& qm,
+               Compiler& c,
+               LabelHasher& h)
+      : d_context(ctx),
+        d_egraph(ctx.getEGraph()),
+        d_qm(qm),
+        d_trailStack(ctx.getTrailStack()),
+        d_lblHasher(h),
+        d_compiler(c),
+        d_trees(ctx, c, d_trailStack),
+        d_isPlbl(d_trailStack.getContext()),
+        d_isClbl(d_trailStack.getContext())
+  {
+    resetPpPc();
+  }
+
+  /**
+   * Add the multi-pattern mp of q, until the scope is popped. Ignores mp, and
+   * returns false, if all its patterns are ground, or if one is a variable or
+   * has a binder, or if canCompile is false for it. As for Compiler::mkTree, q
+   * must be normalized at depth 0.
+   */
+  bool addPattern(TNode q, TNode mp)
+  {
+    Assert(mp.getKind() == Kind::INST_PATTERN);
+    // Ground patterns are discarded before solving, but the preprocessor may
+    // have turned a non-ground pattern into a ground one, so it is checked
+    // again here.
+    bool allGround = true;
+    for (const Node& arg : mp)
+    {
+      if (!isGroundPat(arg))
+      {
+        allGround = false;
+        break;
+      }
+    }
+    if (allGround)
+    {
+      // ignore a multi-pattern containing only ground patterns
+      return false;
+    }
+    for (const Node& arg : mp)
+    {
+      if (isVar(arg) || expr::hasClosure(arg))
+      {
+        // Patterns with quantifiers are not handled. A variable is not a
+        // valid pattern: there is no symbol to index it by. Z3 rejects
+        // those when parsing.
+        return false;
+      }
+    }
+    if (!canCompile(q, mp))
+    {
+      return false;
+    }
+    updateFilters(q, mp);
+    markGroundPatsRelevant(q, mp);
+    // The matching abstract machine implements incremental E-matching, so for
+    // a multi-pattern [p_1, ..., p_n] there are n insertions; in the i-th one
+    // the pattern p_i is assumed to be the first.
+    for (size_t i = 0, n = mp.getNumChildren(); i < n; ++i)
+    {
+      d_trees.addPattern(q, mp, i);
+    }
+    return true;
+  }
+
+ private:
+  /** Add the label hash elem to the labels of the class of n. */
+  void updateLbls(ENode* n, uint32_t elem)
+  {
+    ApproxSet& rLbls = n->getRoot()->getLbls();
+    if (!rLbls.mayContain(elem))
+    {
+      d_trailStack.push(ValueTrail<ApproxSet>(rLbls));
+      rLbls.insert(elem);
+    }
+  }
+
+  /**
+   * Maintain the labels of the classes for lbl from now on (see d_isClbl), and
+   * add it to those of its relevant applications.
+   */
+  void updateClbls(TNode lbl)
+  {
+    uint32_t lblId = d_egraph.getDeclId(lbl);
+    if (!d_isClbl.insert(lblId))
+    {
+      return;
+    }
+    uint8_t h = d_lblHasher(lbl);
+    for (ENode* app : d_egraph.enodesOf(lbl))
+    {
+      if (d_context.getPropCore().isRelevant(app->getExpr()))
+      {
+        updateLbls(app, h);
+      }
+    }
+  }
+
+  /**
+   * Add the label hash elem to the parent labels of the classes of the
+   * arguments of app.
+   */
+  void updateChildrenPlbls(ENode* app, uint8_t elem)
+  {
+    uint32_t numArgs = app->getNumArgs();
+    for (uint32_t i = 0; i < numArgs; ++i)
+    {
+      ENode* c = app->getArg(i);
+      ApproxSet& rPlbls = c->getRoot()->getPlbls();
+      if (!rPlbls.mayContain(elem))
+      {
+        d_trailStack.push(ValueTrail<ApproxSet>(rPlbls));
+        rPlbls.insert(elem);
+      }
+    }
+  }
+
+  /**
+   * Maintain the parent labels of the classes for lbl from now on (see
+   * d_isPlbl), and add it to those of the arguments of its relevant
+   * applications.
+   */
+  void updatePlbls(TNode lbl)
+  {
+    uint32_t lblId = d_egraph.getDeclId(lbl);
+    if (!d_isPlbl.insert(lblId))
+    {
+      return;
+    }
+    uint8_t h = d_lblHasher(lbl);
+    for (ENode* app : d_egraph.enodesOf(lbl))
+    {
+      if (d_context.getPropCore().isRelevant(app->getExpr()))
+      {
+        updateChildrenPlbls(app, h);
+      }
+    }
+  }
+
+  /**
+   * True if the multi-pattern mp of q, whose patterns must not be variables and
+   * must not have binders, can be compiled and can match.
+   * - Every variable of q has to be an argument of an application in mp, as
+   *   matching mp does not give an instance otherwise. Z3 rejects such patterns
+   *   when parsing. Operators are not traversed, since the compiler only
+   *   matches arguments.
+   * - No operator may have a variable of q, which is possible in higher-order
+   *   logic. The label of such an application, for example F for (F x), is not
+   *   the operator of any ground term.
+   * - An equality must be ground, since the E-graph does not collect the
+   *   equalities (see EGraph::enodesOf), so that the index would miss those
+   *   that exist already. A ground equality is matched as a single enode.
+   * - The number of arguments of each application and the number of variables
+   *   of q have to fit into 16 bits, as the instructions store them. Z3 does
+   *   not check this.
+   */
+  static bool canCompile(TNode q, TNode mp)
+  {
+    constexpr size_t maxArgs = std::numeric_limits<uint16_t>::max();
+    if (q[0].getNumChildren() > maxArgs)
+    {
+      return false;
+    }
+    std::unordered_set<TNode> visited;
+    std::vector<TNode> visit{mp};
+    while (!visit.empty())
+    {
+      TNode cur = visit.back();
+      visit.pop_back();
+      if (visited.insert(cur).second)
+      {
+        if (cur.getNumChildren() > maxArgs)
+        {
+          return false;
+        }
+        if (cur.getKind() == Kind::EQUAL && !isGroundPat(cur))
+        {
+          return false;
+        }
+        if (cur.getMetaKind() == kind::metakind::PARAMETERIZED
+            && expr::hasBoundVar(cur.getOperator()))
+        {
+          return false;
+        }
+        visit.insert(visit.end(), cur.begin(), cur.end());
+      }
+    }
+    return std::all_of(q[0].begin(), q[0].end(), [&visited](TNode v) {
+      return visited.count(v) > 0;
+    });
+  }
+
+  /** Make the inverted path index empty. */
+  void resetPpPc()
+  {
+    for (uint32_t i = 0; i < approxSetCapacity(); ++i)
+    {
+      for (uint32_t j = 0; j < approxSetCapacity(); ++j)
+      {
+        d_pp[i][j].first = nullptr;
+        d_pp[i][j].second = nullptr;
+        d_pc[i][j] = nullptr;
+      }
+    }
+  }
+
+  /**
+   * Make a code tree for the end of a path of mp[patIdx]. Following different
+   * paths may lead to the same candidate, so the tree filters them.
+   */
+  CodeTree* mkCode(TNode q, TNode mp, size_t patIdx)
+  {
+    return d_compiler.mkTree(q, mp, patIdx, true);
+  }
+
+  /** Insert mp, with mp[patIdx] as its head, into the code tree of t. */
+  void insertCode(PathTree* t, TNode q, TNode mp, size_t patIdx)
+  {
+    d_compiler.insert(t->d_code, q, mp, patIdx, false);
+  }
+
+  /**
+   * Make a path tree with the single path p, whose code tree matches mp. The
+   * caller has to add it to the index.
+   */
+  PathTree* mkPathTree(Path* p, TNode q, TNode mp)
+  {
+    Assert(p != nullptr);
+    size_t patIdx = p->d_patternIdx;
+    PathTree* head = nullptr;
+    PathTree* curr = nullptr;
+    PathTree* prev = nullptr;
+    while (p != nullptr)
+    {
+      curr = new (d_trailStack) PathTree(p, d_lblHasher);
+      if (prev != nullptr)
+      {
+        prev->d_firstChild = curr;
+      }
+      if (head == nullptr)
+      {
+        head = curr;
+      }
+      prev = curr;
+      p = p->d_child;
+    }
+    curr->d_code = mkCode(q, mp, patIdx);
+    d_trailStack.push(NewObjTrail<CodeTree>(curr->d_code));
+    return head;
+  }
+
+  /**
+   * Insert the path p into the path tree t, which is the first of its siblings,
+   * and mp into the code tree at the end of it.
+   */
+  void insert(PathTree* t, Path* p, TNode q, TNode mp)
+  {
+    PathTree* head = t;
+    PathTree* prevSibling = nullptr;
+    bool foundLabel = false;
+    while (t != nullptr)
+    {
+      if (t->d_label == p->d_label)
+      {
+        foundLabel = true;
+        if (t->d_numArgs == p->d_numArgs && t->d_argIdx == p->d_argIdx
+            && t->d_groundArg == p->d_groundArg
+            && t->d_groundArgIdx == p->d_groundArgIdx)
+        {
+          // found a compatible node
+          if (t->d_firstChild == nullptr)
+          {
+            if (p->d_child == nullptr)
+            {
+              Assert(t->d_code != nullptr);
+              insertCode(t, q, mp, p->d_patternIdx);
+            }
+            else
+            {
+              d_trailStack.push(SetPtrTrail<PathTree>(t->d_firstChild));
+              t->d_firstChild = mkPathTree(p->d_child, q, mp);
+            }
+          }
+          else
+          {
+            if (p->d_child == nullptr)
+            {
+              if (t->d_code != nullptr)
+              {
+                insertCode(t, q, mp, p->d_patternIdx);
+              }
+              else
+              {
+                d_trailStack.push(SetPtrTrail<CodeTree>(t->d_code));
+                t->d_code = mkCode(q, mp, p->d_patternIdx);
+                d_trailStack.push(NewObjTrail<CodeTree>(t->d_code));
+              }
+            }
+            else
+            {
+              insert(t->d_firstChild, p->d_child, q, mp);
+            }
+          }
+          return;
+        }
+      }
+      prevSibling = t;
+      t = t->d_sibling;
+    }
+    d_trailStack.push(SetPtrTrail<PathTree>(prevSibling->d_sibling));
+    prevSibling->d_sibling = mkPathTree(p, q, mp);
+    if (!foundLabel)
+    {
+      d_trailStack.push(ValueTrail<ApproxSet>(head->d_filter));
+      head->d_filter.insert(d_lblHasher(p->d_label));
+    }
+  }
+
+  /** Insert the path p of mp into d_pc[h1][h2]. */
+  void updatePc(uint8_t h1, uint8_t h2, Path* p, TNode q, TNode mp)
+  {
+    if (d_pc[h1][h2] != nullptr)
+    {
+      insert(d_pc[h1][h2], p, q, mp);
+    }
+    else
+    {
+      d_trailStack.push(SetPtrTrail<PathTree>(d_pc[h1][h2]));
+      d_pc[h1][h2] = mkPathTree(p, q, mp);
+    }
+  }
+
+  /**
+   * Insert the paths p1 and p2 of mp, from two occurrences of a variable whose
+   * parents have the label hashes h1 and h2, into d_pp.
+   */
+  void updatePp(uint8_t h1, uint8_t h2, Path* p1, Path* p2, TNode q, TNode mp)
+  {
+    if (h1 == h2)
+    {
+      Assert(d_pp[h1][h2].second == nullptr);
+      if (d_pp[h1][h2].first != nullptr)
+      {
+        insert(d_pp[h1][h2].first, p1, q, mp);
+        if (!isEqual(p1, p2))
+        {
+          insert(d_pp[h1][h2].first, p2, q, mp);
+        }
+      }
+      else
+      {
+        d_trailStack.push(SetPtrTrail<PathTree>(d_pp[h1][h2].first));
+        d_pp[h1][h2].first = mkPathTree(p1, q, mp);
+        insert(d_pp[h1][h2].first, p2, q, mp);
+      }
+    }
+    else
+    {
+      if (h1 > h2)
+      {
+        std::swap(h1, h2);
+        std::swap(p1, p2);
+      }
+      if (d_pp[h1][h2].first != nullptr)
+      {
+        Assert(d_pp[h1][h2].second != nullptr);
+        insert(d_pp[h1][h2].first, p1, q, mp);
+        insert(d_pp[h1][h2].second, p2, q, mp);
+      }
+      else
+      {
+        Assert(d_pp[h1][h2].second == nullptr);
+        d_trailStack.push(SetPtrTrail<PathTree>(d_pp[h1][h2].first));
+        d_trailStack.push(SetPtrTrail<PathTree>(d_pp[h1][h2].second));
+        d_pp[h1][h2].first = mkPathTree(p1, q, mp);
+        d_pp[h1][h2].second = mkPathTree(p2, q, mp);
+      }
+    }
+  }
+
+  /**
+   * Update d_pp for the occurrence of the variable varId that the path p of mp
+   * starts from, and each of the occurrences visited before it.
+   */
+  void updateVars(uint32_t varId, Path* p, TNode q, TNode mp)
+  {
+    Paths& varPaths = d_varPaths[varId];
+    bool found = false;
+    for (Path* currPath : varPaths)
+    {
+      if (isEqual(p, currPath))
+      {
+        found = true;
+      }
+      TNode lbl1 = currPath->d_label;
+      TNode lbl2 = p->d_label;
+      updatePlbls(lbl1);
+      updatePlbls(lbl2);
+      updatePp(d_lblHasher(lbl1), d_lblHasher(lbl2), currPath, p, q, mp);
+    }
+    if (!found)
+    {
+      varPaths.push_back(p);
+    }
+  }
+
+  /**
+   * The enode of the first ground argument of pat, and its index in pos, or
+   * null if it has none.
+   */
+  ENode* getGroundArg(TNode pat, TNode q, uint32_t& pos)
+  {
+    pos = 0;
+    for (size_t i = 0, n = pat.getNumChildren(); i < n; ++i)
+    {
+      if (isGroundPat(pat[i]))
+      {
+        pos = static_cast<uint32_t>(i);
+        return mkPatENode(d_context, d_qm, q, pat[i]);
+      }
+    }
+    return nullptr;
+  }
+
+  /**
+   * Update the inverted path index with respect to the pattern pat in the
+   * context of the path p, where pat is a subterm of mp[patIdx] and mp is a
+   * multi-pattern of q. If p is null then mp[patIdx] == pat.
+   */
+  void updateFilters(TNode pat, Path* p, TNode q, TNode mp, size_t patIdx)
+  {
+    uint16_t numArgs = static_cast<uint16_t>(pat.getNumChildren());
+    uint32_t groundArgPos = 0;
+    ENode* groundArg = getGroundArg(pat, q, groundArgPos);
+    TNode plbl = getDecl(pat);
+    for (uint16_t i = 0; i < numArgs; ++i)
+    {
+      TNode child = pat[i];
+      Path* newPath =
+          &d_tmpPaths.emplace_back(plbl,
+                                   numArgs,
+                                   i,
+                                   static_cast<uint16_t>(groundArgPos),
+                                   groundArg,
+                                   patIdx,
+                                   p);
+
+      if (isVar(child))
+      {
+        updateVars(varIndex(child), newPath, q, mp);
+        continue;
+      }
+
+      if (isGroundPat(child))
+      {
+        ENode* n = mkPatENode(d_context, d_qm, q, child);
+        updatePlbls(plbl);
+        if (!n->hasLblHash())
+        {
+          n->setLblHash(d_context.getTrailStack());
+        }
+        updatePc(d_lblHasher(plbl), n->getLblHash(), newPath, q, mp);
+        continue;
+      }
+
+      TNode clbl = getDecl(child);
+      updatePlbls(plbl);
+      updateClbls(clbl);
+      updatePc(d_lblHasher(plbl), d_lblHasher(clbl), newPath, q, mp);
+      updateFilters(child, newPath, q, mp, patIdx);
+    }
+  }
+
+  /** Add the paths of the multi-pattern mp of q to the inverted path index. */
+  void updateFilters(TNode q, TNode mp)
+  {
+    size_t numVars = q[0].getNumChildren();
+    if (numVars >= d_varPaths.size())
+    {
+      d_varPaths.resize(numVars + 1);
+    }
+    for (Paths& p : d_varPaths)
+    {
+      p.clear();
+    }
+    d_tmpPaths.clear();
+    // Given a multi-pattern (p_1, ..., p_n) the filters have to be updated
+    // using the patterns
+    //   (p_1, p_2, ..., p_n)
+    //   (p_2, p_1, ..., p_n)
+    //   ...
+    //   (p_n, p_2, ..., p_1)
+    for (size_t i = 0, n = mp.getNumChildren(); i < n; ++i)
+    {
+      updateFilters(mp[i], nullptr, q, mp, i);
+    }
+  }
+
+  /**
+   * Make the ground patterns of mp relevant, so that they match. The enodes of
+   * the ground subterms of the other patterns are made by updateFilters.
+   */
+  void markGroundPatsRelevant(TNode q, TNode mp)
+  {
+    for (const Node& pat : mp)
+    {
+      if (isGroundPat(pat))
+      {
+        ENode* e = mkPatENode(d_context, d_qm, q, pat);
+        d_context.getPropCore().markAsRelevant(e->getExpr());
+      }
+    }
+  }
+
+  /** The context the index is for. */
+  SmtContext& d_context;
+  /** The E-graph of the context. */
+  EGraph& d_egraph;
+  /** Has the generations of the quantified formulas. */
+  QuantifierManager& d_qm;
+  /** Undoes the changes to the index, and allocates the path trees. */
+  TrailStack& d_trailStack;
+  /** The hashes of the labels, which index d_pp and d_pc. */
+  LabelHasher& d_lblHasher;
+  /** Makes the code trees. */
+  Compiler& d_compiler;
+  /** The code trees for the applications that become relevant. */
+  CodeTreeMap d_trees;
+
+  /**
+   * If d_isPlbl contains f then when f(c_1, ..., c_n) becomes relevant,
+   * lblHash(f) is inserted into c_i->getRoot()->getPlbls() for each c_i.
+   */
+  context::CDHashSet<uint32_t> d_isPlbl;
+  /**
+   * If d_isClbl contains f then when n = f(c_1, ..., c_n) becomes relevant,
+   * lblHash(f) is inserted into n->getRoot()->getLbls().
+   */
+  context::CDHashSet<uint32_t> d_isClbl;
+
+  /** The paths of updateFilters, which are dropped at each call. */
+  std::deque<Path> d_tmpPaths;
+  /**
+   * The index for two occurrences of a variable. For i < j, d_pp[i][j] has the
+   * paths from an occurrence whose parent has the label hash i and those from
+   * one whose parent has j, in this order. The paths for d_pp[i][i] are all in
+   * its first tree, and the second is null.
+   */
+  PathTreePair d_pp[approxSetCapacity()][approxSetCapacity()];
+  /**
+   * The index for the subterms that are not variables: d_pc[i][j] has the paths
+   * from those with the label hash j whose parent has the label hash i.
+   */
+  PathTree* d_pc[approxSetCapacity()][approxSetCapacity()];
+
+  /** The paths from the occurrences of each variable, in updateFilters. */
+  std::vector<Paths> d_varPaths;
+};
 
 }  // namespace
 
