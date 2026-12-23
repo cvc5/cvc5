@@ -1590,6 +1590,22 @@ Node SequencesRewriter::rewriteViaMacroStrComponentNctn(const Node& n)
   utils::getConcat(n[1], nc2);
   if (nc2.size() <= 1)
   {
+    // A constant component may itself be the subgoal of a non-containment
+    // proof. Only recurse if stripping endpoints makes progress.
+    if (n[1].isConst() && Word::getLength(n[1]) > 1
+        && n[0].getKind() == Kind::STRING_CONCAT)
+    {
+      std::vector<Node> nb, nrem, ne;
+      Node rem = rewriteViaMacroStrStripEndpoints(n, nb, nrem, ne);
+      if (!rem.isNull() && rem != n)
+      {
+        Node res = d_stringsEntail.checkContains(rem[0], rem[1]);
+        if (!res.isNull() && !res.getConst<bool>())
+        {
+          return res;
+        }
+      }
+    }
     return Node::null();
   }
   for (const Node& c : nc2)
