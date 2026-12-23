@@ -400,7 +400,7 @@ Node ubvToIntRange(TNode node)
   return mkInRange(node, zero, ub);
 }
 
-Node mkWitnessForRealAlgebraicNumber(const Node& n)
+Node mkWitnessForRealAlgebraicNumber(CVC5_UNUSED const Node& n)
 {
   Assert(n.getKind() == Kind::REAL_ALGEBRAIC_NUMBER);
   Node w;
