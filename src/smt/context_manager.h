@@ -40,7 +40,8 @@ class ContextManager : protected EnvObj
   ~ContextManager() {}
   /**
    * Notify that we are resetting the assertions, called when a reset-assertions
-   * command is issued by the user.
+   * command is issued by the user. Pop all context levels. The caller must
+   * call setup again once the solver has been reset.
    */
   void notifyResetAssertions();
   /**
@@ -98,8 +99,6 @@ class ContextManager : protected EnvObj
  private:
   /** Pushes the user and SAT contexts */
   void push();
-  /** Pops the user and SAT contexts */
-  void pop();
   /** Pops the user and SAT contexts to the given level */
   void popto(uint32_t toLevel);
   /**

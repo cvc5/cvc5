@@ -1,0 +1,16 @@
+; COMMAND-LINE:
+; COMMAND-LINE: --incremental
+; SCRUBBER: grep -o "free variable"
+; EXPECT: free variable
+; EXIT: 1
+; The assertion is over a variable that is universally quantified in the
+; constraints, hence it is rejected. Previously, in non-incremental mode, the
+; check was skipped since the assertion was considered as a possible
+; definition of x, and builds without assertions printed the solution
+; f(y) = 0.
+(set-logic LIA)
+(synth-fun f ((y Int)) Int)
+(declare-var x Int)
+(assert (= x 0))
+(constraint (= (f x) x))
+(check-synth)

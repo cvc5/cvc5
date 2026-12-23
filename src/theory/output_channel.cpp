@@ -37,7 +37,6 @@ OutputChannel::OutputChannel(StatisticsRegistry& sr,
                              TheoryEngine* engine,
                              theory::TheoryId theory)
     : d_engine(engine),
-      d_name(toString(theory)),
       d_statistics(sr, getStatsPrefix(theory)),
       d_theory(theory)
 {
@@ -48,7 +47,6 @@ OutputChannel::OutputChannel(StatisticsRegistry& sr,
                              const std::string& name,
                              size_t id)
     : d_engine(engine),
-      d_name(name),
       d_statistics(sr, name + "::"),
       d_theory(static_cast<TheoryId>(THEORY_NONE + id))
 {

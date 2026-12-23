@@ -38,7 +38,7 @@ void RConsTypeInfo::initialize(Env& env,
   d_enumerators.push_back(
       std::make_unique<SygusEnumerator>(env, tds, nullptr, &s, true));
   d_enumerators[1]->initialize(NodeManager::mkDummySkolem("sygus_rcons", stn));
-  d_crd.reset(new CandidateRewriteDatabase(env, true, false, false));
+  d_crd.reset(new CandidateRewriteDatabase(env, true, false));
 
   // since initial samples are not always useful for equivalence checks, set
   // their number to 0

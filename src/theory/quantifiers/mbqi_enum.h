@@ -120,8 +120,6 @@ class MQuantInfo
   MVarInfo& getVarInfo(size_t index);
 
  private:
-  /** The quantified formula */
-  Node d_quant;
   /** A list of variable informations for each of the variables of q */
   std::vector<MVarInfo> d_vinfo;
   /** The indices of variables we are enumerating */

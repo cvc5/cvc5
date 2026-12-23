@@ -14,7 +14,6 @@
 
 #include <ostream>
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 #include "cvc5_private.h"
@@ -171,26 +170,6 @@ struct SatLiteralHashFunction
  * A SAT clause is a vector of literals.
  */
 typedef std::vector<SatLiteral> SatClause;
-
-struct SatClauseSetHashFunction
-{
-  inline size_t operator()(
-      const std::unordered_set<SatLiteral, SatLiteralHashFunction>& clause)
-      const
-  {
-    size_t acc = 0;
-    for (const auto& l : clause)
-    {
-      acc ^= l.hash();
-    }
-    return acc;
-  }
-};
-
-struct SatClauseLessThan
-{
-  bool operator()(const SatClause& l, const SatClause& r) const;
-};
 
 /**
  * Printing functions for Sat types.

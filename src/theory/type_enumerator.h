@@ -77,7 +77,6 @@ class TypeEnumeratorProperties
       : d_fixed_usort_card(fixUSortCard), d_stringAlphaCard(strAlphaCard)
   {
   }
-  Integer getFixedCardinality(TypeNode tn) { return d_fixed_card[tn]; }
   bool d_fixed_usort_card;
   std::map<TypeNode, Integer> d_fixed_card;
   /** Get the alphabet for strings */

@@ -155,11 +155,6 @@ class Rewriter
       TConvProofGenerator* tcpg);
 
   /**
-   * Calls the equality-rewriter for the given theory.
-   */
-  Node callRewriteEquality(theory::TheoryId theoryId, TNode equality);
-
-  /**
    * Has n been rewritten with proofs? This checks if n is in d_tpgNodes.
    */
   bool hasRewrittenWithProofs(TNode n) const;

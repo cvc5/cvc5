@@ -1167,8 +1167,6 @@ bool TheoryDatatypes::collectModelValues(TheoryModel* m,
     ++eqccs_i;
   }
 
-  std::map<TypeNode, int> typ_enum_map;
-  std::vector<TypeEnumerator> typ_enum;
   size_t index = 0;
   bool shareSel = options().datatypes.dtSharedSelectors;
   while (index < nodes.size())
@@ -1918,11 +1916,19 @@ void TheoryDatatypes::checkSplit()
       {
         rec_singletons[tn] = n;
       }
-      // do splitting for quantified logics (incomplete anyways)
-      if (!isQuantifiedLogic)
+      if (dt.getNumRecursiveSingletonArgTypes(tn) == 0)
       {
-        continue;
+        // The datatype has exactly one value. We only split in quantified
+        // logics (incomplete anyways), and only if n has selectors, since
+        // otherwise splitting introduces new terms of this type indefinitely.
+        if (!isQuantifiedLogic || !eqc || !eqc->d_selectors)
+        {
+          continue;
+        }
       }
+      // Otherwise, in quantifier-free logics, we have asserted above that one
+      // of the uninterpreted sorts has more than one value, hence we split as
+      // usual.
     }
     Trace("datatypes-debug") << "Get possible cons..." << std::endl;
     // all other cases

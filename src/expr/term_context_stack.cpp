@@ -57,20 +57,11 @@ void TCtxStack::push(Node t, uint32_t tval)
 
 void TCtxStack::pop() { d_stack.pop_back(); }
 
-void TCtxStack::clear() { d_stack.clear(); }
-size_t TCtxStack::size() const { return d_stack.size(); }
-
 bool TCtxStack::empty() const { return d_stack.empty(); }
 
 std::pair<Node, uint32_t> TCtxStack::getCurrent() const
 {
   return d_stack.back();
-}
-
-TCtxNode TCtxStack::getCurrentNode() const
-{
-  std::pair<Node, uint32_t> curr = TCtxStack::getCurrent();
-  return TCtxNode(curr.first, curr.second, d_tctx);
 }
 
 }  // namespace cvc5::internal

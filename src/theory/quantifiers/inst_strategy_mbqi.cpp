@@ -227,6 +227,10 @@ void InstStrategyMbqi::process(Node q)
       continue;
     }
     processedUsort.insert(tn);
+    // The sort may occur only in the quantifier. Give it a non-empty
+    // domain even if evaluating the body did not encounter any values of
+    // this sort. This also lets us map the subsolver's value back to a term.
+    fm->initializeRepresentativesForType(tn);
     const std::vector<Node>* treps = rs->getTypeRepsOrNull(tn);
     if (treps != nullptr)
     {

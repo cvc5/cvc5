@@ -407,9 +407,8 @@ class RewriteDbProofCons : protected EnvObj
   std::unordered_map<Node, ProvenInfo> d_pcache;
   /** the evaluation cache */
   std::unordered_map<Node, EvalInfo> d_evalCache;
-  /** common constants */
+  /** The true node */
   Node d_true;
-  Node d_false;
   /** current target equality to prove */
   Node d_target;
   /** current recursion limit */

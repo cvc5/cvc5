@@ -73,10 +73,6 @@ Node mkPrefix(Node t, Node n);
 Node mkSuffix(Node t, Node n);
 
 /**
- * Returns (str.substr t 0 (- (str.len t) n)).
- */
-Node mkPrefixExceptLen(Node t, Node n);
-/**
  * Returns (str.substr t (- (str.len t) n) n).
  */
 Node mkSuffixOfLen(Node t, Node n);
@@ -113,15 +109,6 @@ Node getConstantEndpoint(Node e, bool isSuf);
  * function returns base, adds { x1 ... xn } to ss, and { y1 ... yn } to ls.
  */
 Node decomposeSubstrChain(Node s, std::vector<Node>& ss, std::vector<Node>& ls);
-/** make substr chain
- *
- * If ss is { x1 ... xn } and ls is { y1 ... yn }, this returns the term
- * substr( ... substr( base, x1, y1 ) ..., xn, yn ).
- */
-Node mkSubstrChain(Node base,
-                   const std::vector<Node>& ss,
-                   const std::vector<Node>& ls);
-
 /**
  * Make the concatenation of seq.unit chains for a given constant sequence.
  */
@@ -174,15 +161,6 @@ bool isCharacterRange(TNode t);
  *         otherwise
  */
 bool isUnboundedWildcard(const std::vector<Node>& rs, size_t start);
-
-/**
- * Returns true iff the given regular expression only consists of re.++,
- * re.allchar, (re.* re.allchar), and str.to.re of string literals.
- *
- * @param r The regular expression to check
- * @return True if the regular expression is simple
- */
-bool isSimpleRegExp(Node r);
 
 /**
  * Helper function that takes a regular expression concatenation and

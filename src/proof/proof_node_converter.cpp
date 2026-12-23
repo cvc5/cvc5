@@ -24,9 +24,7 @@ bool ProofNodeConverterCallback::shouldConvert(
   return false;
 }
 
-ProofNodeConverter::ProofNodeConverter(Env& env,
-                                       ProofNodeConverterCallback& cb,
-                                       CVC5_UNUSED bool autoSym)
+ProofNodeConverter::ProofNodeConverter(Env& env, ProofNodeConverterCallback& cb)
     : EnvObj(env), d_cb(cb)
 {
 }

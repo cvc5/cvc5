@@ -302,36 +302,6 @@ class CVC5_EXPORT DeclarePoolCommand : public DeclarationDefinitionCommand
   void toStream(std::ostream& out) const override;
 }; /* class DeclarePoolCommand */
 
-class CVC5_EXPORT DeclareOracleFunCommand : public Cmd
-{
- public:
-  DeclareOracleFunCommand(const std::string& id,
-                          const std::vector<Sort>& argSorts,
-                          Sort sort);
-  DeclareOracleFunCommand(const std::string& id,
-                          const std::vector<Sort>& argSorts,
-                          Sort sort,
-                          const std::string& binName);
-  const std::string& getIdentifier() const;
-  std::vector<Sort> getArgSorts() const;
-  Sort getSort() const;
-  const std::string& getBinaryName() const;
-
-  void invoke(Solver* solver, parser::SymManager* sm) override;
-  std::string getCommandName() const override;
-  void toStream(std::ostream& out) const override;
-
- protected:
-  /** The identifier */
-  std::string d_id;
-  /** Argument sorts */
-  std::vector<Sort> d_argSorts;
-  /** The return sort */
-  Sort d_sort;
-  /** The binary name, or "" if none is provided */
-  std::string d_binName;
-};
-
 class CVC5_EXPORT DeclareSortCommand : public DeclarationDefinitionCommand
 {
  protected:
@@ -498,8 +468,6 @@ class CVC5_EXPORT DeclareSygusVarCommand : public DeclarationDefinitionCommand
 {
  public:
   DeclareSygusVarCommand(const std::string& id, cvc5::Sort sort);
-  /** returns the declared variable */
-  cvc5::Term getVar() const;
   /** returns the declared variable's sort */
   cvc5::Sort getSort() const;
   /** invokes this command
@@ -1048,8 +1016,6 @@ class CVC5_EXPORT GetUnsatCoreLemmasCommand : public Cmd
   void toStream(std::ostream& out) const override;
 
  protected:
-  /** The solver we were invoked with */
-  cvc5::Solver* d_solver;
   /** the result of the unsat core call */
   std::vector<cvc5::Term> d_result;
 }; /* class GetUnsatCoreLemmasCommand */

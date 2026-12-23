@@ -1394,19 +1394,6 @@ bool SortModel::checkLastCall()
   return true;
 }
 
-int SortModel::getNumRegions()
-{
-  int count = 0;
-  for (int i = 0; i < (int)d_regions_index; i++)
-  {
-    if (d_regions[i]->valid())
-    {
-      count++;
-    }
-  }
-  return count;
-}
-
 Node SortModel::getCardinalityLiteral(uint32_t c)
 {
   Assert(c > 0);
@@ -1437,9 +1424,6 @@ CardinalityExtension::CardinalityExtension(Env& env,
       d_min_pos_com_card_set(context(), false),
       d_cc_dec_strat(nullptr),
       d_initializedCombinedCardinality(userContext(), false),
-      d_card_assertions_eqv_lemma(userContext()),
-      d_min_pos_tn_master_card(context(), 0),
-      d_min_pos_tn_master_card_set(context(), false),
       d_rel_eqc(context())
 {
   if (options().uf.ufssMode == options::UfssMode::FULL

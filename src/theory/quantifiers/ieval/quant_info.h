@@ -101,8 +101,6 @@ class QuantInfo
    * the requirement implies the instance is redundant.
    */
   std::map<TNode, bool> d_req;
-  /** The domain of d_req */
-  std::vector<TNode> d_reqTerms;
   //------------------- within search
   /** is alive, false if we know it is not possible to construct a propagating
    * instance for this quantified formula  */

@@ -288,8 +288,6 @@ class ExtTheory : protected EnvObj, public ProofGenerator
   ExtTheoryCallback& d_parent;
   /** inference manager used to send lemmas */
   TheoryInferenceManager& d_im;
-  /** the true node */
-  Node d_true;
   /** extended function terms, map to whether they are active */
   NodeBoolMap d_ext_func_terms;
   /** mapping to why extended function terms are inactive */

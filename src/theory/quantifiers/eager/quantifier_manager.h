@@ -76,8 +76,6 @@ class QuantifierManager : protected EnvObj
                    ENode* const* bindings,
                    uint32_t maxGeneration);
 
-  /** Discard the queue's pending instances, at the start of a search. */
-  void initSearch();
   /** Invoked whenever q is assigned to true. */
   void notifyAssigned(TNode q);
   /** Invoked whenever n1 and n2 are merged into the same class. */
@@ -93,9 +91,8 @@ class QuantifierManager : protected EnvObj
   void propagate();
 
   /**
-   * Discard the pending work of the matchers and the queue, before the
-   * scopes are popped. Their scoped state is in the trail stack of the
-   * context, and is popped with it.
+   * Discard the matchers' pending work before the scopes are popped.
+   * The instantiation queue and fingerprints backtrack with the trail stack.
    */
   void notifyPop();
 

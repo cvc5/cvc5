@@ -55,7 +55,6 @@ class FactoringCheck : protected EnvObj
   /** maps nodes to their factor skolems */
   std::map<Node, Node> d_factor_skolem;
 
-  Node d_zero;
   Node d_one;
 
   /**

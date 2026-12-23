@@ -258,6 +258,12 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
         handledMacro = true;
       }
       break;
+    case ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE:
+      if (ensureProofMacroQuantAggMiniscope(cdp, eq))
+      {
+        handledMacro = true;
+      }
+      break;
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ:
       if (ensureProofMacroQuantVarElimEq(cdp, eq))
       {
@@ -912,7 +918,6 @@ bool BasicRewriteRCons::ensureProofMacroQuantPartitionConnectedFv(
   Node q = eq[0];
   Assert(q.getKind() == Kind::FORALL);
   Node origBody = q[1];
-  std::unordered_set<Node> obvs(q[0].begin(), q[0].end());
   std::vector<Node> newBodyDisj;
   Assert(eq[1].getKind() == Kind::OR);
   std::vector<Node> newVars;
@@ -1005,6 +1010,176 @@ bool BasicRewriteRCons::ensureProofMacroQuantPartitionConnectedFv(
   transEq.emplace_back(eqq2);
   cdp->addStep(eq, ProofRule::TRANS, transEq, {});
   return true;
+}
+
+bool BasicRewriteRCons::ensureProofMacroQuantAggMiniscope(CDProof* cdp,
+                                                          const Node& eq)
+{
+  Trace("brc-macro") << "Expand quant agg miniscope " << eq[0]
+                     << " == " << eq[1] << std::endl;
+  Assert(eq[0].getKind() == Kind::FORALL);
+  Node res = proveQuantAggMiniscope(cdp, eq[0]);
+  if (res != eq[1])
+  {
+    DebugUnhandled() << "Failed ensureProofMacroQuantAggMiniscope " << eq
+                     << ", got " << res;
+    return false;
+  }
+  return true;
+}
+
+Node BasicRewriteRCons::proveQuantAggMiniscope(CDProof* cdp, const Node& q)
+{
+  NodeManager* nm = nodeManager();
+  theory::Rewriter* rr = d_env.getRewriter();
+  theory::quantifiers::QuantifiersRewriter qrew(nm, rr, options());
+  std::vector<Node> args(q[0].begin(), q[0].end());
+  Node body = q[1];
+  std::vector<Node> qvsh, qlitsh, qvl1, qlit1, qvl2, qlit2;
+  if (!qrew.getAggressiveMiniscopeSplit(
+          args, body, qvsh, qlitsh, qvl1, qlit1, qvl2, qlit2))
+  {
+    return q;
+  }
+  std::vector<Node> transEq;
+  // reorder the variables to Y X1 X2, which also drops the annotation of q
+  std::vector<Node> rvars(qvsh.begin(), qvsh.end());
+  rvars.insert(rvars.end(), qvl1.begin(), qvl1.end());
+  rvars.insert(rvars.end(), qvl2.begin(), qvl2.end());
+  Node rq =
+      nm->mkNode(Kind::FORALL, nm->mkNode(Kind::BOUND_VAR_LIST, rvars), body);
+  if (rq != q)
+  {
+    Node eqr = q.eqNode(rq);
+    if (!cdp->addStep(eqr, ProofRule::QUANT_VAR_REORDERING, {}, {eqr}))
+    {
+      DebugUnhandled();
+      return Node::null();
+    }
+    transEq.push_back(eqr);
+  }
+  std::vector<Node> ivars(qvl1.begin(), qvl1.end());
+  ivars.insert(ivars.end(), qvl2.begin(), qvl2.end());
+  Node ibvl = nm->mkNode(Kind::BOUND_VAR_LIST, ivars);
+  Node iq = nm->mkNode(Kind::FORALL, ibvl, body);
+  Node sbvl;
+  if (!qvsh.empty())
+  {
+    // (forall Y (forall X1X2 F)) = (forall (Y X1 X2) F) by QUANT_MERGE_PRENEX
+    sbvl = nm->mkNode(Kind::BOUND_VAR_LIST, qvsh);
+    Node nq = nm->mkNode(Kind::FORALL, sbvl, iq);
+    Node eqm = nq.eqNode(rq);
+    if (rr->rewriteViaRule(ProofRewriteRule::QUANT_MERGE_PRENEX, nq) != rq)
+    {
+      DebugUnhandled();
+      return Node::null();
+    }
+    cdp->addTheoryRewriteStep(eqm, ProofRewriteRule::QUANT_MERGE_PRENEX);
+    Node eqms = rq.eqNode(nq);
+    cdp->addStep(eqms, ProofRule::SYMM, {eqm}, {});
+    transEq.push_back(eqms);
+  }
+  // prove (forall X1X2 F) = (or L R1 R2)
+  std::vector<Node> itransEq;
+  std::vector<Node> ndisj(qlitsh.begin(), qlitsh.end());
+  std::vector<Node> mdisj(qlitsh.begin(), qlitsh.end());
+  std::vector<Node>* pvars[2] = {&qvl1, &qvl2};
+  std::vector<Node>* plits[2] = {&qlit1, &qlit2};
+  for (size_t i = 0; i < 2; i++)
+  {
+    if (plits[i]->empty())
+    {
+      continue;
+    }
+    Node n = plits[i]->size() == 1 ? (*plits[i])[0]
+                                   : nm->mkNode(Kind::OR, *plits[i]);
+    ndisj.push_back(n);
+    Node bvl = nm->mkNode(Kind::BOUND_VAR_LIST, *pvars[i]);
+    mdisj.push_back(nm->mkNode(Kind::FORALL, bvl, n));
+  }
+  Node nbody = nm->mkNode(Kind::OR, ndisj);
+  Node niq = iq;
+  if (nbody != body)
+  {
+    Node eqb = body.eqNode(nbody);
+    if (!cdp->addStep(eqb, ProofRule::ACI_NORM, {}, {eqb}))
+    {
+      DebugUnhandled();
+      return Node::null();
+    }
+    niq = nm->mkNode(Kind::FORALL, ibvl, nbody);
+    std::vector<Node> cargs;
+    ProofRule cr = expr::getCongRule(iq, cargs);
+    Node eqi = iq.eqNode(niq);
+    cdp->addStep(eqi, cr, {eqb}, cargs);
+    itransEq.push_back(eqi);
+  }
+  Node mq = nm->mkNode(Kind::OR, mdisj);
+  if (rr->rewriteViaRule(ProofRewriteRule::QUANT_MINISCOPE_OR, niq) != mq)
+  {
+    DebugUnhandled();
+    return Node::null();
+  }
+  Node eqmq = niq.eqNode(mq);
+  cdp->addTheoryRewriteStep(eqmq, ProofRewriteRule::QUANT_MINISCOPE_OR);
+  itransEq.push_back(eqmq);
+  // recursively miniscope the disjuncts M1 and M2
+  std::vector<Node> premises;
+  std::vector<Node> rdisj;
+  for (size_t i = 0, nmdisj = mdisj.size(); i < nmdisj; i++)
+  {
+    Node d = mdisj[i];
+    Node r = d;
+    if (i >= qlitsh.size())
+    {
+      r = proveQuantAggMiniscope(cdp, d);
+      if (r.isNull())
+      {
+        return r;
+      }
+    }
+    Node eqd = d.eqNode(r);
+    if (r == d)
+    {
+      cdp->addStep(eqd, ProofRule::REFL, {}, {d});
+    }
+    premises.push_back(eqd);
+    rdisj.push_back(r);
+  }
+  Node res = nm->mkNode(Kind::OR, rdisj);
+  if (res != mq)
+  {
+    std::vector<Node> cargs;
+    ProofRule cr = expr::getCongRule(mq, cargs);
+    Node eqc = mq.eqNode(res);
+    cdp->addStep(eqc, cr, premises, cargs);
+    itransEq.push_back(eqc);
+  }
+  Node ieq = iq.eqNode(res);
+  if (itransEq.size() > 1)
+  {
+    cdp->addStep(ieq, ProofRule::TRANS, itransEq, {});
+  }
+  if (!qvsh.empty())
+  {
+    // conclude (forall Y (forall X1X2 F)) = (forall Y (or L R1 R2))
+    Node nq = nm->mkNode(Kind::FORALL, sbvl, iq);
+    res = nm->mkNode(Kind::FORALL, sbvl, res);
+    std::vector<Node> cargs;
+    ProofRule cr = expr::getCongRule(nq, cargs);
+    Node eqc = nq.eqNode(res);
+    cdp->addStep(eqc, cr, {ieq}, cargs);
+    transEq.push_back(eqc);
+  }
+  else
+  {
+    transEq.push_back(ieq);
+  }
+  if (transEq.size() > 1)
+  {
+    cdp->addStep(q.eqNode(res), ProofRule::TRANS, transEq, {});
+  }
+  return res;
 }
 
 bool BasicRewriteRCons::ensureProofMacroQuantVarElimEq(CDProof* cdp,
@@ -2097,14 +2272,6 @@ bool BasicRewriteRCons::proveIneqWeaken(CDProof* cdp,
   return true;
 }
 
-Node BasicRewriteRCons::proveSymm(CDProof* cdp, const Node& eq)
-{
-  Assert(eq.getKind() == Kind::EQUAL);
-  Node eqs = eq[1].eqNode(eq[0]);
-  cdp->addStep(eqs, ProofRule::SYMM, {eq}, {});
-  return eqs;
-}
-
 Node BasicRewriteRCons::proveCong(CDProof* cdp,
                                   const Node& n,
                                   const std::vector<Node>& premises)
@@ -2133,24 +2300,6 @@ Node BasicRewriteRCons::proveCong(CDProof* cdp,
     cdp->addStep(eq, cr, cpremises, cargs);
   }
   return eq;
-}
-
-Node BasicRewriteRCons::proveDualImplication(CDProof* cdp,
-                                             const Node& impl,
-                                             const Node& implrev)
-{
-  Assert(impl.getKind() == Kind::IMPLIES && implrev.getKind() == Kind::IMPLIES
-         && impl[0] == implrev[1] && impl[1] == implrev[0]);
-  NodeManager* nm = nodeManager();
-  Node dualImpl = nm->mkNode(Kind::AND, impl, implrev);
-  cdp->addStep(dualImpl, ProofRule::AND_INTRO, {impl, implrev}, {});
-  Node eqfinal = impl[0].eqNode(impl[1]);
-  Node dualImplEq = nm->mkNode(Kind::EQUAL, dualImpl, eqfinal);
-  Trace("brc-macro") << "- dual implication subgoal " << dualImplEq
-                     << std::endl;
-  cdp->addTrustedStep(dualImplEq, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
-  cdp->addStep(eqfinal, ProofRule::EQ_RESOLVE, {dualImpl, dualImplEq}, {});
-  return eqfinal;
 }
 
 bool BasicRewriteRCons::tryTheoryRewrite(CDProof* cdp,

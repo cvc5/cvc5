@@ -91,6 +91,8 @@ QuantifiersRewriter::QuantifiersRewriter(NodeManager* nm,
   // QUANT_MINISCOPE_OR is part of the reconstruction for MACRO_QUANT_MINISCOPE
   registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_PARTITION_CONNECTED_FV,
                            TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE,
+                           TheoryRewriteCtx::PRE_DSL);
   // note ProofRewriteRule::QUANT_DT_SPLIT is done by a module dynamically with
   // manual proof generation thus not registered here.
   registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ,
@@ -265,6 +267,29 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
         {
           return nret;
         }
+      }
+    }
+    break;
+    case ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE:
+    {
+      if (n.getKind() != Kind::FORALL || n[1].getKind() != Kind::OR)
+      {
+        return Node::null();
+      }
+      std::vector<Node> vars(n[0].begin(), n[0].end());
+      // computing the split assumes that all variables occur in the body
+      std::vector<Node> activeVars;
+      computeArgVec(vars, activeVars, n[1]);
+      if (activeVars.size() != vars.size())
+      {
+        return Node::null();
+      }
+      Node nret = computeAggressiveMiniscoping(vars, n[1]);
+      // only applies if a split was computed, otherwise nret is the
+      // quantified formula n without its annotation (if any)
+      if (nret.getKind() != Kind::FORALL || nret[0] != n[0] || nret[1] != n[1])
+      {
+        return nret;
       }
     }
     break;
@@ -2333,8 +2358,15 @@ Node QuantifiersRewriter::computeMiniscoping(Node q,
   return mkForAll(activeArgs, body, qa);
 }
 
-Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
-                                                       Node body) const
+bool QuantifiersRewriter::getAggressiveMiniscopeSplit(
+    const std::vector<Node>& args,
+    const Node& body,
+    std::vector<Node>& qvsh,
+    std::vector<Node>& qlitsh,
+    std::vector<Node>& qvl1,
+    std::vector<Node>& qlit1,
+    std::vector<Node>& qvl2,
+    std::vector<Node>& qlit2) const
 {
   std::map<Node, std::vector<Node>> varLits;
   std::map<Node, std::vector<Node>> litVars;
@@ -2376,7 +2408,6 @@ Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
       // we can miniscope
       Trace("ag-miniscope") << "Miniscope on " << bestVar << std::endl;
       // make the bodies
-      std::vector<Node> qlit1;
       qlit1.insert(
           qlit1.begin(), varLits[bestVar].begin(), varLits[bestVar].end());
       std::vector<Node> qlitt;
@@ -2389,9 +2420,6 @@ Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
         }
       }
       // make the variable lists
-      std::vector<Node> qvl1;
-      std::vector<Node> qvl2;
-      std::vector<Node> qvsh;
       for (unsigned i = 0; i < args.size(); i++)
       {
         bool found1 = false;
@@ -2434,8 +2462,6 @@ Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
       }
       Assert(!qvl1.empty());
       // check for literals that only contain shared variables
-      std::vector<Node> qlitsh;
-      std::vector<Node> qlit2;
       for (size_t i = 0; i < qlitt.size(); i++)
       {
         bool hasVar2 = false;
@@ -2457,34 +2483,44 @@ Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
           qlitsh.push_back(qlitt[i]);
         }
       }
-      varLits.clear();
-      litVars.clear();
       Trace("ag-miniscope-debug")
           << "Split into literals : " << qlit1.size() << " / " << qlit2.size()
           << " / " << qlitsh.size();
       Trace("ag-miniscope-debug")
           << ", variables : " << qvl1.size() << " / " << qvl2.size() << " / "
           << qvsh.size() << std::endl;
-      Node n1 =
-          qlit1.size() == 1 ? qlit1[0] : nodeManager()->mkNode(Kind::OR, qlit1);
-      n1 = computeAggressiveMiniscoping(qvl1, n1);
-      qlitsh.push_back(n1);
-      if (!qlit2.empty())
-      {
-        Node n2 = qlit2.size() == 1 ? qlit2[0]
-                                    : nodeManager()->mkNode(Kind::OR, qlit2);
-        n2 = computeAggressiveMiniscoping(qvl2, n2);
-        qlitsh.push_back(n2);
-      }
-      Node n = nodeManager()->mkNode(Kind::OR, qlitsh);
-      if (!qvsh.empty())
-      {
-        Node bvl = nodeManager()->mkNode(Kind::BOUND_VAR_LIST, qvsh);
-        n = nodeManager()->mkNode(Kind::FORALL, bvl, n);
-      }
-      Trace("ag-miniscope") << "Return " << n << " for " << body << std::endl;
-      return n;
+      return true;
     }
+  }
+  return false;
+}
+
+Node QuantifiersRewriter::computeAggressiveMiniscoping(std::vector<Node>& args,
+                                                       Node body) const
+{
+  std::vector<Node> qvsh, qlitsh, qvl1, qlit1, qvl2, qlit2;
+  if (getAggressiveMiniscopeSplit(
+          args, body, qvsh, qlitsh, qvl1, qlit1, qvl2, qlit2))
+  {
+    Node n1 =
+        qlit1.size() == 1 ? qlit1[0] : nodeManager()->mkNode(Kind::OR, qlit1);
+    n1 = computeAggressiveMiniscoping(qvl1, n1);
+    qlitsh.push_back(n1);
+    if (!qlit2.empty())
+    {
+      Node n2 =
+          qlit2.size() == 1 ? qlit2[0] : nodeManager()->mkNode(Kind::OR, qlit2);
+      n2 = computeAggressiveMiniscoping(qvl2, n2);
+      qlitsh.push_back(n2);
+    }
+    Node n = nodeManager()->mkNode(Kind::OR, qlitsh);
+    if (!qvsh.empty())
+    {
+      Node bvl = nodeManager()->mkNode(Kind::BOUND_VAR_LIST, qvsh);
+      n = nodeManager()->mkNode(Kind::FORALL, bvl, n);
+    }
+    Trace("ag-miniscope") << "Return " << n << " for " << body << std::endl;
+    return n;
   }
   QAttributes qa;
   return mkForAll(args, body, qa);

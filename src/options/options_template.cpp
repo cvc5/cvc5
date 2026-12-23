@@ -14,7 +14,6 @@
 #include "base/cvc5config.h"
 #include "options/options.h"
 #include "options/options_handler.h"
-#include "options/options_listener.h"
 
 // clang-format off
 ${headers_module}$

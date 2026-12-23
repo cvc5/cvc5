@@ -12,6 +12,7 @@
  */
 
 #include "base/check.h"
+#include "theory/quantifiers/eager/quantifier_manager.h"
 #include "theory/quantifiers/eager/smt_context.h"
 
 namespace cvc5::internal {
@@ -30,6 +31,18 @@ void SmtContext::propagateBoolENodeAssignment(ENode*, ENode*, ENode*, ENode*)
 }
 
 bool SmtContext::getCancelFlag() { Unreachable(); }
+
+bool SmtContext::resourceLimitsExceeded() { Unreachable(); }
+
+bool SmtContext::internalizeInstance(TNode, const std::vector<Node>&, uint32_t)
+{
+  Unreachable();
+}
+
+void SmtContext::internalize(TNode, bool, uint32_t) { Unreachable(); }
+
+// Remove this stub when quantifier_manager.cpp lands.
+uint32_t QuantifierManager::getGeneration(TNode) const { Unreachable(); }
 
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal

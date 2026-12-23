@@ -1,0 +1,12 @@
+; REQUIRES: unrestricted-mode
+; EXPECT: feasible
+; COMMAND-LINE: --lang=sygus2 --sygus-out=status --wf-checking
+; The bodies of g and h refer to the declared sygus variable y and to the
+; function to synthesize f, which is allowed.
+(set-logic LIA)
+(synth-fun f ((x Int)) Int)
+(declare-var y Int)
+(define-fun g () Int (+ y 1))
+(define-fun h ((z Int)) Int (f z))
+(constraint (= (h y) g))
+(check-synth)

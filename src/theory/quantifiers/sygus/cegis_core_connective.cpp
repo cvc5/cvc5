@@ -38,7 +38,6 @@ CegisCoreConnective::CegisCoreConnective(Env& env,
     : Cegis(env, qs, qim, tds, p)
 {
   d_true = nodeManager()->mkConst(true);
-  d_false = nodeManager()->mkConst(false);
 }
 
 bool CegisCoreConnective::processInitialize(Node conj,

@@ -65,11 +65,6 @@ class StringsEntail
                                      std::vector<Node>& l,
                                      int& firstc,
                                      int& lastc);
-  /** can constant contain concat
-   * same as above but with n = str.++( l ) instead of l
-   */
-  bool canConstantContainConcat(Node c, Node n, int& firstc, int& lastc);
-
   /** strip symbolic length
    *
    * This function strips off components of n1 whose length is less than or

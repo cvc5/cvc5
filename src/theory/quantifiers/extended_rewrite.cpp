@@ -625,7 +625,7 @@ Node ExtendedRewriter::extendedRewriteAndOr(Node n) const
 
   // equality resolution
   new_ret = extendedRewriteEqRes(
-      Kind::AND, Kind::OR, Kind::EQUAL, Kind::NOT, bcp_kinds, n, false);
+      Kind::AND, Kind::OR, Kind::EQUAL, Kind::NOT, bcp_kinds, n);
   debugExtendedRewrite(n, new_ret, "Bool eq res");
   return new_ret;
 }
@@ -1056,8 +1056,7 @@ Node ExtendedRewriter::extendedRewriteEqRes(Kind andk,
                                             Kind eqk,
                                             Kind notk,
                                             std::map<Kind, bool>& bcp_kinds,
-                                            Node n,
-                                            bool isXor) const
+                                            Node n) const
 {
   Assert(n.getKind() == andk || n.getKind() == ork);
   Trace("ext-rew-eqres") << "Eq res: **** INPUT: " << n << std::endl;
@@ -1072,7 +1071,7 @@ Node ExtendedRewriter::extendedRewriteEqRes(Kind andk,
     {
       // eq is the equality we are basing a substitution on
       Node eq;
-      if (gpol == isXor)
+      if (!gpol)
       {
         // can only turn disequality into equality if types are the same
         if (CVC5_EQUAL(lit[1].getType(), lit.getType()))
@@ -1205,7 +1204,7 @@ class SimpSubsumeTrie
 };
 
 Node ExtendedRewriter::extendedRewriteEqChain(
-    Kind eqk, Kind andk, Kind ork, Kind notk, Node ret, bool isXor) const
+    Kind eqk, Kind andk, Kind ork, Kind notk, Node ret) const
 {
   Assert(ret.getKind() == eqk);
 
@@ -1220,7 +1219,7 @@ Node ExtendedRewriter::extendedRewriteEqChain(
 
   TypeNode tn = ret[0].getType();
 
-  // sort/cancelling for Boolean EQUAL/XOR-chains
+  // sort/cancelling for Boolean equality chains
   Trace("ext-rew-eqchain") << "Eq-Chain : " << ret << std::endl;
 
   // get the children on either side
@@ -1258,10 +1257,6 @@ Node ExtendedRewriter::extendedRewriteEqChain(
     {
       // cancels
       cstatus.erase(a);
-      if (isXor)
-      {
-        gpol = !gpol;
-      }
     }
   }
   Trace("ext-rew-eqchain") << "Global polarity : " << gpol << std::endl;
@@ -1337,10 +1332,6 @@ Node ExtendedRewriter::extendedRewriteEqChain(
           Kind nk = pol ? ork : andk;
           // store as new child
           children.push_back(nm->mkNode(nk, nc[0], nc[1]));
-          if (isXor)
-          {
-            gpol = !gpol;
-          }
           break;
         }
       }
@@ -1456,10 +1447,7 @@ Node ExtendedRewriter::extendedRewriteEqChain(
                                              : nm->mkNode(ork, rem_children);
         remn = TermUtil::mkNegate(notk, remn);
         children.push_back(nm->mkNode(ork, diff_children[0], remn));
-        if (!isXor)
-        {
-          gpol = !gpol;
-        }
+        gpol = !gpol;
         Trace("ext-rew-eqchain") << "    apply unit resolution\n";
       }
       else if (diff_children.size() == 1
@@ -1472,10 +1460,6 @@ Node ExtendedRewriter::extendedRewriteEqChain(
                         ? common_children[0]
                         : nm->mkNode(ork, common_children);
         children.push_back(comn);
-        if (isXor)
-        {
-          gpol = !gpol;
-        }
         Trace("ext-rew-eqchain") << "    apply resolution\n";
       }
       else if (diff_children.empty())
@@ -1486,10 +1470,6 @@ Node ExtendedRewriter::extendedRewriteEqChain(
           // x | y = x | y ---> true
           // this can happen if we have ( ~x & ~y ) = ( x | y )
           children.push_back(TermUtil::mkTypeMaxValue(tn));
-          if (isXor)
-          {
-            gpol = !gpol;
-          }
           Trace("ext-rew-eqchain") << "    apply cancel\n";
         }
         else
@@ -1502,10 +1482,6 @@ Node ExtendedRewriter::extendedRewriteEqChain(
                           ? common_children[0]
                           : nm->mkNode(ork, common_children);
           children.push_back(nm->mkNode(ork, comn, remn));
-          if (isXor)
-          {
-            gpol = !gpol;
-          }
           Trace("ext-rew-eqchain") << "    apply subsume\n";
         }
       }
@@ -1653,14 +1629,6 @@ Node ExtendedRewriter::partialSubstitute(
   return partialSubstitute(n, assign, rkinds);
 }
 
-Node ExtendedRewriter::solveEquality(CVC5_UNUSED Node n) const
-{
-  // TODO (#1706) : implement
-  Assert(n.getKind() == Kind::EQUAL);
-
-  return Node::null();
-}
-
 bool ExtendedRewriter::inferSubstitution(Node n, Subs& subs, bool usePred) const
 {
   if (n.getKind() == Kind::AND)
@@ -1675,12 +1643,6 @@ bool ExtendedRewriter::inferSubstitution(Node n, Subs& subs, bool usePred) const
   }
   if (n.getKind() == Kind::EQUAL)
   {
-    // see if it can be put into form x = y
-    Node slv_eq = solveEquality(n);
-    if (!slv_eq.isNull())
-    {
-      n = slv_eq;
-    }
     Node v[2];
     for (unsigned i = 0; i < 2; i++)
     {
@@ -1702,7 +1664,7 @@ bool ExtendedRewriter::inferSubstitution(Node n, Subs& subs, bool usePred) const
     {
       TNode r1 = v[i];
       Node r2 = v[1 - i];
-      if (r1.isVar() && ((r2.isVar() && r1 < r2) || r2.isConst()))
+      if (r1.isVar() && r2.isVar() && r1 < r2)
       {
         r2 = n[1 - i];
         if (v[i] != n[i])

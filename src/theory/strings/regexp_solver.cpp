@@ -44,7 +44,6 @@ RegExpSolver::RegExpSolver(Env& env,
 {
   d_emptyString = nodeManager()->mkConst(cvc5::internal::String(""));
   d_emptyRegexp = nodeManager()->mkNode(Kind::REGEXP_NONE);
-  d_true = nodeManager()->mkConst(true);
   d_false = nodeManager()->mkConst(false);
 }
 

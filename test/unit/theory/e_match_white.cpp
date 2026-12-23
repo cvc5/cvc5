@@ -17,15 +17,15 @@
 #include "expr/node_algorithm.h"
 #include "smt/env.h"
 #include "test.h"
-#include "theory/quantifiers/e_match.h"
+#include "theory/quantifiers/induction/e_match.h"
 #include "theory/uf/equality_engine.h"
 #include "util/rational.h"
 
 namespace cvc5::internal {
 namespace test {
 
-using CandidateCallback = theory::quantifiers::CandidateCallback;
-using EMatch = theory::quantifiers::EMatch;
+using CandidateCallback = theory::quantifiers::induction::CandidateCallback;
+using EMatch = theory::quantifiers::induction::EMatch;
 
 class TrivialCallback : public CandidateCallback
 {
@@ -36,8 +36,8 @@ class TrivialCallback : public CandidateCallback
 class TestEMatchWhite : public TestInternal
 {
  protected:
-  using MaybeSubs = theory::quantifiers::EMatch::MaybeSubs;
-  using EqualityEngine = theory::quantifiers::EMatch::EqualityEngine;
+  using MaybeSubs = theory::quantifiers::induction::EMatch::MaybeSubs;
+  using EqualityEngine = theory::quantifiers::induction::EMatch::EqualityEngine;
 
   std::unique_ptr<NodeManager> d_nodeManager;
   std::unique_ptr<Options> d_options;

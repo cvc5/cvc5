@@ -65,7 +65,6 @@ class Solver : protected EnvObj
 
  public:
   static CRef TCRef_Undef;
-  static CRef TCRef_Lazy;
 
   typedef Var TVar;
   typedef Lit TLit;
@@ -516,7 +515,6 @@ class Solver : protected EnvObj
   bool enqueue(Lit p,
                CRef from = CRef_Undef);  // Test if fact 'p' contradicts current
                                          // state, enqueue otherwise.
-  bool theoryConflict;  // Was the last conflict a theory conflict
   CRef propagate(TheoryCheckType type);  // Perform Boolean and Theory. Returns
                                          // possibly conflicting clause.
   CRef propagateBool();    // Perform Boolean propagation. Returns possibly
