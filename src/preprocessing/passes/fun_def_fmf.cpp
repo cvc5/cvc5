@@ -431,6 +431,21 @@ void FunDefFmf::getConstraints(Node n,
           << "---> add constraint " << itec << " for " << n << std::endl;
     }
   }
+  else if (n.isClosure())
+  {
+    // The constraints for the body of a binder may contain its bound
+    // variables, hence we quantify them. We do not process other children,
+    // e.g. patterns.
+    std::vector<Node> bconstraints;
+    getConstraints(n[1], bconstraints, visited);
+    for (const Node& bc : bconstraints)
+    {
+      Node fbc = nm->mkNode(Kind::FORALL, n[0], bc);
+      currConstraints.push_back(fbc);
+      Trace("fmf-fun-def-debug")
+          << "---> add constraint " << fbc << " for " << n << std::endl;
+    }
+  }
   else
   {
     if (n.getKind() == Kind::APPLY_UF)
