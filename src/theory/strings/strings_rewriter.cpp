@@ -269,6 +269,29 @@ Node StringsRewriter::rewriteStringLeq(Node n)
       return returnRewrite(n, ret, Rewrite::STR_LEQ_CPREFIX);
     }
   }
+
+  // common prefixes, where we strip one component at a time
+  if (n1[0] == n2[0])
+  {
+    Node ret;
+    if (n1.size() == 1)
+    {
+      // (str.<= s (str.++ s t)) ---> true
+      ret = nm->mkConst(true);
+    }
+    else
+    {
+      // (str.<= (str.++ s t) s) ---> (= t "")
+      // (str.<= (str.++ s t) (str.++ s r)) ---> (str.<= t r)
+      TypeNode stype = n[0].getType();
+      n1.erase(n1.begin());
+      n2.erase(n2.begin());
+      Node r1 = utils::mkConcat(n1, stype);
+      Node r2 = utils::mkConcat(n2, stype);
+      ret = n2.empty() ? r1.eqNode(r2) : nm->mkNode(Kind::STRING_LEQ, r1, r2);
+    }
+    return returnRewrite(n, ret, Rewrite::STR_LEQ_STRIP_PREFIX);
+  }
   return n;
 }
 
