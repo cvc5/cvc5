@@ -39,8 +39,6 @@ class JustifyInfo
   JustifyNode getNode() const;
   /** get next child index, and increment */
   size_t getNextChildIndex();
-  /** revert child index */
-  void revertChildIndex();
 
  private:
   /** The node we are considering */

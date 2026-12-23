@@ -162,8 +162,8 @@ class EGraph : protected EnvObj
   }
 
   /**
-   * Set the generation of the congruence class of e (a no-op for an
-   * equality). This is not recorded on the trail.
+   * Lower the generation of the congruence class of e (a no-op for an
+   * equality). The reduction stays with e when the class splits.
    */
   void setGeneration(ENode* e, uint32_t generation);
   /** Undo a congruence class generation merge; invoked from the trail. */
@@ -193,7 +193,10 @@ class EGraph : protected EnvObj
   /** Drop the queued equalities. */
   void clearPendingEqs() { d_eqPropagationQueue.clear(); }
 
-  /** Merge the queued equalities; returns false on a conflict. */
+  /**
+   * Merge the queued equalities, leaving any unprocessed ones queued on
+   * cancellation. Returns false on a conflict.
+   */
   bool propagateEqs();
 
   /** The congruence root of n; n itself if it does not use the table. */
@@ -321,6 +324,12 @@ class EGraph : protected EnvObj
    * removeParentsFromCgTable and reinsertParentsIntoCgTable.
    */
   std::vector<std::pair<ENode*, uint32_t>> d_r1ParentGenerations;
+  /**
+   * Generation reductions made by SmtContext::updateGeneration, keyed by
+   * the enode that caused the reduction. These survive a congruence merge
+   * being undone, until the enode itself is deleted.
+   */
+  std::unordered_map<ENode*, uint32_t> d_stickyGenerationUpdates;
   /** The equalities queued by pushEq, merged by propagateEqs. */
   std::vector<NewEq> d_eqPropagationQueue;
   /** The temporary enode with which getENodeEqTo looks up the table. */
@@ -339,7 +348,8 @@ class EGraph : protected EnvObj
   theory::eq::EqualityEngine* d_masterEe;
   /**
    * For a representative of the master equality engine, a term of the
-   * E-graph in its class, in the SAT context.
+   * E-graph in its class, in the SAT context. A term not yet in the master
+   * equality engine represents itself.
    */
   context::CDHashMap<Node, Node> d_masterTerm;
   /**

@@ -244,22 +244,5 @@ std::shared_ptr<ProofNode> PreprocessProofGenerator::getProofFor(Node f)
 
 std::string PreprocessProofGenerator::identify() const { return d_name; }
 
-void PreprocessProofGenerator::checkEagerPedantic(TrustId r)
-{
-  if (options().proof.proofCheck == options::ProofCheckMode::EAGER)
-  {
-    // catch a pedantic failure now, which otherwise would not be
-    // triggered since we are doing lazy proof generation
-    ProofChecker* pc = d_env.getProofNodeManager()->getChecker();
-    if (pc->isPedanticFailure(ProofRule::TRUST, nullptr))
-    {
-      std::stringstream serr;
-      pc->isPedanticFailure(ProofRule::TRUST, &serr);
-      Unhandled() << "PreprocessProofGenerator::checkEagerPedantic (" << r
-                  << "): " << serr.str();
-    }
-  }
-}
-
 }  // namespace smt
 }  // namespace cvc5::internal

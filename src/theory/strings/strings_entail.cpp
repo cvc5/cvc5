@@ -32,54 +32,6 @@ StringsEntail::StringsEntail(Rewriter* r, ArithEntail& aent)
 {
 }
 
-bool StringsEntail::canConstantContainConcat(Node c,
-                                             Node n,
-                                             int& firstc,
-                                             int& lastc)
-{
-  Assert(c.isConst());
-  Assert(n.getKind() == Kind::STRING_CONCAT);
-  // must find constant components in order
-  size_t pos = 0;
-  firstc = -1;
-  lastc = -1;
-  for (unsigned i = 0; i < n.getNumChildren(); i++)
-  {
-    if (n[i].isConst())
-    {
-      firstc = firstc == -1 ? i : firstc;
-      lastc = i;
-      size_t new_pos = Word::find(c, n[i], pos);
-      if (new_pos == std::string::npos)
-      {
-        return false;
-      }
-      else
-      {
-        pos = new_pos + Word::getLength(n[i]);
-      }
-    }
-    else if (n[i].getKind() == Kind::STRING_ITOS
-             && d_arithEntail.check(n[i][0]))
-    {
-      Assert(c.getType().isString());  // string-only
-      const std::vector<unsigned>& tvec = c.getConst<String>().getVec();
-      // find the first occurrence of a digit starting at pos
-      while (pos < tvec.size() && !String::isDigit(tvec[pos]))
-      {
-        pos++;
-      }
-      if (pos == tvec.size())
-      {
-        return false;
-      }
-      // must consume at least one digit here
-      pos++;
-    }
-  }
-  return true;
-}
-
 bool StringsEntail::canConstantContainList(Node c,
                                            std::vector<Node>& l,
                                            int& firstc,
@@ -625,7 +577,9 @@ bool StringsEntail::stripConstantEndpoints(std::vector<Node>& n1,
       }
       else if (n1cmp.getKind() == Kind::STRING_ITOS)
       {
-        if (n2[index1].isConst())
+        // We cannot strip anything if n2[index1] is the empty string, which
+        // has no first or last character, and which occurs in every string.
+        if (n2[index1].isConst() && !Word::isEmpty(n2[index1]))
         {
           Assert(n2[index1].getType().isString());  // string-only
           cvc5::internal::String t = n2[index1].getConst<String>();

@@ -106,8 +106,6 @@ class CombinationEngine : protected EnvObj
   TheoryEngine& d_te;
   /** Valuation for the engine */
   Valuation d_valuation;
-  /** Logic info of theory engine (cached) */
-  const LogicInfo& d_logicInfo;
   /** List of parametric theories of theory engine */
   const std::vector<Theory*> d_paraTheories;
   /**

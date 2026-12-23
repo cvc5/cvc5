@@ -429,20 +429,28 @@ void makeFinestSquareFreeBasis(CACInterval& lhs, CACInterval& rhs)
   auto& l = lhs.d_upperPolys;
   auto& r = rhs.d_lowerPolys;
   if (l.empty()) return;
-  for (std::size_t i = 0, ln = l.size(); i < ln; ++i)
+  // We repeat until a fixpoint, since the cofactors that replace_polynomial
+  // appends to l and r must also be compared with the other polynomials.
+  bool changed = true;
+  while (changed)
   {
-    for (std::size_t j = 0, rn = r.size(); j < rn; ++j)
+    changed = false;
+    for (std::size_t i = 0; i < l.size(); ++i)
     {
-      // All main variables should be the same
-      Assert(main_variable(l[i]) == main_variable(r[j]));
-      if (l[i] == r[j]) continue;
-      Polynomial g = gcd(l[i], r[j]);
-      if (!is_constant(g))
+      for (std::size_t j = 0; j < r.size(); ++j)
       {
-        auto newl = div(l[i], g);
-        auto newr = div(r[j], g);
-        replace_polynomial(l, i, std::make_pair(g, newl), lhs);
-        replace_polynomial(r, j, std::make_pair(g, newr), rhs);
+        // All main variables should be the same
+        Assert(main_variable(l[i]) == main_variable(r[j]));
+        if (l[i] == r[j]) continue;
+        Polynomial g = gcd(l[i], r[j]);
+        if (!is_constant(g))
+        {
+          auto newl = div(l[i], g);
+          auto newr = div(r[j], g);
+          replace_polynomial(l, i, std::make_pair(g, newl), lhs);
+          replace_polynomial(r, j, std::make_pair(g, newr), rhs);
+          changed = true;
+        }
       }
     }
   }

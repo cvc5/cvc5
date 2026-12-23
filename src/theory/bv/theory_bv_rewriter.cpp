@@ -833,18 +833,11 @@ RewriteResponse TheoryBVRewriter::IdentityRewrite(TNode node,
   return RewriteResponse(REWRITE_DONE, node);
 }
 
-RewriteResponse TheoryBVRewriter::UndefinedRewrite(TNode node,
-                                                   CVC5_UNUSED bool prerewrite)
-{
-  Trace("bv-rewrite") << "TheoryBV::UndefinedRewrite for" << node;
-  Unimplemented();
-}
-
 void TheoryBVRewriter::initializeRewrites()
 {
   for (unsigned i = 0; i < static_cast<uint32_t>(Kind::LAST_KIND); ++i)
   {
-    d_rewriteTable[i] = IdentityRewrite;  // UndefinedRewrite;
+    d_rewriteTable[i] = IdentityRewrite;
   }
 
   d_rewriteTable[static_cast<uint32_t>(Kind::EQUAL)] = RewriteEqual;

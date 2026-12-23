@@ -1,0 +1,22 @@
+; EXPECT: (not (>= a 9))
+; EXPECT: sat
+; EXPECT: (not (>= a 9))
+; EXPECT: (not (>= a 9))
+; EXPECT: unsat
+; EXPECT: sat
+(set-logic LIA)
+(set-option :incremental false)
+(set-option :global-declarations true)
+(declare-fun a () Int)
+(get-qe (exists ((x Int)) (and (> x a) (< x 10))))
+(reset-assertions)
+(check-sat-assuming ((< a 0)))
+(reset-assertions)
+(get-qe (exists ((x Int)) (and (> x a) (< x 10))))
+(reset-assertions)
+(get-qe-disjunct (exists ((x Int)) (and (> x a) (< x 10))))
+(reset-assertions)
+(assert false)
+(check-sat)
+(reset-assertions)
+(check-sat)

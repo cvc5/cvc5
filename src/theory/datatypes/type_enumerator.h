@@ -64,19 +64,6 @@ class DatatypesEnumerator : public TypeEnumeratorBase<DatatypesEnumerator>
     return dt.isRecursiveSingleton(d_type)
            || dt.getCardinalityClass(d_type) == CardinalityClass::INFINITE;
   }
-  bool hasCycles(TypeNode tn)
-  {
-    if (tn.isDatatype())
-    {
-      const DType& dt = tn.getDType();
-      return hasCyclesDt(dt);
-    }
-    else
-    {
-      return false;
-    }
-  }
-
   Node getTermEnum(TypeNode tn, unsigned i);
 
   bool increment(unsigned index);

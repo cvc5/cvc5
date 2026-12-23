@@ -126,10 +126,6 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
               d_rowTracking,
               BasicVarModelUpdateCallBack(*this)),
       d_diosolver(env),
-      d_restartsCounter(0),
-      d_tableauSizeHasBeenModified(false),
-      d_tableauResetDensity(1.6),
-      d_tableauResetPeriod(10),
       d_conflicts(context()),
       d_blackBoxConflict(context(), Node::null()),
       d_blackBoxConflictPf(context(), std::shared_ptr<ProofNode>(nullptr)),
@@ -152,9 +148,7 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
       d_otherSDP(nullptr),
       d_lastContextIntegerAttempted(context(), -1),
 
-      d_DELTA_ZERO(0),
       d_approxCuts(context()),
-      d_fullCheckCounter(0),
       d_cutCount(context(), 0),
       d_cutInContext(context()),
       d_likelyIntegerInfeasible(context(), false),
@@ -1248,31 +1242,6 @@ void TheoryArithPrivate::ppStaticLearn(TNode n, std::vector<TrustNode>& learned)
   d_learner.staticLearning(n, learned);
 }
 
-ArithVar TheoryArithPrivate::findShortestBasicRow(ArithVar variable)
-{
-  ArithVar bestBasic = ARITHVAR_SENTINEL;
-  uint64_t bestRowLength = std::numeric_limits<uint64_t>::max();
-
-  Tableau::ColIterator basicIter = d_tableau.colIterator(variable);
-  for (; !basicIter.atEnd(); ++basicIter)
-  {
-    const Tableau::Entry& entry = *basicIter;
-    Assert(entry.getColVar() == variable);
-    RowIndex ridx = entry.getRowIndex();
-    ArithVar basic = d_tableau.rowIndexToBasic(ridx);
-    uint32_t rowLength = d_tableau.getRowLength(ridx);
-    if ((rowLength < bestRowLength)
-        || (rowLength == bestRowLength && basic < bestBasic))
-    {
-      bestBasic = basic;
-      bestRowLength = rowLength;
-    }
-  }
-  Assert(bestBasic == ARITHVAR_SENTINEL
-         || bestRowLength < std::numeric_limits<uint32_t>::max());
-  return bestBasic;
-}
-
 void TheoryArithPrivate::setupVariable(const Variable& x)
 {
   Node n = x.getNode();
@@ -1336,25 +1305,6 @@ void TheoryArithPrivate::setupVariableList(const VarList& vl)
    */
 }
 
-void TheoryArithPrivate::cautiousSetupPolynomial(const Polynomial& p)
-{
-  if (p.containsConstant())
-  {
-    if (!p.isConstant())
-    {
-      Polynomial noConstant = p.getTail();
-      if (!isSetup(noConstant.getNode()))
-      {
-        setupPolynomial(noConstant);
-      }
-    }
-  }
-  else if (!isSetup(p.getNode()))
-  {
-    setupPolynomial(p);
-  }
-}
-
 void TheoryArithPrivate::setupPolynomial(const Polynomial& poly)
 {
   Assert(!poly.containsConstant());
@@ -1374,8 +1324,6 @@ void TheoryArithPrivate::setupPolynomial(const Polynomial& poly)
 
   if (polyNode.getKind() == Kind::ADD)
   {
-    d_tableauSizeHasBeenModified = true;
-
     vector<ArithVar> variables;
     vector<Rational> coefficients;
     asVectors(poly, coefficients, variables);
@@ -1578,7 +1526,6 @@ ArithVar TheoryArithPrivate::requestArithVar(TNode x,
     d_dualSimplex.increaseMax();
 
     d_tableau.increaseSize();
-    d_tableauSizeHasBeenModified = true;
   }
   d_constraintDatabase.addVariable(varX);
 
@@ -1634,29 +1581,6 @@ void TheoryArithPrivate::setupBasicValue(ArithVar x)
   d_partialModel.setAssignment(x, safeAssignment, assignment);
 
   Trace("arith") << "setupVariable(" << x << ")" << std::endl;
-}
-
-ArithVar TheoryArithPrivate::determineArithVar(const Polynomial& p) const
-{
-  Assert(!p.containsConstant());
-  Assert(p.getHead().constantIsPositive());
-  TNode n = p.getNode();
-  Trace("determineArithVar") << "determineArithVar(" << n << ")" << endl;
-  return d_partialModel.asArithVar(n);
-}
-
-ArithVar TheoryArithPrivate::determineArithVar(TNode assertion) const
-{
-  Trace("determineArithVar") << "determineArithVar " << assertion << endl;
-  Comparison cmp = Comparison::parseNormalForm(assertion);
-  Polynomial variablePart = cmp.normalizedVariablePart();
-  return determineArithVar(variablePart);
-}
-
-bool TheoryArithPrivate::canSafelyAvoidEqualitySetup(TNode equality)
-{
-  Assert(equality.getKind() == Kind::EQUAL);
-  return d_partialModel.hasArithVar(equality[0]);
 }
 
 Comparison TheoryArithPrivate::mkIntegerEqualityFromAssignment(ArithVar v)
@@ -2004,6 +1928,46 @@ ArithVar TheoryArithPrivate::nextIntegerViolation(bool assumeBounds) const
 {
   ArithVar numVars = d_partialModel.getNumberOfVariables();
   ArithVar v = d_nextIntegerCheckVar;
+  if (numVars > 0 && v < numVars
+      && d_preregisteredNodes.size() < static_cast<size_t>(numVars))
+  {
+    // d_nextIntegerCheckVar is the first variable in round-robin order, which
+    // we check first, since it is often still the violating variable
+    if (isIntegerInput(v) && !d_partialModel.integralAssignment(v)
+        && (assumeBounds || d_partialModel.assignmentIsConsistent(v)))
+    {
+      return v;
+    }
+    // Only variables whose node is preregistered in the current context are
+    // integer inputs, see isIntegerInput. We consider them via the set of
+    // preregistered nodes if it is smaller than the set of all variables,
+    // which is typically the case in incremental mode, since variables of
+    // previous queries are kept. Among the violating variables, we return the
+    // first one in round-robin order starting at d_nextIntegerCheckVar, as the
+    // scan over all variables below does.
+    ArithVar best = ARITHVAR_SENTINEL;
+    ArithVar bestDist = numVars;
+    for (const Node& n : d_preregisteredNodes)
+    {
+      if (!d_partialModel.hasArithVar(n))
+      {
+        continue;
+      }
+      ArithVar x = d_partialModel.asArithVar(n);
+      if (d_partialModel.isIntegerInput(x)
+          && !d_partialModel.integralAssignment(x)
+          && (assumeBounds || d_partialModel.assignmentIsConsistent(x)))
+      {
+        ArithVar dist = x >= v ? x - v : x + numVars - v;
+        if (dist < bestDist)
+        {
+          best = x;
+          bestDist = dist;
+        }
+      }
+    }
+    return best;
+  }
   if (numVars > 0)
   {
     const ArithVar rrEnd = d_nextIntegerCheckVar;
@@ -4001,10 +3965,6 @@ bool TheoryArithPrivate::postCheck(Theory::Effort effortLevel)
 
   if (!emmittedConflictOrSplit && Theory::fullEffort(effortLevel))
   {
-    ++d_fullCheckCounter;
-  }
-  if (!emmittedConflictOrSplit && Theory::fullEffort(effortLevel))
-  {
     emmittedConflictOrSplit = splitDisequalities();
   }
   Trace("arith::ems") << "ems: " << emmittedConflictOrSplit << "pos splitting"
@@ -4207,28 +4167,6 @@ std::vector<TrustNode> TheoryArithPrivate::branchIntegerVariable(
     }
   }
   return lems;
-}
-
-std::vector<ArithVar> TheoryArithPrivate::cutAllBounded() const
-{
-  vector<ArithVar> lemmas;
-  ArithVar max = d_partialModel.getNumberOfVariables();
-
-  if (options().arith.doCutAllBounded && max > 0)
-  {
-    for (ArithVar iter = 0; iter != max; ++iter)
-    {
-      // Do not include slack variables
-      const DeltaRational& d = d_partialModel.getAssignment(iter);
-      if (isIntegerInput(iter) && !d_cutInContext.contains(iter)
-          && d_partialModel.hasUpperBound(iter)
-          && d_partialModel.hasLowerBound(iter) && !d.isIntegral())
-      {
-        lemmas.push_back(iter);
-      }
-    }
-  }
-  return lemmas;
 }
 
 /** Returns true if the roundRobinBranching() issues a lemma. */
@@ -4636,6 +4574,44 @@ Rational TheoryArithPrivate::deltaValueForTotalOrder() const
     relevantDeltaValues.insert(val);
   }
 
+  // If all relevant values have a zero infinitesimal part, every value of
+  // delta preserves the order, see DeltaRational::seperatingDelta, and the
+  // result is min / 2 = 1. We check this first since it is much cheaper than
+  // sorting the values of all variables. This is the common case for integer
+  // problems, and it matters in incremental mode, where the variables of
+  // previous queries are kept.
+  bool allStandard = true;
+  for (const DeltaRational& dr : relevantDeltaValues)
+  {
+    if (!dr.infinitesimalIsZero())
+    {
+      allStandard = false;
+      break;
+    }
+  }
+  // the partial model tracks whether a variable has a non-standard
+  // assignment or bound, so that we do not have to check all variables here
+  allStandard = allStandard && !d_partialModel.hasNonStandardValues();
+#ifdef CVC5_ASSERTIONS
+  if (allStandard)
+  {
+    for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
+    {
+      ArithVar v = *vi;
+      Assert(d_partialModel.getAssignment(v).infinitesimalIsZero());
+      Assert(!d_partialModel.hasLowerBound(v)
+             || d_partialModel.getLowerBound(v).infinitesimalIsZero());
+      Assert(!d_partialModel.hasUpperBound(v)
+             || d_partialModel.getUpperBound(v).infinitesimalIsZero());
+    }
+  }
+#endif
+  if (allStandard)
+  {
+    Assert(min == Rational(2));
+    return min / Rational(2);
+  }
+
   for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
   {
     ArithVar v = *vi;
@@ -4700,16 +4676,21 @@ void TheoryArithPrivate::collectModelValues(
   // This is not very good for user push/pop....
   // Revisit when implementing push/pop
   NodeManager* nm = nodeManager();
-  for (var_iterator vi = var_begin(), vend = var_end(); vi != vend; ++vi)
+  // We consider the terms of termSet that have a variable, rather than all
+  // variables, since in incremental mode the variables of previous queries are
+  // kept, and most variables are not in termSet.
+  for (const Node& term : termSet)
   {
-    ArithVar v = *vi;
+    if (!d_partialModel.hasArithVar(term))
+    {
+      continue;
+    }
+    ArithVar v = d_partialModel.asArithVar(term);
 
     if (!isAuxiliaryVariable(v))
     {
-      Node term = d_partialModel.asNode(v);
-
-      if ((theoryOf(term) == THEORY_ARITH || shared.find(term) != shared.end())
-          && termSet.find(term) != termSet.end())
+      Assert(d_partialModel.asNode(v) == term);
+      if (theoryOf(term) == THEORY_ARITH || shared.find(term) != shared.end())
       {
         const DeltaRational& mod = d_partialModel.getAssignment(v);
         Rational qmodel = mod.substituteDelta(delta);
@@ -4755,25 +4736,6 @@ void TheoryArithPrivate::collectModelValues(
   Trace("arith::collectModelInfo") << "collectModelInfo() end " << endl;
 }
 
-bool TheoryArithPrivate::safeToReset() const
-{
-  Assert(!d_tableauSizeHasBeenModified);
-  Assert(d_errorSet.noSignals());
-
-  ErrorSet::error_iterator error_iter = d_errorSet.errorBegin();
-  ErrorSet::error_iterator error_end = d_errorSet.errorEnd();
-  for (; error_iter != error_end; ++error_iter)
-  {
-    ArithVar basic = *error_iter;
-    if (!d_smallTableauCopy.isBasic(basic))
-    {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 void TheoryArithPrivate::notifyRestart()
 {
   TimerStat::CodeTimer codeTimer(d_statistics.d_restartTimer);
@@ -4783,7 +4745,6 @@ void TheoryArithPrivate::notifyRestart()
     d_linEq.debugCheckTableau();
   }
 
-  ++d_restartsCounter;
   d_solveIntMaybeHelp = 0;
   d_solveIntAttempts = 0;
 }

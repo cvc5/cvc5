@@ -264,6 +264,99 @@ TEST_F(TestApiBlackSolver, checkSatAssuming2)
       CVC5ApiException);
 }
 
+TEST_F(TestApiBlackSolver, illegalAssumption)
+{
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term b = d_tm.mkConst(d_bool, "b");
+  Term illegal =
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})});
+  for (const char* incremental : {"true", "false"})
+  {
+    Solver solver(d_tm);
+    solver.setLogic("ALL");
+    solver.setOption("incremental", incremental);
+    solver.assertFormula(b);
+    ASSERT_THROW(solver.checkSatAssuming({illegal, b.notTerm()}),
+                 CVC5ApiException);
+    ASSERT_EQ(solver.getAssertions(), std::vector<Term>{b});
+    ASSERT_THROW(solver.checkSatAssuming(illegal), CVC5ApiException);
+    ASSERT_TRUE(solver.checkSat().isSat());
+  }
+}
+
+TEST_F(TestApiBlackSolver, illegalAssertion)
+{
+  d_solver->setLogic("ALL");
+  d_solver->setOption("incremental", "true");
+  Sort setSort = d_tm.mkSetSort(d_int);
+  Term s = d_tm.mkConst(setSort, "s");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term illegal =
+      d_tm.mkTerm(Kind::EQUAL, {s, d_tm.mkTerm(Kind::SET_MAP, {f, s})});
+  Term b = d_tm.mkConst(d_bool, "b");
+  d_solver->assertFormula(b);
+  d_solver->push();
+  d_solver->assertFormula(illegal);
+  // Pushing also validates the assertions, since it preprocesses them.
+  ASSERT_THROW(d_solver->push(), CVC5ApiException);
+  for (size_t i = 0; i < 4; i++)
+  {
+    ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+  }
+  ASSERT_EQ(d_solver->getAssertions(), (std::vector<Term>{b, illegal}));
+  d_solver->pop();
+  ASSERT_TRUE(d_solver->checkSatAssuming(b.notTerm()).isUnsat());
+
+  d_solver->assertFormula(illegal);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+  d_solver->resetAssertions();
+  ASSERT_TRUE(d_solver->checkSat().isSat());
+}
+
+TEST_F(TestApiBlackSolver, unrecoverablePush)
+{
+  d_solver->setLogic("QF_UF");
+  d_solver->setOption("incremental", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term a = d_tm.mkConst(d_uninterpreted, "a");
+  Term b = d_tm.mkConst(d_uninterpreted, "b");
+  Term c = d_tm.mkConst(d_uninterpreted, "c");
+  // arithmetic is not in the logic
+  d_solver->assertFormula(d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)}));
+  // The remaining assertions are unsatisfiable. We use disjunctions so that
+  // this is not discovered when preprocessing them.
+  Term p = d_tm.mkConst(d_bool, "p");
+  Term eq = d_tm.mkTerm(Kind::EQUAL, {a, b});
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p, eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::OR, {p.notTerm(), eq}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::EQUAL, {b, c}));
+  d_solver->assertFormula(d_tm.mkTerm(Kind::DISTINCT, {a, c}));
+  // the assertions are processed when pushing
+  ASSERT_THROW(d_solver->push(), CVC5ApiException);
+  // in particular, we do not answer sat
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
+TEST_F(TestApiBlackSolver, unrecoverableCheckSatAssuming)
+{
+  d_solver->setLogic("QF_LIA");
+  d_solver->setOption("incremental", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term pos = d_tm.mkTerm(Kind::GT, {x, d_tm.mkInteger(0)});
+  d_solver->assertFormula(pos);
+  d_solver->push();
+  d_solver->push();
+  Term square = d_tm.mkTerm(Kind::MULT, {x, x});
+  Term assumption = square.eqTerm(d_tm.mkInteger(7));
+  ASSERT_THROW(d_solver->checkSatAssuming(assumption), CVC5ApiException);
+  // the assertions can still be inspected after the failure
+  ASSERT_EQ(d_solver->getAssertions().front(), pos);
+  ASSERT_THROW(d_solver->resetAssertions(), CVC5ApiException);
+  ASSERT_THROW(d_solver->checkSat(), CVC5ApiException);
+}
+
 TEST_F(TestApiBlackSolver, declareFunFresh)
 {
   Term t1 = d_solver->declareFun(std::string("b"), {}, d_bool, true);
@@ -676,6 +769,70 @@ TEST_F(TestApiBlackSolver, defineFunsRec)
                CVC5ApiException);
   ASSERT_THROW(slv.defineFunsRec({f12, f22}, {{b12, b112}, {b42}}, {v12, v2}),
                CVC5ApiException);
+}
+
+TEST_F(TestApiBlackSolver, defineFunFreeVars)
+{
+  // A variable that is not an argument of the function may not occur free in
+  // its body, see cvc5/cvc5#11639. Here, x2 has the same name as x, but is a
+  // different variable.
+  Term x = d_tm.mkVar(d_int, "x");
+  Term x2 = d_tm.mkVar(d_int, "x");
+  Term one = d_tm.mkInteger(1);
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d_int}, d_int), "f");
+  Term body = d_tm.mkTerm(Kind::ADD, {x, one});
+  Term badBody = d_tm.mkTerm(Kind::ADD, {x2, one});
+  // x2 is bound by the quantifier, hence it does not occur free in the body
+  Term quantBody = d_tm.mkTerm(
+      Kind::FORALL,
+      {d_tm.mkTerm(Kind::VARIABLE_LIST, {x2}),
+       d_tm.mkTerm(Kind::GEQ, {d_tm.mkTerm(Kind::MULT, {x2, x2}), x})});
+
+  ASSERT_NO_THROW(d_solver->defineFun("f1", {x}, d_int, body));
+  ASSERT_NO_THROW(d_solver->defineFun("f2", {x}, d_bool, quantBody));
+  ASSERT_THROW(d_solver->defineFun("f3", {x}, d_int, badBody),
+               CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFun("f4", {}, d_int, body), CVC5ApiException);
+
+  ASSERT_NO_THROW(d_solver->defineFunRec("g1", {x}, d_int, body));
+  ASSERT_THROW(d_solver->defineFunRec("g2", {x}, d_int, badBody),
+               CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFunRec(f, {x}, badBody), CVC5ApiException);
+  ASSERT_THROW(d_solver->defineFunsRec({f}, {{x}}, {badBody}),
+               CVC5ApiException);
+  ASSERT_NO_THROW(d_solver->defineFunsRec({f}, {{x}}, {body}));
+
+  // no check if well-formedness checking is disabled
+  TermManager tm;
+  Solver slv(tm);
+  slv.setOption("wf-checking", "false");
+  Sort intSort = tm.getIntegerSort();
+  Term y = tm.mkVar(intSort, "y");
+  Term y2 = tm.mkVar(intSort, "y");
+  ASSERT_NO_THROW(slv.defineFun(
+      "h", {y}, intSort, tm.mkTerm(Kind::ADD, {y2, tm.mkInteger(1)})));
+}
+
+TEST_F(TestApiBlackSolver, defineFunSygusVar)
+{
+  // Variables declared via declareSygusVar and functions to synthesize may
+  // occur in the body of a function definition, as in SyGuS input files where
+  // define-fun refers to a declare-var or a synth-fun.
+  d_solver->setOption("sygus", "true");
+  Term y = d_solver->declareSygusVar("y", d_int);
+  Term one = d_tm.mkInteger(1);
+  ASSERT_NO_THROW(
+      d_solver->defineFun("g", {}, d_int, d_tm.mkTerm(Kind::ADD, {y, one})));
+  Term x = d_tm.mkVar(d_int, "x");
+  Term f = d_solver->synthFun("f", {x}, d_int);
+  Term z = d_tm.mkVar(d_int, "z");
+  ASSERT_NO_THROW(d_solver->defineFun(
+      "h", {z}, d_int, d_tm.mkTerm(Kind::APPLY_UF, {f, z})));
+  // a variable with the same name that is not declared is still rejected
+  Term y2 = d_tm.mkVar(d_int, "y");
+  ASSERT_THROW(
+      d_solver->defineFun("g2", {}, d_int, d_tm.mkTerm(Kind::ADD, {y2, one})),
+      CVC5ApiException);
 }
 
 TEST_F(TestApiBlackSolver, defineFunsRecWrongLogic)
@@ -1690,9 +1847,33 @@ TEST_F(TestApiBlackSolver, getQuantifierElimination)
   ASSERT_THROW(d_solver->getQuantifierElimination(forallFv), CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_THROW(slv.getQuantifierElimination(forall), CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.getQuantifierElimination(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
@@ -1717,9 +1898,36 @@ TEST_F(TestApiBlackSolver, getQuantifierEliminationDisjunct)
                CVC5ApiException);
 
   TermManager tm;
-  Solver slv(tm);
-  slv.checkSat();
-  ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall), CVC5ApiException);
+  {
+    Solver slv(tm);
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  // Without incremental solving, this is a query and cannot follow or precede
+  // another query.
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    slv.checkSat();
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "false");
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_THROW(slv.getQuantifierEliminationDisjunct(forall),
+                 CVC5ApiException);
+    ASSERT_THROW(slv.checkSatAssuming(d_tm.mkTrue()), CVC5ApiException);
+  }
+  {
+    Solver slv(d_tm);
+    slv.setOption("incremental", "true");
+    ASSERT_NO_THROW(slv.checkSat());
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.getQuantifierEliminationDisjunct(forall));
+    ASSERT_NO_THROW(slv.checkSat());
+  }
 }
 
 TEST_F(TestApiBlackSolver, declareSepHeap)
@@ -2069,6 +2277,34 @@ TEST_F(TestApiBlackSolver, resetAssertions)
   Term slt = d_tm.mkTerm(Kind::BITVECTOR_SLT, {srem, one});
   d_solver->resetAssertions();
   d_solver->checkSatAssuming({slt, ule});
+}
+
+TEST_F(TestApiBlackSolver, resetAssertionsNonIncremental)
+{
+  d_solver->setOption("incremental", "false");
+  d_solver->setOption("produce-models", "true");
+  d_solver->setLogic("LIA");
+
+  Term a = d_tm.mkConst(d_int, "a");
+  Term x = d_tm.mkVar(d_int, "x");
+  Term body = d_tm.mkTerm(Kind::AND,
+                          {d_tm.mkTerm(Kind::GT, {x, a}),
+                           d_tm.mkTerm(Kind::LT, {x, d_tm.mkInteger(10)})});
+  Term q =
+      d_tm.mkTerm(Kind::EXISTS, {d_tm.mkTerm(Kind::VARIABLE_LIST, {x}), body});
+  Term qe = d_solver->getQuantifierElimination(q);
+  ASSERT_FALSE(qe.isBooleanValue());
+  d_solver->resetAssertions();
+  // Reuse the same quantified formula to exercise the instantiation cache.
+  ASSERT_EQ(qe, d_solver->getQuantifierElimination(q));
+  d_solver->resetAssertions();
+  ASSERT_TRUE(
+      d_solver->checkSatAssuming(d_tm.mkTerm(Kind::LT, {a, d_tm.mkInteger(0)}))
+          .isSat());
+  ASSERT_NO_THROW(d_solver->getValue(a));
+  d_solver->resetAssertions();
+  ASSERT_THROW(d_solver->getValue(a), CVC5ApiRecoverableException);
+  ASSERT_TRUE(d_solver->checkSat().isSat());
 }
 
 TEST_F(TestApiBlackSolver, declareSygusVar)

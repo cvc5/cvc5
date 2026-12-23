@@ -44,27 +44,17 @@ void ContextManager::notifyResetAssertions()
   // (see solver execution modes in the SMT-LIB standard)
   Assert(d_userLevels.size() == 0 && userContext()->getLevel() == 1);
   popto(0);
-  // push the state to maintain global context around everything
-  push();
 }
 
 void ContextManager::notifyCheckSat(bool hasAssumptions)
 {
-  // push if there are assumptions
   if (hasAssumptions)
   {
     internalPush();
-  }
-}
-
-void ContextManager::notifyCheckSatResult(bool hasAssumptions)
-{
-  d_needPostsolve = true;
-  // Pop the context
-  if (hasAssumptions)
-  {
+    // Queue the matching pop even if setting up or solving the query throws.
     internalPop();
   }
+  d_needPostsolve = true;
 }
 
 void ContextManager::setup(SmtDriver* smt)
@@ -123,12 +113,6 @@ void ContextManager::push()
 {
   userContext()->push();
   context()->push();
-}
-
-void ContextManager::pop()
-{
-  userContext()->pop();
-  context()->pop();
 }
 
 void ContextManager::popto(uint32_t toLevel)

@@ -740,7 +740,7 @@ void ArithEntail::getArithApproximations(Node a,
             // x >= 0 implies
             //   x+1 >= len( int.to.str( x ) )
             approx.push_back(
-                nm->mkNode(Kind::ADD, nm->mkConstInt(Rational(1)), a[0][0]));
+                nm->mkNode(Kind::ADD, a[0][0], nm->mkConstInt(Rational(1))));
           }
         }
       }

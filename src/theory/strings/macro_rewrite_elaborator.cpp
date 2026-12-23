@@ -342,7 +342,19 @@ bool MacroRewriteElaborator::ensureProofForReInterUnionInclusion(CDProof* cdp,
   }
   Node equiv = d.eqNode(ret);
   Trace("brc-macro") << "... successfully proven " << equiv << std::endl;
-  cdp->addTheoryRewriteStep(equiv, rule);
+  // For a singleton language, prove disjointness by evaluating membership
+  // of the whole word. The structural inclusion test in CPC flattens a
+  // multi-character word before comparing it with the other language.
+  if (k != Kind::REGEXP_INTER || d[0].getKind() != Kind::STRING_TO_REGEXP
+      || !d[0][0].isConst()
+      || !addDslRewriteStep(
+          cdp,
+          equiv,
+          ProofRewriteRule::RE_INTER_CSTRING_NEG,
+          {d[1], nm->mkNode(Kind::SEXPR, std::vector<Node>{}), d[0][0]}))
+  {
+    cdp->addTheoryRewriteStep(equiv, rule);
+  }
   Node r = d;
   if (!rem.empty())
   {
@@ -1048,13 +1060,28 @@ bool MacroRewriteElaborator::ensureProofForStrEqLenUnifyPrefix(CDProof* cdp,
   cdfwd.addProof(pfn);
 
   Node pnEq = lcci.eqNode(diffneqz[0]);
-  if (!cdfwd.addStep(pnEq, ProofRule::ARITH_POLY_NORM, {}, {pnEq}))
+  Node zero = diffneqz[1];
+  Node pnEq2 = lcc.eqNode(zero);
+  if (arith::PolyNorm::isArithPolyNorm(lcci, diffn))
   {
-    Trace("brc-macro") << "...fail poly norm " << pnEq << std::endl;
-    return false;
+    cdfwd.addStep(pnEq, ProofRule::ARITH_POLY_NORM, {}, {pnEq});
+    cdfwd.addStep(pnEq2, ProofRule::TRANS, {lcceq, pnEq, diffneqz}, {});
   }
-  Node pnEq2 = lcc.eqNode(diffneqz[1]);
-  cdfwd.addStep(pnEq2, ProofRule::TRANS, {lcceq, pnEq, diffneqz}, {});
+  else
+  {
+    // inferZerosInSumGeq only guarantees that the remaining summands
+    // have total length at least li[0]. Thus the length of the removed
+    // components is at most the difference, which we proved is zero.
+    Node leq = nm->mkNode(Kind::LEQ, lcc, diffn);
+    Node geq = nm->mkNode(Kind::GEQ, lcc, zero);
+    for (const Node& bound : {leq, geq})
+    {
+      cdfwd.addTrustedStep(bound, TrustId::MACRO_THEORY_REWRITE_RCONS, {}, {});
+    }
+    Node subst = expr::proveCong(d_env, &cdfwd, leq, {Node::null(), diffneqz});
+    cdfwd.addStep(subst[1], ProofRule::EQ_RESOLVE, {leq, subst}, {});
+    cdfwd.addStep(pnEq2, ProofRule::ARITH_TRICHOTOMY, {geq, subst[1]}, {});
+  }
   Trace("brc-macro") << "...have " << pnEq2 << std::endl;
   Node eqconv = pnEq2.eqNode(eq1p[1]);
   Trace("brc-macro") << "- subgoal " << eqconv << std::endl;

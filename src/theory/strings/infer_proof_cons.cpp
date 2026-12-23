@@ -286,14 +286,26 @@ bool InferProofCons::convert(Env& env,
     // ========================== rewrite pred
     case InferenceId::STRINGS_EXTF_EQ_REW:
     {
-      // the last child is the predicate we are operating on, move to front
-      Node src = ps.d_children[ps.d_children.size() - 1];
+      // Use the last premise before flattening. The same equality may
+      // already occur in the explanation of the arguments, in which case
+      // flattenOp removes its final occurrence.
+      Node src = exp.back();
       Trace("strings-ipc-core")
           << "Generate proof for STRINGS_EXTF_EQ_REW, starting with " << src
           << std::endl;
       // apply the substitution using the proper contextual information
       // using the utility method
-      std::vector<Node> expe(ps.d_children.begin(), ps.d_children.end() - 1);
+      // A repeated equality can also be a substitution for a subterm.
+      // A repeated Boolean predicate (e.g. str.in_re) cannot.
+      std::vector<Node> expe;
+      for (size_t i = 0; i < startExpIndex.back(); ++i)
+      {
+        const Node& e = ps.d_children[i];
+        if (e != src || e.getKind() == Kind::EQUAL)
+        {
+          expe.push_back(e);
+        }
+      }
       Node mainEqSRew = convertCoreSubs(env, pf, psb, src, expe, 1, 1);
       Trace("strings-ipc-core") << "...after subs: " << mainEqSRew << std::endl;
       mainEqSRew = psb.applyPredElim(mainEqSRew, {});
@@ -1166,7 +1178,16 @@ bool InferProofCons::convert(Env& env,
                                      MethodId::SBA_SEQUENTIAL,
                                      MethodId::RW_EXT_REWRITE);
       Trace("strings-ipc-debug") << "... elim to " << concE << std::endl;
-      if (concE != conc)
+      if (concE.isConst() && !concE.getConst<bool>())
+      {
+        // A non-empty constant component makes the premise contradictory.
+        // Discharge the negation of the requested component equality.
+        Node neg = conc.notNode();
+        psb.addStep(ProofRule::SCOPE, {concE}, {neg}, neg.notNode());
+        psb.addStep(ProofRule::NOT_NOT_ELIM, {neg.notNode()}, {}, conc);
+        useBuffer = true;
+      }
+      else if (concE != conc)
       {
         if (concE.getKind() == Kind::AND)
         {

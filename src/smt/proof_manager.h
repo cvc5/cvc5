@@ -178,8 +178,6 @@ class PfManager : protected EnvObj
   void getDefinitionsAndAssertions(Assertions& as,
                                    std::vector<Node>& definitions,
                                    std::vector<Node>& assertions);
-  /** The false node */
-  Node d_false;
   /** The rewrite proof database. */
   std::unique_ptr<rewriter::RewriteDb> d_rewriteDb;
   /** For the new proofs module */

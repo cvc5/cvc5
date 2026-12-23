@@ -59,7 +59,6 @@ class MatchGen : protected EnvObj
   void debugPrintType(const char* c, short typ);
 
   bool d_tgt;
-  bool d_tgt_orig;
   bool d_wasSet;
   Node d_n;
   std::vector<std::unique_ptr<MatchGen>> d_children;
@@ -118,7 +117,6 @@ class MatchGen : protected EnvObj
   std::map<size_t, TNode> d_qni_bound_cons;
   std::map<size_t, size_t> d_qni_bound_cons_var;
   std::map<size_t, size_t>::iterator d_binding_it;
-  bool d_matched_basis;
   bool d_binding;
   // int getVarBindingVar();
   std::map<size_t, Node> d_ground_eval;
@@ -271,8 +269,6 @@ class QuantConflictFind : public QuantifiersModule
     EFFORT_PROP_EQ,
     EFFORT_INVALID,
   };
-  void setEffort(Effort e) { d_effort = e; }
-
   bool atConflictEffort() const
   {
     return d_effort == QuantConflictFind::EFFORT_CONFLICT;

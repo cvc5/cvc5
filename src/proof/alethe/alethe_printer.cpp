@@ -145,6 +145,8 @@ void AletheProofPrinter::printTerm(std::ostream& out, TNode n)
 {
   std::stringstream ss;
   options::ioutils::applyOutputLanguage(ss, Language::LANG_SMTLIB_V2_6);
+  // Proof terms must be complete even when diagnostic output is truncated.
+  options::ioutils::applyNodeDepth(ss, -1);
   // We print lambda applications in non-curried manner
   options::ioutils::applyFlattenHOChains(ss, true);
   // Make sure we do not introduce "let" for sharing, since names will not have

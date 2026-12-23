@@ -663,81 +663,6 @@ bool RegExpEntail::testConstStringInRegExpInternal(String& s,
         return false;
       }
     }
-    case Kind::REGEXP_LOOP:
-    {
-      NodeManager* nm = r.getNodeManager();
-      uint32_t l = r[1].getConst<Rational>().getNumerator().toUnsignedInt();
-      if (s.size() == index_start)
-      {
-        return l == 0 || testConstStringInRegExpInternal(s, index_start, r[0]);
-      }
-      else if (l == 0 && r[1] == r[2])
-      {
-        return false;
-      }
-      else
-      {
-        Assert(r.getNumChildren() == 3)
-            << "String rewriter error: LOOP has 2 children";
-        if (l == 0)
-        {
-          // R{0,u}
-          uint32_t u = r[2].getConst<Rational>().getNumerator().toUnsignedInt();
-          for (unsigned len = s.size() - index_start; len >= 1; len--)
-          {
-            cvc5::internal::String t = s.substr(index_start, len);
-            if (testConstStringInRegExpInternal(t, 0, r[0]))
-            {
-              if (len + index_start == s.size())
-              {
-                return true;
-              }
-              else
-              {
-                Node num2 = nm->mkConstInt(cvc5::internal::Rational(u - 1));
-                Node r2 = nm->mkNode(Kind::REGEXP_LOOP, r[0], r[1], num2);
-                if (testConstStringInRegExpInternal(s, index_start + len, r2))
-                {
-                  return true;
-                }
-              }
-            }
-          }
-          return false;
-        }
-        else
-        {
-          // R{l,l}
-          Assert(r[1] == r[2])
-              << "String rewriter error: LOOP nums are not equal";
-          if (l > s.size() - index_start)
-          {
-            if (testConstStringInRegExpInternal(s, s.size(), r[0]))
-            {
-              l = s.size() - index_start;
-            }
-            else
-            {
-              return false;
-            }
-          }
-          for (unsigned len = 1; len <= s.size() - index_start; len++)
-          {
-            cvc5::internal::String t = s.substr(index_start, len);
-            if (testConstStringInRegExpInternal(t, 0, r[0]))
-            {
-              Node num2 = nm->mkConstInt(cvc5::internal::Rational(l - 1));
-              Node r2 = nm->mkNode(Kind::REGEXP_LOOP, r[0], num2, num2);
-              if (testConstStringInRegExpInternal(s, index_start + len, r2))
-              {
-                return true;
-              }
-            }
-          }
-          return false;
-        }
-      }
-    }
     case Kind::REGEXP_COMPLEMENT:
     {
       return !testConstStringInRegExpInternal(s, index_start, r[0]);
@@ -955,8 +880,10 @@ bool RegExpEntail::regExpIncludes(Node r1,
   {
     retSet = true;
     // inclusion if r1 is (re.* re.allchar), or if the body of r1 includes r2
-    // (or the body of r2 if it is also a star).
-    if (r1[0].getKind() == Kind::REGEXP_ALLCHAR)
+    // (or the body of r2 if it is also a star). We keep the inclusion if it
+    // was shown above, where r2 is an intersection with a component that r1
+    // includes.
+    if (ret || r1[0].getKind() == Kind::REGEXP_ALLCHAR)
     {
       ret = true;
     }

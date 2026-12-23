@@ -16,8 +16,6 @@
  *
  * See also:
  *  CDInsertHashMap : An "insert-once" CD hash map.
- *  CDTrailHashMap : A lightweight CD hash map with poor iteration
- *    characteristics and some quirks in usage.
  *
  * Internal documentation:
  *

@@ -334,17 +334,6 @@ void SygusTypeInfo::computeMinTypeDepthInternal(TypeNode tn,
   }
 }
 
-unsigned SygusTypeInfo::getMinTypeDepth(TypeNode tn) const
-{
-  std::map<TypeNode, unsigned>::const_iterator it = d_min_type_depth.find(tn);
-  if (it != d_min_type_depth.end())
-  {
-    DebugUnhandled();
-    return 0;
-  }
-  return it->second;
-}
-
 unsigned SygusTypeInfo::getMinTermSize() const { return d_min_term_size; }
 
 unsigned SygusTypeInfo::getMinConsTermSize(unsigned cindex)

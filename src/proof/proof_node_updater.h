@@ -117,19 +117,10 @@ class ProofNodeUpdater : protected EnvObj
   void process(std::shared_ptr<ProofNode> pf);
 
   /**
-   * Set free assumptions to freeAssumps. This indicates that we expect
-   * the proof we are processing to have free assumptions that are in
-   * freeAssumps. This impacts two things:
-   *
-   * (1) If mergeSubproofs is true, then proofs whose free assumptions are a
-   * subset of freeAssumps are considered candidates for merging, which may
-   * lead to better compression.
-   *
-   * (2) If doDebug=true, this enables checking when this is violated, which is
-   * expensive in general. It is not recommended that this method is called
-   * with doDebug=true in production.
+   * If merging is enabled, proofs whose free assumptions are a subset of
+   * freeAssumps are candidates for merging.
    */
-  void setFreeAssumptions(const std::vector<Node>& freeAssumps, bool doDebug);
+  void setFreeAssumptions(const std::vector<Node>& freeAssumps);
 
  private:
   /** The callback */
@@ -148,13 +139,10 @@ class ProofNodeUpdater : protected EnvObj
    * Update proof node cur based on the callback and on whether we are updating
    * at pre visit or post visit time. This modifies curr using
    * ProofNodeManager::updateNode based on the proof node constructed to replace
-   * it by the callback. If we are debugging free assumptions, the set fa is
-   * used to check whether the updated proof node is closed with relation to
-   * them. Return true if cur was updated, and continueUpdate may be set to
-   * false by the callback.
+   * it by the callback. Return true if cur was updated. The callback may set
+   * continueUpdate to false.
    */
   bool updateProofNode(std::shared_ptr<ProofNode> cur,
-                       const std::vector<Node>& fa,
                        bool& continueUpdate,
                        bool preVisit);
   /**
@@ -210,8 +198,6 @@ class ProofNodeUpdater : protected EnvObj
    * @param cur The proof node to simplify.
    */
   void preSimplify(std::shared_ptr<ProofNode> cur);
-  /** Are we debugging free assumptions? */
-  bool d_debugFreeAssumps;
   /** The initial free assumptions */
   std::vector<Node> d_freeAssumps;
   /** Whether we are merging subproofs */

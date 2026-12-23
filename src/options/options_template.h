@@ -30,21 +30,10 @@ ${holder_fwd_decls}$
 // clang-format on
 }  // namespace options
 
-class OptionsListener;
-
 class CVC5_EXPORT Options
 {
  public:
-  /**
-   * Options cannot be copied as they are given an explicit list of
-   * Listeners to respond to.
-   */
   Options(const Options& options) = delete;
-
-  /**
-   * Options cannot be assigned as they are given an explicit list of
-   * Listeners to respond to.
-   */
   Options& operator=(const Options& options) = delete;
 
   Options();

@@ -5441,6 +5441,20 @@ class CVC5_EXPORT Solver
    *     (declare-pool <symbol> <sort> ( <term>* ))
    * \endverbatim
    *
+   * The returned pool has sort (Set S), where S is the given sort, but it can
+   * only be used in quantifier annotations: as a child of #INST_POOL, or as
+   * the second child of #INST_ADD_TO_POOL or #SKOLEM_ADD_TO_POOL. Using it as
+   * a set is an error:
+   *
+   * \verbatim embed:rst:leading-asterisk
+   * .. code:: smtlib
+   *
+   *     (declare-pool L Int (0 1 2))
+   *     (declare-fun P (Int) Bool)
+   *     (assert (forall ((x Int)) (! (P x) :pool (L)))) ; ok
+   *     (assert (set.member 0 L))                       ; error
+   * \endverbatim
+   *
    * @warning This function is experimental and may change in future versions.
    *
    * @param symbol The name of the pool.
@@ -6182,6 +6196,17 @@ class CVC5_EXPORT Solver
   void ensureWellFormedTerm(const Term& t) const;
   /** Vector version of above. */
   void ensureWellFormedTerms(const std::vector<Term>& ts) const;
+  /**
+   * Check that the given term is a valid body of a function definition whose
+   * formal arguments are the given bound variables, that is, that every free
+   * variable of the body is one of these bound variables, a declared sygus
+   * variable or a function to synthesize.
+   *
+   * @param bound_vars The formal arguments of the function.
+   * @param body The body of the function.
+   */
+  void ensureWellFormedFunctionBody(const std::vector<Term>& bound_vars,
+                                    const Term& body) const;
 
   /** The associated term manager. */
   mutable TermManager d_tm;

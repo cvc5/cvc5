@@ -40,27 +40,20 @@ class ContextManager : protected EnvObj
   ~ContextManager() {}
   /**
    * Notify that we are resetting the assertions, called when a reset-assertions
-   * command is issued by the user.
+   * command is issued by the user. Pop all context levels. The caller must
+   * call setup again once the solver has been reset.
    */
   void notifyResetAssertions();
   /**
    * Notify that we are about to call check-sat. This call is made prior to
    * initializing the assertions. It processes pending pops and pushes a
-   * (user) context if necessary.
+   * (user) context if necessary. The next call to doPendingPops resets the
+   * decision trail and pops that context, including if the query fails.
    *
    * @param hasAssumptions Whether the call to check-sat has assumptions. If
    * so, we push a context.
    */
   void notifyCheckSat(bool hasAssumptions);
-  /**
-   * Notify that the result of the last check-sat was r. This should be called
-   * once immediately following notifyCheckSat() if the check-sat call
-   * returned normal (i.e. it was not interrupted).
-   *
-   * @param hasAssumptions Whether the prior call to check-sat had assumptions.
-   * If so, we pop a context.
-   */
-  void notifyCheckSatResult(bool hasAssumptions);
   /**
    * Setup the context, which makes a single push to maintain a global
    * context around everything.
@@ -106,8 +99,6 @@ class ContextManager : protected EnvObj
  private:
   /** Pushes the user and SAT contexts */
   void push();
-  /** Pops the user and SAT contexts */
-  void pop();
   /** Pops the user and SAT contexts to the given level */
   void popto(uint32_t toLevel);
   /**

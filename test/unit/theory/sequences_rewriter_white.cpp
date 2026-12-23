@@ -1960,6 +1960,342 @@ TEST_F(TestTheoryWhiteSequencesRewriter, strip_constant_endpoints)
   }
 }
 
+TEST_F(TestTheoryWhiteSequencesRewriter, strip_constant_endpoints_empty)
+{
+  StringsEntail& se = d_seqRewriter->getStringsEntail();
+  TypeNode intType = d_nodeManager->integerType();
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node empty = d_nodeManager->mkConst(String(""));
+  Node a = d_nodeManager->mkConst(String("A"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node n = d_nodeManager->mkVar("n", intType);
+  Node itos = d_nodeManager->mkNode(Kind::STRING_ITOS, n);
+
+  // The empty string has no first or last character, hence we cannot strip
+  // (str.from_int n) when comparing it with the empty string.
+  {
+    // stripConstantEndpoints({ x, (str.from_int n) }, { "" }, {}, {}, -1)
+    // ---> false
+    std::vector<Node> n1 = {x, itos};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, -1);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ (str.from_int n), x }, { "" }, {}, {}, 1)
+    // ---> false
+    std::vector<Node> n1 = {itos, x};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, 1);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ (str.from_int n) }, { "", y }, {}, {}, 0)
+    // ---> false
+    std::vector<Node> n1 = {itos};
+    std::vector<Node> n1r = n1;
+    std::vector<Node> n2 = {empty, y};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, 0);
+    ASSERT_FALSE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_TRUE(ne.empty());
+  }
+
+  {
+    // stripConstantEndpoints({ x, (str.from_int n) }, { "A" }, {}, {}, -1)
+    // ---> true
+    // n1 is updated to { x }
+    // ne is updated to { (str.from_int n) }
+    std::vector<Node> n1 = {x, itos};
+    std::vector<Node> n2 = {a};
+    std::vector<Node> nb;
+    std::vector<Node> ne;
+    std::vector<Node> n1r = {x};
+    std::vector<Node> ner = {itos};
+    bool res = se.stripConstantEndpoints(n1, n2, nb, ne, -1);
+    ASSERT_TRUE(res);
+    ASSERT_EQ(n1, n1r);
+    ASSERT_TRUE(nb.empty());
+    ASSERT_EQ(ne, ner);
+  }
+
+  ProofRewriteRule id = ProofRewriteRule::MACRO_STR_STRIP_ENDPOINTS;
+  {
+    // (str.contains (str.++ x (str.from_int n)) "A") --->
+    // (str.contains x "A")
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, itos),
+        a);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    ASSERT_EQ(res, d_nodeManager->mkNode(Kind::STRING_CONTAINS, x, a));
+  }
+
+  {
+    // (str.contains (str.++ x (str.from_int n)) "") is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, itos),
+        empty);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.replace (str.from_int n) (str.++ "" y) "A") is not rewritten, in
+    // particular not to
+    //   (str.++ (str.from_int n) (str.replace "" (str.++ "" y) "A")),
+    // which is "1A" and not "A1" for n = 1 and y = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_REPLACE,
+        itos,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, empty, y),
+        a);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
+TEST_F(TestTheoryWhiteSequencesRewriter, overlap_split_ctn)
+{
+  TypeNode intType = d_nodeManager->integerType();
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node a = d_nodeManager->mkConst(String("A"));
+  Node b = d_nodeManager->mkConst(String("B"));
+  Node ab = d_nodeManager->mkConst(String("AB"));
+  Node ba = d_nodeManager->mkConst(String("BA"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node i = d_nodeManager->mkVar("i", intType);
+  Node three = d_nodeManager->mkConstInt(Rational(3));
+  ProofRewriteRule id = ProofRewriteRule::STR_OVERLAP_SPLIT_CTN;
+
+  {
+    // (str.contains (str.++ x "B" y) "A") --->
+    // (or (str.contains x "A") (str.contains y "A"))
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, b, y),
+        a);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    Node expected = d_nodeManager->mkNode(
+        Kind::OR,
+        d_nodeManager->mkNode(Kind::STRING_CONTAINS, x, a),
+        d_nodeManager->mkNode(Kind::STRING_CONTAINS, y, a));
+    ASSERT_EQ(res, expected);
+  }
+
+  {
+    // (str.contains (str.++ x "AB" y) "BA") is not rewritten, since "AB" and
+    // "BA" overlap
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, x, ab, y),
+        ba);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  // The rule does not apply if the first argument is not a concatenation.
+  {
+    // (str.contains (str.replace x "B" y) "A") is not rewritten, in
+    // particular not to (or (str.contains x "A") (str.contains y "A")), which
+    // differs from it for x = "" and y = "A".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_REPLACE, x, b, y),
+        a);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.contains (str.substr x 3 i) "A") is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_SUBSTR, x, three, i),
+        a);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
+TEST_F(TestTheoryWhiteSequencesRewriter, overlap_endpoints_ctn)
+{
+  TypeNode intType = d_nodeManager->integerType();
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node a = d_nodeManager->mkConst(String("A"));
+  Node b = d_nodeManager->mkConst(String("B"));
+  Node c = d_nodeManager->mkConst(String("C"));
+  Node d = d_nodeManager->mkConst(String("D"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node i = d_nodeManager->mkVar("i", intType);
+  Node three = d_nodeManager->mkConstInt(Rational(3));
+  ProofRewriteRule id = ProofRewriteRule::STR_OVERLAP_ENDPOINTS_CTN;
+  Node axb = d_nodeManager->mkNode(Kind::STRING_CONCAT, a, x, b);
+  Node cyd = d_nodeManager->mkNode(Kind::STRING_CONCAT, c, y, d);
+
+  {
+    // (str.contains (str.++ "A" x "B") (str.++ "C" y "D")) --->
+    // (str.contains x (str.++ "C" y "D"))
+    Node t = d_nodeManager->mkNode(Kind::STRING_CONTAINS, axb, cyd);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    ASSERT_EQ(res, d_nodeManager->mkNode(Kind::STRING_CONTAINS, x, cyd));
+  }
+
+  // The rule does not apply if an argument is not a concatenation.
+  {
+    // (str.contains (str.replace "A" x "B") (str.++ "C" y "D")) is not
+    // rewritten, in particular not to (str.contains x (str.++ "C" y "D")),
+    // which differs from it for x = "CD" and y = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_REPLACE, a, x, b),
+        cyd);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.contains (str.++ "A" x "C") (str.replace "B" y "A")) is not
+    // rewritten, in particular not to
+    // (str.contains x (str.replace "B" y "A")), which differs from it for
+    // x = "B" and y = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, a, x, c),
+        d_nodeManager->mkNode(Kind::STRING_REPLACE, b, y, a));
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.contains (str.++ "A" x "B") (str.substr "C" i 3)) is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_CONTAINS,
+        axb,
+        d_nodeManager->mkNode(Kind::STRING_SUBSTR, c, i, three));
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
+TEST_F(TestTheoryWhiteSequencesRewriter, overlap_endpoints_indexof)
+{
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node b = d_nodeManager->mkConst(String("B"));
+  Node d = d_nodeManager->mkConst(String("D"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node zero = d_nodeManager->mkConstInt(Rational(0));
+  ProofRewriteRule id = ProofRewriteRule::STR_OVERLAP_ENDPOINTS_INDEXOF;
+  Node xb = d_nodeManager->mkNode(Kind::STRING_CONCAT, x, b);
+  Node yd = d_nodeManager->mkNode(Kind::STRING_CONCAT, y, d);
+
+  {
+    // (str.indexof (str.++ x "B") (str.++ y "D") 0) --->
+    // (str.indexof x (str.++ y "D") 0)
+    Node t = d_nodeManager->mkNode(Kind::STRING_INDEXOF, xb, yd, zero);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    ASSERT_EQ(res, d_nodeManager->mkNode(Kind::STRING_INDEXOF, x, yd, zero));
+  }
+
+  // The rule does not apply if an argument is not a concatenation.
+  {
+    // (str.indexof (str.at x 0) (str.++ y "D") 0) is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_INDEXOF,
+        d_nodeManager->mkNode(Kind::STRING_CHARAT, x, zero),
+        yd,
+        zero);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.indexof (str.++ x "B") (str.at y 0) 0) is not rewritten
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_INDEXOF,
+        xb,
+        d_nodeManager->mkNode(Kind::STRING_CHARAT, y, zero),
+        zero);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
+TEST_F(TestTheoryWhiteSequencesRewriter, overlap_endpoints_replace)
+{
+  TypeNode strType = d_nodeManager->stringType();
+
+  Node a = d_nodeManager->mkConst(String("A"));
+  Node b = d_nodeManager->mkConst(String("B"));
+  Node c = d_nodeManager->mkConst(String("C"));
+  Node d = d_nodeManager->mkConst(String("D"));
+  Node x = d_nodeManager->mkVar("x", strType);
+  Node y = d_nodeManager->mkVar("y", strType);
+  Node z = d_nodeManager->mkVar("z", strType);
+  ProofRewriteRule id = ProofRewriteRule::STR_OVERLAP_ENDPOINTS_REPLACE;
+  Node cyd = d_nodeManager->mkNode(Kind::STRING_CONCAT, c, y, d);
+
+  {
+    // (str.replace (str.++ "A" x "B") (str.++ "C" y "D") z) --->
+    // (str.++ "A" (str.replace x (str.++ "C" y "D") z) "B")
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_REPLACE,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, a, x, b),
+        cyd,
+        z);
+    Node res = d_seqRewriter->rewriteViaRule(id, t);
+    Node expected = d_nodeManager->mkNode(
+        Kind::STRING_CONCAT,
+        a,
+        d_nodeManager->mkNode(Kind::STRING_REPLACE, x, cyd, z),
+        b);
+    ASSERT_EQ(res, expected);
+  }
+
+  // The rule does not apply if an argument is not a concatenation.
+  {
+    // (str.replace (str.replace_all "A" x "B") (str.++ "C" y "D") z) is not
+    // rewritten, in particular not to
+    // (str.++ "A" (str.replace x (str.++ "C" y "D") z) "B"), which differs
+    // from it for x = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_REPLACE,
+        d_nodeManager->mkNode(Kind::STRING_REPLACE_ALL, a, x, b),
+        cyd,
+        z);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+
+  {
+    // (str.replace (str.++ "A" x "C") (str.replace "B" y "A") z) is not
+    // rewritten, in particular not to
+    // (str.++ "A" (str.replace x (str.replace "B" y "A") z) "C"), which
+    // differs from it for x = "B", y = "" and z = "".
+    Node t = d_nodeManager->mkNode(
+        Kind::STRING_REPLACE,
+        d_nodeManager->mkNode(Kind::STRING_CONCAT, a, x, c),
+        d_nodeManager->mkNode(Kind::STRING_REPLACE, b, y, a),
+        z);
+    ASSERT_TRUE(d_seqRewriter->rewriteViaRule(id, t).isNull());
+  }
+}
+
 TEST_F(TestTheoryWhiteSequencesRewriter, rewrite_membership)
 {
   TypeNode strType = d_nodeManager->stringType();

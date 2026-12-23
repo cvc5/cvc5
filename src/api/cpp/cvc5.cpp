@@ -6848,7 +6848,6 @@ void Solver::resetInternal()
   d_slv.reset();
   d_slv.reset(
       new internal::SolverEngine(d_tm.d_nm.get(), d_originalOptions.get()));
-  d_slv->setSolver(this);
   d_rng.reset(new internal::Random(d_slv->getOptions().driver.seed));
   // connect the terminator to the new engine
   if (d_terminator != nullptr)
@@ -6938,6 +6937,51 @@ void Solver::ensureWellFormedTerms(const std::vector<Term>& ts) const
     for (const Term& t : ts)
     {
       ensureWellFormedTerm(t);
+    }
+  }
+}
+
+void Solver::ensureWellFormedFunctionBody(const std::vector<Term>& bound_vars,
+                                          const Term& body) const
+{
+  // only check if option is set
+  if (d_slv->getOptions().expr.wellFormedChecking)
+  {
+    std::unordered_set<internal::Node> fvs;
+    internal::expr::getFreeVariables(*body.d_node, fvs);
+    std::unordered_set<std::string> names;
+    for (const Term& v : bound_vars)
+    {
+      fvs.erase(*v.d_node);
+      names.insert(v.d_node->toString());
+    }
+    if (!fvs.empty())
+    {
+      // Variables declared via declareSygusVar and functions to synthesize may
+      // occur in the body, e.g., in SyGuS input files where define-fun refers
+      // to a declare-var or a synth-fun.
+      for (const internal::Node& v : d_slv->getSygusSymbols())
+      {
+        fvs.erase(v);
+      }
+    }
+    if (!fvs.empty())
+    {
+      std::stringstream se;
+      se << "cannot process function body " << *body.d_node
+         << " with free variables that are not arguments of the function:";
+      bool sameName = false;
+      for (const internal::Node& v : fvs)
+      {
+        se << " " << v;
+        sameName = sameName || names.find(v.toString()) != names.end();
+      }
+      if (sameName)
+      {
+        se << " (note that a variable created with the same name as an "
+              "argument is a different variable)";
+      }
+      throw CVC5ApiException(se.str().c_str());
     }
   }
 }
@@ -7119,6 +7163,7 @@ Term Solver::defineFun(const std::string& symbol,
                      Sort::sortVectorToTypeNodes(domain_sorts), *sort.d_type));
   Term fun = d_tm.mkConst(fun_sort, symbol);
   CVC5_API_SOLVER_CHECK_BOUND_VARS_DEF_FUN_SORTS(bound_vars, domain_sorts);
+  ensureWellFormedFunctionBody(bound_vars, term);
   //////// all checks before this line
 
   d_slv->defineFunction(
@@ -7163,6 +7208,7 @@ Term Solver::defineFunRec(const std::string& symbol,
                      Sort::sortVectorToTypeNodes(domain_sorts), *sort.d_type));
   Term fun = d_tm.mkConst(fun_sort, symbol);
   CVC5_API_SOLVER_CHECK_BOUND_VARS_DEF_FUN_SORTS(bound_vars, domain_sorts);
+  ensureWellFormedFunctionBody(bound_vars, term);
   //////// all checks before this line
 
   d_slv->defineFunctionRec(
@@ -7204,6 +7250,7 @@ Term Solver::defineFunRec(const Term& fun,
     CVC5_API_ARG_CHECK_EXPECTED(bound_vars.size() == 0, fun)
         << "function or nullary symbol";
   }
+  ensureWellFormedFunctionBody(bound_vars, term);
   //////// all checks before this line
 
   std::vector<internal::Node> ebound_vars = Term::termVectorToNodes(bound_vars);
@@ -7264,6 +7311,7 @@ void Solver::defineFunsRec(const std::vector<Term>& funs,
       CVC5_API_ARG_CHECK_EXPECTED(bvars.size() == 0, fun)
           << "function or nullary symbol";
     }
+    ensureWellFormedFunctionBody(bvars, term);
   }
   //////// all checks before this line
   std::vector<internal::Node> efuns = Term::termVectorToNodes(funs);
@@ -7906,6 +7954,11 @@ std::string Solver::getModel(const std::vector<Sort>& sorts,
 Term Solver::getQuantifierElimination(const Term& q) const
 {
   CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK(!d_slv->isQueryMade()
+                 || d_slv->getOptions().base.incrementalSolving)
+      << "cannot make multiple queries unless incremental solving is enabled "
+         "(try --"
+      << internal::options::base::longName::incrementalSolving << ")";
   CVC5_API_SOLVER_CHECK_TERM(q);
   ensureWellFormedTerm(q);
   //////// all checks before this line
@@ -7917,6 +7970,11 @@ Term Solver::getQuantifierElimination(const Term& q) const
 Term Solver::getQuantifierEliminationDisjunct(const Term& q) const
 {
   CVC5_API_TRY_CATCH_BEGIN;
+  CVC5_API_CHECK(!d_slv->isQueryMade()
+                 || d_slv->getOptions().base.incrementalSolving)
+      << "cannot make multiple queries unless incremental solving is enabled "
+         "(try --"
+      << internal::options::base::longName::incrementalSolving << ")";
   CVC5_API_SOLVER_CHECK_TERM(q);
   ensureWellFormedTerm(q);
   //////// all checks before this line

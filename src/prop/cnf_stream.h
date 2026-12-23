@@ -23,7 +23,6 @@
 #ifndef CVC5__PROP__CNF_STREAM_H
 #define CVC5__PROP__CNF_STREAM_H
 
-#include "context/cdhashset.h"
 #include "context/cdinsert_hashmap.h"
 #include "context/cdlist.h"
 #include "expr/node.h"
@@ -45,10 +44,6 @@ class SatSolver;
 /** A policy for how literals for formulas are handled in cnf_stream */
 enum class FormulaLitPolicy : uint32_t
 {
-  // literals for formulas are notified
-  TRACK_AND_NOTIFY,
-  // literals for Boolean variables are notified
-  TRACK_AND_NOTIFY_VAR,
   // literals for formulas are added to node map
   TRACK,
   // literals for formulas are kept internal (default)
@@ -140,70 +135,13 @@ class CnfStream : protected EnvObj
    */
   void getBooleanVariables(std::vector<TNode>& outputVariables) const;
 
-  /**
-   * For SAT/theory relevancy. Returns true if node is a "notify formula".
-   * Returns true if node is formula that we are being notified about that
-   * is not a theory atom.
-   *
-   * Note this is only ever true when the policy passed to this class is
-   * FormulaLitPolicy::TRACK_AND_NOTIFY.
-   */
-  bool isNotifyFormula(TNode node) const;
-
   /** Retrieves map from nodes to literals. */
   const CnfStream::NodeToLiteralMap& getTranslationCache() const;
 
   /** Retrieves map from literals to nodes. */
   const CnfStream::LiteralToNodeMap& getNodeCache() const;
 
-  /**
-   * Dump dimacs of the given clauses to the given output stream.
-   * We use the identifiers for literals computed by this class. All literals
-   * in clauses should be assigned by this class already.
-   *
-   * @param out The output stream.
-   * @param clauses The clauses to print.
-   */
-  void dumpDimacs(std::ostream& out, const std::vector<Node>& clauses);
-  /**
-   * Same as above, but additionally prints the clauses in auxUnits as unit
-   * clauses, after clause. In particular, say
-   * we pass the following clauses to this method:
-   *
-   * (or ~(or A B) ~C)
-   * (or A B)
-   * C
-   *
-   * And the auxilary units:
-   *
-   * (or A B)
-   *
-   * Here, we would print the DIMACS:
-   *
-   * p cnf 4 4
-   * -1 -2 0
-   * 3 4 0
-   * 2 0
-   * 1 0
-   *
-   * Note that the copy of (or A B) in clauses is printed as "3 4 0" whereas
-   * the copy of (or A B) in auxUnits is printed as "1 0".
-   *
-   * @param out The output stream.
-   * @param clauses The clauses to print.
-   * @param auxUnits The auxiliary units that were appended to the end of the
-   * DIMACS, after clauses were printed.
-   */
-  void dumpDimacs(std::ostream& out,
-                  const std::vector<Node>& clauses,
-                  const std::vector<Node>& auxUnits);
-
  protected:
-  /** Helper function */
-  void dumpDimacsInternal(std::ostream& out,
-                          const std::vector<Node>& clauses,
-                          std::vector<Node>& auxUnits,
-                          bool printAuxUnits);
   /**
    * Same as above, except that uses the saved d_removable flag. It calls the
    * dedicated converter for the possible formula kinds.
@@ -316,9 +254,6 @@ class CnfStream : protected EnvObj
   /** Boolean variables that we translated */
   context::CDList<TNode> d_booleanVariables;
 
-  /** Formulas that we translated that we are notifying */
-  context::CDHashSet<Node> d_notifyFormulas;
-
   /** Map from nodes to literals */
   NodeToLiteralMap d_nodeToLiteralMap;
 
@@ -345,9 +280,6 @@ class CnfStream : protected EnvObj
    * as removable.
    */
   bool d_removable;
-
-  /** Pointer to resource manager for associated SolverEngine */
-  ResourceManager* d_resourceManager;
 
  private:
   struct Statistics

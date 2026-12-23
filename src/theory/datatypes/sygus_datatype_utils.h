@@ -79,11 +79,6 @@ namespace utils {
  * function mkSygusTerm.
  */
 Kind getOperatorKindForSygusBuiltin(Node op);
-/**
- * Returns the total version of Kind k if it is a partial operator, or
- * otherwise k itself.
- */
-Kind getEliminateKind(Kind k);
 /** make sygus term
  *
  * This function returns a builtin term f( children[0], ..., children[n] )
