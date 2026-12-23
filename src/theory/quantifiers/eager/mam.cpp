@@ -2947,15 +2947,14 @@ struct PathTree
   ENodeVector* d_todo;
 };
 
-/** The path trees for a pair of labels. See MamImpl::d_pp. */
+/** The path trees for a pair of labels. See PatternIndex::d_pp. */
 using PathTreePair = std::pair<PathTree*, PathTree*>;
 
-}  // namespace
-
-// ----------------------------------------- matching abstract machine impl
+// ---------------------------------------------------------- pattern index
 
 /**
- * The implementation of Mam.
+ * The code trees of the patterns, and the index that finds the trees to run and
+ * the applications to run them on.
  *
  * A pattern is compiled into the code tree of its head symbol, which is run on
  * the applications that become relevant, and into code trees in the inverted
@@ -2967,20 +2966,24 @@ using PathTreePair = std::pair<PathTree*, PathTree*>;
  * - A variable occurs twice in the pattern, and has a parent for each of these
  *   occurrences in a different class. The paths from both occurrences to their
  *   heads are in d_pp.
+ *
+ * In Z3, this is part of mam_impl.
  */
-class MamImpl
+class PatternIndex
 {
  public:
-  /** Make the machine of ctx, which reports its matches to qm. */
-  MamImpl(SmtContext& ctx, QuantifierManager& qm)
+  /** An empty index, whose trees are made by c, with labels hashed by h. */
+  PatternIndex(SmtContext& ctx,
+               QuantifierManager& qm,
+               Compiler& c,
+               LabelHasher& h)
       : d_context(ctx),
         d_egraph(ctx.getEGraph()),
         d_qm(qm),
         d_trailStack(ctx.getTrailStack()),
-        d_lblHasher(ctx.getEGraph()),
-        d_ctManager(d_lblHasher, d_trailStack),
-        d_compiler(ctx, qm, d_ctManager, d_lblHasher),
-        d_trees(ctx, d_compiler, d_trailStack),
+        d_lblHasher(h),
+        d_compiler(c),
+        d_trees(ctx, c, d_trailStack),
         d_isPlbl(d_trailStack.getContext()),
         d_isClbl(d_trailStack.getContext())
   {
@@ -2988,11 +2991,12 @@ class MamImpl
   }
 
   /**
-   * See Mam::addPattern. Ignores mp if all its patterns are ground, or if one
-   * is a variable or has a binder, or if canCompile is false for it. As for
-   * Compiler::mkTree, q must be normalized at depth 0.
+   * Add the multi-pattern mp of q, until the scope is popped. Ignores mp, and
+   * returns false, if all its patterns are ground, or if one is a variable or
+   * has a binder, or if canCompile is false for it. As for Compiler::mkTree, q
+   * must be normalized at depth 0.
    */
-  void addPattern(TNode q, TNode mp)
+  bool addPattern(TNode q, TNode mp)
   {
     Assert(mp.getKind() == Kind::INST_PATTERN);
     // Ground patterns are discarded before solving, but the preprocessor may
@@ -3010,7 +3014,7 @@ class MamImpl
     if (allGround)
     {
       // ignore a multi-pattern containing only ground patterns
-      return;
+      return false;
     }
     for (const Node& arg : mp)
     {
@@ -3019,16 +3023,15 @@ class MamImpl
         // Patterns with quantifiers are not handled. A variable is not a
         // valid pattern: there is no symbol to index it by. Z3 rejects
         // those when parsing.
-        return;
+        return false;
       }
     }
     if (!canCompile(q, mp))
     {
-      return;
+      return false;
     }
     updateFilters(q, mp);
     markGroundPatsRelevant(q, mp);
-    d_newPatterns.push_back(std::pair<Node, Node>(q, mp));
     // The matching abstract machine implements incremental E-matching, so for
     // a multi-pattern [p_1, ..., p_n] there are n insertions; in the i-th one
     // the pattern p_i is assumed to be the first.
@@ -3036,6 +3039,7 @@ class MamImpl
     {
       d_trees.addPattern(q, mp, i);
     }
+    return true;
   }
 
  private:
@@ -3465,28 +3469,20 @@ class MamImpl
     }
   }
 
-  /** The context the machine is part of. */
+  /** The context the index is for. */
   SmtContext& d_context;
   /** The E-graph of the context. */
   EGraph& d_egraph;
-  /** The quantifier manager, which receives the matches. */
+  /** Has the generations of the quantified formulas. */
   QuantifierManager& d_qm;
-  /** The trail of the context, and the memory of the code trees. */
+  /** Undoes the changes to the index, and allocates the path trees. */
   TrailStack& d_trailStack;
   /** The hashes of the labels, which index d_pp and d_pc. */
-  LabelHasher d_lblHasher;
-  /** Allocates the code trees. */
-  CodeTreeManager d_ctManager;
-  /** Compiles the patterns. */
-  Compiler d_compiler;
+  LabelHasher& d_lblHasher;
+  /** Makes the code trees. */
+  Compiler& d_compiler;
   /** The code trees for the applications that become relevant. */
   CodeTreeMap d_trees;
-
-  /**
-   * The quantified formulas and multi-patterns added since the last match,
-   * which are still to be matched with the existing enodes.
-   */
-  std::vector<std::pair<Node, Node>> d_newPatterns;
 
   /**
    * If d_isPlbl contains f then when f(c_1, ..., c_n) becomes relevant,
@@ -3517,6 +3513,8 @@ class MamImpl
   /** The paths from the occurrences of each variable, in updateFilters. */
   std::vector<Paths> d_varPaths;
 };
+
+}  // namespace
 
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal

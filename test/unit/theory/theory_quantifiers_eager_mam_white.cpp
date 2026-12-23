@@ -20,18 +20,9 @@
 #include "expr/node.h"
 #include "smt/env.h"
 #include "test_smt.h"
-// The compiler and the interpreter are local to mam.cpp, which does not
-// implement Mam yet. Once it does, these tests should use that instead. Until
-// then, ignore that MamImpl has members whose types are local to a file that is
-// included.
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wsubobject-linkage"
-#endif
+// The compiler and the interpreter are local to mam.cpp, and nothing uses them
+// yet. Once mam.cpp implements Mam, these tests should use that instead.
 #include "theory/quantifiers/eager/mam.cpp"
-#if defined(__GNUC__) && !defined(__clang__)
-#pragma GCC diagnostic pop
-#endif
 
 namespace cvc5::internal {
 
@@ -307,7 +298,8 @@ TEST_F(TestTheoryWhiteQuantifiersEagerMam, can_compile)
   auto canCompile = [&](std::vector<Node> args, size_t numArgs) {
     args.resize(numArgs, x);
     Node p = d_nodeManager->mkNode(Kind::ADD, args);
-    return MamImpl::canCompile(q, d_nodeManager->mkNode(Kind::INST_PATTERN, p));
+    return PatternIndex::canCompile(
+        q, d_nodeManager->mkNode(Kind::INST_PATTERN, p));
   };
   // the instructions have 16 bits for the number of arguments
   EXPECT_TRUE(canCompile({x, y}, 65535));
