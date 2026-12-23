@@ -20,6 +20,7 @@
 #include <unordered_set>
 
 #include "context/cdhashset.h"
+#include "proof/valid_witness_proof_generator.h"
 #include "theory/quantifiers/mbqi_enum.h"
 #include "theory/quantifiers/quant_module.h"
 #include "theory/smt_engine_subsolver.h"
@@ -118,7 +119,8 @@ class InstStrategyMbqi : public QuantifiersModule
   /**
    * Try instantiation. This attempts to add the instantiation mvs for q,
    * where mvs may require post-processing, e.g. to map from uninterpreted
-   * sort values to canonical skolems.
+   * sort values to canonical skolems. Real algebraic numbers in mvs are
+   * replaced by skolems, where a lemma is added stating their existence.
    *
    * @param q The quantified formula.
    * @param mvs The vector of terms to instantiate with.
@@ -138,6 +140,8 @@ class InstStrategyMbqi : public QuantifiersModule
   std::unordered_set<Node> d_quantChecked;
   /** Kinds that cannot appear in queries */
   std::unordered_set<Kind, kind::KindHashFunction> d_nonClosedKinds;
+  /** Proves existentials for witnesses eliminated from instantiations */
+  std::unique_ptr<ValidWitnessProofGenerator> d_vwpg;
   /** Submodule for sygus enum */
   std::unique_ptr<MbqiEnum> d_msenum;
   /** The options for subsolver calls */

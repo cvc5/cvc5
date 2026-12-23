@@ -478,12 +478,22 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
         // not eliminating total operators
         return node;
       }
-      // Real algebraic numbers are only permitted in models, where they are
-      // internal-only values. They cannot be asserted.
-      std::stringstream ss;
-      ss << "Real algebraic numbers are not supported in assertions, got "
-         << node;
-      throw LogicException(ss.str());
+      // Real algebraic numbers may be asserted, e.g. when a model value is used
+      // in an MBQI subsolver query. We replace them by a purification skolem
+      // k, with the lemma that k is the root of the defining polynomial in the
+      // isolating interval of the number.
+      Node w = mkWitnessForRealAlgebraicNumber(node);
+      if (w.getKind() != Kind::WITNESS)
+      {
+        // the number is rational, w is its value
+        return w;
+      }
+      // the defining polynomial is non-linear
+      wasNonLinear = true;
+      Node var = sm->mkPurifySkolem(node);
+      Node lem = w[1].substitute(TNode(w[0][0]), TNode(var));
+      lems.emplace_back(lem, var);
+      return var;
     }
     // these are handled by rewriting
     default: break;

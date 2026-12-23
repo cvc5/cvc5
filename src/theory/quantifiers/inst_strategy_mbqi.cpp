@@ -19,9 +19,11 @@
 #include "options/arrays_options.h"
 #include "printer/smt2/smt2_printer.h"
 #include "smt/set_defaults.h"
+#include "theory/arith/arith_utilities.h"
 #include "theory/quantifiers/first_order_model.h"
 #include "theory/quantifiers/instantiate.h"
 #include "theory/quantifiers/mbqi_enum.h"
+#include "theory/quantifiers/preprocess_elim_witness_converter.h"
 #include "theory/quantifiers/quantifiers_rewriter.h"
 #include "theory/quantifiers/skolemize.h"
 #include "theory/quantifiers/term_util.h"
@@ -34,6 +36,31 @@ using namespace cvc5::internal::kind;
 namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
+
+namespace {
+
+/**
+ * Replaces real algebraic numbers by skolems. This is done by converting them
+ * to witness terms, which are eliminated by the base class.
+ */
+class ElimRanNodeConverter : public PreprocessElimWitnessNodeConverter
+{
+ public:
+  ElimRanNodeConverter(Env& env, Valuation& val)
+      : PreprocessElimWitnessNodeConverter(env, val)
+  {
+  }
+  Node postConvert(Node n) override
+  {
+    if (n.getKind() == Kind::REAL_ALGEBRAIC_NUMBER)
+    {
+      n = arith::mkWitnessForRealAlgebraicNumber(n);
+    }
+    return PreprocessElimWitnessNodeConverter::postConvert(n);
+  }
+};
+
+}  // namespace
 
 InstStrategyMbqi::InstStrategyMbqi(Env& env,
                                    QuantifiersState& qs,
@@ -52,9 +79,11 @@ InstStrategyMbqi::InstStrategyMbqi(Env& env,
   d_nonClosedKinds.insert(Kind::UNINTERPRETED_SORT_VALUE);
   // may appear in certain models e.g. strings of excessive length
   d_nonClosedKinds.insert(Kind::WITNESS);
-  // may appear in models of non-linear real arithmetic (see wishue #143)
-  d_nonClosedKinds.insert(Kind::REAL_ALGEBRAIC_NUMBER);
 
+  if (d_env.isTheoryProofProducing())
+  {
+    d_vwpg.reset(new ValidWitnessProofGenerator(env));
+  }
   if (options().quantifiers.mbqiEnum)
   {
     d_msenum.reset(new MbqiEnum(env, *this));
@@ -435,6 +464,18 @@ bool InstStrategyMbqi::tryInstantiation(
     }
   }
 
+  // Real algebraic numbers cannot appear in instantiations. Similar to witness
+  // terms in CEGQI, we replace them by skolems, whose existence is stated in a
+  // separate lemma below.
+  ElimRanNodeConverter erc(d_env, d_qstate.getValuation());
+  for (Node& v : terms)
+  {
+    if (expr::hasSubtermKind(Kind::REAL_ALGEBRAIC_NUMBER, v))
+    {
+      v = erc.convert(v);
+    }
+  }
+
   // try to add instantiation
   Instantiate* qinst = d_qim.getInstantiate();
   if (!qinst->addInstantiation(q, terms, id))
@@ -442,6 +483,13 @@ bool InstStrategyMbqi::tryInstantiation(
     // AlwaysAssert(false);
     Trace("mbqi") << "...failed to add instantiation" << std::endl;
     return false;
+  }
+  for (const Node& ax : erc.getAxioms())
+  {
+    d_qim.addPendingLemma(ax,
+                          InferenceId::QUANTIFIERS_MBQI_WITNESS,
+                          LemmaProperty::NONE,
+                          d_vwpg.get());
   }
   Trace("mbqi") << "...success, instantiated" << std::endl;
   return true;
@@ -645,7 +693,6 @@ Node InstStrategyMbqi::convertFromModel(
       {
         cconv = uf::FunctionConst::toLambda(cur);
       }
-      // TODO (wishue #143): could convert RAN to witness term here
       if (!cconv.isNull())
       {
         Node cconvRet = convertFromModel(cconv, cmap, mvToFreshVar);

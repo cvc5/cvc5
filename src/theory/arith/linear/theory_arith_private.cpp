@@ -1124,8 +1124,8 @@ bool TheoryArithPrivate::ppAssert(TrustNode tin,
     }
     if (expr::hasSubtermKind(Kind::REAL_ALGEBRAIC_NUMBER, inn))
     {
-      // Real algebraic numbers cannot be asserted. We do not solve here, so
-      // that OperatorElim throws a logic exception for this equality.
+      // Real algebraic numbers are not supported in the normal form below. We
+      // do not solve here, they are eliminated later by OperatorElim.
       return false;
     }
     Comparison cmp = Comparison::parseNormalForm(inn);

@@ -27,6 +27,11 @@ enum class BoundVarId
 {
   NONE,
   /**
+   * A bound variable for the witness term used to eliminate real algebraic
+   * numbers.
+   */
+  REAL_ALGEBRAIC_NUMBER_WITNESS,
+  /**
    * A bound variable used for transcendental function purification.
    */
   ARITH_TR_PURIFY,

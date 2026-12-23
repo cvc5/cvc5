@@ -385,6 +385,14 @@ Node eliminateInt2Bv(TNode node);
  * where n is the bitwidth of x.
  */
 Node ubvToIntRange(TNode node);
+/**
+ * Returns a witness term that is equivalent to the real algebraic number n.
+ * It is of the form
+ *   (witness ((x Real)) (and (= p 0) (< l x) (< x u)))
+ * where p is the defining polynomial of n over x, and (l, u) is its isolating
+ * interval. If n is rational, this returns its value as a constant instead.
+ */
+Node mkWitnessForRealAlgebraicNumber(const Node& n);
 
 }  // namespace arith
 }  // namespace theory

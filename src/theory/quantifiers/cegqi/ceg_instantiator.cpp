@@ -15,7 +15,6 @@
 #include "expr/annotation_elim_node_converter.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
-#include "expr/elim_witness_converter.h"
 #include "expr/node_algorithm.h"
 #include "options/quantifiers_options.h"
 #include "theory/arith/arith_msum.h"
@@ -25,6 +24,7 @@
 #include "theory/quantifiers/cegqi/ceg_dt_instantiator.h"
 #include "theory/quantifiers/cegqi/inst_strategy_cegqi.h"
 #include "theory/quantifiers/first_order_model.h"
+#include "theory/quantifiers/preprocess_elim_witness_converter.h"
 #include "theory/quantifiers/quantifiers_attributes.h"
 #include "theory/quantifiers/quantifiers_state.h"
 #include "theory/quantifiers/term_database.h"
@@ -1007,34 +1007,6 @@ bool CegInstantiator::constructInstantiationInc(Node pv,
     return false;
   }
 }
-
-/**
- * A class for eliminating witness terms. We require overriding the method of
- * the base class to ensure that quantified formulas have been run through
- * theory preprocessing. This ensures that the skolem variables introduced
- * align exactly with the quantified formula we will assert in the corresponding
- * QUANTIFIERS_CEGQI_WITNESS lemma.
- */
-class PreprocessElimWitnessNodeConverter : public ElimWitnessNodeConverter
-{
- public:
-  PreprocessElimWitnessNodeConverter(Env& env, Valuation& val)
-      : ElimWitnessNodeConverter(env), d_val(val)
-  {
-  }
-  /**
-   * Get the normal form for quantified formula q, which must perform theory
-   * preprocessing.
-   */
-  Node getNormalFormFor(const Node& q) override
-  {
-    return d_val.getPreprocessedTerm(q);
-  }
-
- private:
-  /** Reference to a valuation */
-  Valuation& d_val;
-};
 
 bool CegInstantiator::doAddInstantiation(std::vector<Node>& vars,
                                          std::vector<Node>& subs)
