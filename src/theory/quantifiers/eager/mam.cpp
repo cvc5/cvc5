@@ -1710,21 +1710,17 @@ class Compiler
           case COMPARE:
             if (isCompatible(static_cast<Compare*>(curr)))
             {
-              uint32_t reg1 = static_cast<Compare*>(curr)->d_reg1;
+              // Only the second register is done. If they hold a variable,
+              // the first one stays in d_todo, and lineariseCore binds the
+              // variable to it, or compares it with the register that the
+              // variable is bound to. Z3 instead binds the variable here and
+              // drops the first register even if the variable is bound to
+              // another one. This loses an equality: f(X, X, X, X) inserted
+              // into the tree of f(X, X, Y, Y) would match f(a, a, b, b).
               uint32_t reg2 = static_cast<Compare*>(curr)->d_reg2;
               Assert(todoContains(reg2));
               eraseTodo(reg2);
               setCheckMark(reg2, NOT_CHECKED);
-              if (isVar(getRegister(reg1)))
-              {
-                eraseTodo(reg1);
-                setCheckMark(reg1, NOT_CHECKED);
-                uint32_t varId = varIndex(getRegister(reg1));
-                if (d_vars[varId] == -1)
-                {
-                  d_vars[varId] = static_cast<int32_t>(reg1);
-                }
-              }
               d_compatible.push_back(curr);
             }
             else
