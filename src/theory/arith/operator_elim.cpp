@@ -219,19 +219,25 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
                               den,
                               nm->mkNode(Kind::ADD,
                                          v,
-                                         nm->mkConstInt(Rational(-1))))))}),
-             // division by zero is zero
-             nm->mkNode(Kind::IMPLIES,
-                        den.eqNode(nm->mkConstInt(Rational(0))),
-                        v.eqNode(nm->mkConstInt(Rational(0))))});
+                                         nm->mkConstInt(Rational(-1))))))})});
       }
       // add the skolem lemma to lems
       lems.emplace_back(lem, v);
       Trace("arith-op-elim") << "lem " << lem << std::endl;
       if (k == Kind::INTS_MODULUS_TOTAL)
       {
+        // note this is equal to num when den is zero, regardless of v
         Node nn = nm->mkNode(Kind::SUB, num, nm->mkNode(Kind::MULT, den, v));
         return nn;
+      }
+      if (!den.isConst())
+      {
+        // The lemma above does not constrain v when den is zero, in which case
+        // the result is zero. We guard the result instead of strengthening the
+        // lemma, since the lemma is shared with INTS_MODULUS_TOTAL, which does
+        // not require this case.
+        Node zero = nm->mkConstInt(Rational(0));
+        return nm->mkNode(Kind::ITE, den.eqNode(zero), zero, v);
       }
       return v;
     }
@@ -262,19 +268,15 @@ Node OperatorElim::eliminateOperators(NodeManager* nm,
       {
         den = nm->mkNode(Kind::TO_REAL, den);
       }
-      Node zero = nm->mkConstReal(Rational(0));
-      Node denEq0 = den.eqNode(zero);
-      // (and (=> (not (= den 0)) (= (* den v) num)) (=> (= den 0) (= v 0)))
       Node lem = nm->mkNode(
-          Kind::AND,
-          nm->mkNode(
-              Kind::IMPLIES,
-              denEq0.notNode(),
-              nm->mkNode(Kind::EQUAL, nm->mkNode(Kind::MULT, den, v), num)),
-          // division by zero is zero
-          nm->mkNode(Kind::IMPLIES, denEq0, v.eqNode(zero)));
+          Kind::IMPLIES,
+          {den.eqNode(mkZero(den.getType())).negate(),
+           nm->mkNode(Kind::EQUAL, nm->mkNode(Kind::MULT, den, v), num)});
       lems.emplace_back(lem, v);
-      return v;
+      // The lemma above does not constrain v when den is zero, in which case the
+      // result is zero.
+      Node zero = nm->mkConstReal(Rational(0));
+      return nm->mkNode(Kind::ITE, den.eqNode(zero), zero, v);
       break;
     }
     case Kind::DIVISION:
