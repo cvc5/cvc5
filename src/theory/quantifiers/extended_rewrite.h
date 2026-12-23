@@ -146,11 +146,9 @@ class ExtendedRewriter
    *
    *   ( A V C ) & ( A = B ) ---> ( B V C ) & ( A = B )
    *   ( A V ~B ) & ( A = B ) ----> ( A = B )
-   *   ( A V B ) & ( A xor B ) ----> ( A xor B )
-   *   ( A & B ) V ( A xor B ) ----> B V ( A xor B )
    *
    * This function takes as arguments the kinds that specify AND, OR, EQUAL,
-   * and NOT. The equal kind eqk is interpreted as XOR if isXor is true.
+   * and NOT.
    * It additionally takes as argument a map bcp_kinds, which
    * serves the same purpose as the above function.
    * If this function returns a non-null node ret, then n ---> ret.
@@ -160,8 +158,7 @@ class ExtendedRewriter
                             Kind eqk,
                             Kind notk,
                             std::map<Kind, bool>& bcp_kinds,
-                            Node n,
-                            bool isXor = false) const;
+                            Node n) const;
   /** (type-independent) Equality chain rewriting, for example:
    *
    *   A = ( A = B ) ---> B
@@ -170,14 +167,10 @@ class ExtendedRewriter
    *
    * If this function returns a non-null node ret, then n ---> ret.
    * This function takes as arguments the kinds that specify EQUAL, AND, OR,
-   * and NOT. If the flag isXor is true, the eqk is treated as XOR.
+   * and NOT.
    */
-  Node extendedRewriteEqChain(Kind eqk,
-                              Kind andk,
-                              Kind ork,
-                              Kind notk,
-                              Node n,
-                              bool isXor = false) const;
+  Node extendedRewriteEqChain(
+      Kind eqk, Kind andk, Kind ork, Kind notk, Node n) const;
   /** extended rewrite aggressive
    *
    * All aggressive rewriting techniques (those that should be prioritized
@@ -211,12 +204,6 @@ class ExtendedRewriter
   Node partialSubstitute(Node n,
                          const Subs& subs,
                          const std::map<Kind, bool>& rkinds) const;
-  /** solve equality
-   *
-   * If this function returns a non-null node n', then n' is equivalent to n
-   * and is of the form that can be used by inferSubstitution below.
-   */
-  Node solveEquality(Node n) const;
   /** infer substitution
    *
    * If n is an equality of the form x = t, where t is either:

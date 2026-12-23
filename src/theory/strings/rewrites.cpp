@@ -44,7 +44,6 @@ const char* toString(Rewrite r)
     case Rewrite::CTN_RPL_NON_CTN: return "CTN_RPL_NON_CTN";
     case Rewrite::CTN_CONCAT_CTN_SUBSTR: return "CTN_CONCAT_CTN_SUBSTR";
     case Rewrite::CTN_SPLIT: return "CTN_SPLIT";
-    case Rewrite::CTN_SPLIT_ONES: return "CTN_SPLIT_ONES";
     case Rewrite::CTN_STRIP_ENDPT: return "CTN_STRIP_ENDPT";
     case Rewrite::CTN_SUBSTR: return "CTN_SUBSTR";
     case Rewrite::CTN_CONCAT_COM_NON_CTN: return "CTN_CONCAT_COM_NON_CTN";
@@ -63,13 +62,11 @@ const char* toString(Rewrite r)
     case Rewrite::IDOF_NCTN: return "IDOF_NCTN";
     case Rewrite::IDOF_NEG: return "IDOF_NEG";
     case Rewrite::IDOF_NFIND: return "IDOF_NFIND";
-    case Rewrite::IDOF_PULL_ENDPT: return "IDOF_PULL_ENDPT";
     case Rewrite::IDOF_STRIP_CNST_ENDPTS: return "IDOF_STRIP_CNST_ENDPTS";
     case Rewrite::IDOF_STRIP_SYM_LEN: return "IDOF_STRIP_SYM_LEN";
     case Rewrite::INDEXOF_RE_EMP_RE: return "INDEXOF_RE_EMP_RE";
     case Rewrite::INDEXOF_RE_EVAL: return "INDEXOF_RE_EVAL";
     case Rewrite::INDEXOF_RE_INVALID_INDEX: return "INDEXOF_RE_INVALID_INDEX";
-    case Rewrite::INDEXOF_RE_MAX_INDEX: return "INDEXOF_RE_MAX_INDEX";
     case Rewrite::INDEXOF_RE_NONE: return "INDEXOF_RE_NONE";
     case Rewrite::ITOS_EVAL: return "ITOS_EVAL";
     case Rewrite::RE_ALL_ELIM: return "RE_ALL_ELIM";
@@ -79,15 +76,12 @@ const char* toString(Rewrite r)
     case Rewrite::RE_ANDOR_INC_CONFLICT: return "RE_ANDOR_INC_CONFLICT";
     case Rewrite::RE_INTER_CONST_CONST_CONFLICT:
       return "RE_INTER_CONST_CONST_CONFLICT";
-    case Rewrite::RE_INTER_CONST_RE_CONFLICT:
-      return "RE_INTER_CONST_RE_CONFLICT";
     case Rewrite::RE_CHAR_IN_STR_STAR: return "RE_CHAR_IN_STR_STAR";
     case Rewrite::RE_CONCAT: return "RE_CONCAT";
     case Rewrite::RE_CONCAT_FLATTEN: return "RE_CONCAT_FLATTEN";
     case Rewrite::RE_CONCAT_OPT: return "RE_CONCAT_OPT";
     case Rewrite::RE_CONCAT_PURE_ALLCHAR: return "RE_CONCAT_PURE_ALLCHAR";
     case Rewrite::RE_CONCAT_TO_CONTAINS: return "RE_CONCAT_TO_CONTAINS";
-    case Rewrite::RE_EMPTY_IN_STR_STAR: return "RE_EMPTY_IN_STR_STAR";
     case Rewrite::RE_IN_DIST_CHAR_STAR: return "RE_IN_DIST_CHAR_STAR";
     case Rewrite::RE_IN_SIGMA_STAR: return "RE_IN_SIGMA_STAR";
     case Rewrite::RE_IN_CHAR_MODULUS_STAR: return "RE_IN_CHAR_MODULUS_STAR";
@@ -143,14 +137,9 @@ const char* toString(Rewrite r)
     case Rewrite::SS_CONST_START_OOB: return "SS_CONST_START_OOB";
     case Rewrite::SS_EMPTYSTR: return "SS_EMPTYSTR";
     case Rewrite::SS_END_PT_NORM: return "SS_END_PT_NORM";
-    case Rewrite::SS_GEQ_ZERO_START_ENTAILS_EMP_S:
-      return "SS_GEQ_ZERO_START_ENTAILS_EMP_S";
     case Rewrite::SS_LEN_INCLUDE: return "SS_LEN_INCLUDE";
     case Rewrite::SS_LEN_NON_POS: return "SS_LEN_NON_POS";
     case Rewrite::SS_LEN_ONE_Z_Z: return "SS_LEN_ONE_Z_Z";
-    case Rewrite::SS_NON_ZERO_LEN_ENTAILS_OOB:
-      return "SS_NON_ZERO_LEN_ENTAILS_OOB";
-    case Rewrite::SS_START_ENTAILS_ZERO_LEN: return "SS_START_ENTAILS_ZERO_LEN";
     case Rewrite::SS_START_GEQ_LEN: return "SS_START_GEQ_LEN";
     case Rewrite::SS_START_NEG: return "SS_START_NEG";
     case Rewrite::SS_STRIP_END_PT: return "SS_STRIP_END_PT";
@@ -170,9 +159,7 @@ const char* toString(Rewrite r)
     case Rewrite::STR_CONV_ITOS: return "STR_CONV_ITOS";
     case Rewrite::STR_CONV_MINSCOPE_CONCAT: return "STR_CONV_MINSCOPE_CONCAT";
     case Rewrite::STR_EMP_REPL_EMP: return "STR_EMP_REPL_EMP";
-    case Rewrite::STR_EMP_REPL_EMP_R: return "STR_EMP_REPL_EMP_R";
     case Rewrite::STR_EMP_REPL_X_Y_X: return "STR_EMP_REPL_X_Y_X";
-    case Rewrite::STR_EMP_SUBSTR_ELIM: return "STR_EMP_SUBSTR_ELIM";
     case Rewrite::STR_EMP_SUBSTR_LEQ_LEN: return "STR_EMP_SUBSTR_LEQ_LEN";
     case Rewrite::STR_EMP_SUBSTR_LEQ_Z: return "STR_EMP_SUBSTR_LEQ_Z";
     case Rewrite::STR_EQ_CONJ_LEN_ENTAIL: return "STR_EQ_CONJ_LEN_ENTAIL";
@@ -182,10 +169,10 @@ const char* toString(Rewrite r)
     case Rewrite::STR_EQ_REPL_TO_EQ: return "STR_EQ_REPL_TO_EQ";
     case Rewrite::STR_EQ_UNIFY: return "STR_EQ_UNIFY";
     case Rewrite::STR_LEQ_CPREFIX: return "STR_LEQ_CPREFIX";
+    case Rewrite::STR_LEQ_STRIP_PREFIX: return "STR_LEQ_STRIP_PREFIX";
     case Rewrite::STR_LEQ_EMPTY: return "STR_LEQ_EMPTY";
     case Rewrite::STR_LEQ_EVAL: return "STR_LEQ_EVAL";
     case Rewrite::STR_LEQ_ID: return "STR_LEQ_ID";
-    case Rewrite::STR_REV_CONST: return "STR_REV_CONST";
     case Rewrite::STR_REV_IDEM: return "STR_REV_IDEM";
     case Rewrite::STR_REV_UNIT: return "STR_REV_UNIT";
     case Rewrite::STR_REV_MINSCOPE_CONCAT: return "STR_REV_MINSCOPE_CONCAT";
@@ -212,6 +199,7 @@ const char* toString(Rewrite r)
     case Rewrite::RE_IN_ANDOR: return "RE_IN_ANDOR";
     case Rewrite::RE_REPEAT_ELIM: return "RE_REPEAT_ELIM";
     case Rewrite::SUF_PREFIX_ELIM: return "SUF_PREFIX_ELIM";
+    case Rewrite::SUF_PREFIX_REPL_ALL: return "SUF_PREFIX_REPL_ALL";
     case Rewrite::STR_LT_ELIM: return "STR_LT_ELIM";
     case Rewrite::RE_RANGE_SINGLE: return "RE_RANGE_SINGLE";
     case Rewrite::RE_RANGE_EMPTY: return "RE_RANGE_EMPTY";
@@ -227,7 +215,6 @@ const char* toString(Rewrite r)
     case Rewrite::CHARAT_ELIM: return "CHARAT_ELIM";
     case Rewrite::SEQ_UNIT_EVAL: return "SEQ_UNIT_EVAL";
     case Rewrite::SEQ_NTH_EVAL: return "SEQ_NTH_EVAL";
-    case Rewrite::SEQ_NTH_EVAL_OOB: return "SEQ_NTH_EVAL_OOB";
     case Rewrite::SEQ_NTH_EVAL_SYM: return "SEQ_NTH_EVAL_SYM";
     case Rewrite::UNKNOWN: return "?";
     default:

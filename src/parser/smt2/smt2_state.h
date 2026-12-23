@@ -81,16 +81,6 @@ class Smt2State : public ParserState
    * @param name The name of the skolem, e.g. @array_deq_diff
    */
   void addSkolemId(SkolemId skolemID, const std::string& name);
-  /**
-   * Checks whether an indexed operator is enabled. All indexed operators in
-   * the current logic are considered to be enabled. This includes operators
-   * such as `to_fp`, which do not correspond to a single kind.
-   *
-   * @param name The name of the indexed operator.
-   * @return true if the indexed operator is enabled.
-   */
-  bool isIndexedOperatorEnabled(const std::string& name) const;
-
   Kind getOperatorKind(const std::string& name) const;
 
   bool isOperatorEnabled(const std::string& name) const;
@@ -239,12 +229,6 @@ class Smt2State : public ParserState
   /** Are we using a sygus language?  */
   bool sygus() const;
 
-  /**
-   * Are we using SyGuS grammars? This is true if the input is the SyGuS
-   * language or if produce-abducts or produce-interpolants is true. Enables
-   * grammar-specific token `Constant`.
-   */
-  bool hasGrammars() const;
   /**
    * Are we using fresh binders? If this returns true, then every binder
    * is assumed to refer to fresh variables. If this returns false, then

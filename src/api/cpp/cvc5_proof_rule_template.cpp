@@ -299,6 +299,8 @@ const char* toString(cvc5::ProofRewriteRule rule)
       return "macro-quant-dt-var-expand";
     case ProofRewriteRule::MACRO_QUANT_PARTITION_CONNECTED_FV:
       return "macro-quant-partition-connected-fv";
+    case ProofRewriteRule::MACRO_QUANT_AGG_MINISCOPE:
+      return "macro-quant-agg-miniscope";
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ:
       return "macro-quant-var-elim-eq";
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ:

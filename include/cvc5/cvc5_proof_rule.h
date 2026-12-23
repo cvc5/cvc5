@@ -3493,6 +3493,27 @@ enum ENUM(ProofRewriteRule)
   EVALUE(MACRO_QUANT_PARTITION_CONNECTED_FV),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Quantifiers -- Macro aggressive miniscoping**
+   *
+   * .. math::
+   *
+   *   \forall X.\> F_1 \vee \ldots \vee F_n = G
+   *
+   * where :math:`G` is the result of aggressive miniscoping of the left hand
+   * side. This partitions :math:`X` into :math:`Y, X_1, X_2` and the
+   * disjuncts into :math:`L, F_{X_1}, F_{X_2}` such that the disjuncts in
+   * :math:`L` have no free variables in :math:`X_1 \cup X_2`, the disjuncts in
+   * :math:`F_{X_1}` have no free variables in :math:`X_2` and the disjuncts in
+   * :math:`F_{X_2}` have no free variables in :math:`X_1`. Then, :math:`G` is
+   * :math:`\forall Y.\> \bigvee L \vee G_1 \vee G_2` where :math:`G_i` is
+   * the result of aggressive miniscoping on
+   * :math:`\forall X_i.\> \bigvee F_{X_i}`.
+   *
+   * \endverbatim
+   */
+  EVALUE(MACRO_QUANT_AGG_MINISCOPE),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Quantifiers -- Macro variable elimination equality**
    *
    * .. math::
@@ -4539,6 +4560,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_INT_DIV_TOTAL_ONE),
   /** Auto-generated from RARE rule arith-int-div-total-zero */
   EVALUE(ARITH_INT_DIV_TOTAL_ZERO),
+  /** Auto-generated from RARE rule arith-int-div-total-zero-num */
+  EVALUE(ARITH_INT_DIV_TOTAL_ZERO_NUM),
   /** Auto-generated from RARE rule arith-int-div-total-neg */
   EVALUE(ARITH_INT_DIV_TOTAL_NEG),
   /** Auto-generated from RARE rule arith-int-mod-total */
@@ -4547,6 +4570,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_INT_MOD_TOTAL_ONE),
   /** Auto-generated from RARE rule arith-int-mod-total-zero */
   EVALUE(ARITH_INT_MOD_TOTAL_ZERO),
+  /** Auto-generated from RARE rule arith-int-mod-total-zero-num */
+  EVALUE(ARITH_INT_MOD_TOTAL_ZERO_NUM),
   /** Auto-generated from RARE rule arith-int-mod-total-neg */
   EVALUE(ARITH_INT_MOD_TOTAL_NEG),
   /** Auto-generated from RARE rule arith-int-div-total-over-mod */
@@ -4587,6 +4612,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(ARITH_MOD_OVER_MOD),
   /** Auto-generated from RARE rule arith-mod-over-mod-mult */
   EVALUE(ARITH_MOD_OVER_MOD_MULT),
+  /** Auto-generated from RARE rule arith-mod-two-square-1 */
+  EVALUE(ARITH_MOD_TWO_SQUARE_1),
+  /** Auto-generated from RARE rule arith-mod-two-square */
+  EVALUE(ARITH_MOD_TWO_SQUARE),
   /** Auto-generated from RARE rule arith-int-eq-conflict */
   EVALUE(ARITH_INT_EQ_CONFLICT),
   /** Auto-generated from RARE rule arith-int-geq-tighten */
@@ -5091,6 +5120,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONCAT_UNIFY_BASE),
   /** Auto-generated from RARE rule str-concat-unify-base-rev */
   EVALUE(STR_CONCAT_UNIFY_BASE_REV),
+  /** Auto-generated from RARE rule str-prefixof-concat-clash */
+  EVALUE(STR_PREFIXOF_CONCAT_CLASH),
+  /** Auto-generated from RARE rule str-suffixof-concat-clash */
+  EVALUE(STR_SUFFIXOF_CONCAT_CLASH),
   /** Auto-generated from RARE rule str-prefixof-elim */
   EVALUE(STR_PREFIXOF_ELIM),
   /** Auto-generated from RARE rule str-suffixof-elim */
@@ -5159,6 +5192,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_PREFIX_CONCAT),
   /** Auto-generated from RARE rule str-replace-strip-char-pre */
   EVALUE(STR_REPLACE_STRIP_CHAR_PRE),
+  /** Auto-generated from RARE rule str-replace-strip-char-post */
+  EVALUE(STR_REPLACE_STRIP_CHAR_POST),
+  /** Auto-generated from RARE rule str-replace-strip-prefix */
+  EVALUE(STR_REPLACE_STRIP_PREFIX),
   /** Auto-generated from RARE rule str-replace-no-contains */
   EVALUE(STR_REPLACE_NO_CONTAINS),
   /** Auto-generated from RARE rule str-replace-find-base */
@@ -5187,6 +5224,8 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_REPLACE_ALL_ID),
   /** Auto-generated from RARE rule str-replace-all-self */
   EVALUE(STR_REPLACE_ALL_SELF),
+  /** Auto-generated from RARE rule str-replace-re-empty-match */
+  EVALUE(STR_REPLACE_RE_EMPTY_MATCH),
   /** Auto-generated from RARE rule str-replace-re-none */
   EVALUE(STR_REPLACE_RE_NONE),
   /** Auto-generated from RARE rule str-replace-re-all-none */
@@ -5273,6 +5312,14 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_LEQ_CONCAT_BASE_1),
   /** Auto-generated from RARE rule str-leq-concat-base-2 */
   EVALUE(STR_LEQ_CONCAT_BASE_2),
+  /** Auto-generated from RARE rule str-leq-concat-unify */
+  EVALUE(STR_LEQ_CONCAT_UNIFY),
+  /** Auto-generated from RARE rule str-leq-concat-unify-base-1 */
+  EVALUE(STR_LEQ_CONCAT_UNIFY_BASE_1),
+  /** Auto-generated from RARE rule str-leq-concat-unify-base-2 */
+  EVALUE(STR_LEQ_CONCAT_UNIFY_BASE_2),
+  /** Auto-generated from RARE rule str-leq-total */
+  EVALUE(STR_LEQ_TOTAL),
   /** Auto-generated from RARE rule str-lt-elim */
   EVALUE(STR_LT_ELIM),
   /** Auto-generated from RARE rule str-from-int-no-ctn-nondigit */
@@ -5301,6 +5348,10 @@ enum ENUM(ProofRewriteRule)
   EVALUE(STR_CONTAINS_REPL_SELF),
   /** Auto-generated from RARE rule str-contains-repl-tgt */
   EVALUE(STR_CONTAINS_REPL_TGT),
+  /** Auto-generated from RARE rule str-contains-repl-all-char */
+  EVALUE(STR_CONTAINS_REPL_ALL_CHAR),
+  /** Auto-generated from RARE rule str-contains-repl-all-char-false */
+  EVALUE(STR_CONTAINS_REPL_ALL_CHAR_FALSE),
   /** Auto-generated from RARE rule str-repl-repl-len-id */
   EVALUE(STR_REPL_REPL_LEN_ID),
   /** Auto-generated from RARE rule str-repl-repl-src-tgt-no-ctn */

@@ -2252,15 +2252,29 @@ def test_get_quantifier_elimination(tm, solver):
 
     ttm = TermManager()
     slv = Solver(ttm)
-    slv.setOption("produce-models", "true")
-    slv.checkSat()
-    xx = tm.mkVar(tm.getBooleanSort(), "x")
-    fforall = tm.mkTerm(
-            Kind.FORALL,
-            tm.mkTerm(Kind.VARIABLE_LIST, xx),
-            tm.mkTerm(Kind.OR, xx, tm.mkTerm(Kind.NOT, xx)))
     with pytest.raises(RuntimeError):
-        slv.getQuantifierElimination(fforall)
+        slv.getQuantifierElimination(forall)
+
+    # Without incremental solving, this is a query and cannot follow or
+    # precede another query.
+    slv = Solver(tm)
+    slv.setOption("incremental", "false")
+    slv.checkSat()
+    with pytest.raises(RuntimeError):
+        slv.getQuantifierElimination(forall)
+    slv = Solver(tm)
+    slv.setOption("incremental", "false")
+    slv.getQuantifierElimination(forall)
+    with pytest.raises(RuntimeError):
+        slv.getQuantifierElimination(forall)
+    with pytest.raises(RuntimeError):
+        slv.checkSat()
+    slv = Solver(tm)
+    slv.setOption("incremental", "true")
+    slv.checkSat()
+    slv.getQuantifierElimination(forall)
+    slv.getQuantifierElimination(forall)
+    slv.checkSat()
 
 
 def test_get_quantifier_elimination_disjunct(tm, solver):
@@ -2275,15 +2289,29 @@ def test_get_quantifier_elimination_disjunct(tm, solver):
 
     ttm = TermManager()
     slv = Solver(ttm)
-    slv.setOption("produce-models", "true")
-    slv.checkSat()
-    xx = tm.mkVar(tm.getBooleanSort(), "x")
-    fforall = tm.mkTerm(
-            Kind.FORALL,
-            tm.mkTerm(Kind.VARIABLE_LIST, xx),
-            tm.mkTerm(Kind.OR, xx, tm.mkTerm(Kind.NOT, xx)))
     with pytest.raises(RuntimeError):
-        slv.getQuantifierEliminationDisjunct(fforall)
+        slv.getQuantifierEliminationDisjunct(forall)
+
+    # Without incremental solving, this is a query and cannot follow or
+    # precede another query.
+    slv = Solver(tm)
+    slv.setOption("incremental", "false")
+    slv.checkSat()
+    with pytest.raises(RuntimeError):
+        slv.getQuantifierEliminationDisjunct(forall)
+    slv = Solver(tm)
+    slv.setOption("incremental", "false")
+    slv.getQuantifierEliminationDisjunct(forall)
+    with pytest.raises(RuntimeError):
+        slv.getQuantifierEliminationDisjunct(forall)
+    with pytest.raises(RuntimeError):
+        slv.checkSat()
+    slv = Solver(tm)
+    slv.setOption("incremental", "true")
+    slv.checkSat()
+    slv.getQuantifierEliminationDisjunct(forall)
+    slv.getQuantifierEliminationDisjunct(forall)
+    slv.checkSat()
 
 
 def test_get_version(solver):

@@ -10,12 +10,14 @@
 (define-cond-rule arith-int-div-total ((t Int) (s Int)) (not (= s 0)) (div t s) (div_total t s))
 (define-rule arith-int-div-total-one ((t Int)) (div_total t 1) t)
 (define-rule arith-int-div-total-zero ((t Int)) (div_total t 0) 0)
+(define-rule arith-int-div-total-zero-num ((t Int)) (div_total 0 t) 0)
 
 (define-cond-rule arith-int-div-total-neg ((t Int) (s Int)) (< s 0) (div_total t s) (- (div_total t (- s))))
 
 (define-cond-rule arith-int-mod-total ((t Int) (s Int)) (not (= s 0)) (mod t s) (mod_total t s))
 (define-rule arith-int-mod-total-one ((t Int)) (mod_total t 1) 0)
 (define-rule arith-int-mod-total-zero ((t Int)) (mod_total t 0) t)
+(define-rule arith-int-mod-total-zero-num ((t Int)) (mod_total 0 t) 0)
 
 (define-cond-rule arith-int-mod-total-neg ((t Int) (s Int)) (< s 0) (mod_total t s) (mod_total t (- s)))
 
@@ -57,6 +59,15 @@
   (not (= c 0))
   (mod_total (* ts (mod_total r c) ss) c)
   (mod_total (* ts r ss) c))
+
+; x and (* x x) have the same parity
+(define-rule arith-mod-two-square-1 ((xs Int :list) (x Int) (ys Int :list))
+  (mod_total (* xs x x ys) 2)
+  (mod_total (* xs x ys) 2))
+
+(define-rule arith-mod-two-square ((ts Int :list) (xs Int :list) (x Int) (ys Int :list) (ss Int :list))
+  (mod_total (+ ts (* xs x x ys) ss) 2)
+  (mod_total (+ ts (* xs x ys) ss) 2))
   
 (define-cond-rule arith-int-eq-conflict ((t Int) (c Real))
   (not (= (to_real (to_int c)) c))

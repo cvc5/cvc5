@@ -55,7 +55,6 @@ RewriteDbProofCons::RewriteDbProofCons(Env& env, RewriteDb* db)
 {
   NodeManager* nm = nodeManager();
   d_true = nm->mkConst(true);
-  d_false = nm->mkConst(false);
 }
 
 bool RewriteDbProofCons::prove(CDProof* cdp,
@@ -372,6 +371,20 @@ Node RewriteDbProofCons::preprocessClosureEq(CDProof* cdp,
       // the right hand side.
       eq = aiu.eqNode(bi);
       cdp->addStep(eqConv, ProofRule::TRANS, {eqq, eq}, {});
+      // The right hand side may also have unused variables, e.g. if it was
+      // obtained by removing only some of the unused variables of the left
+      // hand side, as the quantifiers rewriter does when a variable occurs
+      // only in a pattern. If removing them gives the same formula, prove eq
+      // by QUANT_UNUSED_VARS and symmetry.
+      Node biu = rr->rewriteViaRule(ProofRewriteRule::QUANT_UNUSED_VARS, bi);
+      if (biu == aiu)
+      {
+        Node eqqb = bi.eqNode(biu);
+        cdp->addTheoryRewriteStep(eqqb, ProofRewriteRule::QUANT_UNUSED_VARS);
+        cdp->addStep(eq, ProofRule::SYMM, {eqqb}, {});
+        // nothing remains to prove
+        eq = aiu.eqNode(aiu);
+      }
     }
     else
     {
@@ -1804,7 +1817,6 @@ Node RewriteDbProofCons::getRuleConclusion(const RewriteProofRule& rpr,
     Node placeholder = context[0][0];
     Node body = context[1];
     Node currConc = body;
-    Node currContext = placeholder;
     std::vector<Node> rews;
     for (size_t i = 0, size = steps.size(); i < size; ++i)
     {

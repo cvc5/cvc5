@@ -2350,12 +2350,7 @@ Node SequencesRewriter::rewriteMembership(TNode node)
     if (x.isConst())
     {
       size_t xlen = Word::getLength(x);
-      if (xlen == 0)
-      {
-        // e.g. (str.in.re "" (re.* (str.to.re x))) ----> true
-        return returnRewrite(node, d_true, Rewrite::RE_EMPTY_IN_STR_STAR);
-      }
-      else if (xlen == 1)
+      if (xlen == 1)
       {
         if (r[0].getKind() == Kind::STRING_TO_REGEXP)
         {
@@ -4236,6 +4231,16 @@ Node SequencesRewriter::rewritePrefixSuffix(Node n)
   {
     Node retNode = n[0].eqNode(n[1]);
     return returnRewrite(n, retNode, Rewrite::SUF_PREFIX_TO_EQS);
+  }
+
+  // (str.prefixof "A" (str.replace_all x "A" "c")) ---> false, and similarly
+  // for str.suffixof, if "A" has length one and "c" does not contain "A"
+  if (n[1].getKind() == Kind::STRING_REPLACE_ALL && n[1][1] == n[0]
+      && n[0].isConst() && Word::getLength(n[0]) == 1 && n[1][2].isConst()
+      && Word::find(n[1][2], n[0]) == std::string::npos)
+  {
+    Node ret = nodeManager()->mkConst(false);
+    return returnRewrite(n, ret, Rewrite::SUF_PREFIX_REPL_ALL);
   }
 
   Node val;

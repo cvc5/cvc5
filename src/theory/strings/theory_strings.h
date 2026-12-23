@@ -249,12 +249,7 @@ class TheoryStrings : public Theory
   void runStrategy(Theory::Effort e);
   /** print strings equivalence classes for debugging */
   std::string debugPrintStringsEqc();
-  /** Commonly used constants */
-  Node d_true;
-  Node d_false;
-  Node d_zero;
   Node d_one;
-  Node d_neg_one;
   /** The notify class */
   NotifyClass d_notify;
   /**

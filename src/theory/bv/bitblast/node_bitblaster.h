@@ -55,8 +55,6 @@ class NodeBitblaster : public TBitblaster<Node>, protected EnvObj
   /** Collect model values for all relevant terms given in 'relevantTerms'. */
   bool collectModelValues(TheoryModel* m, const std::set<Node>& relevantTerms);
 
-  prop::SatSolver* getSatSolver() override { Unreachable(); }
-
   /** Checks whether node is a variable introduced via `makeVariable`.*/
   bool isVariable(TNode node);
 

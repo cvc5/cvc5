@@ -155,6 +155,17 @@
   (= s (str.++ t1 t2 s))
   (= (@seq.empty_of_type (@type_of s)) (str.++ t1 t2)))
 
+; A mismatch after a shared prefix (suffix) rules out a match.
+(define-cond-rule str-prefixof-concat-clash ((xs ?Seq :list) (c ?Seq) (ys ?Seq :list) (d ?Seq) (zs ?Seq :list))
+  (and (= (str.len c) (str.len d)) (not (= c d)))
+  (str.prefixof (str.++ xs c ys) (str.++ xs d zs))
+  false)
+
+(define-cond-rule str-suffixof-concat-clash ((xs ?Seq :list) (c ?Seq) (ys ?Seq :list) (d ?Seq) (zs ?Seq :list))
+  (and (= (str.len c) (str.len d)) (not (= c d)))
+  (str.suffixof (str.++ ys c xs) (str.++ zs d xs))
+  false)
+
 (define-rule str-prefixof-elim ((s ?Seq) (t ?Seq))
   (str.prefixof s t)
   (= s (str.substr t 0 (str.len s))))
@@ -325,6 +336,19 @@
   (str.replace (str.++ c t ts) s r)
   (str.++ c (str.replace (str.++ t ts) s r)))
 
+; Like str-contains-strip-char-post, used with an explicitly grouped term.
+(define-cond-rule str-replace-strip-char-post ((t String) (c String) (s String) (r String))
+  (and (= (str.len c) 1) (not (str.suffixof s (str.++ t c))))
+  (str.replace (str.++ t c) s r)
+  (str.++ (str.replace t s r) c))
+
+; No match can start in p if it does not contain the first element of s.
+; For empty s the condition is false, since p contains the empty sequence.
+(define-cond-rule str-replace-strip-prefix ((p ?Seq) (t ?Seq) (s ?Seq) (r ?Seq))
+  (not (str.contains p (str.substr s 0 1)))
+  (str.replace (str.++ p t) s r)
+  (str.++ p (str.replace t s r)))
+
 (define-cond-rule str-replace-no-contains ((t ?Seq) (s ?Seq) (r ?Seq)) 
   (not (str.contains t s))
   (str.replace t s r)
@@ -362,10 +386,12 @@
   (str.replace x (str.substr y i j) z)
   (str.replace x (str.substr y i (+ (str.len x) 1)) z))
 
-(define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
-  (= (str.len s) 1)
-  (str.replace (str.++ ts t ss t) s r)
-  (str.++ (str.replace (str.++ ts t ss) s r) t))
+; A match of length at most one cannot straddle the boundary before u.
+; Any such match in u already occurs in t, including when t and u are equal.
+(define-cond-rule str-replace-one-pre ((t ?Seq) (s ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list) (u ?Seq))
+  (and (<= (str.len s) 1) (str.contains t u))
+  (str.replace (str.++ ts t ss u) s r)
+  (str.++ (str.replace (str.++ ts t ss) s r) u))
 
 (define-rule str-replace-find-pre ((t ?Seq) (r ?Seq) (ts ?Seq :list) (ss ?Seq :list))
   (str.replace (str.++ ts t ss) t r)
@@ -403,6 +429,11 @@
   (not (= (str.len t) 0))
   (str.replace_all t t s)
   s)
+
+(define-cond-rule str-replace-re-empty-match ((t String) (r RegLan) (s String))
+  (str.in_re "" r)
+  (str.replace_re t r s)
+  (str.++ s t))
 
 (define-rule str-replace-re-none ((t ?Seq) (r ?Seq))
   (str.replace_re t re.none r)
@@ -603,6 +634,22 @@
   (str.<= t (str.++ s1 s2))
   (str.<= t s1))
 
+(define-rule str-leq-concat-unify ((s String) (t1 String) (t2 String :list) (r1 String) (r2 String :list))
+  (str.<= (str.++ s t1 t2) (str.++ s r1 r2))
+  (str.<= (str.++ t1 t2) (str.++ r1 r2)))
+
+(define-rule str-leq-concat-unify-base-1 ((s String) (t1 String) (t2 String :list))
+  (str.<= (str.++ s t1 t2) s)
+  (= (str.++ t1 t2) ""))
+
+(define-rule str-leq-concat-unify-base-2 ((s String) (t1 String) (t2 String :list))
+  (str.<= s (str.++ s t1 t2))
+  true)
+
+(define-rule str-leq-total ((s String) (t String))
+  (str.<= s t)
+  (or (= s t) (not (str.<= t s))))
+
 (define-rule str-lt-elim ((s String) (t String))
   (str.< s t)
   (and (not (= s t)) (str.<= s t)))
@@ -668,6 +715,16 @@
 (define-rule str-contains-repl-tgt ((x ?Seq) (y ?Seq) (z ?Seq))
   (str.contains (str.replace x y z) z)
   (or (str.contains x y) (str.contains x z)))
+
+(define-cond-rule str-contains-repl-all-char ((x ?Seq) (y ?Seq) (z ?Seq))
+  (= (str.len y) 1)
+  (str.contains (str.replace_all x y z) y)
+  (and (str.contains x y) (str.contains z y)))
+
+(define-cond-rule str-contains-repl-all-char-false ((x ?Seq) (y ?Seq) (z ?Seq))
+  (and (= (str.len y) 1) (not (str.contains z y)))
+  (str.contains (str.replace_all x y z) y)
+  false)
 
 (define-cond-rule str-repl-repl-len-id ((x ?Seq) (y ?Seq))
   (>= (str.len y) (str.len x))

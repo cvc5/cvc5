@@ -56,8 +56,6 @@ class Info
 {
  public:
   context::CDO<bool> isNonLinear;
-  context::CDO<bool> rIntro1Applied;
-  context::CDO<TNode> modelRep;
   context::CDO<TNode> constArr;
   context::CDO<TNode> weakEquivPointer;
   context::CDO<TNode> weakEquivIndex;
@@ -145,9 +143,6 @@ class ArrayInfo
   void addInStore(const TNode a, const TNode st);
 
   void setNonLinear(const TNode a);
-  void setRIntro1Applied(const TNode a);
-  void setModelRep(const TNode a, const TNode rep);
-
   void setConstArr(const TNode a, const TNode constArr);
   void setWeakEquivPointer(const TNode a, const TNode pointer);
   void setWeakEquivIndex(const TNode a, const TNode index);
@@ -160,10 +155,6 @@ class ArrayInfo
   const Info* getInfo(const TNode a) const;
 
   bool isNonLinear(const TNode a) const;
-
-  bool rIntro1Applied(const TNode a) const;
-
-  const TNode getModelRep(const TNode a) const;
 
   const TNode getConstArr(const TNode a) const;
   const TNode getWeakEquivPointer(const TNode a) const;

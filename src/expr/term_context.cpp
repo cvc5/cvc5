@@ -70,19 +70,6 @@ bool RtfTermContext::hasNestedTermChildren(TNode t)
          && k != Kind::BITVECTOR_EAGER_ATOM;
 }
 
-uint32_t InQuantTermContext::initialValue() const { return 0; }
-
-uint32_t InQuantTermContext::computeValue(TNode t,
-                                          uint32_t tval,
-                                          CVC5_UNUSED size_t index) const
-{
-  return t.isClosure() ? 1 : tval;
-}
-
-uint32_t InQuantTermContext::getValue(bool inQuant) { return inQuant ? 1 : 0; }
-
-bool InQuantTermContext::inQuant(uint32_t val) { return val == 1; }
-
 uint32_t PolarityTermContext::initialValue() const
 {
   // by default, we have true polarity
@@ -117,11 +104,6 @@ uint32_t PolarityTermContext::computeValue(TNode t,
       break;
   }
   return 0;
-}
-
-uint32_t PolarityTermContext::getValue(bool hasPol, bool pol)
-{
-  return hasPol ? (pol ? 2 : 1) : 0;
 }
 
 void PolarityTermContext::getFlags(uint32_t val, bool& hasPol, bool& pol)

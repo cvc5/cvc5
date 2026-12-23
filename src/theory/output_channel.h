@@ -45,8 +45,6 @@ class OutputChannel
   friend class internal::TheoryEngine;
 
  public:
-  /** Default constructor */
-  OutputChannel();
   /** Constructor for use by theory */
   OutputChannel(StatisticsRegistry& sr,
                 TheoryEngine* engine,
@@ -168,7 +166,6 @@ class OutputChannel
   class Statistics
   {
    public:
-    Statistics();
     Statistics(StatisticsRegistry& sr, const std::string& statPrefix);
     /** Number of calls to conflict, propagate, lemma, preferPhase */
     IntStat conflicts, propagations, lemmas, preferPhase, trustedConflicts,
@@ -176,8 +173,6 @@ class OutputChannel
   };
   /** The theory engine we're communicating with. */
   TheoryEngine* d_engine;
-  /** The name of the owner of this channel. */
-  std::string d_name;
   /** The statistics of the theory interractions. */
   Statistics d_statistics;
   /** The theory owning this channel. */

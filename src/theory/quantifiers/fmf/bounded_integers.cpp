@@ -674,7 +674,6 @@ void BoundedIntegers::checkOwnership(Node f)
 
   if (bound_success)
   {
-    d_bound_quants.push_back(f);
     DecisionManager* dm = d_qim.getDecisionManager();
     for (unsigned i = 0; i < d_set[f].size(); i++)
     {

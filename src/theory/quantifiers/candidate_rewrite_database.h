@@ -45,8 +45,6 @@ class CandidateRewriteDatabase : public ExprMiner
    * Constructor
    * @param env Reference to the environment
    * @param doCheck Whether to check rewrite rules using subsolvers.
-   * @param rewAccel Whether to construct symmetry breaking lemmas based on
-   * discovered rewrites (see option sygusRewSynthAccel()).
    * @param filterPairs Whether to filter rewrite pairs using filtering
    * techniques from the SAT 2019 paper above.
    * @param rec Whether we are recursively finding rules for all subterms
@@ -54,27 +52,11 @@ class CandidateRewriteDatabase : public ExprMiner
    */
   CandidateRewriteDatabase(Env& env,
                            bool doCheck,
-                           bool rewAccel = false,
                            bool filterPairs = true,
                            bool rec = false);
   ~CandidateRewriteDatabase() {}
   /**  Initialize this class */
   void initialize(const std::vector<Node>& var, SygusSampler* ss) override;
-  /**  Initialize this class
-   *
-   * Serves the same purpose as the above function, but we will be using
-   * sygus to enumerate terms and generate samples.
-   *
-   * tds : pointer to sygus term database. We use the extended rewriter of this
-   * database when computing candidate rewrites,
-   * f : a term of some SyGuS datatype type whose values we will be
-   * testing under the free variables in the grammar of f. This is the
-   * "candidate variable" CegConjecture::d_candidates.
-   */
-  void initializeSygus(const std::vector<Node>& vars,
-                       TermDbSygus* tds,
-                       Node f,
-                       SygusSampler* ss);
   /** add term
    *
    * Notifies this class that the solution sol was enumerated. This may
@@ -93,29 +75,12 @@ class CandidateRewriteDatabase : public ExprMiner
    * the argument rec.
    */
   bool addTerm(Node sol, std::vector<Node>& rewrites) override;
-  /** Enable the (extended) rewriter for this class */
-  void enableExtendedRewriter();
-  /** Was the given rewrite verified? */
-  bool wasVerified(const Node& rewrite) const;
 
  private:
-  /** (required) pointer to the sygus term database of d_qe */
-  TermDbSygus* d_tds;
-  /** Whether we use the extended rewriter */
-  bool d_useExtRewriter;
-  /** the function-to-synthesize we are testing (if sygus) */
-  Node d_candidate;
   /** whether we are checking equivalence using subsolver */
   bool d_doCheck;
-  /**
-   * If true, we use acceleration for symmetry breaking rewrites (see option
-   * sygusRewSynthAccel()).
-   */
-  bool d_rewAccel;
   /** if true, we filter pairs of terms to check equivalence */
   bool d_filterPairs;
-  /** whether we are using sygus */
-  bool d_using_sygus;
   /** Whether we check rewrite rules for all subterms added to this class */
   bool d_rec;
   /** candidate rewrite filter */
@@ -124,8 +89,6 @@ class CandidateRewriteDatabase : public ExprMiner
   std::unordered_map<Node, Node> d_add_term_cache;
   /** The options for subsolver calls */
   Options d_subOptions;
-  /** The set of rewrites that succeeded verification */
-  std::unordered_set<Node> d_verified;
 };
 
 }  // namespace quantifiers

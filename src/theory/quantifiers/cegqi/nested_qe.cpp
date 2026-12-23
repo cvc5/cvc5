@@ -89,8 +89,14 @@ Node NestedQe::doNestedQe(Env& env, Node q, bool keepTopLevel)
     }
     // just do ordinary quantifier elimination
     Node qqe = doQe(env, q);
+    if (qqe == q)
+    {
+      Trace("cegqi-nested-qe-debug") << "...failed ordinary qe" << std::endl;
+      return qOrig;
+    }
     Trace("cegqi-nested-qe-debug") << "...did ordinary qe" << std::endl;
-    return qqe;
+    // if the input was existential, q is its negation
+    return inputExists ? qqe.negate() : qqe;
   }
   Trace("cegqi-nested-qe-debug")
       << "..." << nqs.size() << " nested quantifiers" << std::endl;
@@ -107,10 +113,11 @@ Node NestedQe::doNestedQe(Env& env, Node q, bool keepTopLevel)
     Node nqqe = doNestedQe(env, nqk);
     if (nqqe == nqk)
     {
-      // failed
+      // failed, return the original formula, not q, which is its negation if
+      // it was existential
       Trace("cegqi-nested-qe-debug")
           << "...failed to apply to nested" << std::endl;
-      return q;
+      return qOrig;
     }
     snqe.add(nqk, nqqe);
   }
@@ -135,18 +142,19 @@ Node NestedQe::doQe(Env& env, Node q)
 {
   Assert(q.getKind() == Kind::FORALL);
   Trace("cegqi-nested-qe") << "  Apply qe to " << q << std::endl;
-  q = NodeManager::mkNode(Kind::EXISTS, q[0], q[1].negate());
+  Node qe = NodeManager::mkNode(Kind::EXISTS, q[0], q[1].negate());
   std::unique_ptr<SolverEngine> smt_qe;
   Options subOptions;
   subOptions.copyValues(env.getOptions());
   smt::SetDefaults::disableChecking(subOptions);
   SubsolverSetupInfo ssi(env, subOptions);
   initializeSubsolver(env.getNodeManager(), smt_qe, ssi);
-  Node qqe = smt_qe->getQuantifierElimination(q, true);
+  Node qqe = smt_qe->getQuantifierElimination(qe, true);
   if (expr::hasBoundVar(qqe))
   {
     Trace("cegqi-nested-qe") << "  ...failed QE" << std::endl;
-    //...failed to apply
+    // failed to apply, return the original formula, not qe, which is its
+    // negation
     return q;
   }
   Node res = qqe.negate();

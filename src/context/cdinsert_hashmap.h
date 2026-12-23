@@ -14,8 +14,6 @@
  * It is significantly lighter in memory usage than CDHashMap.
  *
  * See also:
- *  CDTrailHashMap : A lightweight CD hash map with poor iteration
- *    characteristics and some quirks in usage.
  *  CDHashMap : A fully featured CD hash map. (The closest to <ext/hash_map>)
  *
  * Notes:
@@ -119,17 +117,6 @@ class InsertHashMap
   }
 
   /**
-   * Inserts an element into the map, and pushes its key to the front
-   * of the stack. The key inserted must be not be currently mapped.
-   */
-  void push_front(const Key& k, const Data& d)
-  {
-    Assert(!contains(k));
-    d_hashMap.insert(std::make_pair(k, d));
-    d_keys.push_front(k);
-  }
-
-  /**
    * Inserts an element into the map, and pushes its key onto the
    * back on the stack.  The key inserted must be not be currently mapped.
    */
@@ -138,19 +125,6 @@ class InsertHashMap
     Assert(!contains(k));
     d_hashMap.insert(std::make_pair(k, d));
     d_keys.push_back(k);
-  }
-
-  /**
-   * Pops the key at the front of the list off and removes its key from the map.
-   */
-  void pop_front()
-  {
-    Assert(!empty());
-    const Key& front = d_keys.front();
-    d_hashMap.erase(front);
-
-    Trace("TrailHashMap") << "TrailHashMap pop_front " << size() << std::endl;
-    d_keys.pop_front();
   }
 
   /**

@@ -107,6 +107,19 @@ void SmtSolver::finishInit()
 
 void SmtSolver::resetAssertions()
 {
+  d_asserts.setAssumptions({});
+  d_pp.clearLearnedLiterals();
+  if (!options().base.incrementalSolving)
+  {
+    // The theories may maintain query-dependent data outside of the user
+    // context (e.g., the instantiation trie). Recreate them in this case.
+    d_pp.cleanup();
+    d_propEngine.reset(nullptr);
+    d_theoryEngine.reset(nullptr);
+    finishInit();
+    return;
+  }
+
   /* Create new PropEngine.
    * First force destruction of referenced PropEngine to enforce that
    * statistics are unregistered by the obsolete PropEngine object before
@@ -199,10 +212,6 @@ void SmtSolver::assertToInternal(preprocessing::AssertionPipeline& ap,
   if (ap.isRefutationUnsound())
   {
     d_theoryEngine->setRefutationUnsound(theory::IncompleteId::PREPROCESSING);
-  }
-  if (ap.isModelUnsound())
-  {
-    d_theoryEngine->setModelUnsound(theory::IncompleteId::PREPROCESSING);
   }
   // get the assertions
   const std::vector<Node>& assertions = ap.ref();

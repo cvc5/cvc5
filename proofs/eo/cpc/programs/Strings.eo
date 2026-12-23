@@ -2269,6 +2269,17 @@
   )
 )
 
+; program: $str_tail
+; args:
+; - s (Seq U): A nonempty flattened string or sequence.
+; return: The list after removing its first element.
+(program $str_tail ((U Type) (c (Seq U)) (s (Seq U) :list))
+  :signature ((Seq U)) (Seq U)
+  (
+  (($str_tail (str.++ c s)) s)
+  )
+)
+
 ; program: $str_overlap_rec
 ; args:
 ; - s (Seq U): The first string, expected to be in flattened form.
@@ -2276,8 +2287,8 @@
 ; return: >
 ;   The minimum number of characters that must be skipped in s before
 ;   string t can be compatible with it. See examples below.
-(program $str_overlap_rec ((s String) (s1 String :list) (t String))
-  :signature (String String) Int
+(program $str_overlap_rec ((U Type) (s (Seq U)) (s1 (Seq U) :list) (t (Seq U)))
+  :signature ((Seq U) (Seq U)) Int
   (
   (($str_overlap_rec (str.++ s s1) t)
     (eo::ite ($str_is_compatible (str.++ s s1) t)

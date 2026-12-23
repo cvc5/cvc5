@@ -91,26 +91,9 @@ class CVC5_EXPORT ParserState
   /** Get the associated solver. */
   Solver* getSolver() const;
 
-  /** Enable semantic checks during parsing. */
-  void enableChecks() { d_checksEnabled = true; }
-
-  /** Disable semantic checks during parsing. Disabling checks may lead to
-   * crashes on bad inputs. */
-  void disableChecks() { d_checksEnabled = false; }
-
-  /** Enable strict parsing, according to the language standards. */
-  void enableStrictMode() { d_parsingMode = ParsingMode::STRICT; }
-
-  /** Disable strict parsing. Allows certain syntactic infelicities to
-      pass without comment. */
-  void disableStrictMode() { d_parsingMode = ParsingMode::DEFAULT; }
-
   bool strictModeEnabled() { return d_parsingMode == ParsingMode::STRICT; }
 
   bool lenientModeEnabled() { return d_parsingMode == ParsingMode::LENIENT; }
-
-  const std::string& getForcedLogic() const;
-  bool logicIsForced() const;
 
   /** Expose the functionality from SMT/SMT2 parsers, while making
       implementation optional by returning false by default. */
@@ -423,13 +406,6 @@ class CVC5_EXPORT ParserState
    */
   Term applyTypeAscription(Term t, Sort s);
 
-  /**
-   * Add an operator to the current legal set.
-   *
-   * @param kind the built-in operator to add
-   */
-  void addOperator(Kind kind);
-
   /** Is fun a function (or function-like thing)?
    * Currently this means its type is either a function, constructor, tester, or
    * selector.
@@ -446,25 +422,6 @@ class CVC5_EXPORT ParserState
   //-------------------- end callbacks to parser
   /** Issue a warning to the user, but only once per attribute. */
   void attributeNotSupported(const std::string& attr);
-
-  /**
-   * If we are parsing only, don't raise an exception; if we are not,
-   * raise a parse error with the given message.  There is no actual
-   * parse error, everything is as expected, but we cannot create the
-   * Expr, Type, or other requested thing yet due to internal
-   * limitations.  Even though it's not a parse error, we throw a
-   * parse error so that the input line and column information is
-   * available.
-   *
-   * Think quantifiers.  We don't have a TheoryQuantifiers yet, so we
-   * have no kind::FORALL or kind::EXISTS.  But we might want to
-   * support parsing quantifiers (just not doing anything with them).
-   * So this mechanism gives you a way to do it with --parse-only.
-   */
-  void unimplementedFeature(const std::string& msg)
-  {
-    parseError("Unimplemented feature: " + msg);
-  }
 
   /**
    * Gets the current declaration level.
@@ -586,29 +543,15 @@ class CVC5_EXPORT ParserState
    */
   internal::parser::SymbolTable* d_symtab;
 
-  /** Are semantic checks enabled during parsing? */
-  bool d_checksEnabled;
-
   /** Are we parsing in strict mode? */
   ParsingMode d_parsingMode;
 
   /** Are we in parse-only mode? */
   bool d_parseOnly;
 
-  /** The set of operators available in the current logic. */
-  std::set<Kind> d_logicOperators;
-
   /** The set of attributes already warned about. */
   std::set<std::string> d_attributesWarnedAbout;
 
-  /**
-   * "Preemption commands": extra commands implied by subterms that
-   * should be issued before the currently-being-parsed command is
-   * issued.  Used to support SMT-LIBv2 ":named" attribute on terms.
-   *
-   * Owns the memory of the Commands in the queue.
-   */
-  std::list<Command*> d_commandQueue;
   /** A cache of variables, for implementing bindBoundVar when fresh is false */
   std::map<std::pair<std::string, Sort>, Term> d_varCache;
 }; /* class Parser */

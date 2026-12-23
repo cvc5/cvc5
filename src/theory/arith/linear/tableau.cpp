@@ -194,29 +194,6 @@ void Tableau::substitutePlusTimesConstant(ArithVar to,
   }
 }
 
-uint32_t Tableau::rowComplexity(ArithVar basic) const
-{
-  uint32_t complexity = 0;
-  for (RowIterator i = basicRowIterator(basic); !i.atEnd(); ++i)
-  {
-    const Entry& e = *i;
-    complexity += e.getCoefficient().complexity();
-  }
-  return complexity;
-}
-
-double Tableau::avgRowComplexity() const
-{
-  double sum = 0;
-  uint32_t rows = 0;
-  for (BasicIterator i = beginBasic(), i_end = endBasic(); i != i_end; ++i)
-  {
-    sum += rowComplexity(*i);
-    rows++;
-  }
-  return (rows == 0) ? 0 : (sum / rows);
-}
-
 void Tableau::printBasicRow(ArithVar basic, std::ostream& out)
 {
   printRow(basicToRowIndex(basic), out);
