@@ -1506,7 +1506,11 @@ std::string SolverEngine::getModelInternal(
       // skip if not in model core
       continue;
     }
-    Node value = tm->getValue(valueTerms[i]);
+    // As in getValue, we must expand definitions in the solved form of the
+    // term, e.g. so that a division by zero is evaluated via its skolem
+    // function.
+    Node v = d_smtSolver->getPreprocessor()->applySubstitutions(valueTerms[i]);
+    Node value = tm->getValue(d_expDef->expandDefinitions(v));
     m.addDeclarationTerm(n, value);
   }
   // for separation logic
