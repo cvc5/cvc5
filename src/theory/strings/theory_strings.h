@@ -177,6 +177,17 @@ class TheoryStrings : public Theory
   }; /* class TheoryStrings::NotifyClass */
   /** compute care graph */
   void computeCareGraph() override;
+  /**
+   * Add care pairs between the length terms of equivalence classes of
+   * string-like types whose cardinality is finite (e.g. sequences of Booleans).
+   *
+   * Model construction for such types must assign distinct values to all
+   * equivalence classes whose lengths have the same value, and the cardinality
+   * inference (BaseSolver::checkCardinality) only accounts for lengths that are
+   * known to be equal. Hence, we require that theory combination decides
+   * equalities between length terms that may have the same value in the model.
+   */
+  void computeCareGraphLength();
   /** notify shared term */
   void notifySharedTerm(TNode n) override;
   /** Collect model info for type tn
