@@ -3892,6 +3892,8 @@ set(regress_1_tests
   regress1/quantifiers/pivc-deq-cong.smt2
   regress1/quantifiers/pool-decidable-arrays-1.smt2
   regress1/quantifiers/pool-example.smt2
+  regress1/quantifiers/pool-incremental.smt2
+  regress1/quantifiers/pool-skolem-incremental.smt2
   regress1/quantifiers/pool-tuple.smt2
   regress1/quantifiers/prenex-scholl-smt08_RNDPRE_RNDPRE_4_6.smt2
   regress1/quantifiers/proj-issue151-2.smt2

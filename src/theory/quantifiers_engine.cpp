@@ -25,6 +25,7 @@
 #include "theory/quantifiers/fmf/model_builder.h"
 #include "theory/quantifiers/ieval/inst_evaluator_manager.h"
 #include "theory/quantifiers/quant_module.h"
+#include "theory/quantifiers/quantifiers_attributes.h"
 #include "theory/quantifiers/quantifiers_inference_manager.h"
 #include "theory/quantifiers/quantifiers_modules.h"
 #include "theory/quantifiers/quantifiers_registry.h"
@@ -839,7 +840,13 @@ bool QuantifiersEngine::getSynthSolutions(
 }
 void QuantifiersEngine::declarePool(Node p, const std::vector<Node>& initValue)
 {
-  d_treg.declarePool(p, initValue);
+  Assert(!p.hasAttribute(PoolAttribute()));
+  for (const Node& i : initValue)
+  {
+    AssertEqual(i.getType(), p.getType().getSetElementType());
+  }
+  p.setAttribute(PoolAttribute(),
+                 nodeManager()->mkNode(Kind::SEXPR, initValue));
 }
 
 void QuantifiersEngine::declareOracleFun(Node f)
