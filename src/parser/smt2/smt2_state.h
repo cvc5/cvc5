@@ -125,9 +125,10 @@ class Smt2State : public ParserState
                          const std::vector<std::string>& symbols);
   /**
    * Make the operator for kind k that is indexed by the given symbols.
-   * The arguments are passed for the purposes of resolving overloading.
-   * For example, this method is used to construct the proper tester. This
-   * requires knowing the type of the (first) argument in args.
+   * This method is used to construct testers and updaters, whose index is the
+   * name of a constructor or selector. This name is looked up in the datatype
+   * that is the sort of the first argument in args. In particular, it is
+   * independent of the current scope, where the name may be shadowed.
    */
   Term mkIndexedOp(Kind k,
                    const std::vector<std::string>& symbols,
