@@ -1,0 +1,10 @@
+; REQUIRES: unrestricted-mode
+(set-logic HO_ALL)
+(set-info :status unsat)
+(declare-const A (Bag Int))
+(declare-const B (Bag Int))
+(declare-const C (Bag Int))
+(assert (= (bag.union_disjoint A B) (bag.union_max C (bag 3 2))))
+(assert (not (= (bag.map (lambda ((x Int)) (div x 2)) (bag.union_max C (bag 3 2)))
+                (bag.union_disjoint (bag.map (lambda ((x Int)) (div x 2)) A) (bag.map (lambda ((x Int)) (div x 2)) B)))))
+(check-sat)

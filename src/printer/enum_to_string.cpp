@@ -80,6 +80,10 @@ const char* toString(cvc5::SkolemId id)
     case cvc5::SkolemId::BAGS_MAP_INDEX: return "bags_map_index";
     case cvc5::SkolemId::BAGS_MAP_SUM: return "bags_map_sum";
     case cvc5::SkolemId::BAGS_DEQ_DIFF: return "bags_deq_diff";
+    case cvc5::SkolemId::BAGS_FOLD_SUM: return "bags_fold_sum";
+    case cvc5::SkolemId::BAGS_FOLD_WITNESS: return "bags_fold_witness";
+    case cvc5::SkolemId::BAGS_FOLD_REST: return "bags_fold_rest";
+    case cvc5::SkolemId::BAGS_FOLD_LAST: return "bags_fold_last";
     case cvc5::SkolemId::TABLES_GROUP_PART: return "tables_group_part";
     case cvc5::SkolemId::TABLES_GROUP_PART_ELEMENT:
       return "tables_group_part_element";

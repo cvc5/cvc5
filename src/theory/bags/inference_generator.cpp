@@ -17,7 +17,9 @@
 #include "expr/dtype_cons.h"
 #include "expr/emptybag.h"
 #include "expr/skolem_manager.h"
+#include "options/bags_options.h"
 #include "theory/bags/bags_utils.h"
+#include "theory/bags/fold_solver.h"
 #include "theory/bags/inference_manager.h"
 #include "theory/bags/solver_state.h"
 #include "theory/datatypes/project_op.h"
@@ -41,12 +43,16 @@ InferenceGenerator::InferenceGenerator(Env& env,
       d_nm(env.getNodeManager()),
       d_sm(d_nm->getSkolemManager()),
       d_state(state),
-      d_im(im)
+      d_im(im),
+      d_fold(nullptr),
+      d_mapImages(userContext())
 {
   d_true = d_nm->mkConst(true);
   d_zero = d_nm->mkConstInt(Rational(0));
   d_one = d_nm->mkConstInt(Rational(1));
 }
+
+void InferenceGenerator::setFoldSolver(FoldSolver* fold) { d_fold = fold; }
 
 void InferenceGenerator::registerCountTerm(Node n)
 {
@@ -268,6 +274,12 @@ Node InferenceGenerator::getMultiplicityTerm(Node element, Node bag)
   return count;
 }
 
+Node InferenceGenerator::getMapSkolem(Node n)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  return registerAndAssertSkolemLemma(n);
+}
+
 InferInfo InferenceGenerator::countDefinition(Node n, Node e, InferenceId id)
 {
   InferInfo inferInfo(d_im, id);
@@ -375,7 +387,13 @@ Node InferenceGenerator::mkApplyFunction(const Node& f, const Node& x)
   {
     return d_nm->mkNode(Kind::APPLY_UF, f, x);
   }
-  return rewrite(d_nm->mkNode(Kind::APPLY_UF, lambda, x));
+  Node ret = rewrite(d_nm->mkNode(Kind::APPLY_UF, lambda, x));
+  if (d_fold != nullptr)
+  {
+    // the bag.fold terms of the body are the skolems of the fold solver
+    ret = rewrite(d_fold->purify(ret));
+  }
+  return ret;
 }
 
 InferInfo InferenceGenerator::mapDownInjective(Node n, Node y)
@@ -397,19 +415,83 @@ InferInfo InferenceGenerator::mapDownInjective(Node n, Node y)
   // because f is injective: for an arbitrary f the multiplicity of y in
   // (bag.map f A) is the sum of the multiplicities of its whole preimage, so
   // a single witness does not discharge it.
-  bool preimageFound = false;
+  // the element of A that maps to y, and the term for its image
+  Node preimage;
+  Node image;
   const std::set<Node>& aElements = d_state->getElements(A);
   for (const Node& x : aElements)
   {
-    if (d_state->areEqual(mkApplyFunction(f, x), y))
+    Node fx = mkApplyFunction(f, x);
+    if (d_state->areEqual(fx, y))
     {
-      preimageFound = true;
+      preimage = x;
+      image = fx;
       break;
     }
   }
-  if (preimageFound)
+  if (preimage.isNull())
   {
-    inferInfo.d_conclusion = d_true;
+    // A term of the class of y may be the term (f x0) of an earlier inference
+    // for an element x0 of A. The test above misses it if (f x) is another
+    // term for the representative x of x0, as when x0 is a skolem k and x is
+    // (tuple ((_ tuple.select 0) k)).
+    eq::EqualityEngine* ee = d_state->getEqualityEngine();
+    std::vector<Node> terms;
+    if (ee->hasTerm(y))
+    {
+      eq::EqClassIterator it =
+          eq::EqClassIterator(ee->getRepresentative(y), ee);
+      while (!it.isFinished())
+      {
+        terms.push_back(*it);
+        ++it;
+      }
+    }
+    else
+    {
+      terms.push_back(y);
+    }
+    for (const Node& t : terms)
+    {
+      context::CDHashMap<Node, Node>::iterator iti =
+          d_mapImages.find(d_nm->mkNode(Kind::SEXPR, n, t));
+      if (iti == d_mapImages.end())
+      {
+        continue;
+      }
+      for (const Node& x : aElements)
+      {
+        if (d_state->areEqual(x, iti->second))
+        {
+          preimage = iti->second;
+          image = t;
+          break;
+        }
+      }
+      if (!preimage.isNull())
+      {
+        break;
+      }
+    }
+  }
+  if (!preimage.isNull())
+  {
+    if (d_fold == nullptr || !options().bags.bagsMapMembers)
+    {
+      inferInfo.d_conclusion = d_true;
+      return inferInfo;
+    }
+    // mapUpInjective is only applied to the elements that occur in A, so the
+    // multiplicities of y and of its preimage are related here:
+    //   (=> (= y (f x)) (= (bag.count y (bag.map f A)) (bag.count x A)))
+    Node mapSkolem = registerAndAssertSkolemLemma(n);
+    Node countY = getMultiplicityTerm(y, mapSkolem);
+    Node countX = getMultiplicityTerm(preimage, A);
+    if (y != image)
+    {
+      inferInfo.d_premises.push_back(y.eqNode(image));
+    }
+    inferInfo.d_conclusion = countY.eqNode(countX);
     return inferInfo;
   }
 
@@ -422,6 +504,7 @@ InferInfo InferenceGenerator::mapDownInjective(Node n, Node y)
   Node countX = getMultiplicityTerm(x, A);
 
   Node f_x = mkApplyFunction(f, x);
+  d_mapImages[d_nm->mkNode(Kind::SEXPR, n, f_x)] = x;
   Node y_equals_f_x = y.eqNode(f_x);
 
   // Since f is injective, x is the only candidate preimage of y. So the
@@ -450,10 +533,23 @@ InferInfo InferenceGenerator::mapUpInjective(Node n, Node x)
   Node countA = getMultiplicityTerm(x, A);
   registerCountTerm(countA);
   Node f_x = mkApplyFunction(f, x);
+  d_mapImages[d_nm->mkNode(Kind::SEXPR, n, f_x)] = x;
   Node mapSkolem = registerAndAssertSkolemLemma(n);
   Node countN = getMultiplicityTerm(f_x, mapSkolem);
   registerCountTerm(countN);
   inferInfo.d_conclusion = countA.eqNode(countN);
+  return inferInfo;
+}
+
+InferInfo InferenceGenerator::mapCount(Node n, Node y, Node sum)
+{
+  Assert(n.getKind() == Kind::BAG_MAP && n[1].getType().isBag());
+  AssertEqual(y.getType(), n[0].getType().getRangeType());
+
+  InferInfo inferInfo(d_im, InferenceId::BAGS_MAP_COUNT);
+  Node mapSkolem = registerAndAssertSkolemLemma(n);
+  Node countY = getMultiplicityTerm(y, mapSkolem);
+  inferInfo.d_conclusion = countY.eqNode(sum);
   return inferInfo;
 }
 
@@ -470,6 +566,10 @@ InferInfo InferenceGenerator::mapUp1(Node n, Node x)
   Node countA = getMultiplicityTerm(x, A);
   registerCountTerm(countA);
   Node f_x = BagsUtils::mkApply(d_nm, f, x);
+  if (d_fold != nullptr)
+  {
+    f_x = d_fold->purify(f_x);
+  }
   Node mapSkolem = registerAndAssertSkolemLemma(n);
   Node countN = getMultiplicityTerm(f_x, mapSkolem);
   registerCountTerm(countN);

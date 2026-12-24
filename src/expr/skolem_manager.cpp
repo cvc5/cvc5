@@ -539,6 +539,24 @@ TypeNode SkolemManager::getTypeFor(SkolemId id,
       Assert(cacheVals[0].getType().isFunction());
       return cacheVals[0].getType().getArgTypes()[0];
     }
+    case SkolemId::BAGS_FOLD_WITNESS:
+    case SkolemId::BAGS_FOLD_LAST:
+    {
+      Assert(cacheVals.size() == 2);
+      Assert(cacheVals[1].getType().isBag());
+      return cacheVals[1].getType().getBagElementType();
+    }
+    case SkolemId::BAGS_FOLD_REST:
+    {
+      Assert(cacheVals.size() == 2);
+      return cacheVals[0].getType();
+    }
+    case SkolemId::BAGS_FOLD_SUM:
+    {
+      Assert(cacheVals.size() == 2);
+      Assert(cacheVals[0].getType().isFunction());
+      return cacheVals[0].getType().getRangeType();
+    }
     case SkolemId::SHARED_SELECTOR:
     {
       Assert(cacheVals.size() == 3);
@@ -669,6 +687,10 @@ size_t SkolemManager::getNumIndicesForSkolemId(SkolemId id) const
     case SkolemId::STRINGS_DEQ_DIFF:
     case SkolemId::BAGS_DEQ_DIFF:
     case SkolemId::TABLES_GROUP_PART_ELEMENT:
+    case SkolemId::BAGS_FOLD_SUM:
+    case SkolemId::BAGS_FOLD_WITNESS:
+    case SkolemId::BAGS_FOLD_REST:
+    case SkolemId::BAGS_FOLD_LAST:
     case SkolemId::RELATIONS_GROUP_PART_ELEMENT:
     case SkolemId::SETS_DEQ_DIFF:
     case SkolemId::SETS_MAP_DOWN_ELEMENT:
