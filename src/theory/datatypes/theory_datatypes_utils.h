@@ -103,6 +103,13 @@ size_t cindexOf(Node n);
  * Get the datatype of n.
  */
 CVC5_NO_DANGLING const DType& datatypeOf(Node n);
+/**
+ * Add type ascriptions to all constructors of parametric datatypes in n that do
+ * not have one, e.g. (cons 1 (as nil (List Int))) is converted to
+ * ((as cons (List Int)) 1 (as nil (List Int))). This is the normal form for
+ * constructor terms that is ensured by the datatypes rewriter.
+ */
+Node ascribeConstructors(const Node& n);
 /** make tester is-C( n ), where C is the i^{th} constructor of dt */
 Node mkTester(Node n, int i, const DType& dt);
 /** make tester split
