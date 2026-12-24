@@ -262,6 +262,13 @@ class MacroRewriteElaborator : protected EnvObj
    */
   bool ensureProofForStrComponentCtn(CDProof* cdp, const Node& eq);
   /**
+   * Same as above, for the case where eq rewrites an application of
+   * str.replace, i.e. eq is of the form
+   *   (= (str.replace t s r) (str.++ (str.replace t1 s r) t2))
+   * where t is equivalent to (str.++ t1 t2) and s is a suffix of t1.
+   */
+  bool ensureProofForStrReplaceComponentCtn(CDProof* cdp, const Node& eq);
+  /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_STR_COMPONENT_NCTN, i.e.
    * (str.contains t (str.++ s_1 ... s_n)) = false. We find a constant

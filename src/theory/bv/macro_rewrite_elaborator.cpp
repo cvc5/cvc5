@@ -79,8 +79,9 @@ bool MacroRewriteElaborator::ensureProofForSimplify(CDProof* cdp,
   {
     // As a corner case, (xor (not a) a) --> #b1111 is not handled by RARE
     // reconstruction, we do (xor (not a) a) --> (xor (not a) a #b0000) -->
-    // #b1111 instead.
-    if (k == Kind::BITVECTOR_XOR && eq[1].isConst())
+    // #b1111 instead. Similarly for multiple cancellations that leave a single
+    // child, e.g. (xor a (not a) b c (not c)) --> b.
+    if (k == Kind::BITVECTOR_XOR)
     {
       std::vector<Node> children(eq[0].begin(), eq[0].end());
       Node nil = expr::getNullTerminator(nm, k, eq[1].getType());

@@ -57,6 +57,12 @@ class SequencesRewriter : public TheoryRewriter
                                         std::vector<Node>& nrem,
                                         std::vector<Node>& ne);
   /**
+   * Rewrite the application n of str.replace based on MACRO_STR_COMPONENT_CTN,
+   * which pulls out the components of its first argument that come after the
+   * first component-wise containment of its second argument.
+   */
+  Node rewriteViaMacroStrReplaceComponentCtn(const Node& n);
+  /**
    * Rewrite based on MACRO_RE_INTER_UNION_CONST_ELIM. If we rewrite to re.none,
    * then n is a regexp intersection and conflict is updated to the child of n
    * that led to the conflict (which is a str.to_re regexp that is not contained
