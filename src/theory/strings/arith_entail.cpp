@@ -288,6 +288,13 @@ bool ArithEntail::check(Node a, bool strict, bool isSimple)
 
 Node ArithEntail::findApprox(Node ar, bool isSimple)
 {
+  if (d_rr != nullptr)
+  {
+    // Use the same polynomial normal form as the approximations. Otherwise
+    // converting NONLINEAR_MULT to MULT can look like progress, and check()
+    // rewrites the product back to NONLINEAR_MULT on the recursive call.
+    ar = arith::PolyNorm::getPolyNorm(ar);
+  }
   std::map<Node, Node>& cache = isSimple ? d_approxCacheSimple : d_approxCache;
   std::map<Node, Node>::iterator it = cache.find(ar);
   if (it != cache.end())
