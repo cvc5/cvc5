@@ -1741,6 +1741,7 @@ set(regress_0_tests
   regress0/proofs/arith-dio-lemma-diseq-tighten.smt2
   regress0/proofs/arith-dio-lemma-gcd-conflict-bounds.smt2
   regress0/proofs/arith-dio-lemma-gcd-conflict.smt2
+  regress0/proofs/arith-dio-lemma-to-real-solved.smt2
   regress0/proofs/arith-div-const-to-real.smt2
   regress0/proofs/arith-div-int-to-real.smt2
   regress0/proofs/arith-div-mod-total-zero-num.smt2

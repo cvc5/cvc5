@@ -215,6 +215,13 @@ bool ArithProofRCons::solveEquality(CDProof& cdp,
     // (= 0 (+ (* 2 x) (* (- 1) (str.len a)))), in which case we would fail to
     // solve for it.
     asr = rewriter::normalizeEquality(nodeManager(), asr);
+    // If the result is (= (to_real t) (to_real s)), use (= t s) instead, so
+    // that we solve for the integer variable and not its cast to real.
+    if (asr.getKind() == Kind::EQUAL && asr[0].getKind() == Kind::TO_REAL
+        && asr[1].getKind() == Kind::TO_REAL)
+    {
+      asr = asr[0][0].eqNode(asr[1][0]);
+    }
   }
   Trace("arith-proof-rcons") << "...under subs+rewrite: " << asr << std::endl;
   // see if there is a variable to solve for
