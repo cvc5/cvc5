@@ -861,11 +861,13 @@ libcvc5_add_sources(
   theory/quantifiers/eager/prop_core.h
   theory/quantifiers/eager/qi_queue.cpp
   theory/quantifiers/eager/qi_queue.h
+  theory/quantifiers/eager/quantifier_manager.cpp
   theory/quantifiers/eager/quantifier_manager.h
   theory/quantifiers/eager/quantifier_normalizer.cpp
   theory/quantifiers/eager/quantifier_normalizer.h
   theory/quantifiers/eager/relevancy.cpp
   theory/quantifiers/eager/relevancy.h
+  theory/quantifiers/eager/smt_context.cpp
   theory/quantifiers/eager/smt_context.h
   theory/quantifiers/eager/statistics.h
   theory/quantifiers/eager/trail.h

@@ -40,6 +40,7 @@
 #include <cstring>
 #include <deque>
 #include <limits>
+#include <map>
 #include <memory>
 #include <ostream>
 #include <unordered_map>
@@ -3078,7 +3079,58 @@ class PatternIndex
     return true;
   }
 
+  /** Update the labels of the classes for n, which became relevant. */
+  void notifyRelevant(ENode* n)
+  {
+    if (n->hasLblHash())
+    {
+      updateLbls(n, n->getLblHash());
+    }
+    if (n->getNumArgs() > 0)
+    {
+      TNode lbl = n->getDecl();
+      uint8_t h = d_lblHasher(lbl);
+      if (isClbl(lbl))
+      {
+        updateLbls(n, h);
+      }
+      if (isPlbl(lbl))
+      {
+        updateChildrenPlbls(n, h);
+      }
+    }
+  }
+
+  /** The tree for the applications of lbl to numArgs arguments, or null. */
+  CodeTree* getCodeTreeFor(TNode lbl, size_t numArgs) const
+  {
+    return d_trees.getCodeTreeFor(lbl, numArgs);
+  }
+
+  /** The path trees for the parents with label hashes h1 <= h2. See d_pp. */
+  const PathTreePair& getPp(uint32_t h1, uint32_t h2) const
+  {
+    return d_pp[h1][h2];
+  }
+
+  /** The path tree for a parent and a child label hash. See d_pc. */
+  PathTree* getPc(uint32_t h1, uint32_t h2) const { return d_pc[h1][h2]; }
+
  private:
+  /** True if the parent labels are maintained for lbl, see d_isPlbl. */
+  bool isPlbl(TNode lbl) const
+  {
+    uint32_t lblId = d_egraph.getDeclIdOption(lbl);
+    return d_isPlbl.contains(lblId);
+  }
+
+  /** True if the labels are maintained for lbl, see d_isClbl. */
+  bool isClbl(TNode lbl) const
+  {
+    uint32_t lblId = d_egraph.getDeclIdOption(lbl);
+    return d_isClbl.contains(lblId);
+  }
+
   /** Add the label hash elem to the labels of the class of n. */
   void updateLbls(ENode* n, uint32_t elem)
   {
@@ -3573,6 +3625,506 @@ class PatternIndex
 };
 
 }  // namespace
+
+// ----------------------------------------- matching abstract machine impl
+
+/**
+ * The implementation of Mam: collects the candidates that the index of the
+ * patterns finds, and runs the code trees on them.
+ */
+class MamImpl
+{
+ public:
+  /** Make the machine of ctx, which reports its matches to qm. */
+  MamImpl(SmtContext& ctx, QuantifierManager& qm)
+      : d_context(ctx),
+        d_egraph(ctx.getEGraph()),
+        d_trailStack(ctx.getTrailStack()),
+        d_lblHasher(ctx.getEGraph()),
+        d_ctManager(d_lblHasher, d_trailStack),
+        d_compiler(ctx, qm, d_ctManager, d_lblHasher),
+        d_interpreter(ctx, qm),
+        d_index(ctx, qm, d_compiler, d_lblHasher),
+        d_r1(nullptr),
+        d_r2(nullptr)
+  {
+  }
+
+  /** See Mam::addPattern and PatternIndex::addPattern. */
+  void addPattern(TNode q, TNode mp)
+  {
+    if (d_index.addPattern(q, mp))
+    {
+      d_newPatterns.push_back(std::pair<Node, Node>(q, mp));
+    }
+  }
+
+  /** See Mam::notifyPop. */
+  void notifyPop()
+  {
+    if (!d_toMatch.empty())
+    {
+      Trace("eager-mam-order") << "notifyPop discards candidates of "
+                               << d_toMatch.size() << " trees" << std::endl;
+      for (CodeTree* t : d_toMatch)
+      {
+        t->resetCandidates();
+      }
+      d_toMatch.clear();
+    }
+    d_newPatterns.clear();
+  }
+
+  /**
+   * See Mam::match. If this is interrupted, the work that is left stays
+   * pending, and matches that are found again are ignored by addInstance.
+   */
+  void match()
+  {
+    for (size_t i = 0; i < d_toMatch.size(); ++i)
+    {
+      CodeTree* t = d_toMatch[i];
+      Trace("eager-mam-order")
+          << "match tree " << t->getRootLbl() << " with "
+          << t->getCandidates().size() << " candidates" << std::endl;
+      Assert(t->hasCandidates());
+      if (!d_interpreter.execute(t))
+      {
+        // the trees before t have no candidates anymore
+        d_toMatch.erase(d_toMatch.begin(), d_toMatch.begin() + i);
+        return;
+      }
+      t->resetCandidates();
+    }
+    d_toMatch.clear();
+    if (!d_newPatterns.empty() && matchNewPatterns())
+    {
+      d_newPatterns.clear();
+    }
+  }
+
+  /**
+   * Invoked when n becomes relevant: updates the labels, and adds n to the
+   * candidate enodes for matching.
+   */
+  void notifyRelevant(ENode* n)
+  {
+    d_context.getStats().d_numMamNotifyRelevant++;
+    if (n->getNumArgs() > 0)
+    {
+      d_context.getStats().d_numMamRelevantApp++;
+    }
+    d_index.notifyRelevant(n);
+    if (n->getNumArgs() > 0)
+    {
+      addCandidate(n);
+    }
+  }
+
+  /** See Mam::hasWork. */
+  bool hasWork() const { return !d_toMatch.empty() || !d_newPatterns.empty(); }
+
+  /**
+   * Invoked before the class of r1 is merged into that of r2: adds the
+   * applications that may match due to this to the candidates, and the labels
+   * of r1 to those of r2.
+   */
+  void notifyMerge(ENode* r1, ENode* r2)
+  {
+    d_context.getStats().d_numMamAddEq++;
+    ENode* oldR1 = d_r1;
+    ENode* oldR2 = d_r2;
+    d_r1 = r1;
+    d_r2 = r2;
+
+    processPc(r1, r2);
+    processPc(r2, r1);
+    processPp(r1, r2);
+
+    ApproxSet r1Plbls = r1->getPlbls();
+    ApproxSet& r2Plbls = r2->getPlbls();
+    ApproxSet r1Lbls = r1->getLbls();
+    ApproxSet& r2Lbls = r2->getLbls();
+
+    d_trailStack.push(ValueTrail<ApproxSet>(r2Lbls));
+    d_trailStack.push(ValueTrail<ApproxSet>(r2Plbls));
+    r2Lbls |= r1Lbls;
+    r2Plbls |= r1Plbls;
+
+    d_r1 = oldR1;
+    d_r2 = oldR2;
+  }
+
+ private:
+  /** Add app to the candidates of t, if t is not null. */
+  void addCandidate(CodeTree* t, ENode* app)
+  {
+    if (t != nullptr)
+    {
+      if (!t->hasCandidates())
+      {
+        d_toMatch.push_back(t);
+      }
+      t->addCandidate(app);
+      d_context.getStats().d_numMamCandidates++;
+      if (d_inCollectParents)
+      {
+        d_context.getStats().d_numMamEqCandidates++;
+      }
+      t->compressCandidates();
+    }
+  }
+
+  /** Add app to the candidates of the tree for its symbol, if there is one. */
+  void addCandidate(ENode* app)
+  {
+    CodeTree* t = d_index.getCodeTreeFor(app->getDecl(), app->getNumArgs());
+    Trace("eager-mam-order")
+        << "addCandidate " << app->getExpr() << " tree=" << (t != nullptr)
+        << " lvl=" << d_context.getScopeLevel() << std::endl;
+    addCandidate(t, app);
+  }
+
+  /** Check equality modulo the equality d_r1 = d_r2. */
+  bool isEq(ENode* n1, ENode* n2) const
+  {
+    return n1->getRoot() == n2->getRoot()
+           || (n1->getRoot() == d_r1 && n2->getRoot() == d_r2)
+           || (n2->getRoot() == d_r1 && n1->getRoot() == d_r2);
+  }
+
+  /**
+   * Follow the paths of the inverted path index t from the class of r, and add
+   * the applications at their ends to the candidates.
+   */
+  void collectParents(ENode* r, PathTree* t)
+  {
+    if (t == nullptr)
+    {
+      return;
+    }
+    d_todo.clear();
+    d_inCollectParents = true;
+    ENodeVector* toUnmark = d_pool.mk();
+    ENodeVector* toUnmark2 = d_pool.mk();
+    t->d_todo = d_pool.mk();
+    t->d_todo->push_back(r);
+    d_todo.push_back(t);
+    size_t head = 0;
+    while (head < d_todo.size())
+    {
+      PathTree* currT = d_todo[head];
+      ENodeVector* v = currT->d_todo;
+      ApproxSet& filter = currT->d_filter;
+      head++;
+
+      for (ENode* n : *v)
+      {
+        // Two different kinds of mark are used:
+        // - the enode mark field: marks the already processed parents;
+        // - the enode mark2 field: marks the roots already added to be
+        //   processed at the next level.
+        // Using the mark field for both is incorrect and makes the matcher
+        // miss potential new matches.
+        ENode* currChild = n->getRoot();
+
+        if (currChild->getPlbls().emptyIntersection(filter))
+        {
+          continue;
+        }
+
+        for (ENode* currParent : currChild->getParents())
+        {
+          // An equality is never in the inverted path index.
+          if (currParent->isEq())
+          {
+            continue;
+          }
+          TNode lbl = currParent->getDecl();
+          ENode* currParentRoot = currParent->getRoot();
+          ENode* currParentCg = currParent->getCg();
+          if (filter.mayContain(d_lblHasher(lbl)) && !currParent->isMarked()
+              && (currParentCg == currParent
+                  || !isEq(currParentCg, currParentRoot))
+              && d_context.getPropCore().isRelevant(currParent->getExpr()))
+          {
+            PathTree* currTree = currT;
+            while (currTree != nullptr)
+            {
+              // Since cvc5 represents the associative operators (e.g. + and
+              // *) with n-ary applications, the applications of a symbol may
+              // differ in their number of arguments.
+              if (currTree->d_label == lbl
+                  && currTree->d_numArgs == currParent->getNumArgs())
+              {
+                ENode* currParentChild =
+                    currParent->getArg(currTree->d_argIdx)->getRoot();
+                if (  // Filter 1: currChild is equal to the child of the
+                      // current parent.
+                    currChild == currParentChild
+                    // Filter 2:
+                    && (  // currTree has no filter based on a ground
+                          // argument, or
+                        currTree->d_groundArg == nullptr
+                        // the child of the parent is equal to the expected
+                        // ground argument.
+                        || isEq(currTree->d_groundArg,
+                                currParent->getArg(currTree->d_groundArgIdx))))
+                {
+                  if (currTree->d_code != nullptr)
+                  {
+                    addCandidate(currTree->d_code, currParent);
+                  }
+                  if (currTree->d_firstChild != nullptr)
+                  {
+                    PathTree* child = currTree->d_firstChild;
+                    if (child->d_todo == nullptr)
+                    {
+                      child->d_todo = d_pool.mk();
+                      d_todo.push_back(child);
+                    }
+                    if (!currParentRoot->isMarked2())
+                    {
+                      child->d_todo->push_back(currParentRoot);
+                    }
+                  }
+                }
+              }
+              currTree = currTree->d_sibling;
+            }
+            currParent->setMark();
+            toUnmark->push_back(currParent);
+            if (!currParentRoot->isMarked2())
+            {
+              currParentRoot->setMark2();
+              toUnmark2->push_back(currParentRoot);
+            }
+          }
+        }
+      }
+      d_pool.recycle(currT->d_todo);
+      currT->d_todo = nullptr;
+      // remove both marks
+      unmarkENodes(toUnmark->size(), toUnmark->data());
+      unmarkENodes2(toUnmark2->size(), toUnmark2->data());
+      toUnmark->clear();
+      toUnmark2->clear();
+    }
+    d_pool.recycle(toUnmark);
+    d_pool.recycle(toUnmark2);
+    d_inCollectParents = false;
+  }
+
+  /**
+   * Collect the candidates due to a variable that occurs twice, with a parent
+   * in the class of r1 and one in that of r2. See PatternIndex::d_pp.
+   */
+  void processPp(ENode* r1, ENode* r2)
+  {
+    ApproxSet& plbls1 = r1->getPlbls();
+    ApproxSet& plbls2 = r2->getPlbls();
+    if (plbls1.empty() || plbls2.empty())
+    {
+      return;
+    }
+    for (uint32_t plbl1 : plbls1)
+    {
+      if (d_context.getCancelFlag())
+      {
+        break;
+      }
+      for (uint32_t plbl2 : plbls2)
+      {
+        uint32_t nPlbl1 = plbl1;
+        uint32_t nPlbl2 = plbl2;
+        ENode* nR1 = r1;
+        ENode* nR2 = r2;
+        if (nPlbl1 > nPlbl2)
+        {
+          std::swap(nPlbl1, nPlbl2);
+          std::swap(nR1, nR2);
+        }
+        // Collect from the root with fewer parents. The second path tree is
+        // for the larger label, which is the same as the first when the two
+        // labels are equal.
+        const PathTreePair& pp = d_index.getPp(nPlbl1, nPlbl2);
+        Assert(nPlbl1 < nPlbl2 || pp.second == nullptr);
+        if (nR1->getNumParents() <= nR2->getNumParents())
+        {
+          collectParents(nR1, pp.first);
+        }
+        else
+        {
+          collectParents(nR2, nPlbl1 == nPlbl2 ? pp.first : pp.second);
+        }
+      }
+    }
+  }
+
+  /**
+   * Collect the candidates due to a subterm that has a parent in the class of
+   * r1 and may match an enode in that of r2. See PatternIndex::d_pc.
+   */
+  void processPc(ENode* r1, ENode* r2)
+  {
+    ApproxSet& plbls = r1->getPlbls();
+    ApproxSet& clbls = r2->getLbls();
+    if (plbls.empty() || clbls.empty())
+    {
+      return;
+    }
+    for (uint32_t plbl1 : plbls)
+    {
+      if (d_context.getCancelFlag())
+      {
+        break;
+      }
+      for (uint32_t lbl2 : clbls)
+      {
+        collectParents(r1, d_index.getPc(plbl1, lbl2));
+      }
+    }
+  }
+
+  /**
+   * Run the tree t over every relevant application of lbl. Returns false if it
+   * was interrupted.
+   */
+  bool executeOnRelevant(CodeTree* t, TNode lbl)
+  {
+    d_interpreter.init(t);
+    // executeCore may internalize new applications of lbl, which can grow
+    // and reallocate the context's enode vector for lbl, so the vector
+    // itself (not just its size) is re-fetched on every iteration.
+    for (size_t i = 0; i < d_egraph.enodesOf(lbl).size(); ++i)
+    {
+      ENode* curr = d_egraph.enodesOf(lbl)[i];
+      if (d_context.getPropCore().isRelevant(curr->getExpr())
+          && !d_interpreter.executeCore(t, curr))
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Match the new patterns with the enodes that exist already. Returns false
+   * if it was interrupted.
+   */
+  bool matchNewPatterns()
+  {
+    Trace("eager-mam-newpat") << "matchNewPatterns: " << d_newPatterns.size()
+                              << " new patterns" << std::endl;
+    // a temporary tree per label and number of arguments, in the order they
+    // are made
+    std::vector<std::pair<TNode, std::unique_ptr<CodeTree>>> tmpTrees;
+    std::map<std::pair<uint32_t, size_t>, CodeTree*> lblToTree;
+    for (const std::pair<Node, Node>& kv : d_newPatterns)
+    {
+      if (d_context.getCancelFlag())
+      {
+        return false;
+      }
+      TNode q = kv.first;
+      TNode mp = kv.second;
+      // The head is the first pattern that is not ground, since there is no
+      // tree for a ground one. Z3 takes the first pattern, and misses matches.
+      size_t headIdx = 0;
+      while (isGroundPat(mp[headIdx]))
+      {
+        ++headIdx;
+        Assert(headIdx < mp.getNumChildren());
+      }
+      TNode p = mp[headIdx];
+      TNode lbl = getDecl(p);
+      if (d_egraph.getNumENodesOf(lbl) > 0)
+      {
+        std::pair<uint32_t, size_t> key(d_egraph.getDeclId(lbl),
+                                        p.getNumChildren());
+        auto it = lblToTree.find(key);
+        if (it == lblToTree.end())
+        {
+          tmpTrees.emplace_back(lbl,
+                                std::unique_ptr<CodeTree>(
+                                    d_compiler.mkTree(q, mp, headIdx, false)));
+          lblToTree[key] = tmpTrees.back().second.get();
+        }
+        else
+        {
+          d_compiler.insert(it->second, q, mp, headIdx, true);
+        }
+      }
+    }
+
+    for (const auto& [lbl, tree] : tmpTrees)
+    {
+      Trace("eager-mam-newpat")
+          << "  running tree for " << lbl << " over "
+          << d_egraph.enodesOf(lbl).size() << " enodes" << std::endl;
+      if (!executeOnRelevant(tree.get(), lbl))
+      {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** The context the machine is part of. */
+  SmtContext& d_context;
+  /** The E-graph of the context. */
+  EGraph& d_egraph;
+  /** The trail of the context, and the memory of the code trees. */
+  TrailStack& d_trailStack;
+  /** The hashes of the labels. */
+  LabelHasher d_lblHasher;
+  /** Allocates the code trees. */
+  CodeTreeManager d_ctManager;
+  /** Compiles the patterns. */
+  Compiler d_compiler;
+  /** Runs the code trees. */
+  Interpreter d_interpreter;
+  /** The code trees, and what finds the candidates for them. */
+  PatternIndex d_index;
+
+  /** The code trees that have candidates, in the order they got them. */
+  std::vector<CodeTree*> d_toMatch;
+  /**
+   * The quantified formulas and multi-patterns added since the last match,
+   * which are still to be matched with the existing enodes.
+   */
+  std::vector<std::pair<Node, Node>> d_newPatterns;
+
+  /** The vectors that collectParents uses. */
+  ENodeVectorPool d_pool;
+  /** The path trees that collectParents has to follow. */
+  std::vector<PathTree*> d_todo;
+
+  /** The roots of the classes that notifyMerge is for, or null. */
+  ENode* d_r1;
+  ENode* d_r2;
+  /** True while collectParents is running, for the statistics. */
+  bool d_inCollectParents = false;
+};
+
+Mam::Mam(SmtContext& ctx, QuantifierManager& qm)
+    : d_impl(std::make_unique<MamImpl>(ctx, qm))
+{
+}
+
+Mam::~Mam() {}
+
+void Mam::addPattern(TNode q, TNode mp) { d_impl->addPattern(q, mp); }
+
+void Mam::notifyPop() { d_impl->notifyPop(); }
+
+void Mam::match() { d_impl->match(); }
+
+bool Mam::hasWork() const { return d_impl->hasWork(); }
+
+void Mam::notifyRelevant(ENode* n) { d_impl->notifyRelevant(n); }
+
+void Mam::notifyMerge(ENode* r1, ENode* r2) { d_impl->notifyMerge(r1, r2); }
 
 }  // namespace theory::quantifiers::eager
 }  // namespace cvc5::internal
