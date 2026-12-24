@@ -1000,6 +1000,28 @@ TEST_F(TestApiBlackTermManager, mkTermFromOp)
                CVC5ApiException);
 }
 
+TEST_F(TestApiBlackTermManager, mkTermApplyTester)
+{
+  DatatypeDecl decl = d_tm.mkDatatypeDecl("D");
+  DatatypeConstructorDecl c = d_tm.mkDatatypeConstructorDecl("c");
+  c.addSelector("s", d_tm.getIntegerSort());
+  decl.addConstructor(c);
+  Sort d = d_tm.mkDatatypeSort(decl);
+  Datatype dt = d.getDatatype();
+  Term x = d_tm.mkConst(d, "x");
+  Term f = d_tm.mkConst(d_tm.mkFunctionSort({d}, d_tm.getBooleanSort()), "f");
+
+  ASSERT_NO_THROW(d_tm.mkTerm(Kind::APPLY_TESTER, {dt[0].getTesterTerm(), x}));
+  // the operator must be a tester
+  ASSERT_THROW(d_tm.mkTerm(Kind::APPLY_TESTER, {f, x}), CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::APPLY_TESTER, {d_tm.mkInteger(1), x}),
+               CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::APPLY_TESTER, {dt[0][0].getTerm(), x}),
+               CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::APPLY_TESTER, {dt[0].getTerm(), x}),
+               CVC5ApiException);
+}
+
 TEST_F(TestApiBlackTermManager, mkTrue)
 {
   ASSERT_NO_THROW(d_tm.mkTrue());
@@ -1135,6 +1157,12 @@ TEST_F(TestApiBlackTermManager, mkSkolem)
   Term sk2 = d_tm.mkSkolem(SkolemId::ARRAY_DEQ_DIFF, {b, a});
 
   ASSERT_THROW(d_tm.mkSkolem(SkolemId::ARRAY_DEQ_DIFF, {a}), CVC5ApiException);
+  // symbolic expressions are not purified
+  Term sexpr = d_tm.mkTerm(Kind::SEXPR, {a});
+  ASSERT_THROW(d_tm.mkSkolem(SkolemId::PURIFY, {sexpr}), CVC5ApiException);
+  Term pa = d_tm.mkSkolem(SkolemId::PURIFY, {a});
+  ASSERT_EQ(pa.getSkolemId(), SkolemId::PURIFY);
+  ASSERT_EQ(pa.getSkolemIndices(), std::vector<Term>({a}));
 
   ASSERT_TRUE(sk.isSkolem());
   ASSERT_EQ(sk.getSkolemId(), SkolemId::ARRAY_DEQ_DIFF);

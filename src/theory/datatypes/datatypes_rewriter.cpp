@@ -174,7 +174,11 @@ Node DatatypesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
       {
         return Node::null();
       }
-      if (n[0].getOperator() == n[1].getOperator())
+      // as in utils::checkClash, we compare the constructors, which may
+      // differ in whether they have a type ascription
+      Node op0 = n[0].getOperator();
+      Node op1 = n[1].getOperator();
+      if (op0 == op1 || utils::indexOf(op0) == utils::indexOf(op1))
       {
         Assert(n[0].getNumChildren() == n[1].getNumChildren());
         std::vector<Node> children;

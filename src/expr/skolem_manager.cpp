@@ -41,6 +41,11 @@ SkolemManager::SkolemManager(NodeManager* nm) : d_nm(nm), d_skolemCounter(0) {}
 
 Node SkolemManager::mkPurifySkolem(Node t)
 {
+  // We never purify symbolic expressions. Note that the overload of
+  // mkSkolemFunction taking a single cache value splits a symbolic expression
+  // into its children.
+  Assert(t.getKind() != Kind::SEXPR)
+      << "cannot purify the symbolic expression " << t;
   SkolemManager* skm = t.getNodeManager()->getSkolemManager();
   // We do not recursively compute the original form of t here
   Node k = skm->mkSkolemFunction(SkolemId::PURIFY, {t});
@@ -127,6 +132,8 @@ Node SkolemManager::mkSkolemFunctionTyped(SkolemId id,
     Node k = mkSkolemNode(Kind::SKOLEM, ss.str(), tn);
     if (id == SkolemId::PURIFY)
     {
+      Assert(cacheVal.getKind() != Kind::SEXPR)
+          << "cannot purify the symbolic expression " << cacheVal;
       Assert(cacheVal.getType() == tn);
       // set unpurified form attribute for k
       UnpurifiedFormAttribute ufa;
