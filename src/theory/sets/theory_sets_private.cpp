@@ -267,6 +267,10 @@ void TheorySetsPrivate::checkBasic()
     Trace("sets-eqc") << d_equalityEngine->debugPrintEqc() << std::endl;
   }
   std::map<TypeNode, unsigned> eqcTypeCount;
+  // the set types of terms whose cardinality is constrained, and the set types
+  // of relation terms and their arguments
+  std::unordered_set<TypeNode> cardTypes;
+  std::unordered_set<TypeNode> relTypes;
   eq::EqClassesIterator eqcs_i = eq::EqClassesIterator(d_equalityEngine);
   while (!eqcs_i.isFinished())
   {
@@ -302,29 +306,23 @@ void TheorySetsPrivate::checkBasic()
         {
           break;
         }
-        // if we do not handle the kind, set incomplete
-        Kind nk0 = n[0].getKind();
-        // some kinds of cardinality we cannot handle
-        if (d_rels->isRelationKind(nk0))
+        cardTypes.insert(n[0].getType());
+        if (d_rels->isRelationKind(n[0].getKind()))
         {
-          d_fullCheckIncomplete = true;
-          d_fullCheckIncompleteId = IncompleteId::SETS_RELS_CARD;
-          Trace("sets-incomplete")
-              << "Sets : incomplete because of " << n << "." << std::endl;
-          // TODO (#1124):  The issue can be divided into 4 parts
-          // 1- Supporting the universe cardinality for finite types with
-          // finite cardinality (done)
-          // 2- Supporting the universe cardinality for uninterpreted sorts
-          // with finite-model-find (pending) See the implementation of
-          //    CardinalityExtension::checkCardinalityExtended
-          // 3- Supporting the universe cardinality for non-finite types
-          // (done)
-          // 4- Supporting cardinality for relations (hard)
+          relTypes.insert(n[0].getType());
         }
       }
       else if (d_rels->isRelationKind(nk))
       {
         ensureRelationsEnabled();
+        relTypes.insert(tnn);
+        for (const Node& nc : n)
+        {
+          if (nc.getType().isSet())
+          {
+            relTypes.insert(nc.getType());
+          }
+        }
       }
       else if (isHigherOrderKind(nk))
       {
@@ -347,6 +345,23 @@ void TheorySetsPrivate::checkBasic()
   // sources of incompleteness
   if (d_card_enabled)
   {
+    // The cardinality solver may add elements to sets of the types in
+    // cardTypes when constructing models, after the relations solver has
+    // finished. Hence, if a relation term or one of its arguments has such a
+    // type, the model may not satisfy the relational constraints.
+    // TODO (#1124): Supporting cardinality for relations (hard)
+    for (const TypeNode& rt : relTypes)
+    {
+      if (cardTypes.find(rt) != cardTypes.end())
+      {
+        d_fullCheckIncomplete = true;
+        d_fullCheckIncompleteId = IncompleteId::SETS_RELS_CARD;
+        Trace("sets-incomplete") << "Sets : incomplete because of relations "
+                                    "and cardinality on type "
+                                 << rt << "." << std::endl;
+        break;
+      }
+    }
     if (d_higher_order_kinds_enabled)
     {
       d_fullCheckIncomplete = true;
