@@ -163,14 +163,6 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
           << r << " for query." << std::endl;
       return getResultForFailure(q);
     }
-    if (closed && involvesUninterpretedSort(q))
-    {
-      // The query being satisfiable means that q is true (resp. false if q is
-      // universal) in some interpretation of the uninterpreted sorts, but not
-      // necessarily in all of them. For example, whether there exist two
-      // distinct elements of a sort depends on its cardinality.
-      return getResultForFailure(q);
-    }
     // must use original quantified formula to compute QE, which ensures that
     // e.g. term formula removal is not run on the body. Notice that we assume
     // that the (single) quantified formula is preprocessed, rewritten
@@ -222,6 +214,14 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
         SubtypeElimNodeConverter senc(nodeManager());
         ret = senc.convert(ret);
       }
+    }
+    else if (involvesUninterpretedSort(q))
+    {
+      // The query being satisfiable means that q is true (resp. false if q is
+      // universal) in some interpretation of the uninterpreted sorts, but not
+      // necessarily in all of them. For example, whether there exist two
+      // distinct elements of a sort depends on its cardinality.
+      return getResultForFailure(q);
     }
     // If we are closed, or the quantified formula was not instantiated in the
     // subsolver, then we are a constant.
