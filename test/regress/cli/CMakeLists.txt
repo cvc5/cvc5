@@ -829,6 +829,10 @@ set(regress_0_tests
   regress0/datatypes/dt-match-pat-param-2.6.smt2
   regress0/datatypes/dt-nonregular-mutual.smt2
   regress0/datatypes/dt-nonregular.smt2
+  regress0/datatypes/dt-par-ascribe-array.smt2
+  regress0/datatypes/dt-par-ascribe-const-array.smt2
+  regress0/datatypes/dt-par-ascribe-distinct.smt2
+  regress0/datatypes/dt-par-ascribe-eq-cond.smt2
   regress0/datatypes/dt-param-2.6-print.smt2
   regress0/datatypes/dt-param-2.6.smt2
   regress0/datatypes/dt-param-card4-bool-sat.smt2

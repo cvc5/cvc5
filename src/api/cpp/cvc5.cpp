@@ -71,6 +71,7 @@
 #include "smt/solver_engine.h"
 #include "theory/arith/nl/poly_conversion.h"
 #include "theory/datatypes/project_op.h"
+#include "theory/datatypes/theory_datatypes_utils.h"
 #include "theory/logic_info.h"
 #include "theory/theory_model.h"
 #include "util/bitvector.h"
@@ -6450,6 +6451,13 @@ Term TermManager::mkConstArray(const Sort& sort, const Term& val)
   CVC5_API_CHECK(val.getSort() == sort.getArrayElementSort())
       << "value does not match element sort";
   internal::Node n = *val.d_node;
+  if (!n.isConst())
+  {
+    // The value is not a subterm of the constant array, and hence is not
+    // normalized by the rewriter. Thus we ensure its constructors have type
+    // ascriptions here, which is required for constants.
+    n = internal::theory::datatypes::utils::ascribeConstructors(n);
+  }
   CVC5_API_ARG_CHECK_EXPECTED(n.isConst(), val) << "a value";
   //////// all checks before this line
   Term res = mkValHelper(d_nm, internal::ArrayStoreAll(*sort.d_type, n));
