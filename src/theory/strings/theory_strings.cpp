@@ -729,6 +729,13 @@ bool TheoryStrings::collectModelInfoType(
               << std::endl;
           return false;
         }
+        else if (!c.isConst())
+        {
+          // the value is a (non-constant) skeleton, e.g. (seq.unit x) or a
+          // concatenation of seq.unit terms, ensure this is marked as the
+          // skeleton for constructing values in this class.
+          m->assertSkeleton(c);
+        }
       }
     }
   }
