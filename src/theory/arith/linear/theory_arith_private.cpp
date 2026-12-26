@@ -114,6 +114,7 @@ TheoryArithPrivate::TheoryArithPrivate(Env& env,
       d_currentPropagationList(),
       d_learnedBounds(context()),
       d_preregisteredNodes(context()),
+      d_equivAtoms(userContext()),
       d_partialModel(context(), DeltaComputeCallback(*this)),
       d_errorSet(statisticsRegistry(),
                  d_partialModel,
@@ -1414,6 +1415,14 @@ void TheoryArithPrivate::setupAtom(TNode atom)
 
   ConstraintP c = d_constraintDatabase.addLiteral(atom, natom);
 
+  // Note we mark the atom as setup before sending the lemma below, since
+  // sending a lemma may lead to this atom being preregistered again.
+  markSetup(atom);
+  ensureEquivToLiteral(atom, c);
+}
+
+void TheoryArithPrivate::ensureEquivToLiteral(TNode atom, ConstraintP c)
+{
   // It is possible that two distinct atoms correspond to the same constraint,
   // which is the case when atom is not in normal form and another atom with
   // the same normal form was already set up. In this rare case, the atoms are
@@ -1423,30 +1432,30 @@ void TheoryArithPrivate::setupAtom(TNode atom)
   // of its constraint, no lemma is required, since the linear solver states
   // its propagations and explanations in terms of the literal of a constraint.
   Node lit = c->getLiteral();
-  // Note we mark the atom as setup before sending the lemma below, since
-  // sending a lemma may lead to this atom being preregistered again.
-  markSetup(atom);
-  if (lit != atom)
+  if (lit == atom || d_equivAtoms.contains(atom))
   {
-    Assert(lit.getKind() == Kind::EQUAL && atom.getKind() == Kind::EQUAL);
-    Node lem = lit.eqNode(atom);
-    TrustNode tlem;
-    if (proofsEnabled())
-    {
-      // The two atoms are equivalent up to polynomial normalization.
-      Pf pf = mkArithPolyNormRel(d_pnm, lit, atom);
-      Assert(pf != nullptr) << lit << " and " << atom << " are not poly norm";
-      if (pf != nullptr)
-      {
-        tlem = d_pfGen->mkTrustNode(lem, pf);
-      }
-    }
-    if (tlem.isNull())
-    {
-      tlem = TrustNode::mkTrustLemma(lem, nullptr);
-    }
-    outputTrustedLemma(tlem, InferenceId::ARITH_EQUIV_ATOM);
+    return;
   }
+  // Mark before sending the lemma, for the same reason as in setupAtom.
+  d_equivAtoms.insert(atom);
+  Assert(lit.getKind() == Kind::EQUAL && atom.getKind() == Kind::EQUAL);
+  Node lem = lit.eqNode(atom);
+  TrustNode tlem;
+  if (proofsEnabled())
+  {
+    // The two atoms are equivalent up to polynomial normalization.
+    Pf pf = mkArithPolyNormRel(d_pnm, lit, atom);
+    Assert(pf != nullptr) << lit << " and " << atom << " are not poly norm";
+    if (pf != nullptr)
+    {
+      tlem = d_pfGen->mkTrustNode(lem, pf);
+    }
+  }
+  if (tlem.isNull())
+  {
+    tlem = TrustNode::mkTrustLemma(lem, nullptr);
+  }
+  outputTrustedLemma(tlem, InferenceId::ARITH_EQUIV_ATOM);
 }
 
 void TheoryArithPrivate::preRegisterTerm(TNode n)
@@ -1466,6 +1475,11 @@ void TheoryArithPrivate::preRegisterTerm(TNode n)
       }
       ConstraintP c = d_constraintDatabase.lookup(n);
       Assert(c != NullConstraint);
+      // Atoms remain set up when popping the user context, whereas the lemma
+      // sent by setupAtom does not. Hence, we may have to send it again. This
+      // ensures that the literal of c is known to the SAT solver, which is
+      // required since c is propagated in terms of it.
+      ensureEquivToLiteral(n, c);
 
       Trace("arith::preregister") << "setup constraint" << c << endl;
       // Note that the constraint may already be preregistered, since multiple

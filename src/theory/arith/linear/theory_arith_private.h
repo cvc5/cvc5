@@ -213,6 +213,14 @@ class TheoryArithPrivate : protected EnvObj
 
  private:
   /**
+   * Ensure that atom has been stated to be equivalent to the literal of its
+   * constraint c in the current user context, which sends a lemma if the two
+   * are distinct and this was not done already. As a consequence, the literal
+   * of c is known to the SAT solver, even if it was only preregistered in a
+   * user context that has been popped.
+   */
+  void ensureEquivToLiteral(TNode atom, ConstraintP c);
+  /**
    * A superset of all of the assertions that currently are not the literal for
    * their constraint do not match constraint literals. Not just the witnesses.
    */
@@ -293,6 +301,12 @@ class TheoryArithPrivate : protected EnvObj
    * Contains all nodes that have been preregistered
    */
   context::CDHashSet<Node> d_preregisteredNodes;
+
+  /**
+   * The atoms that have been stated to be equivalent to the literal of their
+   * constraint in the current user context, see ensureEquivToLiteral.
+   */
+  context::CDHashSet<Node> d_equivAtoms;
 
   /**
    * Manages information about the assignment and upper and lower bounds on
