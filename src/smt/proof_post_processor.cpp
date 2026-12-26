@@ -906,7 +906,11 @@ Node ProofPostprocessCallback::expandMacros(ProofRule id,
       }
       else
       {
-        cdp->addProof(pfn);
+        // The rewriter caches the proofs it generates and returns the same
+        // proof nodes for future requests. Since the proof we add here is
+        // post-processed (updated in place), we add a copy, so that the
+        // proofs cached by the rewriter remain unchanged.
+        cdp->addProof(pfn->clone());
       }
       Assert(trn.getNode() == ret)
           << "Unexpected rewrite " << args[0] << std::endl
