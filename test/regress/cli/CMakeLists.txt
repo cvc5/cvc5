@@ -2215,6 +2215,9 @@ set(regress_0_tests
   regress0/quantifiers/qe-query-reset-assertions.smt2
   regress0/quantifiers/qe-query-then-check-sat-assuming.smt2
   regress0/quantifiers/qe-mixed-int-real-isolate.smt2
+  regress0/quantifiers/quant-dt-split-param-nullary.smt2
+  regress0/quantifiers/quant-dt-split-tuple-nested.smt2
+  regress0/quantifiers/quant-dt-split-tuple.smt2
   regress0/quantifiers/quant-model-simplification.smt2
   regress0/quantifiers/quant-qid-decl.smt2
   regress0/quantifiers/rew-to-scala.smt2
