@@ -1132,6 +1132,27 @@ void TheoryStrings::computeCareGraph()
   }
 }
 
+void TheoryStrings::processCarePairArgs(TNode a, TNode b)
+{
+  // if a and b are already equal, we ignore this pair
+  if (d_state.areEqual(a, b))
+  {
+    return;
+  }
+  // otherwise, we add pairs for each of their (shared) arguments
+  addCarePairArgs(a, b);
+  // The value of seq.nth for an out-of-bounds index is uninterpreted, i.e. it
+  // is a function of the values of its arguments. Its sequence arguments are
+  // not shared, and distinct equivalence classes of sequences may be assigned
+  // the same value in the model, e.g. (seq.unit k) where k is assigned 0 by
+  // another theory, and the constant (seq.unit 0). Hence we also split on the
+  // equality of the sequence arguments.
+  if (a.getKind() == Kind::SEQ_NTH && !d_state.areEqual(a[0], b[0]))
+  {
+    addCarePair(a[0], b[0]);
+  }
+}
+
 void TheoryStrings::notifySharedTerm(TNode n)
 {
   // a new shared term causes new terms to be relevant, hence we register

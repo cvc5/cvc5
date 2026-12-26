@@ -177,6 +177,13 @@ class TheoryStrings : public Theory
   }; /* class TheoryStrings::NotifyClass */
   /** compute care graph */
   void computeCareGraph() override;
+  /**
+   * Process care pair arguments for function terms a and b. In addition to
+   * the default behavior, if a and b are applications of seq.nth, this adds
+   * their sequence arguments to the care graph, since seq.nth is
+   * uninterpreted for out-of-bounds indices.
+   */
+  void processCarePairArgs(TNode a, TNode b) override;
   /** notify shared term */
   void notifySharedTerm(TNode n) override;
   /** Collect model info for type tn
