@@ -502,6 +502,10 @@ class CVC5_EXPORT SolverEngine
    * If applySubs is true, then for example, if `(= x 0)` was asserted to this
    * solver, this method may replace occurrences of `x` with `0`.
    *
+   * This method does not impact the result of the last check-sat if applySubs
+   * is false. Otherwise, it may process assertions, and hence e.g. the model of
+   * the last check-sat is no longer available after this call.
+   *
    * @param t The term to simplify.
    * @param applySubs Whether to apply substitutions for solved variables.
    * @return The simplified term.
@@ -876,10 +880,18 @@ class CVC5_EXPORT SolverEngine
    * on the context are processed, and optionally calls the resource manager
    * to reset its limits (ResourceManager::beginCall).
    *
+   * Note that processing the pending pops discards the state of the last
+   * check-sat, e.g. its model. Hence, a caller that does so must either notify
+   * d_state that the result of the last check-sat is no longer available, or
+   * set needsPendingPops to false.
+   *
    * @param needsRLlimit If true, then beginCall() is called on the resource
    * manager maintained by this class.
+   * @param needsPendingPops If true, then the pending pops on the context are
+   * processed. This can be false only if the call does not depend on the
+   * current assertions.
    */
-  void beginCall(bool needsRLlimit = false);
+  void beginCall(bool needsRLlimit = false, bool needsPendingPops = true);
   /**
    * End call. Should follow after a call to beginCall where needsRLlimit
    * was true.
@@ -887,16 +899,18 @@ class CVC5_EXPORT SolverEngine
   void endCall();
   /**
    * RAII guard for a call that is subject to resource limits (and the
-   * terminator). Calls beginCall(true) on construction and endCall() on
-   * destruction, which ensures that the call is also ended if it is left via
-   * an exception.
+   * terminator). Calls beginCall(true, needsPendingPops) on construction and
+   * endCall() on destruction, which ensures that the call is also ended if it
+   * is left via an exception.
    */
   class ResourceLimitedCall
   {
    public:
-    explicit ResourceLimitedCall(SolverEngine& slv) : d_slv(slv)
+    explicit ResourceLimitedCall(SolverEngine& slv,
+                                 bool needsPendingPops = true)
+        : d_slv(slv)
     {
-      d_slv.beginCall(true);
+      d_slv.beginCall(true, needsPendingPops);
     }
     ~ResourceLimitedCall() { d_slv.endCall(); }
     ResourceLimitedCall(const ResourceLimitedCall&) = delete;

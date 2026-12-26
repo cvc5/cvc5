@@ -180,6 +180,30 @@ TEST_F(TestApiBlackSolver, simplifyApplySubs)
   ASSERT_EQ(d_solver->simplify(x, true), zero);
 }
 
+TEST_F(TestApiBlackSolver, simplifyAfterCheckSat)
+{
+  d_solver->setOption("incremental", "true");
+  d_solver->setOption("produce-models", "true");
+  Term x = d_tm.mkConst(d_int, "x");
+  Term zero = d_tm.mkInteger(0);
+  Term distinct = d_tm.mkTerm(Kind::DISTINCT, {x, zero});
+  d_solver->assertFormula(d_tm.mkTerm(
+      Kind::OR,
+      {d_tm.mkTerm(Kind::GT, {x, zero}), d_tm.mkTerm(Kind::LT, {x, zero})}));
+  ASSERT_TRUE(d_solver->checkSat().isSat());
+
+  // simplifying without substitutions does not impact the model
+  ASSERT_EQ(d_solver->simplify(d_tm.mkFalse()), d_tm.mkFalse());
+  ASSERT_EQ(d_solver->getValue(distinct), d_tm.mkTrue());
+
+  // applying substitutions may process assertions, after which the model is no
+  // longer available
+  ASSERT_NO_THROW(d_solver->simplify(x, true));
+  ASSERT_THROW(d_solver->getValue(distinct), CVC5ApiException);
+  ASSERT_TRUE(d_solver->checkSat().isSat());
+  ASSERT_EQ(d_solver->getValue(distinct), d_tm.mkTrue());
+}
+
 TEST_F(TestApiBlackSolver, assertFormula)
 {
   ASSERT_NO_THROW(d_solver->assertFormula(d_tm.mkTrue()));
