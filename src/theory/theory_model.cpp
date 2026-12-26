@@ -342,11 +342,13 @@ Node TheoryModel::getModelValue(TNode n) const
       Node retSev = evaluateSemiEvalTerm(ret);
       if (retSev.isNull())
       {
-        // If null, if an argument is not constant, then it *might* be the
-        // same as a constrained application of rk. In this case, we cannot
-        // evaluate to an arbitrary value, and instead we use ret itself
-        // (unevaluated) as the model value.
-        for (const Node& rc : ret)
+        // If null, if the model value of an argument is not constant, then it
+        // *might* be the same as a constrained application of rk. In this
+        // case, we cannot evaluate to an arbitrary value, and instead we use
+        // ret itself (unevaluated) as the model value. We look at the model
+        // values of the arguments, as evaluateSemiEvalTerm does, since e.g.
+        // the argument s of (seq.nth s 0) is not constant but its value is.
+        for (const Node& rc : getModelValueArgs(ret))
         {
           if (!rc.isConst())
           {
