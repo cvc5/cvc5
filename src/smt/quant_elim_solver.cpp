@@ -114,8 +114,7 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
       verbose(1)
           << "While performing quantifier elimination, unexpected result : "
           << r << " for query." << std::endl;
-      // failed, return original
-      return q;
+      return getResultForFailure(q);
     }
     // must use original quantified formula to compute QE, which ensures that
     // e.g. term formula removal is not run on the body. Notice that we assume
@@ -173,12 +172,31 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
     // subsolver, then we are a constant.
     if (ret.isNull())
     {
+      if (r.getStatus() != Result::SAT)
+      {
+        // We are doing partial elimination and failed to find a disjunct (resp.
+        // conjunct). We cannot conclude that there are none.
+        return getResultForFailure(q);
+      }
       ret = nm->mkConst(polarity);
     }
     return ret;
   }
   // otherwise, just true/false
   return nm->mkConst(!polarity);
+}
+
+Node QuantElimSolver::getResultForFailure(const Node& q)
+{
+  // Rewriting may eliminate all variables, e.g. if they do not occur in the
+  // body, or are equated to a term.
+  Node qr = rewrite(q);
+  if (expr::hasBoundVar(qr))
+  {
+    return q;
+  }
+  SubtypeElimNodeConverter senc(nodeManager());
+  return senc.convert(qr);
 }
 
 }  // namespace smt
