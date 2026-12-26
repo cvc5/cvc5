@@ -2230,7 +2230,12 @@ set(regress_0_tests
   regress0/quantifiers/var-elim-ineq-nested-keep-lit.smt2
   regress0/quantifiers/var-elim-ineq-real.smt2
   regress0/quantifiers/var-elim-ineq-simple.smt2
+  regress0/quantifiers/var-elim-no-pattern-ineq.smt2
+  regress0/quantifiers/var-elim-pattern-all.smt2
+  regress0/quantifiers/var-elim-pattern-ineq.smt2
+  regress0/quantifiers/var-elim-pattern-keep.smt2
   regress0/quantifiers/var-elim-pattern-proof.smt2
+  regress0/quantifiers/var-elim-pattern-unused.smt2
   regress0/quantifiers/veqt-delta.smt2
   regress0/quoted-symbols.smt2
   regress0/rec-fun-const-parse-bug.smt2

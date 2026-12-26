@@ -13,6 +13,8 @@
 
 #include "rewriter/basic_rewrite_rcons.h"
 
+#include <algorithm>
+
 #include "expr/aci_norm.h"
 #include "expr/nary_term_util.h"
 #include "expr/node_algorithm.h"
@@ -265,17 +267,18 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
       }
       break;
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ:
-      if (ensureProofMacroQuantVarElimEq(cdp, eq))
-      {
-        handledMacro = true;
-      }
-      break;
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ:
-      if (ensureProofMacroQuantVarElimIneq(cdp, eq))
+    {
+      Node eqd = proveDropQuantAnnotation(cdp, eq);
+      if (!eqd.isNull()
+          && (id == ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ
+                  ? ensureProofMacroQuantVarElimEq(cdp, eqd)
+                  : ensureProofMacroQuantVarElimIneq(cdp, eqd)))
       {
         handledMacro = true;
       }
-      break;
+    }
+    break;
     case ProofRewriteRule::MACRO_QUANT_DT_VAR_EXPAND:
       if (ensureProofMacroDtVarExpand(cdp, eq))
       {
@@ -1182,12 +1185,67 @@ Node BasicRewriteRCons::proveQuantAggMiniscope(CDProof* cdp, const Node& q)
   return res;
 }
 
+Node BasicRewriteRCons::proveDropQuantAnnotation(CDProof* cdp, const Node& eq)
+{
+  Assert(eq.getKind() == Kind::EQUAL && eq[0].getKind() == Kind::FORALL);
+  // If eq[0] has one variable, then eq[1] is (an instance of) its body.
+  size_t nsides = eq[0][0].getNumChildren() > 1 ? 2 : 1;
+  NodeManager* nm = nodeManager();
+  std::vector<Node> sides(eq.begin(), eq.end());
+  std::vector<Node> eqs(2);
+  for (size_t i = 0; i < nsides; i++)
+  {
+    if (eq[i].getKind() != Kind::FORALL || eq[i].getNumChildren() != 3)
+    {
+      continue;
+    }
+    sides[i] = nm->mkNode(Kind::FORALL, eq[i][0], eq[i][1]);
+    eqs[i] = eq[i].eqNode(sides[i]);
+    // variable reordering does not depend on the annotation
+    if (!cdp->addStep(eqs[i], ProofRule::QUANT_VAR_REORDERING, {}, {eqs[i]}))
+    {
+      return Node::null();
+    }
+  }
+  Node ret = sides[0].eqNode(sides[1]);
+  if (ret == eq)
+  {
+    return eq;
+  }
+  std::vector<Node> transEq;
+  if (!eqs[0].isNull())
+  {
+    transEq.push_back(eqs[0]);
+  }
+  transEq.push_back(ret);
+  if (!eqs[1].isNull())
+  {
+    Node eqsym = sides[1].eqNode(eq[1]);
+    cdp->addStep(eqsym, ProofRule::SYMM, {eqs[1]}, {});
+    transEq.push_back(eqsym);
+  }
+  cdp->addStep(eq, ProofRule::TRANS, transEq, {});
+  return ret;
+}
+
 bool BasicRewriteRCons::ensureProofMacroQuantVarElimEq(CDProof* cdp,
                                                        const Node& eq)
 {
   Node q = eq[0];
-  Assert(q.getKind() == Kind::FORALL);
+  // Determine the variable that was eliminated, which may not be the first one
+  // that can be eliminated from q if q had an annotation.
   std::vector<Node> args(q[0].begin(), q[0].end());
+  if (args.size() > 1)
+  {
+    Assert(eq[1].getKind() == Kind::FORALL);
+    std::unordered_set<Node> varsRhs(eq[1][0].begin(), eq[1][0].end());
+    args.erase(std::remove_if(args.begin(),
+                              args.end(),
+                              [&varsRhs](const Node& v) {
+                                return varsRhs.find(v) != varsRhs.end();
+                              }),
+               args.end());
+  }
   std::vector<Node> vars;
   std::vector<Node> subs;
   std::vector<Node> lits;
@@ -1199,7 +1257,7 @@ bool BasicRewriteRCons::ensureProofMacroQuantVarElimEq(CDProof* cdp,
     // to one where proofs cannot be replayed, e.g. if varElimEntEq is true.
     return false;
   }
-  if (args.size() != q[0].getNumChildren() - 1)
+  if (!args.empty())
   {
     // should have eliminated exactly one variable
     DebugUnhandled();
