@@ -2990,6 +2990,8 @@ set(regress_0_tests
   regress0/uf/simple.03.cvc.smt2
   regress0/uf/simple.04.cvc.smt2
   regress0/uf/sym-break-bug.smt2
+  regress0/uf/sym-break-unsat-assumptions-proofs.smt2
+  regress0/uf/sym-break-unsat-core-proofs.smt2
   regress0/ufdt/leon-amortize-queue-goal3.smt2
   regress0/ufdt/leon-bsearch-tree-goal15.smt2
   regress0/ufdt/leon-heap-goal2.smt2
