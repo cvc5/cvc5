@@ -840,6 +840,7 @@ set(regress_0_tests
   regress0/datatypes/eq-clash-rec-find.smt2
   regress0/datatypes/eq-cond-deq-cons-proof.smt2
   regress0/datatypes/example-dailler-min.smt2
+  regress0/datatypes/get-value-wrong-sel-consistent.smt2
   regress0/datatypes/is_test.smt2
   regress0/datatypes/issue1433.smt2
   regress0/datatypes/issue2838.cvc.smt2
@@ -1152,6 +1153,7 @@ set(regress_0_tests
   regress0/get-value-no-evaluate.smt2
   regress0/get-value-reals-ints.smt2
   regress0/get-value-reals.smt2
+  regress0/get-value-underspecified-consistent.smt2
   regress0/issue12548-get-value-incremental-uninterp.smt2
   regress0/ho/apply-collapse-sat.smt2
   regress0/ho/apply-collapse-unsat.smt2
