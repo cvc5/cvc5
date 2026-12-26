@@ -1539,6 +1539,15 @@ set(regress_0_tests
   regress0/parser/define-fun-shadow-dec.smt2
   regress0/parser/define-sort-param-dt-error.smt2
   regress0/parser/double-bind.smt2
+  regress0/parser/dt-tester-non-dt.smt2
+  regress0/parser/dt-tester-shadow-let.smt2
+  regress0/parser/dt-tester-shadow-let-unsat.smt2
+  regress0/parser/dt-tester-shadow-param.smt2
+  regress0/parser/dt-tester-shadow-parametric.smt2
+  regress0/parser/dt-tester-unknown-cons.smt2
+  regress0/parser/dt-update-overloaded-sel.smt2
+  regress0/parser/dt-update-shadow-let.smt2
+  regress0/parser/dt-update-shadow-quant.smt2
   regress0/parser/empty-pat.smt2
   regress0/parser/fp_value.smt2
   regress0/parser/force_logic_set_logic.smt2
