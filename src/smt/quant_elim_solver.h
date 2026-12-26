@@ -91,6 +91,11 @@ class QuantElimSolver : protected EnvObj
   Node getQuantifierElimination(Node q, bool doFull, bool isInternalSubsolver);
 
  private:
+  /**
+   * Get the result to return when quantifier elimination failed for q. This is
+   * the rewritten form of q if it is quantifier-free, or otherwise q itself.
+   */
+  Node getResultForFailure(const Node& q);
   /** The SMT solver, which is used during doQuantifierElimination. */
   SmtSolver& d_smtSolver;
   /** The underlying context manager. */
