@@ -1987,6 +1987,8 @@ set(regress_0_tests
   regress0/prop/cadical_bug7.smt2
   regress0/prop/cadical_bug8.smt2
   regress0/prop/issue11867.smt2
+  regress0/prop/minisat-rlimit-per-level0-conflict-uf.smt2
+  regress0/prop/minisat-rlimit-per-level0-conflict.smt2
   regress0/prop/proj-issue352-dump-dimacs-assumptions.smt2
   regress0/prop/proj-issue673-partitions-cadical.smt2
   regress0/prop/red-psyco-134.smt2

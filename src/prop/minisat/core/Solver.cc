@@ -1764,7 +1764,10 @@ lbool Solver::solve_()
         curr_restarts++;
     }
 
-    if (!withinBudget(Resource::SatConflictStep))
+    // A refutation (l_False) found before the budget ran out is final: keep it,
+    // so that it is reported and recorded below (ok = false). Only an
+    // unconfirmed l_True is discarded when the budget is exhausted.
+    if (!withinBudget(Resource::SatConflictStep) && status != l_False)
       status = l_Undef;
 
     if (verbosity >= 1)
