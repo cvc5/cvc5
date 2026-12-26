@@ -2120,6 +2120,7 @@ set(regress_0_tests
   regress0/quantifiers/issue13194-relational-multi-trigger-2.smt2
   regress0/quantifiers/issue13353-var-elim-keep-pattern.smt2
   regress0/quantifiers/issue13353-var-elim-pattern.smt2
+  regress0/quantifiers/issue13491-qe-closed-uninterp-sort.smt2
   regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue13420-mbqi-ran-uf.smt2
   regress0/quantifiers/issue13420-mbqi-ran-unsat.smt2
