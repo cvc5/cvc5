@@ -13,6 +13,7 @@
 #include "smt/quant_elim_solver.h"
 
 #include "base/modal_exception.h"
+#include "expr/dtype.h"
 #include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "expr/subs.h"
@@ -29,6 +30,52 @@ using namespace cvc5::internal::kind;
 
 namespace cvc5::internal {
 namespace smt {
+
+namespace {
+
+/**
+ * Returns true if the type of a subterm of n involves an uninterpreted sort,
+ * including the types of the subfields of datatypes. If so, the truth value of
+ * n may depend on the cardinality of that sort, even if n has no free symbols.
+ */
+bool involvesUninterpretedSort(const Node& n)
+{
+  std::unordered_set<TypeNode> types;
+  expr::getTypes(n, types);
+  std::vector<TypeNode> toVisit(types.begin(), types.end());
+  std::unordered_set<TypeNode> visited;
+  while (!toVisit.empty())
+  {
+    TypeNode tn = toVisit.back();
+    toVisit.pop_back();
+    if (!visited.insert(tn).second)
+    {
+      continue;
+    }
+    if (tn.isUninterpretedSort())
+    {
+      return true;
+    }
+    toVisit.insert(toVisit.end(), tn.begin(), tn.end());
+    if (tn.isDatatype())
+    {
+      const DType& dt = tn.getDType();
+      if (dt.isParametric())
+      {
+        // The formal parameters occur in the subfield types and are represented
+        // as uninterpreted sorts, but should be ignored. The actual parameters
+        // are children of tn.
+        std::vector<TypeNode> params = dt.getParameters();
+        visited.insert(params.begin(), params.end());
+      }
+      std::unordered_set<TypeNode> stypes = dt.getSubfieldTypes();
+      toVisit.insert(toVisit.end(), stypes.begin(), stypes.end());
+    }
+  }
+  return false;
+}
+
+}  // namespace
 
 QuantElimSolver::QuantElimSolver(Env& env, SmtSolver& sms, ContextManager* ctx)
     : EnvObj(env), d_smtSolver(sms), d_ctx(ctx)
@@ -114,8 +161,15 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
       verbose(1)
           << "While performing quantifier elimination, unexpected result : "
           << r << " for query." << std::endl;
-      // failed, return original
-      return q;
+      return getResultForFailure(q);
+    }
+    if (closed && involvesUninterpretedSort(q))
+    {
+      // The query being satisfiable means that q is true (resp. false if q is
+      // universal) in some interpretation of the uninterpreted sorts, but not
+      // necessarily in all of them. For example, whether there exist two
+      // distinct elements of a sort depends on its cardinality.
+      return getResultForFailure(q);
     }
     // must use original quantified formula to compute QE, which ensures that
     // e.g. term formula removal is not run on the body. Notice that we assume
@@ -179,6 +233,19 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
   }
   // otherwise, just true/false
   return nm->mkConst(!polarity);
+}
+
+Node QuantElimSolver::getResultForFailure(const Node& q)
+{
+  // Rewriting may eliminate all variables, e.g. if they do not occur in the
+  // body, or are equated to a term.
+  Node qr = rewrite(q);
+  if (expr::hasBoundVar(qr))
+  {
+    return q;
+  }
+  SubtypeElimNodeConverter senc(nodeManager());
+  return senc.convert(qr);
 }
 
 }  // namespace smt
