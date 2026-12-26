@@ -316,6 +316,8 @@ std::vector<Node> UnsatCoreManager::convertPreprocessedToInput(
   std::shared_ptr<ProofNode> pfn = d_pfm.connectProofToAssertions(
       pepf, d_slv.getAssertions(), ProofScopeMode::UNIFIED);
   getUnsatCoreInternal(pfn, core, isInternal);
+  // the assertion list may contain converted forms of the input formulas
+  d_slv.getAssertions().convertToInputForms(core);
   return core;
 }
 

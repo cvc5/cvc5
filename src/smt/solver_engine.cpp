@@ -990,7 +990,14 @@ void SolverEngine::assertFormulaInternal(const Node& formula)
   // note we could throw a warning here if formula and f are different,
   // but currently don't.
   Node f = eliminateSubtypesForProof(formula);
-  d_smtSolver->getAssertions().assertFormula(f);
+  Assertions& as = d_smtSolver->getAssertions();
+  as.assertFormula(f);
+  if (f != formula)
+  {
+    // remember the formula the user asserted, so that unsat cores and timeout
+    // cores are given in terms of it
+    as.setInputForm(f, formula);
+  }
 }
 
 /*
