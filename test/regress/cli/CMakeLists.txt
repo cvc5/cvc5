@@ -2426,6 +2426,7 @@ set(regress_0_tests
   regress0/sets/choose-cong-sat.smt2
   regress0/sets/choose-cong.smt2
   regress0/sets/choose-reduction-pf.smt2
+  regress0/sets/choose-seq-extract-model.smt2
   regress0/sets/choose-set-of-sets.smt2
   regress0/sets/comp-qf-error.smt2
   regress0/sets/complement.cvc.smt2
@@ -2613,6 +2614,8 @@ set(regress_0_tests
   regress0/strings/indexof-prefix-concat.smt2
   regress0/strings/indexof-re-oob-proof.smt2
   regress0/strings/issue12797-re-unfold-proof.smt2
+  regress0/strings/model-normalize-self-ref-at.smt2
+  regress0/strings/model-normalize-self-ref.smt2
   regress0/strings/out-of-bound-code-point.smt2
   regress0/strings/from-int-eval.smt2
   regress0/strings/gen-esc-seq.smt2
