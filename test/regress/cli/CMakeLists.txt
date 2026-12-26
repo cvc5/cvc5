@@ -2353,6 +2353,8 @@ set(regress_0_tests
   regress0/seq/nth-concat-unit-sym-prefix2.smt2
   regress0/seq/nth-concat-unit.smt2
   regress0/seq/nth-model-semi-eval.smt2
+  regress0/seq/nth-oob-care-seq-args.smt2
+  regress0/seq/nth-oob-functional-model.smt2
   regress0/seq/nth-oob.smt2
   regress0/seq/nth-unit.smt2
   regress0/seq/nth-update.smt2
