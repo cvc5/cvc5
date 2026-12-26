@@ -1822,6 +1822,10 @@ set(regress_0_tests
   regress0/proofs/fixed-point-rew.smt2
   regress0/proofs/fixed-point-rew-conc.smt2
   regress0/proofs/from_code_oob_eval.smt2
+  regress0/proofs/get-proof-full-after-theory-lemmas.smt2
+  regress0/proofs/get-proof-theory-lemmas-after-full.smt2
+  regress0/proofs/get-proof-twice-dsl-rewrite-strict.smt2
+  regress0/proofs/incremental-get-proof-dsl-rewrite-strict.smt2
   regress0/proofs/indexof-eval-rw_155.smt2
   regress0/proofs/ios_np_sf.smt2
   regress0/proofs/issue12387-fp-quant-check-proofs.smt2
