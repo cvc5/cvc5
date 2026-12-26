@@ -379,6 +379,7 @@ set(regress_0_tests
   regress0/bv/bv-term-small-rw-228.smt2
   regress0/bv/bv-to-bool1.smtv1.smt2
   regress0/bv/bv-to-bool2.smt2
+  regress0/bv/bv-xor-simplify-multi-cancel.smt2
   regress0/bv/bv2nat-ground-c.smt2
   regress0/bv/bv2nat-simp-range.smt2
   regress0/bv/bv_to_int1.smt2
@@ -2785,6 +2786,7 @@ set(regress_0_tests
   regress0/strings/small_pymongo_repl_char.smt2
   regress0/strings/soundness-split-ctn.smt2
   regress0/strings/std2.6.1.smt2
+  regress0/strings/str-rpl-cctn-repeated-pattern.smt2
   regress0/strings/str_unsound_ext_rew_eq.smt2
   regress0/strings/str-dsl-missing-rew.smt2
   regress0/strings/str-in-re-mixed-include.smt2

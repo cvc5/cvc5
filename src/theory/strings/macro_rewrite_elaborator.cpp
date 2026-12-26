@@ -1751,6 +1751,10 @@ bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
                                                            const Node& eq)
 {
   Trace("brc-macro") << "Expand macro str component ctn " << eq << std::endl;
+  if (eq[0].getKind() == Kind::STRING_REPLACE)
+  {
+    return ensureProofForStrReplaceComponentCtn(cdp, eq);
+  }
   Assert(eq[0].getKind() == Kind::STRING_CONTAINS);
   ArithEntail ae(nodeManager(), nullptr);
   StringsEntail se(nullptr, ae);
@@ -1793,6 +1797,75 @@ bool MacroRewriteElaborator::ensureProofForStrComponentCtn(CDProof* cdp,
   Node eq2 = ctng.eqNode(eq[1]);
   cdp->addTrustedStep(eq2, TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE, {}, {});
   cdp->addStep(eq, ProofRule::TRANS, {eq1, eq2}, {});
+  return true;
+}
+
+bool MacroRewriteElaborator::ensureProofForStrReplaceComponentCtn(
+    CDProof* cdp, const Node& eq)
+{
+  Assert(eq[0].getKind() == Kind::STRING_REPLACE);
+  ArithEntail ae(nodeManager(), nullptr);
+  StringsEntail se(nullptr, ae);
+  const Node& s = eq[0][1];
+  std::vector<Node> nc1, nc2;
+  utils::getConcat(eq[0][0], nc1);
+  utils::getConcat(s, nc2);
+  std::vector<Node> nb, ne;
+  if (se.componentContains(nc1, nc2, nb, ne, true) == -1 || ne.empty())
+  {
+    return false;
+  }
+  // We group the first argument as (str.++ nb s ne), so that
+  // str-replace-find-pre proves
+  //   (str.replace (str.++ nb s ne) s r) =
+  //   (str.++ (str.replace (str.++ nb s) s r) ne)
+  // We apply it to an explicit substitution, since RARE matching splits s into
+  // its characters if it is constant, and hence fails to match it.
+  NodeManager* nm = nodeManager();
+  const Node& r = eq[0][2];
+  std::vector<Node> pre(nb);
+  pre.push_back(s);
+  std::vector<Node> all(pre);
+  all.insert(all.end(), ne.begin(), ne.end());
+  Node lhs = nm->mkNode(
+      Kind::STRING_REPLACE, nm->mkNode(Kind::STRING_CONCAT, all), s, r);
+  std::vector<Node> rhsc;
+  rhsc.push_back(nm->mkNode(
+      Kind::STRING_REPLACE, utils::mkConcat(pre, s.getType()), s, r));
+  rhsc.insert(rhsc.end(), ne.begin(), ne.end());
+  Node rhs = nm->mkNode(Kind::STRING_CONCAT, rhsc);
+  std::vector<Node> transEq;
+  if (lhs != eq[0])
+  {
+    // This may fail if we split a constant sequence.
+    if (!ensureProofForConcatRegroup(cdp, eq[0], lhs))
+    {
+      return false;
+    }
+    transEq.push_back(eq[0].eqNode(lhs));
+  }
+  Node eqr = lhs.eqNode(rhs);
+  if (!addDslRewriteStep(
+          cdp,
+          eqr,
+          ProofRewriteRule::STR_REPLACE_FIND_PRE,
+          {s, r, nm->mkNode(Kind::SEXPR, nb), nm->mkNode(Kind::SEXPR, ne)}))
+  {
+    return false;
+  }
+  transEq.push_back(eqr);
+  if (rhs != eq[1])
+  {
+    if (!ensureProofForConcatRegroup(cdp, rhs, eq[1]))
+    {
+      return false;
+    }
+    transEq.push_back(rhs.eqNode(eq[1]));
+  }
+  if (transEq.size() > 1)
+  {
+    cdp->addStep(eq, ProofRule::TRANS, transEq, {});
+  }
   return true;
 }
 
