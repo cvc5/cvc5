@@ -105,7 +105,8 @@ Token Smt2Lexer::computeNextToken()
     {
       break;
     }
-    while ((ch = nextChar()) != '\n')
+    // a comment ends with a line feed or a carriage return
+    while ((ch = nextChar()) != '\n' && ch != '\r')
     {
       if (ch == EOF)
       {
