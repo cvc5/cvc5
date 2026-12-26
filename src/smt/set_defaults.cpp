@@ -768,12 +768,11 @@ void SetDefaults::setDefaultsPost(const LogicInfo& logic, Options& opts) const
     // Only applies to non-incremental QF_UF.
     bool qf_uf_noinc = logic.isPure(THEORY_UF) && !logic.isQuantified()
                        && !opts.base.incrementalSolving;
-    // We disable this technique when using unsat core production, since it
-    // uses a non-standard implementation that sends (unsound) lemmas during
-    // presolve.
-    // We also disable it by default if safe unsat cores are enabled, or if
-    // the proof mode is FULL_STRICT.
-    bool val = qf_uf_noinc && !safeUnsatCores(opts);
+    // We disable this technique when producing proofs, which unsat cores and
+    // unsat assumptions also do, since it uses a non-standard implementation
+    // that sends (unsound) lemmas during presolve. These lemmas have no proof
+    // and do not follow from the assertions.
+    bool val = qf_uf_noinc && !opts.smt.produceProofs;
     SET_AND_NOTIFY_VAL_SYM(uf, ufSymmetryBreaker, val, "logic and options");
   }
 
