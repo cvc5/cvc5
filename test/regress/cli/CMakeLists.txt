@@ -127,6 +127,7 @@ set(regress_0_tests
   regress0/arrays/ackermann1.smt2
   regress0/arrays/ackermann2.smt2
   regress0/arrays/ackermann3.smt2
+  regress0/arrays/arrays-row-parametric-dt-constants.smt2
   regress0/arrays/arrays0.smt2
   regress0/arrays/arrays1.smt2
   regress0/arrays/arrays2.smt2
@@ -139,6 +140,7 @@ set(regress_0_tests
   regress0/arrays/bug4957.smt2
   regress0/arrays/bug637.delta.smt2
   regress0/arrays/central-ee-bool-select-exp.smt2
+  regress0/arrays/const-array-unascribed-parametric-dt-simplify.smt2
   regress0/arrays/constarr.cvc.smt2
   regress0/arrays/constarr.smt2
   regress0/arrays/constarr2.cvc.smt2
@@ -794,6 +796,7 @@ set(regress_0_tests
   regress0/cvc3.userdoc.06.cvc.smt2
   regress0/cvc5-printing.cpp-sample.smt2
   regress0/datatypes/4482-unc-simp-one.smt2
+  regress0/datatypes/bool-eq-const-eq-parametric-dt-constants.smt2
   regress0/datatypes/boolean-equality.cvc.smt2
   regress0/datatypes/boolean-terms-datatype.cvc.smt2
   regress0/datatypes/boolean-terms-parametric-datatype-1.cvc.smt2
@@ -823,6 +826,7 @@ set(regress_0_tests
   regress0/datatypes/datatype4.cvc.smt2
   regress0/datatypes/dd.pair-real-bool-const-conf.smt2
   regress0/datatypes/define-sort-param-dt.smt2
+  regress0/datatypes/distinct-parametric-dt-constants.smt2
   regress0/datatypes/dt-2.6.smt2
   regress0/datatypes/dt-cons-eq-simple.smt2
   regress0/datatypes/dt-different-params.smt2

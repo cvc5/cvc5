@@ -133,6 +133,21 @@ bool DatatypeConstructorTypeRule::computeIsConst(
     CVC5_UNUSED NodeManager* nodeManager, TNode n)
 {
   Assert(n.getKind() == Kind::APPLY_CONSTRUCTOR);
+  // A constructor application of a parametric datatype is only a value if its
+  // operator has a type ascription. This is the normal form established by
+  // DatatypesRewriter::preRewrite. Otherwise, e.g. (some true) and
+  // ((as some (Option Bool)) true) would be distinct constants denoting the
+  // same value.
+  TNode op = n.getOperator();
+  if (op.getKind() != Kind::APPLY_TYPE_ASCRIPTION)
+  {
+    TypeNode consType = op.getTypeOrNull();
+    if (consType.isDatatypeConstructor()
+        && consType.getDatatypeConstructorRangeType().isParametricDatatype())
+    {
+      return false;
+    }
+  }
   for (TNode::const_iterator i = n.begin(); i != n.end(); ++i)
   {
     if (!(*i).isConst())
