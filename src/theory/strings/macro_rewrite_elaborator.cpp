@@ -875,7 +875,15 @@ bool MacroRewriteElaborator::ensureProofForStrIndexofStripConstPrefix(
   Assert(curr[0] == lhs);
   // (+ (str.len c1) idofRem) = (+ plen idofRem)
   Node lenEq = rhs[0].eqNode(nm->mkConstInt(Rational(plen)));
-  cdp->addStep(lenEq, ProofRule::EVALUATE, {}, {rhs[0]});
+  if (stype.isSequence())
+  {
+    // EVALUATE does not support constant sequences.
+    cdp->addTheoryRewriteStep(lenEq, ProofRewriteRule::SEQ_EVAL_OP);
+  }
+  else
+  {
+    cdp->addStep(lenEq, ProofRule::EVALUATE, {}, {rhs[0]});
+  }
   Node eqRem = idofRem.eqNode(idofRem);
   cdp->addStep(eqRem, ProofRule::REFL, {}, {idofRem});
   Node lenSum = nm->mkNode(Kind::ADD, lenEq[1], idofRem);
