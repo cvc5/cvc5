@@ -335,5 +335,27 @@ TEST_F(TestApiBlackInputParser, getDeclaredTermsAndSorts)
   ASSERT_EQ(terms[0].getSort(), sorts[0]);
 }
 
+TEST_F(TestApiBlackInputParser, commentLineBreaks)
+{
+  // a comment ends with a line feed or a carriage return
+  const std::vector<std::string> lineBreaks = {"\n", "\r", "\r\n"};
+  for (const std::string& lineBreak : lineBreaks)
+  {
+    Solver solver(d_tm);
+    InputParser p(&solver);
+    p.setStringInput(modes::InputLanguage::SMT_LIB_2_6,
+                     "(set-logic ALL); comment" + lineBreak
+                         + "(assert false); comment" + lineBreak
+                         + "(check-sat)",
+                     "input_parser_black");
+    std::stringstream out;
+    for (Command cmd = p.nextCommand(); !cmd.isNull(); cmd = p.nextCommand())
+    {
+      ASSERT_NO_THROW(cmd.invoke(&solver, p.getSymbolManager(), out));
+    }
+    ASSERT_EQ(out.str(), "unsat\n");
+  }
+}
+
 }  // namespace test
 }  // namespace cvc5::internal
