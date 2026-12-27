@@ -780,7 +780,9 @@ set(regress_0_tests
   regress0/cores/issue5908.smt2
   regress0/cores/issue8705-bool-ppassert.smt2
   regress0/cores/issue8822-arith-static-learn.smt2
+  regress0/cores/named-core-mixed-arith.smt2
   regress0/cores/sat-proof-cadical-user-levels.smt2
+  regress0/cores/timeout-core-mixed-arith.smt2
   regress0/cores/unsat-assumptions-only-no-core.smt2
   regress0/cores/unsat-assumptions-only.smt2
   regress0/cores/unsat-core-lemmas.smt2
@@ -840,6 +842,7 @@ set(regress_0_tests
   regress0/datatypes/eq-clash-rec-find.smt2
   regress0/datatypes/eq-cond-deq-cons-proof.smt2
   regress0/datatypes/example-dailler-min.smt2
+  regress0/datatypes/get-value-wrong-sel-consistent.smt2
   regress0/datatypes/is_test.smt2
   regress0/datatypes/issue1433.smt2
   regress0/datatypes/issue2838.cvc.smt2
@@ -1152,6 +1155,7 @@ set(regress_0_tests
   regress0/get-value-no-evaluate.smt2
   regress0/get-value-reals-ints.smt2
   regress0/get-value-reals.smt2
+  regress0/get-value-underspecified-consistent.smt2
   regress0/issue12548-get-value-incremental-uninterp.smt2
   regress0/ho/apply-collapse-sat.smt2
   regress0/ho/apply-collapse-unsat.smt2
@@ -1985,6 +1989,8 @@ set(regress_0_tests
   regress0/prop/cadical_bug7.smt2
   regress0/prop/cadical_bug8.smt2
   regress0/prop/issue11867.smt2
+  regress0/prop/minisat-rlimit-per-level0-conflict-uf.smt2
+  regress0/prop/minisat-rlimit-per-level0-conflict.smt2
   regress0/prop/proj-issue352-dump-dimacs-assumptions.smt2
   regress0/prop/proj-issue673-partitions-cadical.smt2
   regress0/prop/red-psyco-134.smt2
@@ -2377,6 +2383,7 @@ set(regress_0_tests
   regress0/seq/seq-eval-contains.smt2
   regress0/seq/seq-eval-extract.smt2
   regress0/seq/seq-eval-replace-all.smt2
+  regress0/seq/seq-unit-skeleton-model.smt2
   regress0/seq/seqa-model-unsound-dd.smt2
   regress0/seq/array/array1.smt2
   regress0/seq/array/array2.smt2
@@ -2645,6 +2652,7 @@ set(regress_0_tests
   regress0/strings/issue12863-re-inc-neg.smt2
   regress0/strings/issue12905-arith-cm-alias.smt2
   regress0/strings/issue13216-cadical-cegqi-decide.smt2
+  regress0/strings/issue13456-seq-indexof-prefix.smt2
   regress0/strings/issue1189.smt2
   regress0/strings/issue2958.smt2
   regress0/strings/issue3440.smt2
