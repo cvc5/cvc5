@@ -1,3 +1,4 @@
+; REQUIRES: unrestricted-mode
 ; The index of an updater is a name and not a term, hence it does not refer to
 ; the let-bound variable fst.
 ; EXPECT: unsat

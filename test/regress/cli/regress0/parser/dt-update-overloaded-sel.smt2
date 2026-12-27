@@ -1,3 +1,6 @@
+; CPC checking fails since proofs do not disambiguate overloaded selectors in the
+; index of updaters.
+; DISABLE-TESTER: cpc
 ; The selector of an updater is determined by the datatype of its argument.
 ; EXPECT: unsat
 (set-logic ALL)
