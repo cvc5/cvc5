@@ -41,7 +41,8 @@ Assertions::Assertions(Env& env)
       d_assertionList(userContext()),
       d_assertionListDefs(userContext()),
       d_globalDefineFunLemmasIndex(userContext(), 0),
-      d_defQuant(userContext())
+      d_defQuant(userContext()),
+      d_inputForm(userContext())
 {
 }
 
@@ -81,6 +82,23 @@ void Assertions::assertFormula(const Node& n)
 }
 
 std::vector<Node>& Assertions::getAssumptions() { return d_assumptions; }
+
+void Assertions::setInputForm(const Node& n, const Node& orig)
+{
+  d_inputForm.insert(n, orig);
+}
+
+void Assertions::convertToInputForms(std::vector<Node>& ns) const
+{
+  for (Node& n : ns)
+  {
+    auto it = d_inputForm.find(n);
+    if (it != d_inputForm.end())
+    {
+      n = it->second;
+    }
+  }
+}
 
 const context::CDList<Node>& Assertions::getAssertionList() const
 {
