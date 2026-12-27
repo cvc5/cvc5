@@ -64,16 +64,17 @@ typedef expr::Attribute<OracleInterfaceAttributeId, Node>
     OracleInterfaceAttribute;
 
 /**
- * Attribute true for the pools declared via SolverEngine::declarePool. A pool
- * has type (Set T), but it is not a set: it may only occur as a pool argument
- * of an annotation of kind INST_POOL, INST_ADD_TO_POOL or SKOLEM_ADD_TO_POOL.
+ * The initial value of a declared pool, stored as an SEXPR of its terms.
+ * Each declaration creates a fresh symbol, so this attribute is immutable.
+ * A pool has type (Set T), but it may only occur as a pool argument of an
+ * annotation of kind INST_POOL, INST_ADD_TO_POOL or SKOLEM_ADD_TO_POOL.
  * The theory of sets throws a logic exception if a pool is preregistered to
  * it.
  */
 struct PoolAttributeId
 {
 };
-typedef expr::Attribute<PoolAttributeId, bool> PoolAttribute;
+typedef expr::Attribute<PoolAttributeId, Node> PoolAttribute;
 
 /**Attribute to give names to quantified formulas */
 struct QuantNameAttributeId

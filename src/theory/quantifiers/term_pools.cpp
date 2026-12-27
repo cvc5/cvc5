@@ -19,15 +19,32 @@ namespace cvc5::internal {
 namespace theory {
 namespace quantifiers {
 
-void TermPoolDomain::initialize() { d_terms.clear(); }
+TermPoolDomain::TermPoolDomain(context::Context* uc, Node p)
+    : d_initialValue(p.getAttribute(PoolAttribute())), d_addedTerms(uc)
+{
+}
 
-std::vector<Node>& TermPoolDomain::getTerms() { return d_terms; }
+void TermPoolDomain::getTerms(std::vector<Node>& terms) const
+{
+  if (!d_initialValue.isNull())
+  {
+    terms.insert(terms.end(), d_initialValue.begin(), d_initialValue.end());
+  }
+  terms.insert(terms.end(), d_addedTerms.begin(), d_addedTerms.end());
+}
 
 void TermPoolDomain::add(Node n)
 {
-  if (std::find(d_terms.begin(), d_terms.end(), n) == d_terms.end())
+  if (!d_initialValue.isNull()
+      && std::find(d_initialValue.begin(), d_initialValue.end(), n)
+             != d_initialValue.end())
   {
-    d_terms.push_back(n);
+    return;
+  }
+  if (std::find(d_addedTerms.begin(), d_addedTerms.end(), n)
+      == d_addedTerms.end())
+  {
+    d_addedTerms.push_back(n);
   }
 }
 
@@ -79,31 +96,16 @@ void TermPools::registerQuantifier(Node q)
 
 std::string TermPools::identify() const { return "TermPools"; }
 
-void TermPools::registerPool(Node p, const std::vector<Node>& initValue)
-{
-  p.setAttribute(PoolAttribute(), true);
-  TermPoolDomain& d = d_pools[p];
-  d.initialize();
-  for (const Node& i : initValue)
-  {
-    AssertEqual(i.getType(), p.getType().getSetElementType());
-    d.add(i);
-  }
-}
-
 void TermPools::getTermsForPool(Node p, std::vector<Node>& terms)
 {
   // for now, we assume p is a variable
   Assert(p.isVar());
-  TermPoolDomain& dom = d_pools[p];
-  std::vector<Node>& dterms = dom.getTerms();
-  if (dterms.empty())
-  {
-    return;
-  }
+  TermPoolDomain& dom = d_pools.try_emplace(p, userContext(), p).first->second;
   // if we have yet to compute terms on this round
   if (dom.d_currTerms.empty())
   {
+    std::vector<Node> dterms;
+    dom.getTerms(dterms);
     std::unordered_set<Node> reps;
     // eliminate modulo equality
     for (const Node& t : dterms)
@@ -157,7 +159,8 @@ void TermPools::processInternal(Node q,
     Trace("pool-terms") << "Due to "
                         << (isInst ? "instantiation" : "skolemization")
                         << ", add " << st << " to pool " << c[1] << std::endl;
-    TermPoolDomain& dom = d_pools[c[1]];
+    TermPoolDomain& dom =
+        d_pools.try_emplace(c[1], userContext(), c[1]).first->second;
     dom.add(st);
   }
 }

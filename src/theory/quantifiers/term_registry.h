@@ -66,10 +66,6 @@ class TermRegistry : protected EnvObj
   /** Get terms for pool p, adds them to the vector terms. */
   void getTermsForPool(Node p, std::vector<Node>& terms);
   /**
-   * Declare pool p with initial value initValue.
-   */
-  void declarePool(Node p, const std::vector<Node>& initValue);
-  /**
    * Process instantiation, called when q is instantiated.
    *
    * @param q The quantified formula

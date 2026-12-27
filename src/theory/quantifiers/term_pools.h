@@ -18,6 +18,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "context/cdlist.h"
 #include "expr/node.h"
 #include "theory/quantifiers/quant_util.h"
 
@@ -33,12 +34,12 @@ class QuantifiersState;
 class TermPoolDomain
 {
  public:
-  /** initialize, which clears the data below */
-  void initialize();
+  /** Initialize the domain from the declaration of pool p, if any. */
+  TermPoolDomain(context::Context* uc, Node p);
   /** add node to this pool */
   void add(Node n);
-  /** Get the terms in this pool */
-  std::vector<Node>& getTerms();
+  /** Append the initial and currently added terms of the pool. */
+  void getTerms(std::vector<Node>& terms) const;
   /**
    * The list of terms on this round. This is cleared at the beginning of an
    * instantiation round. The members are unique modulo equality.
@@ -46,8 +47,10 @@ class TermPoolDomain
   std::vector<Node> d_currTerms;
 
  private:
-  /** The list in this pool */
-  std::vector<Node> d_terms;
+  /** The immutable initial value of the pool, if declared. */
+  Node d_initialValue;
+  /** Terms added during instantiation and skolemization in the user context. */
+  context::CDList<Node> d_addedTerms;
 };
 
 /**
@@ -80,8 +83,6 @@ class TermPools : public QuantifiersUtil
   void registerQuantifier(Node q) override;
   /** Identify this module (for debugging, dynamic configuration, etc..) */
   std::string identify() const override;
-  /** Register pool p with initial value initValue. */
-  void registerPool(Node p, const std::vector<Node>& initValue);
   /** Get terms for pool p, adds them to the vector terms. */
   void getTermsForPool(Node p, std::vector<Node>& terms);
   /**

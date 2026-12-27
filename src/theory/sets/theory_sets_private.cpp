@@ -1783,7 +1783,7 @@ void TheorySetsPrivate::preRegisterTerm(TNode node)
     case Kind::VARIABLE:
     {
       // pools may only be used in quantifier annotations
-      if (node.getAttribute(PoolAttribute()))
+      if (node.hasAttribute(PoolAttribute()))
       {
         std::stringstream ss;
         ss << "Cannot use the pool " << node
