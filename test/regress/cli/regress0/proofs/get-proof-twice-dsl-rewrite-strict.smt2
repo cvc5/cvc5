@@ -6,6 +6,7 @@
 ; commands print multiple proofs to the same output stream.
 ; DISABLE-TESTER: cpc
 ; DISABLE-TESTER: alethe
+; REQUIRES: unrestricted-mode
 ; REQUIRES: no-competition
 ; SCRUBBER: grep -o "unsat"
 ; EXPECT: unsat
