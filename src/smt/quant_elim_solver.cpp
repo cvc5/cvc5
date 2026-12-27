@@ -157,16 +157,20 @@ Node QuantElimSolver::getQuantifierElimination(Node q,
         }
         // do extended rewrite to minimize the size of the formula aggressively
         ret = extendedRewrite(ret);
-        // if we are not an internal subsolver, convert to witness form, since
-        // internally generated skolems should not escape
+        // If we are an internal subsolver, the result is used by the solver
+        // that called us and must be in terms of the same skolems as q. Hence,
+        // we do not apply the conversions below, which may replace skolems.
         if (!isInternalSubsolver)
         {
+          // convert to witness form, since internally generated skolems should
+          // not escape
           ret = SkolemManager::getOriginalForm(ret);
+          // Make so that the returned formula does not involve arithmetic
+          // subtyping. Note this also converts the terms that skolems are
+          // indexed by, which gives different skolems.
+          SubtypeElimNodeConverter senc(nodeManager());
+          ret = senc.convert(ret);
         }
-        // make so that the returned formula does not involve arithmetic
-        // subtyping
-        SubtypeElimNodeConverter senc(nodeManager());
-        ret = senc.convert(ret);
       }
     }
     // If we are closed, or the quantified formula was not instantiated in the

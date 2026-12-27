@@ -1205,6 +1205,7 @@ set(regress_0_tests
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
   regress0/ho/issue13298-model-ext-inconsistent.smt2
   regress0/ho/issue13329-global-define-fun-non-ho.smt2
+  regress0/ho/issue13497-lambda-qe-skolem.smt2
   regress0/ho/issue4434-const-preserve.smt2
   regress0/ho/issue4477.smt2
   regress0/ho/issue4990-care-graph.smt2
@@ -2123,6 +2124,7 @@ set(regress_0_tests
   regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue13420-mbqi-ran-uf.smt2
   regress0/quantifiers/issue13420-mbqi-ran-unsat.smt2
+  regress0/quantifiers/issue13497-nested-qe-skolem.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
   regress0/quantifiers/issue2035.smt2
