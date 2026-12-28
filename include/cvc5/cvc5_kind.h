@@ -1179,7 +1179,7 @@ enum ENUM(Kind)
    *     Terms of this kind are returned as values of terms of Sort Real in
    *     models of non-linear problems. They cannot be asserted. See
    *     :cpp:func:`Term::isRealAlgebraicNumber()`,
-   *     :cpp:func:`Term::getRealAlgebraicNumberDefiningPolynomial()`,
+   *     :cpp:func:`Term::getRealAlgebraicNumberDefiningPolynomial`,
    *     :cpp:func:`Term::getRealAlgebraicNumberLowerBound()` and
    *     :cpp:func:`Term::getRealAlgebraicNumberUpperBound()`.
    * \endrst
