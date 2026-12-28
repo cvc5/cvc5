@@ -986,6 +986,16 @@ Node TheoryFp::getCandidateModelValue(TNode node)
 
   auto it = d_modelCache.find(node);
   Assert(it != d_modelCache.end());
+  // The value may be non-constant, since the word-blaster gives us terms over
+  // the bit-vector variables introduced by word-blasting, which are not
+  // evaluated here. Such terms are not model values: two of them may be
+  // syntactically different but equal in the model. Hence, we report that no
+  // value is available, as callers may otherwise assume that distinct values
+  // are disequal (e.g. when computing care pairs for array indices).
+  if (it->second.isNull() || !it->second.isConst())
+  {
+    return Node::null();
+  }
   return it->second;
 }
 
@@ -1027,15 +1037,10 @@ EqualityStatus TheoryFp::getEqualityStatus(TNode a, TNode b)
     Trace("theory-fp") << EqualityStatus::EQUALITY_TRUE_IN_MODEL << std::endl;
     return EqualityStatus::EQUALITY_TRUE_IN_MODEL;
   }
-  // We can get values that are not consts due to the fact that we word-blast
-  // to BV, value terms can be non-const bit-vector terms. We thus may only
-  // conclude false if the values are disequal consts.
-  if (value_a.isConst() && value_b.isConst())
-  {
-    Trace("theory-fp") << EqualityStatus::EQUALITY_FALSE_IN_MODEL << std::endl;
-    return EqualityStatus::EQUALITY_FALSE_IN_MODEL;
-  }
-  return EqualityStatus::EQUALITY_UNKNOWN;
+  // Candidate model values are constants, hence distinct values are disequal.
+  Assert(value_a.isConst() && value_b.isConst());
+  Trace("theory-fp") << EqualityStatus::EQUALITY_FALSE_IN_MODEL << std::endl;
+  return EqualityStatus::EQUALITY_FALSE_IN_MODEL;
 }
 
 bool TheoryFp::collectModelInfo(TheoryModel* m,
