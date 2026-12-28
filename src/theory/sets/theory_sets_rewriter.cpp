@@ -672,6 +672,13 @@ RewriteResponse TheorySetsRewriter::postRewriteRelations(TNode node)
 
     case Kind::RELATION_JOIN_IMAGE:
     {
+      // The cardinality constraint must be a non-negative constant, otherwise
+      // a logic exception is thrown in TheorySetsPrivate::preRegisterTerm.
+      if (!node[1].isConst()
+          || !node[1].getConst<Rational>().getNumerator().fitsUnsignedInt())
+      {
+        break;
+      }
       unsigned int min_card =
           node[1].getConst<Rational>().getNumerator().getUnsignedInt();
       Trace("rels-postrewrite") << "Rels::postRewrite  " << node
