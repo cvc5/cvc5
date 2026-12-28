@@ -65,6 +65,13 @@ IllegalChecker::IllegalChecker(Env& e)
     // Real algebraic numbers are only permitted in models. Modules that use
     // model values in queries or lemmas must eliminate them, e.g. MBQI.
     d_illegalKinds.insert(Kind::REAL_ALGEBRAIC_NUMBER);
+    // The kinds of the univariate coverings calculus are only permitted in
+    // proofs.
+    d_illegalKinds.insert(Kind::REAL_ALGEBRAIC_NUMBER_WITNESS);
+    d_illegalKinds.insert(Kind::SGN_INV);
+    d_illegalKinds.insert(Kind::IS_ROOT);
+    d_illegalKinds.insert(Kind::MINUS_INFINITY);
+    d_illegalKinds.insert(Kind::PLUS_INFINITY);
   }
   if (logicInfo().isTheoryEnabled(theory::THEORY_ARITH)
       && !options().arith.arithExp)

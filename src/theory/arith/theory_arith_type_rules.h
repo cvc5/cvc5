@@ -158,6 +158,49 @@ class StarContainsTypeRule
                               std::ostream* errOut);
 };
 
+/**
+ * Type rule for SGN_INV, the sign invariance predicate of the univariate
+ * coverings calculus.
+ */
+class SgnInvTypeRule
+{
+ public:
+  static TypeNode preComputeType(NodeManager* nm, TNode n);
+  static TypeNode computeType(NodeManager* nodeManager,
+                              TNode n,
+                              bool check,
+                              std::ostream* errOut);
+};
+
+/**
+ * Type rule for IS_ROOT, the root predicate of the univariate coverings
+ * calculus.
+ */
+class IsRootTypeRule
+{
+ public:
+  static TypeNode preComputeType(NodeManager* nm, TNode n);
+  static TypeNode computeType(NodeManager* nodeManager,
+                              TNode n,
+                              bool check,
+                              std::ostream* errOut);
+};
+
+/**
+ * Type rule for REAL_ALGEBRAIC_NUMBER_WITNESS. The operator is the real
+ * algebraic number and the only child is the Sturm sequence of its defining
+ * polynomial.
+ */
+class RealAlgebraicNumberWitnessTypeRule
+{
+ public:
+  static TypeNode preComputeType(NodeManager* nm, TNode n);
+  static TypeNode computeType(NodeManager* nodeManager,
+                              TNode n,
+                              bool check,
+                              std::ostream* errOut);
+};
+
 }  // namespace arith
 }  // namespace theory
 }  // namespace cvc5::internal

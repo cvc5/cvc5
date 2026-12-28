@@ -12,6 +12,8 @@
 
 #include "theory/arith/theory_arith_type_rules.h"
 
+#include <algorithm>
+
 #include "util/iand.h"
 #include "util/rational.h"
 
@@ -407,6 +409,146 @@ TypeNode StarContainsTypeRule::computeType(NodeManager* nodeManager,
     }
   }
   return nodeManager->booleanType();
+}
+
+namespace {
+/**
+ * Whether n is the list of coefficients of a univariate polynomial, i.e., an
+ * SEXPR of rational constants. This is how the kinds of the univariate
+ * coverings calculus represent polynomials.
+ */
+bool isCoefficientList(TNode n)
+{
+  return n.getKind() == Kind::SEXPR
+         && std::all_of(n.begin(), n.end(), [](TNode c) {
+              return c.getKind() == Kind::CONST_RATIONAL;
+            });
+}
+}  // namespace
+
+TypeNode SgnInvTypeRule::preComputeType(NodeManager* nm, CVC5_UNUSED TNode n)
+{
+  return nm->booleanType();
+}
+
+TypeNode SgnInvTypeRule::computeType(NodeManager* nm,
+                                     TNode n,
+                                     bool check,
+                                     std::ostream* errOut)
+{
+  if (check)
+  {
+    if (!isCoefficientList(n[0]))
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind()
+                  << " expects a list of coefficients as the first argument.";
+      }
+      return TypeNode::null();
+    }
+    // The infinity markers are Real-sorted (RealNullaryOperatorTypeRule), so
+    // the sort check alone accepts them in either position; the marker on
+    // the wrong side must be rejected explicitly by kind.
+    if (n[1].getKind() == Kind::PLUS_INFINITY
+        || !n[1].getTypeOrNull().isRealOrInt())
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind()
+                  << " expects a real or MINUS_INFINITY as the second "
+                     "argument.";
+      }
+      return TypeNode::null();
+    }
+    if (n[2].getKind() == Kind::MINUS_INFINITY
+        || !n[2].getTypeOrNull().isRealOrInt())
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind()
+                  << " expects a real or PLUS_INFINITY as the third "
+                     "argument.";
+      }
+      return TypeNode::null();
+    }
+  }
+  return nm->booleanType();
+}
+
+TypeNode IsRootTypeRule::preComputeType(NodeManager* nm, CVC5_UNUSED TNode n)
+{
+  return nm->booleanType();
+}
+
+TypeNode IsRootTypeRule::computeType(NodeManager* nm,
+                                     TNode n,
+                                     bool check,
+                                     std::ostream* errOut)
+{
+  if (check)
+  {
+    if (!isCoefficientList(n[0]))
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind()
+                  << " expects a list of coefficients as the first argument.";
+      }
+      return TypeNode::null();
+    }
+    if (!n[1].getTypeOrNull().isRealOrInt()
+        || n[1].getKind() == Kind::PLUS_INFINITY
+        || n[1].getKind() == Kind::MINUS_INFINITY)
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind()
+                  << " expects a finite real as the second argument.";
+      }
+      return TypeNode::null();
+    }
+  }
+  return nm->booleanType();
+}
+
+TypeNode RealAlgebraicNumberWitnessTypeRule::preComputeType(NodeManager* nm,
+                                                            CVC5_UNUSED TNode n)
+{
+  return nm->realType();
+}
+
+TypeNode RealAlgebraicNumberWitnessTypeRule::computeType(NodeManager* nm,
+                                                         TNode n,
+                                                         bool check,
+                                                         std::ostream* errOut)
+{
+  if (check)
+  {
+    if (n[0].getKind() != Kind::SEXPR)
+    {
+      if (errOut)
+      {
+        (*errOut) << n.getKind() << " expects the Sturm sequence as an SEXPR.";
+      }
+      return TypeNode::null();
+    }
+    for (TNode p : n[0])
+    {
+      if (p.getKind() != Kind::SEXPR || p.getNumChildren() != 2
+          || !isCoefficientList(p[0]) || !isCoefficientList(p[1]))
+      {
+        if (errOut)
+        {
+          (*errOut) << n.getKind()
+                    << " expects pairs of coefficient lists as the Sturm "
+                       "sequence.";
+        }
+        return TypeNode::null();
+      }
+    }
+  }
+  return nm->realType();
 }
 
 }  // namespace arith
