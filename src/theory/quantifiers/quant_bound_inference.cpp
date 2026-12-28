@@ -115,6 +115,13 @@ void QuantifiersBoundInference::getBoundVarIndices(
   }
 }
 
+bool QuantifiersBoundInference::isBoundIntLiteral(Node q,
+                                                  Node lit,
+                                                  bool& pol) const
+{
+  return d_bint != nullptr && d_bint->isBoundIntLiteral(q, lit, pol);
+}
+
 bool QuantifiersBoundInference::getBoundElements(
     RepSetIterator* rsi,
     bool initial,
