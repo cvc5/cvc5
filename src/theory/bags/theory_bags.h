@@ -20,6 +20,7 @@
 #include "theory/bags/bag_solver.h"
 #include "theory/bags/bags_rewriter.h"
 #include "theory/bags/bags_statistics.h"
+#include "theory/bags/fold_solver.h"
 #include "theory/bags/inference_generator.h"
 #include "theory/bags/inference_manager.h"
 #include "theory/bags/proof_checker.h"
@@ -71,6 +72,8 @@ class TheoryBags : public Theory
   //--------------------------------- standard check
   /** Post-check, called after the fact queue of the theory is processed. */
   void postCheck(Effort effort) override;
+  /** The fold solver checks its folds against the candidate model. */
+  bool needsCheckLastEffort() override;
   /** Notify fact */
   void notifyFact(TNode atom, bool pol, TNode fact, bool isInternal) override;
   //--------------------------------- end standard check
@@ -123,6 +126,8 @@ class TheoryBags : public Theory
   BagsRewriter d_rewriter;
   /** The term registry for this theory */
   TermRegistry d_termReg;
+  /** the solver for bag.fold, bag.card and bag.map of any function */
+  FoldSolver d_fold;
   /** the main solver for bags */
   BagSolver d_solver;
 

@@ -39,7 +39,8 @@ TheoryBags::TheoryBags(Env& env, OutputChannel& out, Valuation valuation)
       d_statistics(statisticsRegistry()),
       d_rewriter(nodeManager(), env.getRewriter(), &d_statistics.d_rewrites),
       d_termReg(env),
-      d_solver(env, d_state, d_im),
+      d_fold(env, d_state, d_im),
+      d_solver(env, d_state, d_im, d_fold),
       d_cpacb(*this),
       d_strat(this, &d_solver, &d_state, &d_im),
       d_checker(nodeManager()),
@@ -110,6 +111,14 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     case Kind::BAG_CHOOSE: return expandChooseOperator(atom, lems);
     case Kind::BAG_CARD:
     {
+      if (options().bags.bagsFoldSolver)
+      {
+        // (bag.card A) is the fold that adds one for each element of A
+        Node ret =
+            d_fold.registerFold(BagReduction::reduceCardToFold(atom), atom);
+        Trace("bags::ppr") << "reduce(" << atom << ") = " << ret << std::endl;
+        return TrustNode::mkTrustRewrite(atom, ret, nullptr);
+      }
       std::vector<Node> asserts;
       Node ret = BagReduction::reduceCardOperator(atom, asserts);
       Node andNode = nm->mkNode(Kind::AND, asserts);
@@ -121,6 +130,15 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     }
     case Kind::BAG_FOLD:
     {
+      if (options().bags.bagsFoldSolver)
+      {
+        // The fold solver gives the fold its value. The term is replaced by
+        // a skolem, so that the model takes the value of the fold from the
+        // theories and does not compute it from the bag.
+        Node ret = d_fold.registerFold(atom);
+        Trace("bags::ppr") << "reduce(" << atom << ") = " << ret << std::endl;
+        return TrustNode::mkTrustRewrite(atom, ret, nullptr);
+      }
       std::vector<Node> asserts;
       Node ret = BagReduction::reduceFoldOperator(atom, asserts);
       Node andNode = nm->mkNode(Kind::AND, asserts);
@@ -132,7 +150,9 @@ TrustNode TheoryBags::ppRewrite(TNode atom, std::vector<SkolemLemma>& lems)
     }
     case Kind::TABLE_AGGREGATE:
     {
-      Node ret = BagReduction::reduceAggregateOperator(atom);
+      Node ret = options().bags.bagsFoldSolver
+                     ? BagReduction::reduceAggregateToMap(atom)
+                     : BagReduction::reduceAggregateOperator(atom);
       Trace("bags::ppr") << "reduce(" << atom << ") = " << ret << std::endl;
       return TrustNode::mkTrustRewrite(atom, ret, nullptr);
     }
@@ -190,6 +210,8 @@ TrustNode TheoryBags::expandChooseOperator(const Node& node,
 void TheoryBags::initialize()
 {
   d_state.reset();
+  d_fold.reset();
+  d_solver.reset();
   d_opMap.clear();
   d_state.collectDisequalBagTerms();
   collectBagsAndCountTerms();
@@ -246,9 +268,32 @@ void TheoryBags::collectBagsAndCountTerms()
 
 void TheoryBags::postCheck(Effort effort)
 {
+  if (effort == EFFORT_LAST_CALL)
+  {
+    // compare the folds with the candidate model
+    d_fold.checkLastCall(d_valuation.getModel());
+    d_im.doPending();
+    if (!d_im.hasSent())
+    {
+      // the terms the rules of bag.map skipped
+      d_solver.checkLastCall(d_valuation.getModel());
+      d_im.doPending();
+      if (d_solver.hasMapMismatch() && !d_im.hasSent())
+      {
+        // a map has a wrong value, and its rules gave nothing new
+        d_im.setModelUnsound(IncompleteId::BAGS_MAP);
+      }
+    }
+    return;
+  }
   // run the standard strategy check loop, which repeatedly runs the bags
   // strategy and sends the resulting facts and lemmas
   d_strat.postCheck(effort);
+}
+
+bool TheoryBags::needsCheckLastEffort()
+{
+  return d_fold.needsCheckLastEffort() || d_solver.needsCheckLastEffort();
 }
 
 void TheoryBags::notifyFact(CVC5_UNUSED TNode atom,

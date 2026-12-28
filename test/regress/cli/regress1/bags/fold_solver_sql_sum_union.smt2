@@ -1,0 +1,12 @@
+; REQUIRES: unrestricted-mode
+(set-logic HO_ALL)
+(set-info :status unsat)
+; SQL SUM(c) ignores NULLs: the sum over A union all B is the sum of the two sums (NULL is the sum of no rows)
+(declare-const A (Bag (Tuple (Nullable Int))))
+(declare-const B (Bag (Tuple (Nullable Int))))
+(define-fun add ((a (Nullable Int)) (b (Nullable Int))) (Nullable Int)
+  (ite (nullable.is_null a) b (ite (nullable.is_null b) a (nullable.some (+ (nullable.val a) (nullable.val b))))))
+(define-fun sum ((x (Tuple (Nullable Int))) (y (Nullable Int))) (Nullable Int) (add ((_ tuple.select 0) x) y))
+(assert (not (= (bag.fold sum (as nullable.null (Nullable Int)) (bag.union_disjoint A B))
+                (add (bag.fold sum (as nullable.null (Nullable Int)) A) (bag.fold sum (as nullable.null (Nullable Int)) B)))))
+(check-sat)

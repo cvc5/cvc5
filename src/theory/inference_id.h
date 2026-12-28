@@ -251,6 +251,51 @@ enum class InferenceId
   BAGS_FOLD,
   BAGS_CARD,
   BAGS_CARD_EMPTY,
+  // (bag.count y (bag.map f A)) is a sum over the elements of A
+  BAGS_MAP_COUNT,
+  // the value of a fold in terms of sums and of folds of its components
+  BAGS_FOLD_VALUE,
+  // a fold over bag.empty, bag, bag.union_disjoint, bag.filter or bag.map
+  BAGS_FOLD_EMPTY,
+  BAGS_FOLD_BAG_MAKE,
+  BAGS_FOLD_UNION_DISJOINT,
+  BAGS_FOLD_FILTER,
+  BAGS_FOLD_MAP,
+  // a sum over table.product or table.join
+  BAGS_FOLD_PRODUCT,
+  // a sum whose weight is zero for all elements but one
+  BAGS_FOLD_ONLY,
+  // a sum is the contribution of an element plus the sum without it
+  BAGS_FOLD_PEEL,
+  // a sum of weights that are never negative is not negative
+  BAGS_FOLD_NON_NEGATIVE,
+  // a negative combination of sums has an element that makes it negative
+  BAGS_FOLD_WITNESS,
+  // combining the initial value with a fold by min, max or another
+  // commutative, associative and idempotent operation gives the fold
+  BAGS_FOLD_ABSORB,
+  // an element of the bag of a fold can be taken as its last step
+  BAGS_FOLD_STEP,
+  // a fold that is not its initial value has a last step that changes it
+  BAGS_FOLD_LAST,
+  // split on whether a bag has exactly the elements of the current model
+  BAGS_FOLD_CLOSE,
+  // split on whether the bags of two folds are equal
+  BAGS_FOLD_CONG_SPLIT,
+  // split on whether two elements with the same value in the model are equal
+  BAGS_FOLD_SAME_VALUE,
+  // folds with the same function and initial value over equal bags are equal
+  BAGS_FOLD_CONG,
+  // split on whether a known element of a bag adds to a sum over it
+  BAGS_FOLD_REUSE,
+  // a sum is zero if no element satisfies the condition of its weight
+  BAGS_FOLD_SUPPORT,
+  // a sum whose weight is a sum or a multiple is split
+  BAGS_FOLD_LINEAR,
+  // split on whether a row of an argument of table.product occurs once
+  BAGS_PRODUCT_SINGLE,
+  // split on whether a term occurs in a bag, before bag.map rules use it
+  BAGS_MAP_MEMBER,
   TABLES_PRODUCT_UP,
   TABLES_PRODUCT_DOWN,
   TABLES_JOIN_DOWN,

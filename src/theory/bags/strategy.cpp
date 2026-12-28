@@ -47,6 +47,7 @@ void Strategy::initializeStrategy()
   addStrategyStep(Step::BAGS_CHECK_BAG_MAKE);
   addStrategyStep(Step::BAGS_CHECK_BASIC_OPERATIONS);
   addStrategyStep(Step::BAGS_CHECK_QUANTIFIED_OPERATIONS);
+  addStrategyStep(Step::BAGS_CHECK_FOLD);
   markEndEffort(Theory::EFFORT_FULL);
   // set the beginning/ending ranges and mark the strategy as initialized
   finishInit();
@@ -67,6 +68,7 @@ void Strategy::runStep(Step s, Theory::Effort, Theory::Effort effort)
     case Step::BAGS_CHECK_QUANTIFIED_OPERATIONS:
       d_bagSolver->checkQuantifiedOperations();
       break;
+    case Step::BAGS_CHECK_FOLD: d_bagSolver->checkFold(); break;
     default: Unreachable(); break;
   }
   Trace("bags-process") << "Done " << s

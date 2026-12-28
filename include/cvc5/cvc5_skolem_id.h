@@ -608,6 +608,56 @@ enum ENUM(SkolemId)
    */
   EVALUE(TABLES_GROUP_PART_ELEMENT),
   /**
+   * The sum of the weights of the elements of a bag. Given a function ``w``
+   * from ``E`` to ``Int`` or ``Real`` and a bag ``A`` of sort ``(Bag E)``,
+   * this is the value of
+   * ``(bag.fold (lambda ((x E) (r Int)) (+ r (w x))) 0 A)``,
+   * which counts ``(w x)`` once for each occurrence of ``x`` in ``A``.
+   *
+   * - Number of skolem indices: ``2``
+   *   - ``1:`` the function w, of sort ``(-> E Int)`` or ``(-> E Real)``.
+   *   - ``2:`` the bag A, of sort ``(Bag E)``.
+   * - Sort: the range of w
+   */
+  EVALUE(BAGS_FOLD_SUM),
+  /**
+   * An element that makes a combination of sums over bags negative. The sums
+   * are those that ``bag.card``, ``bag.fold`` with a step ``(+ r (w x))``, and
+   * the multiplicities of ``bag.map`` reduce to. Given a formula
+   * ``(< (+ (* c1 s1) ... (* cn sn)) 0)`` over such sums, this is an element
+   * ``k`` whose own contributions to ``s1 ... sn`` already make the
+   * combination negative.
+   *
+   * - Number of skolem indices: ``2``
+   *   - ``1:`` the formula, of sort ``Bool``.
+   *   - ``2:`` a bag of sort ``(Bag E)``, one of the bags the sums range over.
+   * - Sort: ``E``
+   */
+  EVALUE(BAGS_FOLD_WITNESS),
+  /**
+   * The value of a fold before its last step. Given the value ``v`` of
+   * ``(bag.fold f t A)`` and an element ``x`` of ``A``, this is the value
+   * ``r`` of the fold over ``A`` without one occurrence of ``x``, so that
+   * ``(= v (f x r))``.
+   *
+   * - Number of skolem indices: ``2``
+   *   - ``1:`` the value v of the fold, of sort ``T``.
+   *   - ``2:`` the element x, of sort ``E``.
+   * - Sort: ``T``
+   */
+  EVALUE(BAGS_FOLD_REST),
+  /**
+   * The element of the last step that changes a fold. Given the value ``v``
+   * of ``(bag.fold f t A)``, where v is not t, this is an element ``k`` of
+   * ``A`` with ``(= v (f k r))`` for some ``r`` other than v.
+   *
+   * - Number of skolem indices: ``2``
+   *   - ``1:`` the value v of the fold, of sort ``T``.
+   *   - ``2:`` the bag A, of sort ``(Bag E)``.
+   * - Sort: ``E``
+   */
+  EVALUE(BAGS_FOLD_LAST),
+  /**
    * Given a group term ``((_ rel.group n1 ... nk) A)`` of type
    * ``(Set (Relation T))`` this skolem maps elements of A to their parts in the
    * resulting partition.
