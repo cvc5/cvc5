@@ -1,0 +1,13 @@
+; EXPECT: sat
+(set-logic ALL)
+(declare-datatype E ((C) (D) (F)))
+(declare-const s (Set (Seq E)))
+(declare-const e E)
+(declare-const x0 (Seq E))
+(declare-const x2 (Seq E))
+(declare-const x3 (Seq E))
+(assert (set.member (as seq.empty (Seq E)) s))
+(assert (not (= (seq.++ (seq.extract (seq.unit e) 1 0) (seq.++ x3 x2)) x2)))
+(assert (distinct (seq.extract (seq.++ (seq.unit D) (seq.unit F)) 0 1) (seq.unit e) x0))
+(assert (not (= x0 (seq.++ (seq.unit e) (seq.unit F)))))
+(check-sat)
