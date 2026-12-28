@@ -22,6 +22,8 @@
 #include <sstream>
 #include <vector>
 
+#include "expr/dtype.h"
+#include "expr/dtype_cons.h"
 #include "expr/skolem_manager.h"
 #include "options/quantifiers_options.h"
 #include "options/smt_options.h"
@@ -152,6 +154,22 @@ void SortInference::initialize(const std::vector<Node>& assertions)
 {
   Trace("sort-inference-proc") << "Calculating sort inference..." << std::endl;
   d_non_monotonic_sorts_orig.clear();
+  // compute the uninterpreted sorts that occur as components of types
+  d_nestedSorts.clear();
+  std::unordered_set<TNode> visitedn;
+  std::unordered_set<TypeNode> visitedt;
+  std::vector<TNode> visit(assertions.begin(), assertions.end());
+  while (!visit.empty())
+  {
+    TNode cur = visit.back();
+    visit.pop_back();
+    if (!visitedn.insert(cur).second)
+    {
+      continue;
+    }
+    collectNestedSorts(cur.getType(), visitedt);
+    visit.insert(visit.end(), cur.begin(), cur.end());
+  }
   // process all assertions
   std::map<Node, int> visited;
   NodeManager* nm = nodeManager();
@@ -424,17 +442,17 @@ int SortInference::process(Node n,
     std::map<Node, int> new_visited;
     if (n.getKind() == Kind::FORALL || n.getKind() == Kind::EXISTS)
     {
-      if (d_var_types.find(n) != d_var_types.end())
+      // If we have already processed n, we reuse the sorts of its variables.
+      // We still process its body, since n may occur in the scope of another
+      // quantified formula, whose variables may have different sorts.
+      bool processed = d_var_types.find(n) != d_var_types.end();
+      // apply sort inference to quantified variables
+      for (size_t i = 0; i < n[0].getNumChildren(); i++)
       {
-        return getIdForType(n.getType());
-      }
-      else
-      {
-        // apply sort inference to quantified variables
-        for (size_t i = 0; i < n[0].getNumChildren(); i++)
+        if (!processed)
         {
           TypeNode nitn = n[0][i].getType();
-          if (!nitn.isUninterpretedSort())
+          if (!nitn.isUninterpretedSort() || !isSplittableType(nitn))
           {
             // If the variable is of an interpreted sort, we assume the
             // the sort of the variable will stay the same sort.
@@ -446,8 +464,8 @@ int SortInference::process(Node n,
             d_var_types[n][n[0][i]] = d_sortCount;
             d_sortCount++;
           }
-          var_bound[n[0][i]] = n;
         }
+        var_bound[n[0][i]] = n;
       }
       use_new_visited = true;
     }
@@ -485,11 +503,12 @@ int SortInference::process(Node n,
     Trace("sort-inference-debug") << "...Process " << n << std::endl;
 
     int retType;
-    // we only do this for non-finite types, as finite types have cardinality
-    // restrictions.
-    if (n.getKind() == Kind::EQUAL
-        && !isCardinalityClassFinite(n[0].getType().getCardinalityClass(),
-                                     false))
+    // Whether the type of n is not necessarily its actual type, which is the
+    // case for uninterpreted function applications, variables and constants.
+    bool inferredType = true;
+    // we only do this for types we can split, e.g. not for finite types, as
+    // they have cardinality restrictions.
+    if (n.getKind() == Kind::EQUAL && isSplittableType(n[0].getType()))
     {
       Trace("sort-inference-debug")
           << "For equality " << n
@@ -500,6 +519,7 @@ int SortInference::process(Node n,
       setEqual(child_types[0], child_types[1]);
       d_equality_types[n] = child_types[0];
       retType = getIdForType(n.getType());
+      inferredType = false;
     }
     else if (isHandledApplyUf(n.getKind()))
     {
@@ -595,6 +615,18 @@ int SortInference::process(Node n,
         }
         // return type must be the actual return type
         retType = getIdForType(n.getType());
+        inferredType = false;
+      }
+    }
+    // If we cannot split the type of n, then n must have its actual type,
+    // e.g. a variable of a finite type that is an argument of an
+    // uninterpreted function.
+    if (inferredType)
+    {
+      TypeNode ntn = n.getType();
+      if (!isSplittableType(ntn))
+      {
+        setEqual(retType, getIdForType(ntn));
       }
     }
     Trace("sort-inference-debug") << "...Type( " << n << " ) = ";
@@ -831,9 +863,7 @@ Node SortInference::simplifyNode(
           Assert(!tnnc.isNull());
         }
         else if (n.getKind() == Kind::EQUAL
-                 && !isCardinalityClassFinite(
-                     n[0].getType().getCardinalityClass(), false)
-                 && i == 0)
+                 && isSplittableType(n[0].getType()) && i == 0)
         {
           Assert(d_equality_types.find(n) != d_equality_types.end());
           tnnc = getOrCreateTypeForId(d_equality_types[n], n[0].getType());
@@ -1084,6 +1114,54 @@ bool SortInference::isWellSorted(Node n)
 bool SortInference::isHandledApplyUf(Kind k) const
 {
   return k == Kind::APPLY_UF && !logicInfo().isHigherOrder();
+}
+
+void SortInference::collectNestedSorts(TypeNode tn,
+                                       std::unordered_set<TypeNode>& visited)
+{
+  std::vector<TypeNode> visit{tn};
+  while (!visit.empty())
+  {
+    TypeNode cur = visit.back();
+    visit.pop_back();
+    if (!visited.insert(cur).second)
+    {
+      continue;
+    }
+    std::vector<TypeNode> ctypes;
+    for (size_t i = 0, nchild = cur.getNumChildren(); i < nchild; i++)
+    {
+      ctypes.push_back(cur[i]);
+    }
+    if (cur.isDatatype())
+    {
+      // consider the field types of datatypes
+      const DType& dt = cur.getDType();
+      for (size_t i = 0, ncons = dt.getNumConstructors(); i < ncons; i++)
+      {
+        std::vector<TypeNode> argTypes =
+            dt[i].getInstantiatedConstructorType(cur).getArgTypes();
+        ctypes.insert(ctypes.end(), argTypes.begin(), argTypes.end());
+      }
+    }
+    for (const TypeNode& ctn : ctypes)
+    {
+      if (ctn.isUninterpretedSort())
+      {
+        d_nestedSorts.insert(ctn);
+      }
+      visit.push_back(ctn);
+    }
+  }
+}
+
+bool SortInference::isSplittableType(TypeNode tn) const
+{
+  if (tn.isUninterpretedSort())
+  {
+    return d_nestedSorts.find(tn) == d_nestedSorts.end();
+  }
+  return !d_env.isFiniteType(tn);
 }
 
 }  // namespace theory

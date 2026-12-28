@@ -16,6 +16,7 @@
 #define CVC5__SORT_INFERENCE_H
 
 #include <map>
+#include <unordered_set>
 #include <vector>
 
 #include "expr/node.h"
@@ -171,6 +172,22 @@ class SortInference : protected EnvObj
  private:
   // store monotonicity for original sorts as well
   std::map<TypeNode, bool> d_non_monotonic_sorts_orig;
+  /**
+   * The uninterpreted sorts that occur as components of the types of terms in
+   * the input, e.g. U for a term of type (Array Int U) or of a datatype with a
+   * field of type U. We do not infer subsorts for these sorts, since e.g. the
+   * result of a selector is not related to the subsorts of its sort.
+   */
+  std::unordered_set<TypeNode> d_nestedSorts;
+  /** Add the uninterpreted sorts that are components of tn to d_nestedSorts */
+  void collectNestedSorts(TypeNode tn, std::unordered_set<TypeNode>& visited);
+  /**
+   * Can we infer subsorts for type tn? This is the case if tn is an
+   * uninterpreted sort that is not in d_nestedSorts, or if tn is not an
+   * uninterpreted sort and is infinite. Note that types that are finite only
+   * under finite model finding, e.g. (Array U Bool), are treated as finite.
+   */
+  bool isSplittableType(TypeNode tn) const;
   /**
    * Returns true if k is the APPLY_UF kind and we are not using higher-order
    * techniques. This is called in places where we want to know whether to
