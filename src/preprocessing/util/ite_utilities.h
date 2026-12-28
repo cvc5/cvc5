@@ -74,10 +74,22 @@ class ITEUtilities : protected EnvObj
 
   bool simpIteDidALotOfWorkHeuristic() const;
 
+  /**
+   * Decides how equalities between ConstantIte trees and constants in
+   * assertions are encoded by simpITE, see ITESimplifier::chooseEncoding.
+   */
+  void chooseEqualityEncoding(const std::vector<Node>& assertions);
+
   /* returns false if an assertion is discovered to be equal to false. */
   bool compress(AssertionPipeline* assertionsToPreprocess);
 
   Node simplifyWithCare(TNode e);
+
+  /**
+   * Adds the definitions of the Boolean variables introduced by simpITE since
+   * the last call to defs. These must be added as assertions.
+   */
+  void getNewDefinitions(std::vector<Node>& defs);
 
   void clear();
 
@@ -214,6 +226,26 @@ class ITESimplifier : protected EnvObj
   bool doneALotOfWorkHeuristic() const;
   void clearSimpITECaches();
 
+  /**
+   * Adds the definitions of the reached literals introduced since the last
+   * call to defs, see equalsConstant.
+   */
+  void getNewDefinitions(std::vector<Node>& defs);
+
+  /**
+   * Estimates the size of the expressions computed by
+   * constantIteEqualsConstant for the ConstantIte trees in assertions, as the
+   * number of pairs of an if-then-else term and one of its leaves. If it
+   * exceeds --simp-ite-eq-pairs-limit, equalities between deep trees and
+   * constants are encoded by reached literals instead, see equalsConstant.
+   * The reached literals of a tree are specific to it, while the
+   * subexpressions computed by constantIteEqualsConstant are shared by the
+   * trees that share subtrees, so that the latter usually lead to shorter
+   * proofs. Hence, reached literals are only used when the size of these
+   * expressions, and of their flattening by the rewriter, gets prohibitive.
+   */
+  void chooseEncoding(const std::vector<Node>& assertions);
+
  private:
   using NodeVec = std::vector<Node>;
   using ConstantLeavesMap = std::unordered_map<Node, NodeVec*>;
@@ -238,6 +270,9 @@ class ITESimplifier : protected EnvObj
     unsigned d_instance;
 
     HistogramStat<uint32_t> d_inSmaller;
+    IntStat d_reachLiterals;
+    /** The estimated size computed by chooseEncoding. */
+    IntStat d_estimatedEqPairs;
 
     Statistics(StatisticsRegistry& reg);
   };
@@ -278,6 +313,30 @@ class ITESimplifier : protected EnvObj
   // Given ConstantIte tree cite and a constant c,
   // return a boolean expression equivalent to (= lcite c)
   Node constantIteEqualsConstant(TNode cite, TNode c);
+
+  /**
+   * Given ConstantIte tree cite and a constant c, returns a boolean expression
+   * equivalent to (= cite c), which is computed by constantIteEqualsConstant
+   * for shallow trees.
+   *
+   * For deep trees, the expression computed by constantIteEqualsConstant
+   * repeats the conditions on the path from cite to each leaf c, which makes
+   * the overall size quadratic in the depth of cite when it is compared to
+   * many constants, e.g. for the program counter in encodings of programs.
+   * Instead, this method introduces for each if-then-else term n of cite a
+   * literal r_n that holds iff the evaluation of cite reaches n, and returns
+   * the disjunction of (and r_p cond) over the branches of if-then-else terms
+   * p whose leaf is c, where cond is the condition of p or its negation. The
+   * size of all these expressions is linear in the size of cite.
+   */
+  Node equalsConstant(TNode cite, TNode c);
+
+  /**
+   * Computes the reached literals of the if-then-else terms of root, see
+   * equalsConstant, and stores the disjuncts for each leaf of root in
+   * d_reachLeafEdges.
+   */
+  void computeReachLiterals(TNode root);
 
   Node replaceOver(Node n, Node replaceWith, Node simpVar);
   Node replaceOverTermIte(Node term, Node simpAtom, Node simpVar);
@@ -321,6 +380,17 @@ class ITESimplifier : protected EnvObj
 
   NodeMap d_simpITECache;
   Node simpITEAtom(TNode atom);
+
+  /**
+   * Maps each ConstantIte tree encoded by reached literals to a map from its
+   * leaves to the disjuncts of its equality with that leaf, see
+   * equalsConstant.
+   */
+  std::unordered_map<Node, std::unordered_map<Node, NodeVec>> d_reachLeafEdges;
+  /** The definitions of the reached literals not yet given to the caller. */
+  NodeVec d_newDefs;
+  /** Whether deep trees are encoded by reached literals, see chooseEncoding */
+  bool d_useReachLiterals = false;
 
   Statistics d_statistics;
 };

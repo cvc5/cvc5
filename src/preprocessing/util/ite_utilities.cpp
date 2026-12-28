@@ -17,9 +17,12 @@
  */
 #include "preprocessing/util/ite_utilities.h"
 
+#include <unordered_set>
 #include <utility>
 
 #include "expr/skolem_manager.h"
+#include "options/base_options.h"
+#include "options/smt_options.h"
 #include "preprocessing/assertion_pipeline.h"
 #include "preprocessing/passes/rewrite.h"
 #include "theory/theory.h"
@@ -117,6 +120,15 @@ Node ITEUtilities::simpITE(TNode assertion)
   return d_simplifier->simpITE(assertion);
 }
 
+void ITEUtilities::chooseEqualityEncoding(const std::vector<Node>& assertions)
+{
+  if (d_simplifier == nullptr)
+  {
+    d_simplifier = new ITESimplifier(d_env, d_containsVisitor.get());
+  }
+  d_simplifier->chooseEncoding(assertions);
+}
+
 bool ITEUtilities::simpIteDidALotOfWorkHeuristic() const
 {
   if (d_simplifier == nullptr)
@@ -146,6 +158,14 @@ Node ITEUtilities::simplifyWithCare(TNode e)
     d_careSimp = new ITECareSimplifier(nodeManager());
   }
   return d_careSimp->simplifyWithCare(e);
+}
+
+void ITEUtilities::getNewDefinitions(std::vector<Node>& defs)
+{
+  if (d_simplifier != nullptr)
+  {
+    d_simplifier->getNewDefinitions(defs);
+  }
 }
 
 void ITEUtilities::clear()
@@ -686,6 +706,15 @@ void ITESimplifier::clearSimpITECaches()
   d_simpConstCache.clear();
   d_leavesConstCache.clear();
   d_simpContextCache.clear();
+  // the definitions of the reached literals are kept in d_newDefs until they
+  // are given to the caller
+  d_reachLeafEdges.clear();
+}
+
+void ITESimplifier::getNewDefinitions(std::vector<Node>& defs)
+{
+  defs.insert(defs.end(), d_newDefs.begin(), d_newDefs.end());
+  d_newDefs.clear();
 }
 
 bool ITESimplifier::doneALotOfWorkHeuristic() const
@@ -709,7 +738,9 @@ ITESimplifier::Statistics::Statistics(StatisticsRegistry& reg)
       d_numFalseBranches(0),
       d_itesMade(0),
       d_instance(0),
-      d_inSmaller(reg.registerHistogram<uint32_t>("ite-simp::inSmaller"))
+      d_inSmaller(reg.registerHistogram<uint32_t>("ite-simp::inSmaller")),
+      d_reachLiterals(reg.registerInt("ite-simp::reachLiterals")),
+      d_estimatedEqPairs(reg.registerInt("ite-simp::estimatedEqPairs"))
 {
 }
 
@@ -1136,6 +1167,160 @@ Node ITESimplifier::constantIteEqualsConstant(TNode cite, TNode constant)
   }
 }
 
+namespace {
+/**
+ * The minimal height of ConstantIte trees whose equalities with constants are
+ * encoded by reached literals, see ITESimplifier::equalsConstant.
+ */
+constexpr uint32_t kMinReachHeight = 32;
+}  // namespace
+
+void ITESimplifier::chooseEncoding(const std::vector<Node>& assertions)
+{
+  d_useReachLiterals = false;
+  if (options().base.incrementalSolving)
+  {
+    return;
+  }
+  uint64_t pairs = 0;
+  std::unordered_set<TNode> visited;
+  std::vector<TNode> toVisit(assertions.begin(), assertions.end());
+  while (!toVisit.empty())
+  {
+    TNode n = toVisit.back();
+    toVisit.pop_back();
+    if (!visited.insert(n).second)
+    {
+      continue;
+    }
+    if (ite::isTermITE(n))
+    {
+      NodeVec* leaves = computeConstantLeaves(n);
+      if (leaves != nullptr)
+      {
+        pairs += leaves->size();
+      }
+    }
+    toVisit.insert(toVisit.end(), n.begin(), n.end());
+  }
+  d_statistics.d_estimatedEqPairs += pairs;
+  d_useReachLiterals = pairs > options().smt.simpIteEqPairsLimit;
+}
+
+Node ITESimplifier::equalsConstant(TNode cite, TNode c)
+{
+  // The reached literals are defined by assertions added after the current
+  // assertions are simplified. In incremental mode, these may be popped while
+  // the caches still refer to the reached literals.
+  if (!d_useReachLiterals || options().base.incrementalSolving
+      || cite.getKind() != Kind::ITE || termITEHeight(cite) < kMinReachHeight)
+  {
+    return constantIteEqualsConstant(cite, c);
+  }
+  ++d_citeEqConstApplications;
+  auto it = d_reachLeafEdges.find(cite);
+  if (it == d_reachLeafEdges.end())
+  {
+    computeReachLiterals(cite);
+    it = d_reachLeafEdges.find(cite);
+    Assert(it != d_reachLeafEdges.end());
+  }
+  auto jt = it->second.find(c);
+  if (jt == it->second.end())
+  {
+    return d_false;
+  }
+  const NodeVec& disjuncts = jt->second;
+  Assert(!disjuncts.empty());
+  return disjuncts.size() == 1 ? disjuncts[0]
+                               : nodeManager()->mkNode(Kind::OR, disjuncts);
+}
+
+void ITESimplifier::computeReachLiterals(TNode root)
+{
+  Assert(root.getKind() == Kind::ITE);
+  NodeManager* nm = nodeManager();
+  // compute the if-then-else terms of root in post-order
+  std::vector<TNode> order;
+  std::unordered_set<TNode> visited;
+  std::vector<std::pair<TNode, bool>> visit{{root, false}};
+  while (!visit.empty())
+  {
+    auto [cur, childrenDone] = visit.back();
+    visit.pop_back();
+    if (childrenDone)
+    {
+      order.push_back(cur);
+      continue;
+    }
+    if (!visited.insert(cur).second)
+    {
+      continue;
+    }
+    visit.emplace_back(cur, true);
+    for (size_t i = 1; i <= 2; ++i)
+    {
+      if (cur[i].getKind() == Kind::ITE
+          && visited.find(cur[i]) == visited.end())
+      {
+        visit.emplace_back(cur[i], false);
+      }
+    }
+  }
+  // The edges into each if-then-else term n, i.e. (and r_p cond) for the
+  // branches of if-then-else terms p whose child is n. Since the terms are
+  // processed in reverse post-order, all edges into n are known when n is
+  // processed.
+  std::unordered_map<TNode, NodeVec> incoming;
+  std::unordered_map<Node, NodeVec>& leafEdges = d_reachLeafEdges[root];
+  // constantIteEqualsConstant counts each if-then-else term it visits, which
+  // is used by doneALotOfWorkHeuristic
+  d_citeEqConstApplications += order.size();
+  for (auto oit = order.rbegin(); oit != order.rend(); ++oit)
+  {
+    TNode n = *oit;
+    Node reached = d_true;
+    if (n != root)
+    {
+      auto iit = incoming.find(n);
+      Assert(iit != incoming.end());
+      NodeVec& in = iit->second;
+      TNode lit = in[0].getKind() == Kind::NOT ? in[0][0] : in[0];
+      if (in.size() == 1
+          && (lit.isVar() || d_env.theoryOf(lit) != theory::THEORY_BOOL))
+      {
+        reached = in[0];
+      }
+      else
+      {
+        // introduce a literal to avoid repeating the conditions on the paths
+        // to n
+        reached = NodeManager::mkDummySkolem("reach", nm->booleanType());
+        Node def = in.size() == 1 ? in[0] : nm->mkNode(Kind::OR, in);
+        d_newDefs.push_back(reached.eqNode(def));
+        ++(d_statistics.d_reachLiterals);
+      }
+      incoming.erase(iit);
+    }
+    for (size_t i = 1; i <= 2; ++i)
+    {
+      Node cond = i == 1 ? Node(n[0]) : n[0].notNode();
+      Node edge =
+          reached == d_true ? cond : nm->mkNode(Kind::AND, reached, cond);
+      if (n[i].getKind() == Kind::ITE)
+      {
+        incoming[n[i]].push_back(edge);
+      }
+      else
+      {
+        Assert(n[i].isConst());
+        leafEdges[n[i]].push_back(edge);
+      }
+    }
+  }
+  Assert(incoming.empty());
+}
+
 Node ITESimplifier::intersectConstantIte(TNode lcite, TNode rcite)
 {
   // intersect the constant ite trees lcite and rcite
@@ -1150,7 +1335,7 @@ Node ITESimplifier::intersectConstantIte(TNode lcite, TNode rcite)
     unsigned preItesMade = d_statistics.d_itesMade;
     unsigned preNumBranches = d_statistics.d_numBranches;
     unsigned preNumFalseBranches = d_statistics.d_numFalseBranches;
-    Node bterm = constantIteEqualsConstant(cite, constant);
+    Node bterm = equalsConstant(cite, constant);
     Trace("intersectConstantIte")
         << ((d_statistics.d_numBranches) - preNumBranches) << " "
         << ((d_statistics.d_numFalseBranches) - preNumFalseBranches) << " "
@@ -1185,8 +1370,8 @@ Node ITESimplifier::intersectConstantIte(TNode lcite, TNode rcite)
     for (; it != end; ++it)
     {
       Node inBoth = *it;
-      Node lefteq = constantIteEqualsConstant(lcite, inBoth);
-      Node righteq = constantIteEqualsConstant(rcite, inBoth);
+      Node lefteq = equalsConstant(lcite, inBoth);
+      Node righteq = equalsConstant(rcite, inBoth);
       Node bothHold = lefteq.andNode(righteq);
       nb << bothHold;
     }
