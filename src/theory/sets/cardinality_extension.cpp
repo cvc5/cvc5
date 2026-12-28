@@ -407,7 +407,6 @@ void CardinalityExtension::checkCardCyclesRec(Node eqc,
     // we ensure that universe is not a child of a set in the assertions above.
     if (n.getKind() == Kind::SET_INTER)
     {
-      d_localBase[n] = n;
       for (unsigned e = 0; e < 2; e++)
       {
         Node sm = rewrite(nm->mkNode(Kind::SET_MINUS, n[e], n[1 - e]));
@@ -419,7 +418,6 @@ void CardinalityExtension::checkCardCyclesRec(Node eqc,
     {
       Node si = rewrite(nm->mkNode(Kind::SET_INTER, n[0], n[1]));
       sib.push_back(si);
-      d_localBase[n] = si;
       Node osm = rewrite(nm->mkNode(Kind::SET_MINUS, n[1], n[0]));
       sib.push_back(osm);
       true_sib = 1;
@@ -659,7 +657,17 @@ void CardinalityExtension::checkCardCyclesRec(Node eqc,
     {
       Trace("sets-cycle-debug") << "Traverse card parent " << eqc << " -> "
                                 << cpnc.first << std::endl;
+      // the parent term is equal to the representative we traverse
+      bool needPExp = (cpnc.first != cpnc.second);
+      if (needPExp)
+      {
+        exp.push_back(cpnc.second.eqNode(cpnc.first));
+      }
       checkCardCyclesRec(cpnc.first, curr, exp);
+      if (needPExp)
+      {
+        exp.pop_back();
+      }
       if (d_im.hasSent())
       {
         return;
@@ -944,8 +952,18 @@ void CardinalityExtension::checkNormalForm(Node eqc,
       // nothing to do
       continue;
     }
-    Assert(d_localBase.find(n) != d_localBase.end());
-    Node cbase = d_localBase[n];
+    Assert(n.getKind() == Kind::SET_INTER || n.getKind() == Kind::SET_MINUS);
+    // The local base of n is the intersection of its children, which is the
+    // intersection node that is either n itself or is adjacent to n in the
+    // cardinality graph. For example, (A ^ B) is the local base of each of the
+    // sets (A \ B), (A ^ B), and (B \ A). We use the intersection of the
+    // representatives of the children as the base of the flat form, since
+    // congruent terms such as (B \ A) and (B \ D) where A = D must contribute
+    // to the same flat form.
+    Node r0 = d_state.getRepresentative(n[0]);
+    Node r1 = d_state.getRepresentative(n[1]);
+    Node cbase = r0 < r1 ? nm->mkNode(Kind::SET_INTER, r0, r1)
+                         : nm->mkNode(Kind::SET_INTER, r1, r0);
     Trace("sets-nf-debug") << "Card base is " << cbase << std::endl;
     for (const std::pair<Node, Node>& cp : d_cardParent[n])
     {
