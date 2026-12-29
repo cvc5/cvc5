@@ -275,7 +275,39 @@ Node TheoryModel::getModelValue(TNode n) const
     }
     ret = nm->mkNode(nk, children);
     Trace("model-getvalue-debug") << "ret (pre-rewrite): " << ret << std::endl;
-    ret = rewrite(ret);
+
+    // When finite model finding gives an uninterpreted index sort a finite
+    // domain, array defaults outside that domain are unobservable.  Compare
+    // array equalities on the model domain instead of letting different
+    // default values make extensionally equal arrays appear different.
+    if (nk == Kind::EQUAL && children.size() == 2
+        && children[0].getType().isArray())
+    {
+      TypeNode indexType = children[0].getType().getArrayIndexType();
+      if (indexType.isUninterpretedSort() && d_rep_set.hasType(indexType))
+      {
+        bool equal = true;
+        for (const Node& index : getDomainElements(indexType))
+        {
+          Node lhs = rewrite(nm->mkNode(Kind::SELECT, children[0], index));
+          Node rhs = rewrite(nm->mkNode(Kind::SELECT, children[1], index));
+          if (lhs != rhs)
+          {
+            equal = false;
+            break;
+          }
+        }
+        ret = nm->mkConst(equal);
+      }
+      else
+      {
+        ret = rewrite(ret);
+      }
+    }
+    else
+    {
+      ret = rewrite(ret);
+    }
     Trace("model-getvalue-debug") << "ret (post-rewrite): " << ret << std::endl;
     // special cases
     if (ret.getKind() == Kind::CARDINALITY_CONSTRAINT)
