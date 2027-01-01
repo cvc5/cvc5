@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; EXPECT: sat
 ; EXPECT: (error "cannot get value unless after a SAT or UNKNOWN response.")
 ; EXIT: 0

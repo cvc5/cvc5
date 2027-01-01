@@ -56,6 +56,9 @@ cvc5 1.5.1 prerelease
 - The minimum value of `--strings-alpha-card` is now 128 so the string
   alphabet includes all ASCII characters required by Ethos.
 
+- `block-model` and `block-model-values` (`Solver::blockModel()` and
+  `Solver::blockModelValues()`) are no longer supported in safe mode.
+
 cvc5 1.5.0
 ==========
 

@@ -68,7 +68,18 @@ class ModelBlocker : protected EnvObj
       theory::TheoryModel* m,
       modes::BlockModelsMode mode,
       const std::vector<Node>& exprToBlock = std::vector<Node>());
-}; /* class TheoryModelCoreBuilder */
+
+ private:
+  /**
+   * If n is a (possibly negated) formula whose Boolean structure is hidden by
+   * its topmost symbol, return an equivalent formula where that symbol is
+   * eliminated. This applies to implications, distinct over Booleans, match
+   * terms, and applications of defined functions, which are applications of
+   * lambdas after substitution.
+   * Otherwise, return n itself.
+   */
+  Node expandAtom(const Node& n);
+}; /* class ModelBlocker */
 
 }  // namespace cvc5::internal
 

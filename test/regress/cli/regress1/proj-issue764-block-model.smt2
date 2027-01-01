@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; EXPECT: sat
 (set-logic QF_UF)
 (set-option :global-declarations true)
