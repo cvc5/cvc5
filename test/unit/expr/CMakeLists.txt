@@ -11,4 +11,5 @@
 ##
 
 # Add unit tests.
+cvc5_add_unit_test_white(non_closed_node_converter_white expr)
 cvc5_add_unit_test_white(subs_erase_white expr)

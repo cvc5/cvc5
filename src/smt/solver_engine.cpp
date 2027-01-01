@@ -1371,18 +1371,22 @@ Node SolverEngine::getValue(const Node& t, bool fromUser)
       // ensure symbols have been substituted
       resultNode = m->simplify(resultNode);
       // Note that we must be a "closed" term, i.e. one that can be
-      // given in an assertion.
-      if (NonClosedNodeConverter::isClosed(*d_env.get(), resultNode))
+      // given in an assertion, except that uninterpreted sort values from this
+      // model can be replaced by distinct fresh constants of the same sort.
+      std::map<TypeNode, std::unordered_set<Node>> domainMap;
+      Node queryNode = NonClosedNodeConverter::convertUninterpretedSortValues(
+          *d_env.get(), resultNode, domainMap);
+      if (!queryNode.isNull())
       {
         // set up a resource limit
         ResourceManager* rm = getResourceManager();
         rm->beginCall();
-        TypeNode rtn = resultNode.getType();
+        TypeNode rtn = queryNode.getType();
         SkolemManager* skm = d_env->getNodeManager()->getSkolemManager();
         Node k = skm->mkInternalSkolemFunction(
-            InternalSkolemId::GET_VALUE_PURIFY, rtn, {resultNode});
-        // the query is (k = resultNode)
-        Node checkQuery = resultNode.eqNode(k);
+            InternalSkolemId::GET_VALUE_PURIFY, rtn, {queryNode});
+        // the query is (k = queryNode)
+        Node checkQuery = queryNode.eqNode(k);
         Options subOptions;
         subOptions.copyValues(d_env->getOptions());
         smt::SetDefaults::disableChecking(subOptions);
@@ -1391,12 +1395,34 @@ Node SolverEngine::getValue(const Node& t, bool fromUser)
         subOptions.write_smt().modelVarElimUneval = false;
         subOptions.write_smt().simplificationMode =
             options::SimplificationMode::NONE;
+        if (!domainMap.empty())
+        {
+          subOptions.write_quantifiers().finiteModelFind = true;
+          subOptions.write_quantifiers().eMatching = false;
+        }
         // initialize the subsolver
         SubsolverSetupInfo ssi(*d_env.get(), subOptions);
         std::unique_ptr<SolverEngine> getValueChecker;
         initializeSubsolver(d_env->getNodeManager(), getValueChecker, ssi);
         // disable all checking options
         SetDefaults::disableChecking(getValueChecker->getOptions());
+        NodeManager* nm = d_env->getNodeManager();
+        for (const auto& [tn, vals] : domainMap)
+        {
+          std::unordered_set<Node> allVals = vals;
+          const std::vector<Node>& dom = m->getDomainElements(tn);
+          allVals.insert(dom.begin(), dom.end());
+          if (allVals.size() >= 2)
+          {
+            std::vector<Node> distinctVars;
+            for (const Node& v : allVals)
+            {
+              distinctVars.push_back(SkolemManager::mkPurifySkolem(v));
+            }
+            getValueChecker->assertFormula(
+                nm->mkNode(Kind::DISTINCT, distinctVars));
+          }
+        }
         getValueChecker->assertFormula(checkQuery);
         Result r = getValueChecker->checkSat();
         if (r == Result::SAT)
