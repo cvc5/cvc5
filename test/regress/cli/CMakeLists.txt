@@ -2649,6 +2649,8 @@ set(regress_0_tests
   regress0/strings/issue12756-str-inc-model.smt2
   regress0/strings/issue12863-re-inc-neg.smt2
   regress0/strings/issue12905-arith-cm-alias.smt2
+  regress0/strings/issue13090-re-star-inclusion-sat.smt2
+  regress0/strings/issue13090-re-star-inclusion.smt2
   regress0/strings/issue13216-cadical-cegqi-decide.smt2
   regress0/strings/issue13456-seq-indexof-prefix.smt2
   regress0/strings/issue1189.smt2

@@ -876,13 +876,29 @@ bool RegExpEntail::regExpIncludes(Node r1,
       }
     }
   }
+  if (k2 == Kind::REGEXP_UNION && !ret)
+  {
+    // if r1 includes all components of r2, return true
+    ret = true;
+    for (const Node& r : r2)
+    {
+      if (!regExpIncludes(r1, r, cache))
+      {
+        ret = false;
+        break;
+      }
+    }
+    if (ret)
+    {
+      retSet = true;
+    }
+  }
   if (k1 == Kind::REGEXP_STAR)
   {
-    retSet = true;
     // inclusion if r1 is (re.* re.allchar), or if the body of r1 includes r2
-    // (or the body of r2 if it is also a star). We keep the inclusion if it
-    // was shown above, where r2 is an intersection with a component that r1
-    // includes.
+    // (or the body of r2 if it is also a star), or if r1 includes the body of
+    // r2 when r2 is also a star. We keep the inclusion if it was shown above,
+    // where r2 is an intersection with a component that r1 includes.
     if (ret || r1[0].getKind() == Kind::REGEXP_ALLCHAR)
     {
       ret = true;
@@ -890,6 +906,16 @@ bool RegExpEntail::regExpIncludes(Node r1,
     else
     {
       ret = regExpIncludes(r1[0], k2 == Kind::REGEXP_STAR ? r2[0] : r2, cache);
+      if (!ret && k2 == Kind::REGEXP_STAR)
+      {
+        // If r1 = (re.* r1[0]) includes r2[0], then (re.* r1[0]) includes
+        // (re.* r2[0]).
+        ret = regExpIncludes(r1, r2[0], cache);
+      }
+    }
+    if (ret || k2 != Kind::REGEXP_CONCAT)
+    {
+      retSet = true;
     }
   }
   else if (k1 == Kind::STRING_TO_REGEXP)
@@ -956,6 +982,11 @@ bool RegExpEntail::regExpIncludes(Node r1,
       {
         // If this component includes n2, then we can consume it.
         newIdxs.insert(idx + 1);
+        if (v1[idx].getKind() == Kind::REGEXP_STAR)
+        {
+          // A star component can consume multiple consecutive components of r2.
+          newIdxs.insert(idx);
+        }
       }
       if (v1[idx] == sigmaStar)
       {
