@@ -1220,7 +1220,22 @@ bool TheoryArrays::collectModelValues(TheoryModel* m,
       if (itd == defMap.end())
       {
         TypeNode valueType = nrep.getType().getArrayConstituentType();
-        rep = defaultValuesSet.nextTypeEnum(valueType);
+        CardinalityClass icc =
+            nrep.getType().getArrayIndexType().getCardinalityClass();
+        if (icc == CardinalityClass::INTERPRETED_ONE
+            || icc == CardinalityClass::INTERPRETED_FINITE)
+        {
+          // The index type is finite if uninterpreted sorts are. If all its
+          // values are stored to, then the default value is not observable.
+          // Hence, we use the same default value for all arrays, as otherwise
+          // equal arrays could be assigned different values. Arrays that are
+          // disequal differ at some index, due to extensionality.
+          rep = *TypeEnumerator(valueType);
+        }
+        else
+        {
+          rep = defaultValuesSet.nextTypeEnum(valueType);
+        }
         if (rep.isNull())
         {
           Assert(defaultValuesSet.getSet(valueType)->begin()
