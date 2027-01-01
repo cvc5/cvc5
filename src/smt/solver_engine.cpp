@@ -1236,11 +1236,17 @@ void SolverEngine::setTerminator(std::function<bool()> terminator)
 
 Node SolverEngine::simplify(const Node& t, bool applySubs)
 {
-  ResourceLimitedCall call(*this);
+  // Rewriting does not depend on the current assertions. Hence, unless we are
+  // applying substitutions, we do not process the pending pops, which would
+  // discard the state of the last check-sat (e.g. its model or unsat core).
+  ResourceLimitedCall call(*this, applySubs);
   Node tt = t;
   // if we are applying substitutions
   if (applySubs)
   {
+    // The call above may have reset the state of the last check-sat, hence its
+    // result is no longer available.
+    d_state->notifyAssertion();
     // ensure we've processed assertions
     d_smtDriver->refreshAssertions();
     // apply substitutions
@@ -1780,12 +1786,15 @@ void SolverEngine::checkProof()
   }
 }
 
-void SolverEngine::beginCall(bool needsRLlimit)
+void SolverEngine::beginCall(bool needsRLlimit, bool needsPendingPops)
 {
   // ensure this solver engine has been initialized
   finishInit();
-  // ensure the context is current
-  d_ctxManager->doPendingPops();
+  // optionally, ensure the context is current
+  if (needsPendingPops)
+  {
+    d_ctxManager->doPendingPops();
+  }
   // optionally, ensure the resource manager's state is current
   if (needsRLlimit)
   {
