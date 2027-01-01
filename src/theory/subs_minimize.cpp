@@ -436,11 +436,14 @@ bool SubstitutionMinimize::isSingularArg(Node n, Kind k, unsigned arg)
       return true;
     }
   }
+  // Note that division by zero is all ones, and the remainder of x by zero is
+  // x. Hence, zero divided by y and the remainder of x by zero are not
+  // constant.
   if (k == Kind::BITVECTOR_AND || k == Kind::BITVECTOR_MULT
-      || k == Kind::BITVECTOR_UDIV || k == Kind::BITVECTOR_UREM
+      || (arg == 1 && k == Kind::BITVECTOR_UDIV)
       || (arg == 0
-          && (k == Kind::BITVECTOR_SHL || k == Kind::BITVECTOR_LSHR
-              || k == Kind::BITVECTOR_ASHR)))
+          && (k == Kind::BITVECTOR_UREM || k == Kind::BITVECTOR_SHL
+              || k == Kind::BITVECTOR_LSHR || k == Kind::BITVECTOR_ASHR)))
   {
     if (bv::utils::isZero(n))
     {

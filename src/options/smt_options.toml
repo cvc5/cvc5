@@ -105,6 +105,7 @@ name   = "SMT Layer"
   long       = "model-cores=MODE"
   type       = "ModelCoresMode"
   default    = "NONE"
+  no_support = ["models"]
   help       = "mode for producing model cores"
   help_mode  = "Model cores modes."
 [[option.mode.NONE]]

@@ -414,7 +414,6 @@ bool TermUtil::isIdempotentArg(Node n, Kind ik, int arg)
     }
     else if (ik == Kind::DIVISION || ik == Kind::DIVISION_TOTAL
              || ik == Kind::INTS_DIVISION || ik == Kind::INTS_DIVISION_TOTAL
-             || ik == Kind::INTS_MODULUS || ik == Kind::INTS_MODULUS_TOTAL
              || ik == Kind::BITVECTOR_UDIV || ik == Kind::BITVECTOR_SDIV)
     {
       return arg == 1;
@@ -449,13 +448,12 @@ Node TermUtil::isSingularArg(Node n, Kind ik, unsigned arg)
         return n;
       }
     }
-    else if (ik == Kind::BITVECTOR_UDIV || ik == Kind::BITVECTOR_SDIV)
+    else if (ik == Kind::BITVECTOR_UDIV)
     {
-      if (arg == 0)
-      {
-        return n;
-      }
-      else if (arg == 1)
+      // Note that zero divided by t is not singular, since it is all ones if t
+      // is zero. For BITVECTOR_SDIV, neither argument is singular, since the
+      // result of dividing by zero depends on the sign of the dividend.
+      if (arg == 1)
       {
         return mkTypeMaxValue(tn);
       }
@@ -480,19 +478,18 @@ Node TermUtil::isSingularArg(Node n, Kind ik, unsigned arg)
         return mkTypeValue(n.getNodeManager()->stringType(), 0);
       }
     }
-    else if (ik == Kind::STRING_INDEXOF)
-    {
-      if (arg == 0 || arg == 1)
-      {
-        return mkTypeValue(n.getNodeManager()->integerType(), -1);
-      }
-    }
+    // Note that the empty string is not singular for STRING_INDEXOF, since the
+    // empty string is contained in all strings, including itself.
   }
   else if (n == mkTypeValue(tn, 1))
   {
-    if (ik == Kind::BITVECTOR_UREM)
+    if (ik == Kind::BITVECTOR_UREM || ik == Kind::INTS_MODULUS
+        || ik == Kind::INTS_MODULUS_TOTAL)
     {
-      return mkTypeValue(tn, 0);
+      if (arg == 1)
+      {
+        return mkTypeValue(tn, 0);
+      }
     }
   }
   else if (n == mkTypeMaxValue(tn))

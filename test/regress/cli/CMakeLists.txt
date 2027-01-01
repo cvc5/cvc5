@@ -1315,6 +1315,7 @@ set(regress_0_tests
   regress0/logops.04.cvc.smt2
   regress0/logops.05.cvc.smt2
   regress0/model-core.smt2
+  regress0/model-core-bv-div.smt2
   regress0/model-core-non-implied.smt2
   regress0/models-print-1.smt2
   regress0/models-print-2.smt2
@@ -1513,6 +1514,7 @@ set(regress_0_tests
   regress0/options/safe-declare-pool.smt2
   regress0/options/safe-define-fun-rec.smt2
   regress0/options/safe-define-funs-rec.smt2
+  regress0/options/safe-model-cores.smt2
   regress0/options/safe-options1.smt2
   regress0/options/safe-options2.smt2
   regress0/options/safe-options3.smt2
@@ -2901,6 +2903,7 @@ set(regress_0_tests
   regress0/sygus/proj-issue464-rr-option.smt2
   regress0/sygus/real-si-all.sy
   regress0/sygus/setFeature.sy
+  regress0/sygus/singular-const-arg.sy
   regress0/sygus/strings-unconstrained.sy
   regress0/sygus/sygus-no-wf.sy
   regress0/sygus/sygus-no-incremental-err.sy

@@ -1,0 +1,80 @@
+; COMMAND-LINE: --lang=sygus2 --sygus-enum=smart
+; EXPECT: (
+; EXPECT: (define-fun udiv0 ((x (_ BitVec 4))) (_ BitVec 4) (bvudiv #b0000 x))
+; EXPECT: (define-fun sdiv0 ((x (_ BitVec 4))) (_ BitVec 4) (bvsdiv #b0000 x))
+; EXPECT: (define-fun sdiv1 ((x (_ BitVec 4))) (_ BitVec 4) (bvsdiv x #b0000))
+; EXPECT: (define-fun urem0 ((x (_ BitVec 4))) (_ BitVec 4) (bvurem #b0001 x))
+; EXPECT: (define-fun mod1 ((x Int)) Int (mod x 1))
+; EXPECT: (define-fun indexof0 ((s String)) Int (str.indexof "" s 0))
+; EXPECT: (define-fun indexof1 ((s String) (i Int)) Int (str.indexof s "" i))
+; EXPECT: )
+; The only solution for each function applies an operator to a constant (from
+; the non-terminal Z or N), where this application is not equivalent to another
+; constant or to its other argument. These terms must not be excluded by the
+; symmetry breaking for constant arguments in the sygus extension.
+(set-logic ALL)
+
+; zero divided by x is all ones if x is zero
+(synth-fun udiv0 ((x (_ BitVec 4))) (_ BitVec 4)
+  ((S (_ BitVec 4)) (Z (_ BitVec 4)) (X (_ BitVec 4)))
+  ((S (_ BitVec 4) (#b0000 (bvudiv Z X)))
+   (Z (_ BitVec 4) (#b0000))
+   (X (_ BitVec 4) (x))))
+(constraint (= (udiv0 #b0000) #b1111))
+(constraint (= (udiv0 #b0001) #b0000))
+
+(synth-fun sdiv0 ((x (_ BitVec 4))) (_ BitVec 4)
+  ((S (_ BitVec 4)) (Z (_ BitVec 4)) (X (_ BitVec 4)))
+  ((S (_ BitVec 4) (#b0000 (bvsdiv Z X)))
+   (Z (_ BitVec 4) (#b0000))
+   (X (_ BitVec 4) (x))))
+(constraint (= (sdiv0 #b0000) #b1111))
+(constraint (= (sdiv0 #b0001) #b0000))
+
+; x divided by zero is one if x is negative
+(synth-fun sdiv1 ((x (_ BitVec 4))) (_ BitVec 4)
+  ((S (_ BitVec 4)) (Z (_ BitVec 4)) (X (_ BitVec 4)))
+  ((S (_ BitVec 4) (#b1111 (bvsdiv X Z)))
+   (Z (_ BitVec 4) (#b0000))
+   (X (_ BitVec 4) (x))))
+(constraint (= (sdiv1 #b0001) #b1111))
+(constraint (= (sdiv1 #b1000) #b0001))
+
+; the remainder of one by x is zero only if x is one
+(synth-fun urem0 ((x (_ BitVec 4))) (_ BitVec 4)
+  ((S (_ BitVec 4)) (N (_ BitVec 4)) (X (_ BitVec 4)))
+  ((S (_ BitVec 4) (#b0000 (bvurem N X)))
+   (N (_ BitVec 4) (#b0001))
+   (X (_ BitVec 4) (x))))
+(constraint (= (urem0 #b0001) #b0000))
+(constraint (= (urem0 #b0010) #b0001))
+
+; x modulo one is zero, not x
+(synth-fun mod1 ((x Int)) Int
+  ((S Int) (N Int))
+  ((S Int (x (mod S N)))
+   (N Int (1))))
+(constraint (= (mod1 5) 0))
+(constraint (= (mod1 7) 0))
+
+; the empty string contains itself
+(synth-fun indexof0 ((s String)) Int
+  ((S Int) (Z String) (A String) (I Int))
+  ((S Int (-1 (str.indexof Z A I)))
+   (Z String (""))
+   (A String (s))
+   (I Int (0))))
+(constraint (= (indexof0 "") 0))
+(constraint (= (indexof0 "a") (- 1)))
+
+; every string contains the empty string
+(synth-fun indexof1 ((s String) (i Int)) Int
+  ((S Int) (Z String) (A String) (I Int))
+  ((S Int (-1 (str.indexof A Z I)))
+   (Z String (""))
+   (A String (s))
+   (I Int (i))))
+(constraint (= (indexof1 "ab" 1) 1))
+(constraint (= (indexof1 "ab" 3) (- 1)))
+
+(check-synth)
