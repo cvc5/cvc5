@@ -96,6 +96,24 @@ class InferenceGenerator : protected EnvObj
    */
   InferInfo bagDisequality(Node equality, Node witness);
   /**
+   * @param n is (bag.subbag A B), an assertion in the equality engine
+   * @param e is an element of A
+   * @return an inference that represents the following implication
+   * (=>
+   *   (bag.subbag A B)
+   *   (<= (bag.count e A) (bag.count e B)))
+   */
+  InferInfo subbag(Node n, Node e);
+  /**
+   * @param n is (bag.subbag A B) where A, B are bags of type (Bag E), and
+   * (not (bag.subbag A B)) is an assertion in the equality engine
+   * @return an inference that represents the following implication
+   * (=>
+   *   (not (bag.subbag A B))
+   *   (not (= (bag.difference_subtract A B) (as bag.empty (Bag E)))))
+   */
+  InferInfo notSubbag(Node n);
+  /**
    * @param n is (as bag.empty (Bag E))
    * @param e is a node of Type E
    * @return an inference that represents the following implication

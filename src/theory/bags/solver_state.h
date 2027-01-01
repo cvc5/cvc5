@@ -108,6 +108,15 @@ class SolverState : public TheoryState
   void collectDisequalBagTerms();
 
   /**
+   * Collect the terms (bag.subbag A B) asserted true or false, from the
+   * equivalence classes of true and false. This function is called during
+   * postCheck.
+   */
+  void collectSubbagTerms();
+  /** @return the asserted terms (bag.subbag A B), each with its polarity */
+  const std::vector<std::pair<Node, bool>>& getSubbagTerms() const;
+
+  /**
    * @pre n is a unary function.
    * Check whether n is injective and store the result.
    * It uses a sub-solver to check whether the following formula is unsat
@@ -144,6 +153,12 @@ class SolverState : public TheoryState
    * full effort check.
    */
   std::map<Node, Node> d_deq;
+  /**
+   * The terms (bag.subbag A B) asserted true or false, with their polarities.
+   * This vector is cleared and initialized at the start of each full effort
+   * check.
+   */
+  std::vector<std::pair<Node, bool>> d_subbags;
   /** a map from card terms to their skolem variables */
   std::map<Node, Node> d_cardTerms;
 

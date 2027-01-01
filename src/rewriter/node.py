@@ -237,6 +237,9 @@ class Op(Enum):
     BAG_COUNT = ('bag.count', 'BAG_COUNT')
     BAG_SUBBAG = ('bag.subbag', 'BAG_SUBBAG')
     BAG_DIFFERENCE_SUBTRACT = ('bag.difference_subtract', 'BAG_DIFFERENCE_SUBTRACT')
+    BAG_UNION_DISJOINT = ('bag.union_disjoint', 'BAG_UNION_DISJOINT')
+    BAG_UNION_MAX = ('bag.union_max', 'BAG_UNION_MAX')
+    BAG_INTER_MIN = ('bag.inter_min', 'BAG_INTER_MIN')
     BAG_EMPTY_OF_TYPE = ('@bag.empty_of_type', 'BAG_EMPTY_OF_TYPE')
 
 

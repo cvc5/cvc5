@@ -84,6 +84,7 @@ void TheoryBags::finishInit()
   d_equalityEngine->addFunctionKind(Kind::BAG_INTER_MIN);
   d_equalityEngine->addFunctionKind(Kind::BAG_DIFFERENCE_SUBTRACT);
   d_equalityEngine->addFunctionKind(Kind::BAG_DIFFERENCE_REMOVE);
+  d_equalityEngine->addFunctionKind(Kind::BAG_SUBBAG);
   d_equalityEngine->addFunctionKind(Kind::BAG_COUNT);
   d_equalityEngine->addFunctionKind(Kind::BAG_SETOF);
   d_equalityEngine->addFunctionKind(Kind::BAG_MAKE);
@@ -192,6 +193,7 @@ void TheoryBags::initialize()
   d_state.reset();
   d_opMap.clear();
   d_state.collectDisequalBagTerms();
+  d_state.collectSubbagTerms();
   collectBagsAndCountTerms();
 }
 
@@ -347,8 +349,9 @@ void TheoryBags::preRegisterTerm(TNode n)
   switch (n.getKind())
   {
     case Kind::EQUAL:
+    case Kind::BAG_SUBBAG:
     {
-      // add trigger predicate for equality and membership
+      // add trigger predicate for equality and subbag
       d_state.addEqualityEngineTriggerPredicate(n);
     }
     break;

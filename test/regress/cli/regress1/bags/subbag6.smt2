@@ -1,0 +1,11 @@
+; REQUIRES: unrestricted-mode
+(set-logic HO_ALL)
+(set-info :status unsat)
+(declare-fun p () (Bag (Tuple Int Int)))
+(declare-fun r1 () (Tuple Int Int))
+(declare-fun r2 () (Tuple Int Int))
+(assert (bag.subbag p (bag.union_disjoint (bag r1 1) (bag r2 1))))
+(assert (bag.member (tuple 5) ((_ table.project 0) p)))
+(assert (bag.member (tuple 7) ((_ table.project 0) p)))
+(assert (bag.member (tuple 9) ((_ table.project 0) p)))
+(check-sat)

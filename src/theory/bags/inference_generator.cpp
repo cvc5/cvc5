@@ -133,6 +133,29 @@ InferInfo InferenceGenerator::bagDisequality(Node equality, Node witness)
   return inferInfo;
 }
 
+InferInfo InferenceGenerator::subbag(Node n, Node e)
+{
+  Assert(n.getKind() == Kind::BAG_SUBBAG);
+  AssertEqual(e.getType(), n[0].getType().getBagElementType());
+  InferInfo inferInfo(d_im, InferenceId::BAGS_SUBBAG);
+  Node countA = getMultiplicityTerm(e, n[0]);
+  Node countB = getMultiplicityTerm(e, n[1]);
+  inferInfo.d_premises.push_back(n);
+  inferInfo.d_conclusion = d_nm->mkNode(Kind::LEQ, countA, countB);
+  return inferInfo;
+}
+
+InferInfo InferenceGenerator::notSubbag(Node n)
+{
+  Assert(n.getKind() == Kind::BAG_SUBBAG);
+  InferInfo inferInfo(d_im, InferenceId::BAGS_NOT_SUBBAG);
+  Node empty = d_nm->mkConst(EmptyBag(n[0].getType()));
+  Node difference = d_nm->mkNode(Kind::BAG_DIFFERENCE_SUBTRACT, n[0], n[1]);
+  inferInfo.d_premises.push_back(n.notNode());
+  inferInfo.d_conclusion = difference.eqNode(empty).notNode();
+  return inferInfo;
+}
+
 Node InferenceGenerator::registerAndAssertSkolemLemma(Node& n)
 {
   Node skolem = d_sm->mkPurifySkolem(n);

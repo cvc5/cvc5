@@ -53,6 +53,14 @@ Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
   {
     return BagReduction::reduceProjectOperator(n);
   }
+  if (id == ProofRewriteRule::MACRO_BAGS_SUBBAG_ELIM
+      && n.getKind() == Kind::BAG_SUBBAG)
+  {
+    // (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
+    Node emptybag = d_nm->mkConst(EmptyBag(n[0].getType()));
+    Node subtract = d_nm->mkNode(Kind::BAG_DIFFERENCE_SUBTRACT, n[0], n[1]);
+    return subtract.eqNode(emptybag);
+  }
   return Node::null();
 }
 
@@ -71,6 +79,10 @@ RewriteResponse BagsRewriter::postRewrite(TNode n)
   else if (n.getKind() == Kind::BAG_CHOOSE)
   {
     response = rewriteChoose(n);
+  }
+  else if (n.getKind() == Kind::BAG_SUBBAG)
+  {
+    response = rewriteSubBag(n);
   }
   else if (BagsUtils::areChildrenConstants(n))
   {
@@ -128,7 +140,6 @@ RewriteResponse BagsRewriter::preRewrite(TNode n)
   switch (k)
   {
     case Kind::EQUAL: response = preRewriteEqual(n); break;
-    case Kind::BAG_SUBBAG: response = rewriteSubBag(n); break;
     case Kind::BAG_MEMBER: response = rewriteMember(n); break;
     default: response = BagsRewriteResponse(n, Rewrite::NONE);
   }
@@ -161,12 +172,65 @@ BagsRewriteResponse BagsRewriter::preRewriteEqual(const TNode& n) const
 BagsRewriteResponse BagsRewriter::rewriteSubBag(const TNode& n) const
 {
   Assert(n.getKind() == Kind::BAG_SUBBAG);
-
-  // (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty)
   Node emptybag = d_nm->mkConst(EmptyBag(n[0].getType()));
-  Node subtract = d_nm->mkNode(Kind::BAG_DIFFERENCE_SUBTRACT, n[0], n[1]);
-  Node equal = subtract.eqNode(emptybag);
-  return BagsRewriteResponse(equal, Rewrite::SUB_BAG);
+  if (BagsUtils::areChildrenConstants(n))
+  {
+    // (bag.subbag A B) = ((bag.difference_subtract A B) == bag.empty), which
+    // evaluates
+    Node subtract = d_nm->mkNode(Kind::BAG_DIFFERENCE_SUBTRACT, n[0], n[1]);
+    Node equal = subtract.eqNode(emptybag);
+    return BagsRewriteResponse(equal, Rewrite::SUB_BAG);
+  }
+  Node t = d_nm->mkConst(true);
+  if (n[0] == n[1])
+  {
+    // (bag.subbag A A) = true
+    return BagsRewriteResponse(t, Rewrite::SUBBAG_SAME);
+  }
+  if (n[0].getKind() == Kind::BAG_EMPTY)
+  {
+    // (bag.subbag bag.empty A) = true
+    return BagsRewriteResponse(t, Rewrite::SUBBAG_EMPTY_LEFT);
+  }
+  if (n[1].getKind() == Kind::BAG_EMPTY)
+  {
+    // (bag.subbag A bag.empty) = (= A bag.empty)
+    return BagsRewriteResponse(n[0].eqNode(n[1]), Rewrite::SUBBAG_EMPTY_RIGHT);
+  }
+  if ((n[1].getKind() == Kind::BAG_UNION_DISJOINT
+       || n[1].getKind() == Kind::BAG_UNION_MAX)
+      && (n[0] == n[1][0] || n[0] == n[1][1]))
+  {
+    // (bag.subbag A (bag.union_disjoint A B)) = true
+    // (bag.subbag A (bag.union_disjoint B A)) = true
+    // (bag.subbag A (bag.union_max A B)) = true
+    // (bag.subbag A (bag.union_max B A)) = true
+    return BagsRewriteResponse(t, Rewrite::SUBBAG_UNION);
+  }
+  if (n[0].getKind() == Kind::BAG_INTER_MIN
+      && (n[1] == n[0][0] || n[1] == n[0][1]))
+  {
+    // (bag.subbag (bag.inter_min A B) A) = true
+    // (bag.subbag (bag.inter_min B A) A) = true
+    return BagsRewriteResponse(t, Rewrite::SUBBAG_INTER_MIN);
+  }
+  if (n[0].getKind() == Kind::BAG_UNION_DISJOINT)
+  {
+    if (n[1] == n[0][0])
+    {
+      // (bag.subbag (bag.union_disjoint A B) A) = (= B bag.empty)
+      return BagsRewriteResponse(n[0][1].eqNode(emptybag),
+                                 Rewrite::SUBBAG_DISJOINT_SHARED_LEFT);
+    }
+    if (n[1] == n[0][1])
+    {
+      // (bag.subbag (bag.union_disjoint B A) A) = (= B bag.empty)
+      return BagsRewriteResponse(n[0][0].eqNode(emptybag),
+                                 Rewrite::SUBBAG_DISJOINT_SHARED_RIGHT);
+    }
+  }
+  // any other subbag is left to the bags solver
+  return BagsRewriteResponse(n, Rewrite::NONE);
 }
 
 BagsRewriteResponse BagsRewriter::rewriteMember(const TNode& n) const

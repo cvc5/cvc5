@@ -68,6 +68,15 @@ const char* toString(Rewrite r)
     case Rewrite::REMOVE_RETURN_LEFT: return "REMOVE_RETURN_LEFT";
     case Rewrite::REMOVE_SAME: return "REMOVE_SAME";
     case Rewrite::SUB_BAG: return "SUB_BAG";
+    case Rewrite::SUBBAG_DISJOINT_SHARED_LEFT:
+      return "SUBBAG_DISJOINT_SHARED_LEFT";
+    case Rewrite::SUBBAG_DISJOINT_SHARED_RIGHT:
+      return "SUBBAG_DISJOINT_SHARED_RIGHT";
+    case Rewrite::SUBBAG_EMPTY_LEFT: return "SUBBAG_EMPTY_LEFT";
+    case Rewrite::SUBBAG_EMPTY_RIGHT: return "SUBBAG_EMPTY_RIGHT";
+    case Rewrite::SUBBAG_INTER_MIN: return "SUBBAG_INTER_MIN";
+    case Rewrite::SUBBAG_SAME: return "SUBBAG_SAME";
+    case Rewrite::SUBBAG_UNION: return "SUBBAG_UNION";
     case Rewrite::SUBTRACT_DISJOINT_SHARED_LEFT:
       return "SUBTRACT_DISJOINT_SHARED_LEFT";
     case Rewrite::SUBTRACT_DISJOINT_SHARED_RIGHT:

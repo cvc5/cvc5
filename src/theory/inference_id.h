@@ -240,6 +240,12 @@ enum class InferenceId
   BAGS_INTERSECTION_MIN,
   BAGS_DIFFERENCE_SUBTRACT,
   BAGS_DIFFERENCE_REMOVE,
+  // (=> (bag.subbag A B) (<= (bag.count e A) (bag.count e B))) for an
+  // element e of A
+  BAGS_SUBBAG,
+  // (=> (not (bag.subbag A B))
+  //     (not (= (bag.difference_subtract A B) (as bag.empty (Bag E)))))
+  BAGS_NOT_SUBBAG,
   BAGS_SETOF,
   BAGS_MAP_DOWN,
   BAGS_MAP_DOWN_INJECTIVE,
