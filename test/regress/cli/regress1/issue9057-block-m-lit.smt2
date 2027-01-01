@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --produce-models
 ; EXPECT: sat
 (set-logic ALL)

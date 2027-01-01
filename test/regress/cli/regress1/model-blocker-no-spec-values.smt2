@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; EXPECT: sat
 ; EXPECT: unsat
 (set-logic ALL)

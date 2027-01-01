@@ -18,16 +18,68 @@
 #include "expr/non_closed_node_converter.h"
 #include "expr/subs.h"
 #include "options/base_options.h"
+#include "smt/env.h"
 #include "theory/logic_info.h"
 #include "theory/quantifiers/term_util.h"
 #include "theory/rewriter.h"
 #include "theory/theory_model.h"
+#include "theory/uf/theory_uf_rewriter.h"
 
 using namespace cvc5::internal::kind;
 
 namespace cvc5::internal {
 
 ModelBlocker::ModelBlocker(Env& e) : EnvObj(e) {}
+
+Node ModelBlocker::expandAtom(const Node& n)
+{
+  bool pol = n.getKind() != Kind::NOT;
+  Node atom = pol ? n : n[0];
+  Node ret;
+  switch (atom.getKind())
+  {
+    case Kind::IMPLIES:
+      ret = nodeManager()->mkNode(Kind::OR, atom[0].negate(), atom[1]);
+      break;
+    case Kind::DISTINCT:
+      if (atom[0].getType().isBoolean())
+      {
+        ret = theory::uf::TheoryUfRewriter::blastDistinct(nodeManager(), atom);
+      }
+      break;
+    case Kind::APPLY_UF:
+      if (atom.getOperator().getKind() == Kind::LAMBDA)
+      {
+        // Only beta-reduce, as rewriting the body may lose its literals.
+        theory::Rewriter* rr = d_env.getRewriter();
+        Node aca = rr->rewriteViaRule(
+            ProofRewriteRule::MACRO_LAMBDA_CAPTURE_AVOID, atom);
+        ret = rr->rewriteViaRule(ProofRewriteRule::BETA_REDUCE,
+                                 aca.isNull() ? atom : aca);
+      }
+      break;
+    case Kind::MATCH:
+      ret = d_env.getRewriter()->rewriteViaRule(ProofRewriteRule::DT_MATCH_ELIM,
+                                                atom);
+      break;
+    case Kind::HO_APPLY:
+    {
+      // may be a curried application of a defined function
+      Node atomr = rewrite(atom);
+      if (atomr != atom)
+      {
+        ret = atomr;
+      }
+      break;
+    }
+    default: break;
+  }
+  if (ret.isNull())
+  {
+    return n;
+  }
+  return pol ? ret : ret.notNode();
+}
 
 Node ModelBlocker::getModelBlocker(const std::vector<Node>& assertions,
                                    theory::TheoryModel* m,
@@ -54,6 +106,12 @@ Node ModelBlocker::getModelBlocker(const std::vector<Node>& assertions,
     {
       Node cur = tlAsserts[counter];
       counter++;
+      Node curExp = expandAtom(cur);
+      if (curExp != cur)
+      {
+        tlAsserts.push_back(curExp);
+        continue;
+      }
       Node catom = cur.getKind() == Kind::NOT ? cur[0] : cur;
       bool cpol = cur.getKind() != Kind::NOT;
       if (catom.getKind() == Kind::NOT)
@@ -64,7 +122,8 @@ Node ModelBlocker::getModelBlocker(const std::vector<Node>& assertions,
       {
         tlAsserts.insert(tlAsserts.end(), catom.begin(), catom.end());
       }
-      else if (theory::quantifiers::TermUtil::isBoolConnectiveTerm(catom))
+      else if (theory::quantifiers::TermUtil::isBoolConnectiveTerm(catom)
+               || catom.getKind() == Kind::XOR)
       {
         asserts.push_back(cur);
         Trace("model-blocker") << "  " << cur << std::endl;
@@ -92,6 +151,12 @@ Node ModelBlocker::getModelBlocker(const std::vector<Node>& assertions,
       if (it == visited.end())
       {
         visited.insert(cur);
+        Node curExp = expandAtom(cur);
+        if (curExp != cur)
+        {
+          visit.push_back(curExp);
+          continue;
+        }
         Node catom = cur.getKind() == Kind::NOT ? cur[0] : cur;
         bool cpol = cur.getKind() != Kind::NOT;
         // compute the implicant
@@ -110,13 +175,16 @@ Node ModelBlocker::getModelBlocker(const std::vector<Node>& assertions,
             // take the first literal that is satisfied
             for (const Node& n : catom)
             {
-              // rewrite, this ensures that e.g. the propositional value of
-              // quantified formulas can be queried
-              Node nr = rewrite(n);
-              Node vn = m->getValue(nr);
+              // Note that getValue rewrites n, which ensures that e.g. the
+              // propositional value of quantified formulas can be queried.
+              // We do not use the rewritten form of n as the implicant, since
+              // it may be true, e.g. if n is (xor a b) where a was solved to
+              // be (not b), in which case we would not block the values of a
+              // and b.
+              Node vn = m->getValue(n);
               if (vn.isConst() && vn.getConst<bool>() == cpol)
               {
-                impl = cpol ? nr : nr.negate();
+                impl = cpol ? n : n.negate();
                 break;
               }
             }

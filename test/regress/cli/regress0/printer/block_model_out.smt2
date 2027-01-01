@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: -o block-model -i
 ; SCRUBBER: grep -o "block-model"
 ; EXPECT: block-model

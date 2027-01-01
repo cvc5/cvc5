@@ -1268,6 +1268,8 @@ set(regress_0_tests
   regress0/issue12386-get-assertions.smt2
   regress0/issue13120-get-assignment.smt2
   regress0/issue13246-unsat-assumptions-after-assert.smt2
+  regress0/issue13511-block-model-connectives.smt2
+  regress0/issue13511-block-model-ho-match.smt2
   regress0/issue2832-qualId.smt2
   regress0/issue4010-sort-inf-var.smt2
   regress0/issue4469-unc-no-reuse-var.smt2
@@ -1508,6 +1510,8 @@ set(regress_0_tests
   regress0/options/lemma-inprocess-incremental.smt2
   regress0/options/named_muted.smt2
   regress0/options/safe-ackermann-usort.smt2
+  regress0/options/safe-block-model.smt2
+  regress0/options/safe-block-model-values.smt2
   regress0/options/safe-bool-to-bv.smt2
   regress0/options/safe-bv-to-bool.smt2
   regress0/options/safe-declare-pool.smt2

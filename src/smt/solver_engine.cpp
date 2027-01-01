@@ -1529,6 +1529,10 @@ std::string SolverEngine::getModelInternal(
 void SolverEngine::blockModel(modes::BlockModelsMode mode)
 {
   Trace("smt") << "SMT blockModel()" << endl;
+  if (options().base.safeMode == options::SafeMode::SAFE)
+  {
+    throw SafeLogicException("Blocking models is not supported in safe mode.");
+  }
   TheoryModel* m = getAvailableModel("block model");
 
   // get expanded assertions
@@ -1548,6 +1552,10 @@ void SolverEngine::blockModel(modes::BlockModelsMode mode)
 void SolverEngine::blockModelValues(const std::vector<Node>& exprs)
 {
   Trace("smt") << "SMT blockModelValues()" << endl;
+  if (options().base.safeMode == options::SafeMode::SAFE)
+  {
+    throw SafeLogicException("Blocking models is not supported in safe mode.");
+  }
   ensureWellFormedTerms(exprs, "block model values");
 
   TheoryModel* m = getAvailableModel("block model values");
