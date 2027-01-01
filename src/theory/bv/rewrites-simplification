@@ -109,7 +109,7 @@
 (define-cond-rule bv-ashr-by-const-1
   ((x ?BitVec) (amount Int) (sz Int) (nm1 Int))
   (def (n (@bvsize x)))
-  (and (< amount n) (= nm1 (- n 1)))
+  (and (> amount 0) (< amount n) (= nm1 (- n 1)))
   (bvashr x (@bv amount sz))
   (concat
     (repeat amount (extract nm1 nm1 x))
@@ -309,7 +309,7 @@
 (define-cond-rule bv-mult-pow2-2
   ((xs ?BitVec :list) (ys ?BitVec :list) (z ?BitVec) (size Int) (n Int) (exponent Int) (u Int))
   (def (ns (- (int.pow2 size) n)) (e (int.log2 ns)))
-  (and (int.ispow2 ns) (= exponent e) (= u (- (- size e) 1)))
+  (and (> n 0) (int.ispow2 ns) (= exponent e) (= u (- (- size e) 1)))
   (bvmul xs z (@bv n size) ys)
   (concat
     (extract u 0 (bvneg (bvmul xs z ys)))
@@ -317,7 +317,7 @@
 (define-cond-rule bv-mult-pow2-2b
   ((z ?BitVec) (size Int) (n Int) (exponent Int) (u Int))
   (def (ns (- (int.pow2 size) n)) (e (int.log2 ns)))
-  (and (int.ispow2 ns) (= exponent e) (= u (- (- size e) 1)))
+  (and (> n 0) (int.ispow2 ns) (= exponent e) (= u (- (- size e) 1)))
   (bvmul z (@bv n size))
   (concat
     (extract u 0 (bvneg z))

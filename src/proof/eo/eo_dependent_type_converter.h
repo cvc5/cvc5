@@ -27,7 +27,7 @@ namespace proof {
  *
  * (define-cond-rule bv-extract-concat-1
  *   ((x ?BitVec) (xs ?BitVec :list) (y ?BitVec) (i Int) (j Int))
- *   (<= j (@bvsize x))
+ *   (< j (@bvsize x))
  *   (extract j i (concat xs y x))
  *   (extract j i x))
  *
@@ -36,7 +36,7 @@ namespace proof {
  * (declare-rule bv-extract-concat-1
  *   ((@n0 Int) (@n1 Int) (@n2 Int) (x (BitVec @n0)) (xs (BitVec @n1) :list)
  *    (y (BitVec @n2)) (i Int) (j Int))
- *  :premises ((= (<= j (@bvsize x)) true))
+ *  :premises ((= (< j (@bvsize x)) true))
  *  :args (x xs y i j)
  *  :conclusion (= (extract j i (concat xs y x)) (extract j i x))
  * )

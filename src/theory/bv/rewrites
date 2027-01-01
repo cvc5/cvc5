@@ -26,7 +26,7 @@
 (define-cond-rule bv-extract-concat-1
   ((x ?BitVec) (xs ?BitVec :list) (y ?BitVec)
   (i Int) (j Int))
-  (<= j (@bvsize x))
+  (< j (@bvsize x))
   (extract j i (concat xs y x)) ; (concat ...) needs at least 2 children
   (extract j i x))
 ; Case 2: (< i n) but (>= j n), the extract crosses the boundary into the next one.
