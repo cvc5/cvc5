@@ -540,7 +540,11 @@ bool CegInstantiator::constructInstantiation(SolvedForm& sf, unsigned i)
     //   if we are solving for a subfield of a datatype (is_sv), and
     // - the instantiator allows model values.
     // Furthermore, we only permit the value if it is constant, since the model
-    // may contain internal-only expressions, e.g. RANs.
+    // may contain internal-only expressions, e.g. RANs. We also never permit
+    // values that contain values of uninterpreted sorts, since these denote
+    // domain elements of the current model only. Hence, an instantiation with
+    // them does not follow from the quantified formula. Note that (B) already
+    // excludes such values, whereas (A) does not.
     bool isQElim = d_qreg.getQuantAttributes().isQuantElim(d_quant);
     if (isQElim
         || ((options().quantifiers.cegqiMultiInst || !hasTriedInstantiation(pv))
@@ -548,7 +552,7 @@ bool CegInstantiator::constructInstantiation(SolvedForm& sf, unsigned i)
             && vinst->allowModelValue(this, sf, pv, d_effort)))
     {
       Node mv = getModelValue(pv);
-      if (mv.isConst())
+      if (mv.isConst() && !TermUtil::containsUninterpretedConstant(mv))
       {
         TermProperties pv_prop_m;
         Trace("cegqi-inst-debug")

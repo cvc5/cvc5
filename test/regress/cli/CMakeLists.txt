@@ -2123,6 +2123,7 @@ set(regress_0_tests
   regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue13420-mbqi-ran-uf.smt2
   regress0/quantifiers/issue13420-mbqi-ran-unsat.smt2
+  regress0/quantifiers/issue13490-qe-uninterp-sort.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
   regress0/quantifiers/issue2035.smt2
