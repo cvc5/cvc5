@@ -756,6 +756,13 @@ std::shared_ptr<ProofNode> SolverEngine::getAvailableSatProof()
     Assert(pe != nullptr);
     pePfn = pe->getProof();
     Assert(pePfn != nullptr);
+    // The proof returned by the prop engine is cached and shares proof nodes
+    // with the proofs of theory lemmas and preprocessed assertions. Our
+    // callers post-process the returned proof in place (when connecting it to
+    // the input assertions), hence we return a copy, so that the cached
+    // proof remains unchanged for future calls, e.g. get-proof for other
+    // components.
+    pePfn = pePfn->clone();
   }
   else
   {
