@@ -1354,6 +1354,7 @@ set(regress_0_tests
   regress0/nl/issue13174-arcsec-range.smt2
   regress0/nl/issue13174-arcsin-range.smt2
   regress0/nl/issue13174-arctan-range.smt2
+  regress0/nl/issue13505-produce-abducts-nia.smt2
   regress0/nl/issue3003.smt2
   regress0/nl/issue3407.smt2
   regress0/nl/issue3411.smt2
