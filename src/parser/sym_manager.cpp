@@ -13,7 +13,6 @@
 #include "parser/sym_manager.h"
 
 #include "context/cdhashmap.h"
-#include "context/cdhashset.h"
 #include "context/cdlist.h"
 #include "context/cdo.h"
 #include "parser/symbol_table.h"
@@ -29,7 +28,6 @@ class SymManager::Implementation
 {
   using TermStringMap =
       CDHashMap<cvc5::Term, std::string, std::hash<cvc5::Term>>;
-  using TermSet = CDHashSet<cvc5::Term, std::hash<cvc5::Term>>;
   using SortList = CDList<cvc5::Sort>;
   using TermList = CDList<cvc5::Term>;
 
@@ -37,7 +35,7 @@ class SymManager::Implementation
   Implementation()
       : d_context(),
         d_names(&d_context),
-        d_namedAsserts(&d_context),
+        d_assertionNames(&d_assertionContext),
         d_declareSorts(&d_context),
         d_declareTerms(&d_context),
         d_funToSynth(&d_context),
@@ -81,15 +79,24 @@ class SymManager::Implementation
   /** reset */
   void reset();
   /**
-   * Reset assertions. If clearAll is true, this clears all names and resets
-   * the assertions of the symbol table, otherwise it only clears the names
-   * that were added in user or scope contexts.
+   * Clear all assertion labels. If clearAll is true, also clear declarations
+   * and the names associated with them.
    */
   void resetAssertions(bool clearAll);
   /** Push a scope in the expression names. */
   void pushScope(bool isUserContext);
   /** Pop a scope in the expression names. */
   void popScope();
+  /** Push and pop explicit user scopes for named assertions. */
+  void pushAssertionScope() { d_assertionContext.push(); }
+  void popAssertionScope()
+  {
+    // Leave an unmatched pop for the solver to diagnose.
+    if (d_assertionContext.getLevel() > 0)
+    {
+      d_assertionContext.pop();
+    }
+  }
   /** Have we pushed a scope (e.g. let or quantifier) in the current context? */
   bool hasPushedScope() const;
   /** Set the last abduct-to-synthesize had the given name. */
@@ -106,8 +113,9 @@ class SymManager::Implementation
   Context d_context;
   /** Map terms to names */
   TermStringMap d_names;
-  /** The set of terms with assertion names */
-  TermSet d_namedAsserts;
+  /** Assertion labels are scoped even when declarations are global. */
+  Context d_assertionContext;
+  TermStringMap d_assertionNames;
   /** Declared sorts (for model printing) */
   SortList d_declareSorts;
   /** Declared terms (for model printing) */
@@ -133,16 +141,12 @@ NamingResult SymManager::Implementation::setExpressionName(
     return NamingResult::ERROR_IN_BINDER;
   }
 
-  if (isAssertion)
+  TermStringMap& names = isAssertion ? d_assertionNames : d_names;
+  if (names.find(t) != names.end())
   {
-    d_namedAsserts.insert(t);
-  }
-  if (d_names.find(t) != d_names.end())
-  {
-    // already named assertion
     return NamingResult::ERROR_ALREADY_NAMED;
   }
-  d_names[t] = name;
+  names[t] = name;
   return NamingResult::SUCCESS;
 }
 
@@ -150,18 +154,11 @@ bool SymManager::Implementation::getExpressionName(cvc5::Term t,
                                                    std::string& name,
                                                    bool isAssertion) const
 {
-  TermStringMap::const_iterator it = d_names.find(t);
-  if (it == d_names.end())
+  const TermStringMap& names = isAssertion ? d_assertionNames : d_names;
+  auto it = names.find(t);
+  if (it == names.end())
   {
     return false;
-  }
-  if (isAssertion)
-  {
-    // must be an assertion name
-    if (d_namedAsserts.find(t) == d_namedAsserts.end())
-    {
-      return false;
-    }
   }
   name = (*it).second;
   return true;
@@ -185,20 +182,8 @@ void SymManager::Implementation::getExpressionNames(
 std::map<cvc5::Term, std::string>
 SymManager::Implementation::getExpressionNames(bool areAssertions) const
 {
-  std::map<cvc5::Term, std::string> emap;
-  for (TermStringMap::const_iterator it = d_names.begin(),
-                                     itend = d_names.end();
-       it != itend;
-       ++it)
-  {
-    cvc5::Term t = (*it).first;
-    if (areAssertions && d_namedAsserts.find(t) == d_namedAsserts.end())
-    {
-      continue;
-    }
-    emap[t] = (*it).second;
-  }
-  return emap;
+  const TermStringMap& names = areAssertions ? d_assertionNames : d_names;
+  return {names.begin(), names.end()};
 }
 
 std::vector<cvc5::Sort> SymManager::Implementation::getDeclaredSorts() const
@@ -296,6 +281,8 @@ void SymManager::Implementation::reset()
 void SymManager::Implementation::resetAssertions(bool clearAll)
 {
   Trace("sym-manager") << "SymManager: resetAssertions" << std::endl;
+  d_assertionContext.popto(0);
+  d_assertionNames.clear();
   // clear names by popping to context level 0 or 1. Note that we cannot
   // assume that the names to clear are above context level 1, since the
   // outermost scope is not pushed again after the first reset-assertions.
@@ -508,25 +495,26 @@ size_t SymManager::scopeLevel() const
 
 void SymManager::pushScope(bool isUserContext)
 {
-  // we do not push user contexts when global declarations is true. This
-  // policy applies both to the symbol table and to the symbol manager.
-  if (d_globalDeclarations && isUserContext)
+  if (isUserContext)
   {
-    return;
+    d_implementation->pushAssertionScope();
+    if (d_globalDeclarations)
+    {
+      return;
+    }
   }
   d_implementation->pushScope(isUserContext);
 }
 
 void SymManager::popScope()
 {
-  // If global declarations is true, then if d_hasPushedScope is false, then
-  // the pop corresponds to a user context, which we did not push. Note this
-  // additionally relies on the fact that user contexts cannot be pushed
-  // within scope contexts. Hence, since we did not push the context, we
-  // do not pop a context here.
-  if (d_globalDeclarations && !d_implementation->hasPushedScope())
+  if (!d_implementation->hasPushedScope())
   {
-    return;
+    d_implementation->popAssertionScope();
+    if (d_globalDeclarations)
+    {
+      return;
+    }
   }
   d_implementation->popScope();
 }
@@ -578,7 +566,12 @@ void SymManager::pushOutermostScope()
 {
   if (!d_outermostScopePushed)
   {
-    pushScope(true);
+    // This scope separates user declarations from builtins. It does not
+    // correspond to a push on the assertion stack.
+    if (!d_globalDeclarations)
+    {
+      d_implementation->pushScope(true);
+    }
     d_outermostScopePushed = true;
   }
 }

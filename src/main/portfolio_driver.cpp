@@ -30,6 +30,7 @@
 #include "main/command_executor.h"
 #include "parser/command_status.h"
 #include "parser/commands.h"
+#include "parser/sym_manager.h"
 
 using namespace cvc5::parser;
 
@@ -121,8 +122,8 @@ bool ExecutionContext::continueAfterSolving(parser::InputParser* parser)
         out << "(" << std::endl;
         for (const cvc5::Term& t : core)
         {
-          auto it = d_named_terms.find(t);
-          if (it != d_named_terms.end())
+          auto it = d_assertion_names.find(t);
+          if (it != d_assertion_names.end())
           {
             out << it->second << std::endl;
           }
@@ -160,12 +161,12 @@ bool ExecutionContext::runCheckSatCommand()
   return d_executor->doCommand(&command);
 }
 
-void ExecutionContext::storeDeclarationsAndNamedTerms()
+void ExecutionContext::storeDeclarationsAndAssertionNames()
 {
   SymbolManager* sm = d_executor->getSymbolManager();
   d_sorts = sm->getDeclaredSorts();
   d_terms = sm->getDeclaredTerms();
-  d_named_terms = sm->getNamedTerms();
+  d_assertion_names = sm->toSymManager()->getExpressionNames(true);
 }
 
 bool ExecutionContext::runResetCommand()
@@ -517,7 +518,7 @@ class PortfolioProcessPool
             d_ctx.solver().getOption("produce-unsat-cores");
         std::string produceModelsValue =
             d_ctx.solver().getOption("produce-models");
-        d_ctx.storeDeclarationsAndNamedTerms();
+        d_ctx.storeDeclarationsAndAssertionNames();
 
         d_ctx.runResetCommand();
 
