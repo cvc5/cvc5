@@ -178,6 +178,11 @@ void InterpolationSolver::checkInterpol(Node interpol,
     // Start new SMT engine to check solution
     std::unique_ptr<SolverEngine> itpChecker;
     initializeSubsolver(nodeManager(), itpChecker, ssi);
+    // The interpolant was computed in a logic extended for sygus, hence we must
+    // check it in this logic as well.
+    LogicInfo l = itpChecker->getLogicInfo().getUnlockedCopy();
+    l.enableSygus();
+    itpChecker->setLogic(l);
     Trace("check-interpol") << "SolverEngine::checkInterpol: phase " << j
                             << ": asserting formulas" << std::endl;
     if (j == 0)

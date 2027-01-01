@@ -454,7 +454,13 @@ void SetDefaults::finalizeLogic(LogicInfo& logic, Options& opts) const
           "for SyGuS inputs."));
     }
   }
-  else if (!isSygus(opts) && logic.isQuantified()
+  else if (isSygus(opts))
+  {
+    // This may have been enabled based on the logic by the solver that we are
+    // a subsolver of, e.g. when computing abducts.
+    SET_AND_NOTIFY(quantifiers, sygusInst, false, "sygus");
+  }
+  else if (logic.isQuantified()
            && (logic.isPure(THEORY_FP)
                || (logic.isPure(THEORY_ARITH) && !logic.isLinear()
                    && logic.areIntegersUsed()))
@@ -728,10 +734,17 @@ void SetDefaults::setDefaultsPost(const LogicInfo& logic, Options& opts) const
     }
   }
 
-  // cases where we need produce models
-  if (opts.smt.produceAssignments || usesSygus(opts))
+  // Cases where we need produce models. Note that producing abducts or
+  // interpolants does not require models, but has always enabled them, and
+  // thus users may rely on this.
+  if (opts.smt.produceAssignments || usesSygus(opts) || opts.smt.produceAbducts
+      || opts.smt.produceInterpolants)
   {
-    SET_AND_NOTIFY(smt, produceModels, true, "produce assignments or sygus");
+    SET_AND_NOTIFY(
+        smt,
+        produceModels,
+        true,
+        "produce assignments, sygus, or produce abducts or interpolants");
   }
 
   // --ite-simp is an experimental option designed for QF_LIA/nec. This
@@ -1082,8 +1095,11 @@ bool SetDefaults::isSygus(const Options& opts) const
   }
   if (!d_isInternalSubsolver)
   {
-    if (opts.smt.produceAbducts || opts.smt.produceInterpolants
-        || opts.quantifiers.sygusInference != options::SygusInferenceMode::OFF)
+    // Note that producing abducts or interpolants does not make the input
+    // sygus. These are computed by internal subsolvers that enable sygus
+    // themselves. Hence, enabling these options should not impact the
+    // techniques we use for check-sat.
+    if (opts.quantifiers.sygusInference != options::SygusInferenceMode::OFF)
     {
       // since we are trying to recast as sygus, we assume the input is sygus
       return true;

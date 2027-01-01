@@ -196,6 +196,11 @@ void AbductionSolver::checkAbduct(Node a)
     // Start new SMT engine to check solution
     std::unique_ptr<SolverEngine> abdChecker;
     initializeSubsolver(nodeManager(), abdChecker, ssi);
+    // The abduct was computed in a logic extended for sygus, hence we must
+    // check it in this logic as well.
+    LogicInfo l = abdChecker->getLogicInfo().getUnlockedCopy();
+    l.enableSygus();
+    abdChecker->setLogic(l);
     Trace("check-abduct") << "SolverEngine::checkAbduct: phase " << j
                           << ": asserting formulas" << std::endl;
     for (const Node& e : asserts)
