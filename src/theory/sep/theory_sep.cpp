@@ -1575,14 +1575,21 @@ Node TheorySep::instantiateLabel(Node n,
     Assert(n.getKind() != Kind::SEP_LABEL);
     if (n.getKind() == Kind::SEP_STAR || n.getKind() == Kind::SEP_WAND)
     {
-      if (lbl == o_lbl)
+      // Also expand nested star/wand formulas when d_label_map already has
+      // sublabels for lbl, so their partition is instantiated directly rather
+      // than emitting a fresh guarded labelled atom.
+      bool has_lbl = lbl == o_lbl
+                     || (d_label_map.find(n) != d_label_map.end()
+                         && d_label_map[n].find(lbl) != d_label_map[n].end());
+      if (has_lbl)
       {
         std::vector<Node> children;
         children.resize(n.getNumChildren());
         Assert(d_label_map[n].find(lbl) != d_label_map[n].end());
+        auto& sub_labels = d_label_map[n][lbl];
         std::map<int, Node> mvals;
-        for (std::map<int, Node>::iterator itl = d_label_map[n][lbl].begin();
-             itl != d_label_map[n][lbl].end();
+        for (std::map<int, Node>::iterator itl = sub_labels.begin();
+             itl != sub_labels.end();
              ++itl)
         {
           Node sub_lbl = itl->second;
@@ -1634,8 +1641,8 @@ Node TheorySep::instantiateLabel(Node n,
           bchildren.insert(bchildren.end(), children.begin(), children.end());
           Node vsu;
           std::vector<Node> vs;
-          for (std::map<int, Node>::iterator itl = d_label_map[n][lbl].begin();
-               itl != d_label_map[n][lbl].end();
+          for (std::map<int, Node>::iterator itl = sub_labels.begin();
+               itl != sub_labels.end();
                ++itl)
           {
             Node sub_lbl = itl->second;
@@ -1656,7 +1663,9 @@ Node TheorySep::instantiateLabel(Node n,
               vsu = nodeManager()->mkNode(Kind::SET_UNION, vsu, lbl_mval);
             }
           }
-          bchildren.push_back(vsu.eqNode(lbl));
+          // For a nested star, equate the disjoint union to its concrete label
+          // value rather than the symbolic sublabel.
+          bchildren.push_back(vsu.eqNode(lbl == o_lbl ? lbl : lbl_v));
 
           Assert(bchildren.size() > 1);
           conj.push_back(nodeManager()->mkNode(Kind::AND, bchildren));
@@ -1666,7 +1675,7 @@ Node TheorySep::instantiateLabel(Node n,
         {
           std::vector<Node> wchildren;
           // disjoint constraints
-          Node sub_lbl_0 = d_label_map[n][lbl][0];
+          Node sub_lbl_0 = sub_labels[0];
           Node lbl_mval_0 =
               d_label_model[sub_lbl_0].getValue(nodeManager(), rtn);
           wchildren.push_back(nodeManager()

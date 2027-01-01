@@ -2311,6 +2311,8 @@ set(regress_0_tests
   regress0/sep/issue12917-wand-star-consequent.smt2
   regress0/sep/issue12916-wand-not-emp-no-pto.smt2
   regress0/sep/issue12918-hole-pto-data.smt2
+  regress0/sep/issue13499-wand-nested-sep-sat.smt2
+  regress0/sep/issue13499-wand-nested-sep.smt2
   regress0/sep/issue3720-check-model.smt2
   regress0/sep/issue5343-err.smt2
   regress0/sep/issue8659-wand-diff-heaps.smt2
