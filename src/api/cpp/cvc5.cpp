@@ -6441,6 +6441,62 @@ Term TermManager::mkFiniteFieldElem(const std::string& value,
   CVC5_API_TRY_CATCH_END;
 }
 
+namespace {
+/**
+ * Get the normal form of n in which every constructor application of a
+ * parametric datatype has a type ascription on its operator, as established by
+ * DatatypesRewriter::preRewrite. Only such constructor applications are values
+ * (see DatatypeConstructorTypeRule::computeIsConst), so e.g. (some 1) of sort
+ * (Option Int) becomes the value ((as some (Option Int)) 1). Subterms that are
+ * values are returned unchanged.
+ *
+ * @param n The term to normalize.
+ * @param cache Maps the already visited subterms to their normal form.
+ * @return The normal form of n, which has the same type as n.
+ */
+internal::Node ascribeParametricConstructors(
+    const internal::Node& n,
+    std::unordered_map<internal::Node, internal::Node>& cache)
+{
+  if (n.isConst() || n.getNumChildren() == 0)
+  {
+    return n;
+  }
+  auto it = cache.find(n);
+  if (it != cache.end())
+  {
+    return it->second;
+  }
+  std::vector<internal::Node> children;
+  if (n.getMetaKind() == internal::kind::metakind::PARAMETERIZED)
+  {
+    internal::Node op = n.getOperator();
+    if (n.getKind() == internal::Kind::APPLY_CONSTRUCTOR
+        && op.getKind() != internal::Kind::APPLY_TYPE_ASCRIPTION)
+    {
+      internal::TypeNode tn = n.getType();
+      if (tn.isParametricDatatype())
+      {
+        const internal::DTypeConstructor& dtc =
+            tn.getDType()[internal::DType::indexOf(op)];
+        if (dtc.getConstructor() == op)
+        {
+          op = dtc.getInstantiatedConstructor(tn);
+        }
+      }
+    }
+    children.push_back(op);
+  }
+  for (const internal::Node& c : n)
+  {
+    children.push_back(ascribeParametricConstructors(c, cache));
+  }
+  internal::Node ret = n.getNodeManager()->mkNode(n.getKind(), children);
+  cache[n] = ret;
+  return ret;
+}
+}  // namespace
+
 Term TermManager::mkConstArray(const Sort& sort, const Term& val)
 {
   CVC5_API_TRY_CATCH_BEGIN;
@@ -6449,7 +6505,10 @@ Term TermManager::mkConstArray(const Sort& sort, const Term& val)
   CVC5_API_ARG_CHECK_EXPECTED(sort.isArray(), sort) << "an array sort";
   CVC5_API_CHECK(val.getSort() == sort.getArrayElementSort())
       << "value does not match element sort";
-  internal::Node n = *val.d_node;
+  // a constructor application of a parametric datatype is a value only in its
+  // normal form, where its operator has a type ascription
+  std::unordered_map<internal::Node, internal::Node> cache;
+  internal::Node n = ascribeParametricConstructors(*val.d_node, cache);
   CVC5_API_ARG_CHECK_EXPECTED(n.isConst(), val) << "a value";
   //////// all checks before this line
   Term res = mkValHelper(d_nm, internal::ArrayStoreAll(*sort.d_type, n));
