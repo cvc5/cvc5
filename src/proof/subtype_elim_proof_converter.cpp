@@ -364,6 +364,123 @@ Node SubtypeElimConverterCallback::convert(Node res,
       }
     }
     break;
+    case ProofRule::MACRO_ARITH_SCALE_SUM_UB:
+    {
+      success = true;
+      Assert(resc.getNumChildren() == 2);
+      Assert(resc[0].getNumChildren() == childrenc.size());
+      Assert(resc[1].getNumChildren() == childrenc.size());
+      std::vector<Node> newChildren;
+      std::vector<Node> newCargs;
+      // reprove what is necessary for the scaled sum for each child
+      for (size_t i = 0, nchild = childrenc.size(); i < nchild; i++)
+      {
+        Node lhs = resc[0][i];
+        Node rhs = resc[1][i];
+        const Rational& scalar = cargs[i].getConst<Rational>();
+        if (scalar != 1)
+        {
+          if (lhs.getKind() == Kind::MULT && lhs.getNumChildren() == 2)
+          {
+            lhs = lhs[1];
+          }
+          else if (lhs.getKind() == Kind::TO_REAL && lhs[0].getKind() == Kind::MULT
+                   && lhs[0].getNumChildren() == 2)
+          {
+            lhs = nm->mkNode(Kind::TO_REAL, lhs[0][1]);
+          }
+          else
+          {
+            lhs = theory::arith::castToReal(nm, childrenc[i][0]);
+          }
+          if (rhs.getKind() == Kind::MULT && rhs.getNumChildren() == 2)
+          {
+            rhs = rhs[1];
+          }
+          else if (rhs.getKind() == Kind::TO_REAL
+                   && rhs[0].getKind() == Kind::MULT
+                   && rhs[0].getNumChildren() == 2)
+          {
+            rhs = nm->mkNode(Kind::TO_REAL, rhs[0][1]);
+          }
+          else
+          {
+            rhs = theory::arith::castToReal(nm, childrenc[i][1]);
+          }
+        }
+        Node newRel = nm->mkNode(childrenc[i].getKind(), {lhs, rhs});
+        if (!prove(childrenc[i], newRel, cdp))
+        {
+          success = false;
+          break;
+        }
+        Node arg = cargs[i];
+        if ((newRel[0].getType().isReal() || newRel[1].getType().isReal())
+            && arg.getType().isInteger())
+        {
+          arg = nm->mkConstReal(scalar);
+        }
+        else if (newRel[0].getType().isInteger()
+                 && newRel[1].getType().isInteger() && arg.getType().isReal()
+                 && scalar.isIntegral())
+        {
+          arg = nm->mkConstInt(scalar);
+        }
+        newChildren.push_back(newRel);
+        newCargs.push_back(arg);
+      }
+      // proof with the original rule and updated children should now work;
+      // if newRes differs from resc only by polynomial normalization (e.g.
+      // (* 2.0 (to_real t)) vs (to_real (* 2 t))), close the gap with
+      // ARITH_POLY_NORM, CONG, and EQ_RESOLVE.
+      if (success)
+      {
+        if (!tryWith(ProofRule::MACRO_ARITH_SCALE_SUM_UB,
+                     newChildren,
+                     newCargs,
+                     resc,
+                     newRes,
+                     cdp) && !newRes.isNull())
+        {
+          Node lhsEq = newRes[0].eqNode(resc[0]);
+          Node rhsEq = newRes[1].eqNode(resc[1]);
+          bool lhsOk = (newRes[0] == resc[0]);
+          if (!lhsOk)
+          {
+            Node peq = d_pc->checkDebug(ProofRule::ARITH_POLY_NORM, {}, {lhsEq});
+            if (peq == lhsEq)
+            {
+              cdp->addStep(lhsEq, ProofRule::ARITH_POLY_NORM, {}, {lhsEq});
+              lhsOk = true;
+            }
+          }
+          bool rhsOk = (newRes[1] == resc[1]);
+          if (!rhsOk)
+          {
+            Node peq = d_pc->checkDebug(ProofRule::ARITH_POLY_NORM, {}, {rhsEq});
+            if (peq == rhsEq)
+            {
+              cdp->addStep(rhsEq, ProofRule::ARITH_POLY_NORM, {}, {rhsEq});
+              rhsOk = true;
+            }
+          }
+          if (lhsOk && rhsOk)
+          {
+            std::vector<Node> congArgs;
+            ProofRule cr = expr::getCongRule(newRes, congArgs);
+            Node eq = newRes.eqNode(resc);
+            cdp->addStep(eq, cr, {lhsEq, rhsEq}, congArgs);
+            cdp->addStep(newRes,
+                         ProofRule::MACRO_ARITH_SCALE_SUM_UB,
+                         newChildren,
+                         newCargs);
+            cdp->addStep(resc, ProofRule::EQ_RESOLVE, {newRes, eq}, {});
+            success = true;
+          }
+        }
+      }
+    }
+    break;
     case ProofRule::ARITH_SUM_UB:
     {
       success = true;
