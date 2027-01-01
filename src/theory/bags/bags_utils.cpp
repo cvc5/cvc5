@@ -14,12 +14,15 @@
 #include "expr/bound_var_manager.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
+#include "expr/elim_shadow_converter.h"
 #include "expr/emptybag.h"
+#include "expr/node_algorithm.h"
 #include "expr/skolem_manager.h"
 #include "smt/logic_exception.h"
 #include "theory/bags/bag_reduction.h"
 #include "theory/datatypes/project_op.h"
 #include "theory/datatypes/tuple_utils.h"
+#include "theory/quantifiers/fmf/bounded_integers.h"
 #include "theory/rewriter.h"
 #include "theory/sets/normal_form.h"
 #include "theory/type_enumerator.h"
@@ -1122,16 +1125,101 @@ Node BagsUtils::mkBagMakeSplit(NodeManager* nm, const Node& n)
   return isEmpty.orNode(isNotEmpty);
 }
 
-Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
+bool BagsUtils::isSubstitutionBlocked(NodeManager* nm,
+                                      const Node& f,
+                                      const std::vector<Node>& args)
 {
   // A constant function, e.g. (lambda ((y Int)) false), is not a LAMBDA node
   // but is printed as one, so it is converted the same way here.
   Node lambda = uf::FunctionConst::toLambda(f);
-  if (!lambda.isNull() && lambda[0].getNumChildren() == 1)
+  if (lambda.isNull())
   {
-    return lambda[1].substitute(TNode(lambda[0][0]), TNode(x));
+    return false;
   }
-  return nm->mkNode(Kind::APPLY_UF, f, x);
+  if (lambda[0].getNumChildren() != args.size())
+  {
+    return true;
+  }
+  if (!expr::hasClosure(lambda[1]))
+  {
+    // A body without binders binds no variable, so only a repeated variable of
+    // f blocks substitution. This avoids the conversions below in the common
+    // case.
+    std::unordered_set<Node> vars(lambda[0].begin(), lambda[0].end());
+    return vars.size() != args.size();
+  }
+  if (ElimShadowNodeConverter::eliminateShadow(lambda) != lambda)
+  {
+    return true;
+  }
+  // a free variable of an argument must not be bound in the body of f
+  std::unordered_set<Node> fvs;
+  for (const Node& a : args)
+  {
+    expr::getFreeVariables(a, fvs);
+  }
+  if (fvs.empty())
+  {
+    return false;
+  }
+  ElimShadowNodeConverter esnc(nm, lambda, fvs);
+  return esnc.convert(lambda[1]) != lambda[1];
+}
+
+Node BagsUtils::mkApplyArgs(NodeManager* nm,
+                            const Node& f,
+                            const std::vector<Node>& args,
+                            bool& blocked)
+{
+  blocked = isSubstitutionBlocked(nm, f, args);
+  Node lambda = uf::FunctionConst::toLambda(f);
+  if (!lambda.isNull() && !blocked)
+  {
+    std::vector<Node> vars(lambda[0].begin(), lambda[0].end());
+    return lambda[1].substitute(
+        vars.begin(), vars.end(), args.begin(), args.end());
+  }
+  std::vector<Node> children{f};
+  children.insert(children.end(), args.begin(), args.end());
+  return nm->mkNode(Kind::APPLY_UF, children);
+}
+
+Node BagsUtils::mkApply(NodeManager* nm, const Node& f, const Node& x)
+{
+  bool blocked;
+  return mkApplyArgs(nm, f, {x}, blocked);
+}
+
+Node BagsUtils::mkApply2(NodeManager* nm,
+                         const Node& f,
+                         const Node& x,
+                         const Node& y)
+{
+  bool blocked;
+  return mkApplyArgs(nm, f, {x, y}, blocked);
+}
+
+Node BagsUtils::mkFoldBagMake(NodeManager* nm, const Node& n, bool& blocked)
+{
+  Assert(n.getKind() == Kind::BAG_FOLD && n[2].getKind() == Kind::BAG_MAKE
+         && n[2][1].isConst() && n[2][1].getConst<Rational>().sgn() > 0);
+  Node f = n[0];
+  Node ret = n[1];
+  Node x = n[2][0];
+  Rational count = n[2][1].getConst<Rational>();
+  blocked = false;
+  while (!count.isZero())
+  {
+    // Each application is checked, since an earlier one may add a free
+    // variable of f to ret. For example, the second application of
+    //   f = (lambda ((a Int) (b Bool)) (and b (> z a) (exists ((z Int)) ...)))
+    // for z bound by a quantifier above, would capture z.
+    bool stepBlocked;
+    ret = mkApplyArgs(nm, f, {x, ret}, stepBlocked);
+    blocked = blocked || stepBlocked;
+    count = count - 1;
+  }
+  return ret;
 }
 
 Node BagsUtils::mkFilterUp(NodeManager* nm, const Node& count)
@@ -1213,6 +1301,228 @@ Node BagsUtils::mkMapUp(NodeManager* nm, const Node& n, const Node& x)
   Node fx = mkApply(nm, n[0], x);
   Node countN = nm->mkNode(Kind::BAG_COUNT, fx, n);
   return nm->mkNode(Kind::LEQ, countA, countN);
+}
+
+Node BagsUtils::mkMapDown(NodeManager* nm,
+                          const Node& n,
+                          const Node& e,
+                          const Node& count)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node f = n[0];
+  Node A = n[1];
+  SkolemManager* sm = nm->getSkolemManager();
+  Node one = nm->mkConstInt(Rational(1));
+  Node zero = nm->mkConstInt(Rational(0));
+  // u enumerates the distinct elements of A, and size is their number
+  Node uf = sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {A});
+  Node size = sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {A});
+  // (sum i) is the sum of the multiplicities of those among (u 1) ... (u i)
+  // that f maps to e
+  Node sum = sm->mkSkolemFunction(SkolemId::BAGS_MAP_SUM, {f, A, e});
+
+  // (= (sum 0) 0)
+  Node sumZero = nm->mkNode(Kind::APPLY_UF, sum, zero);
+  Node baseCase = sumZero.eqNode(zero);
+  // (= (sum size) count)
+  Node totalSum = nm->mkNode(Kind::APPLY_UF, sum, size);
+  Node totalSumIsCount = totalSum.eqNode(count);
+
+  BoundVarManager* bvm = nm->getBoundVarManager();
+  Node i =
+      bvm->mkBoundVar(BoundVarId::BAGS_FIRST_INDEX, n, "i", nm->integerType());
+  Node j =
+      bvm->mkBoundVar(BoundVarId::BAGS_SECOND_INDEX, n, "j", nm->integerType());
+  Node iList = nm->mkNode(Kind::BOUND_VAR_LIST, i);
+  Node jList = nm->mkNode(Kind::BOUND_VAR_LIST, j);
+  Node iMinusOne = nm->mkNode(Kind::SUB, i, one);
+  Node ufI = nm->mkNode(Kind::APPLY_UF, uf, i);
+  Node ufJ = nm->mkNode(Kind::APPLY_UF, uf, j);
+  Node fUfI = mkApply(nm, f, ufI);
+  Node iGeqOne = nm->mkNode(Kind::GEQ, i, one);
+  Node iLeqSize = nm->mkNode(Kind::LEQ, i, size);
+  Node intervalI = nm->mkNode(Kind::AND, iGeqOne, iLeqSize);
+  Node sumI = nm->mkNode(Kind::APPLY_UF, sum, i);
+  Node sumIMinusOne = nm->mkNode(Kind::APPLY_UF, sum, iMinusOne);
+  Node countUfI = nm->mkNode(Kind::BAG_COUNT, ufI, A);
+  Node added = nm->mkNode(Kind::ADD, sumIMinusOne, countUfI);
+  Node addMultiplicity = sumI.eqNode(added);
+  Node previousValue = sumI.eqNode(sumIMinusOne);
+  Node fUfIIsE = fUfI.eqNode(e);
+  Node distinct = nm->mkNode(Kind::DISTINCT, fUfI, e);
+  Node geqOne = nm->mkNode(Kind::GEQ, countUfI, one);
+
+  // (forall ((j Int)) (or (not (and (< i j) (<= j size))) (not (= (u i) (u
+  // j)))))
+  Node iLtJ = nm->mkNode(Kind::LT, i, j);
+  Node jLeqSize = nm->mkNode(Kind::LEQ, j, size);
+  Node intervalJ = nm->mkNode(Kind::AND, iLtJ, jLeqSize);
+  Node ufIIsUfJ = ufI.eqNode(ufJ);
+  Node notEqual = ufIIsUfJ.negate();
+  Node bodyJ = nm->mkNode(Kind::OR, intervalJ.negate(), notEqual);
+  Node forAllJ =
+      quantifiers::BoundedIntegers::mkBoundedForall(nm, jList, bodyJ);
+  Node disjunct1 = nm->mkNode(Kind::AND, fUfIIsE, addMultiplicity);
+  Node disjunct2 = nm->mkNode(Kind::AND, distinct, previousValue);
+  Node orNode = disjunct1.orNode(disjunct2);
+  Node andNode = nm->mkNode(Kind::AND, {forAllJ, geqOne, orNode});
+  Node bodyI = nm->mkNode(Kind::OR, intervalI.negate(), andNode);
+  Node forAllI =
+      quantifiers::BoundedIntegers::mkBoundedForall(nm, iList, bodyI);
+  Node sizeGeqZero = nm->mkNode(Kind::GEQ, size, zero);
+  return nm->mkNode(Kind::AND,
+                    {baseCase, totalSumIsCount, forAllI, sizeGeqZero});
+}
+
+Node BagsUtils::mkMapUp2(NodeManager* nm,
+                         const Node& n,
+                         const Node& y,
+                         const Node& x)
+{
+  Assert(n.getKind() == Kind::BAG_MAP);
+  Node f = n[0];
+  Node A = n[1];
+  SkolemManager* sm = nm->getSkolemManager();
+  Node one = nm->mkConstInt(Rational(1));
+  Node uf = sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS, {A});
+  Node size = sm->mkSkolemFunction(SkolemId::BAGS_DISTINCT_ELEMENTS_SIZE, {A});
+  Node xInA = mkMember(nm, x, A);
+  Node fx = mkApply(nm, f, x);
+  Node fxIsY = fx.eqNode(y);
+  Node notEqual = fxIsY.negate();
+  // k is the index of x among the distinct elements of A
+  Node k = sm->mkSkolemFunction(SkolemId::BAGS_MAP_INDEX, {n, uf, size, y, x});
+  Node kGeqOne = nm->mkNode(Kind::GEQ, k, one);
+  Node kLeqSize = nm->mkNode(Kind::LEQ, k, size);
+  Node inRange = nm->mkNode(Kind::AND, kGeqOne, kLeqSize);
+  Node ufK = nm->mkNode(Kind::APPLY_UF, uf, k);
+  Node ufKIsX = ufK.eqNode(x);
+  Node andNode = nm->mkNode(Kind::AND, inRange, ufKIsX);
+  Node orNode = nm->mkNode(Kind::OR, notEqual, andNode);
+  return nm->mkNode(Kind::IMPLIES, xInA, orNode);
+}
+
+Node BagsUtils::mkProductUp(NodeManager* nm,
+                            const Node& n,
+                            const Node& x,
+                            const Node& y)
+{
+  Assert(n.getKind() == Kind::TABLE_PRODUCT);
+  Node t = constructProductTuple(n, x, y);
+  Node count = nm->mkNode(Kind::BAG_COUNT, t, n);
+  Node countX = nm->mkNode(Kind::BAG_COUNT, x, n[0]);
+  Node countY = nm->mkNode(Kind::BAG_COUNT, y, n[1]);
+  Node product = nm->mkNode(Kind::MULT, countX, countY);
+  return count.eqNode(product);
+}
+
+Node BagsUtils::mkGroupPart(NodeManager* nm, const Node& g, const Node& x)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node part = nm->getSkolemManager()->mkSkolemFunction(
+      SkolemId::TABLES_GROUP_PART, {g});
+  return nm->mkNode(Kind::APPLY_UF, part, x);
+}
+
+Node BagsUtils::mkMember(NodeManager* nm, const Node& e, const Node& A)
+{
+  Node count = nm->mkNode(Kind::BAG_COUNT, e, A);
+  return nm->mkNode(Kind::GEQ, count, nm->mkConstInt(Rational(1)));
+}
+
+Node BagsUtils::mkGroupEmpty(NodeManager* nm, const Node& g)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node empty = nm->mkConst(EmptyBag(g.getType()));
+  return g.eqNode(empty);
+}
+
+Node BagsUtils::mkGroupUp1(NodeManager* nm, const Node& g, const Node& x)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node A = g[0];
+  Node px = mkGroupPart(nm, g, x);
+  Node countXPart = nm->mkNode(Kind::BAG_COUNT, x, px);
+  Node countXA = nm->mkNode(Kind::BAG_COUNT, x, A);
+  Node sameMultiplicity = countXPart.eqNode(countXA);
+  Node countPart = nm->mkNode(Kind::BAG_COUNT, px, g);
+  Node partMember = countPart.eqNode(nm->mkConstInt(Rational(1)));
+  Node empty = nm->mkConst(EmptyBag(A.getType()));
+  Node countEmpty = nm->mkNode(Kind::BAG_COUNT, empty, g);
+  Node emptyNotMember = countEmpty.eqNode(nm->mkConstInt(Rational(0)));
+  return nm->mkNode(Kind::AND, {sameMultiplicity, partMember, emptyNotMember});
+}
+
+Node BagsUtils::mkGroupUp2(NodeManager* nm, const Node& g, const Node& x)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node px = mkGroupPart(nm, g, x);
+  Node empty = nm->mkConst(EmptyBag(g[0].getType()));
+  return px.eqNode(empty);
+}
+
+Node BagsUtils::mkGroupDown(NodeManager* nm,
+                            const Node& g,
+                            const Node& B,
+                            const Node& x)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node countXB = nm->mkNode(Kind::BAG_COUNT, x, B);
+  Node countXA = nm->mkNode(Kind::BAG_COUNT, x, g[0]);
+  Node sameMultiplicity = countXB.eqNode(countXA);
+  Node px = mkGroupPart(nm, g, x);
+  Node partIsB = px.eqNode(B);
+  return nm->mkNode(Kind::AND, sameMultiplicity, partIsB);
+}
+
+Node BagsUtils::mkGroupPartCount(NodeManager* nm, const Node& g, const Node& B)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  Node k = nm->getSkolemManager()->mkSkolemFunction(
+      SkolemId::TABLES_GROUP_PART_ELEMENT, {g, B});
+  Node countB = nm->mkNode(Kind::BAG_COUNT, B, g);
+  Node countBIsOne = countB.eqNode(nm->mkConstInt(Rational(1)));
+  Node pk = mkGroupPart(nm, g, k);
+  Node bIsPart = B.eqNode(pk);
+  Node kInB = mkMember(nm, k, B);
+  Node countKA = nm->mkNode(Kind::BAG_COUNT, k, g[0]);
+  Node countKB = nm->mkNode(Kind::BAG_COUNT, k, B);
+  Node sameMultiplicity = countKA.eqNode(countKB);
+  return nm->mkNode(Kind::AND, {countBIsOne, bIsPart, kInB, sameMultiplicity});
+}
+
+Node BagsUtils::mkGroupProjection(const Node& g, const Node& x)
+{
+  Assert(g.getKind() == Kind::TABLE_GROUP);
+  const std::vector<uint32_t>& indices =
+      g.getOperator().getConst<ProjectOp>().getIndices();
+  return TupleUtils::getTupleProjection(indices, x);
+}
+
+Node BagsUtils::mkGroupSameProjection(
+    NodeManager* nm, const Node& g, const Node& B, const Node& x, const Node& y)
+{
+  Node projX = mkGroupProjection(g, x);
+  Node projY = mkGroupProjection(g, y);
+  Node sameProjection = projX.eqNode(projY);
+  Node px = mkGroupPart(nm, g, x);
+  Node py = mkGroupPart(nm, g, y);
+  Node samePart = px.eqNode(py);
+  Node partIsB = px.eqNode(B);
+  return nm->mkNode(Kind::AND, sameProjection, samePart, partIsB);
+}
+
+Node BagsUtils::mkGroupSamePart(
+    NodeManager* nm, const Node& g, const Node& B, const Node& x, const Node& y)
+{
+  Node countYB = nm->mkNode(Kind::BAG_COUNT, y, B);
+  Node countYA = nm->mkNode(Kind::BAG_COUNT, y, g[0]);
+  Node sameMultiplicity = countYB.eqNode(countYA);
+  Node px = mkGroupPart(nm, g, x);
+  Node py = mkGroupPart(nm, g, y);
+  Node samePart = px.eqNode(py);
+  Node partIsB = px.eqNode(B);
+  return nm->mkNode(Kind::AND, sameMultiplicity, samePart, partIsB);
 }
 
 }  // namespace bags

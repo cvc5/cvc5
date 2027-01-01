@@ -1,5 +1,7 @@
 (include "../theories/Bags.eo")
 (include "./QuantifiersExpert.eo")
+(include "./DatatypesExt.eo")
+(include "../../rules/Datatypes.eo")
 
 ;;;;; ProofRule::BAGS_COUNT_NON_NEG
 
@@ -98,6 +100,11 @@
 ;   variable, so that the rules below are first-order when f is a lambda:
 ;     ($bags_apply (lambda ((y Int)) (> y 0)) 5)   is (> 5 0)
 ;     ($bags_apply p 5)                            is (p 5)
+; note: >
+;   This does not evaluate if the substitution would capture a variable. If
+;   the lambda binds its variable again, this substitutes, while cvc5 keeps
+;   the application. cvc5 does not use the rules below in either case, see
+;   BagsUtils::isSubstitutionBlocked.
 (program $bags_apply ((T Type) (U Type) (f (-> T U)) (x T) (xs @List) (t U))
   :signature ((-> T U) T) U
   (
@@ -214,6 +221,252 @@
        (ite (= y ($bags_apply f k)) (bag.count k a) 0)))
 )
 
+;;;;; ProofRule::BAGS_MAP_DOWN and ProofRule::BAGS_MAP_UP2
+
+; The rules below are about (bag.map f A), the distinct elements (uf 1) ...
+; (uf size) of A, where uf is (@bags_distinct_elements A) and size is
+; (@bags_distinct_elements_size A), and the sums (sum 0) ... (sum size), where
+; (sum i) adds up the multiplicities of those among (uf 1) ... (uf i) that f
+; maps to e, and sum is (@bags_map_sum f A e).
+
+; rule: bags_map_down
+; implements: ProofRule::BAGS_MAP_DOWN
+; args:
+; - t (Bag U): A bag.map term (bag.map f A).
+; - e U: An element.
+; conclusion: >
+;   The multiplicity of e in (bag.map f A) is (sum size), and (sum i) adds up
+;   the multiplicities of the distinct elements (uf 1) ... (uf i) of A that f
+;   maps to e. (f x) is ($bags_apply f x).
+(declare-rule bags_map_down ((T Type) (U Type) (f (-> T U)) (A (Bag T)) (e U))
+  :args ((bag.map f A) e)
+  :conclusion
+    (eo::define ((uf (@bags_distinct_elements A)))
+    (eo::define ((size (@bags_distinct_elements_size A)))
+    (eo::define ((sum (@bags_map_sum f A e)))
+    (eo::define ((i (eo::var "i" Int)))
+    (eo::define ((j (eo::var "j" Int)))
+    (eo::define ((ui (_ uf i)))
+    (and (= (_ sum 0) 0)
+         (= (_ sum size) (bag.count e (bag.map f A)))
+         (forall (@list i)
+           (or (not (and (>= i 1) (<= i size)))
+               (and (forall (@list j)
+                      (or (not (and (< i j) (<= j size)))
+                          (not (= ui (_ uf j)))))
+                    (>= (bag.count ui A) 1)
+                    (or (and (= ($bags_apply f ui) e)
+                             (= (_ sum i)
+                                (+ (_ sum (- i 1)) (bag.count ui A))))
+                        (and (distinct ($bags_apply f ui) e)
+                             (= (_ sum i) (_ sum (- i 1))))))))
+         (>= size 0))))))))
+)
+
+; rule: bags_map_up2
+; implements: ProofRule::BAGS_MAP_UP2
+; args:
+; - t (Bag U): A bag.map term (bag.map f A).
+; - y U: An element.
+; - x T: An element.
+; conclusion: >
+;   If x is in A and f maps x to y, then x is (uf k) for an index k between 1
+;   and size, the skolem (@bags_map_index (bag.map f A) uf size y x). (f x) is
+;   ($bags_apply f x).
+(declare-rule bags_map_up2 ((T Type) (U Type) (f (-> T U)) (A (Bag T)) (y U) (x T))
+  :args ((bag.map f A) y x)
+  :conclusion
+    (eo::define ((uf (@bags_distinct_elements A)))
+    (eo::define ((size (@bags_distinct_elements_size A)))
+    (eo::define ((k (@bags_map_index (bag.map f A) uf size y x)))
+    (=> (>= (bag.count x A) 1)
+        (or (not (= ($bags_apply f x) y))
+            (and (and (>= k 1) (<= k size)) (= (_ uf k) x)))))))
+)
+
+;;;;; ProofRule::TABLES_PRODUCT_UP
+
+; program: $bags_tuple_elements
+; args:
+; - t T: A tuple.
+; return: >
+;   The components of t, as a tuple: t if t is a tuple term, and the tuple of
+;   its selectors otherwise, e.g.
+;     ($bags_tuple_elements (tuple 1 2))   is (tuple 1 2)
+;     ($bags_tuple_elements t)             is (tuple (tuple.select 0 t) (tuple.select 1 t))
+(program $bags_tuple_elements ((T Type) (U Type) (W Type) (t T) (x U) (xs W :list))
+  :signature (T) T
+  (
+  (($bags_tuple_elements (tuple x xs)) (tuple x xs))
+  (($bags_tuple_elements t)            ($mk_dt_inst_tuple_rec (eo::typeof t) t 0))
+  )
+)
+
+; rule: tables_product_up
+; implements: ProofRule::TABLES_PRODUCT_UP
+; args:
+; - t (Bag V): A table.product term (table.product A B).
+; - x T: An element of A.
+; - y U: An element of B.
+; conclusion: >
+;   The multiplicity of the tuple of the components of x and then y in
+;   (table.product A B) is the product of the multiplicities of x in A and y
+;   in B. There are no premises: if x is not in A or y is not in B, both
+;   sides are 0. For example, for x = (tuple 1 2):
+;     (= (bag.count (tuple 1 2 (tuple.select 0 y)) (table.product A B))
+;        (* (bag.count (tuple 1 2) A) (bag.count y B)))
+(declare-rule tables_product_up ((T Type) (U Type) (A (Bag T)) (B (Bag U)) (x T) (y U))
+  :args ((table.product A B) x y)
+  :conclusion
+    (eo::define ((t (eo::list_concat tuple ($bags_tuple_elements x) ($bags_tuple_elements y))))
+    (= (bag.count t (table.product A B)) (* (bag.count x A) (bag.count y B))))
+)
+
+;;;;; ProofRule::TABLES_GROUP_*
+
+; The rules below are about g = (table.group L A), a bag of the parts of A. The
+; part of an element x is ((@tables_group_part g) x): the table of the elements
+; of A whose projection on L is that of x, or the empty table if x is not in A.
+; For example, for L = (@list 0) and x = (tuple 1 2), it is the table of the
+; elements of A whose first component is 1.
+
+; rule: tables_group_empty
+; implements: ProofRule::TABLES_GROUP_EMPTY
+; premises:
+; - emp: A is empty.
+; args:
+; - g (Bag (Bag T)): The term (table.group L A).
+; conclusion: g is empty.
+(declare-rule tables_group_empty ((T Type) (L @List) (A (Bag T)))
+  :premises ((= A (as bag.empty (Bag T))))
+  :args ((table.group L A))
+  :conclusion
+    (= (table.group L A) (as bag.empty (eo::typeof (table.group L A))))
+)
+
+; rule: tables_group_up1
+; implements: ProofRule::TABLES_GROUP_UP1
+; premises:
+; - mem: x is in A.
+; args:
+; - g (Bag (Bag T)): The term (table.group L A).
+; conclusion: >
+;   The part of x has all of the occurrences of x in A, it is in g once, and
+;   the empty table is not in g.
+(declare-rule tables_group_up1 ((T Type) (L @List) (A (Bag T)) (x T))
+  :premises ((>= (bag.count x A) 1))
+  :args ((table.group L A))
+  :conclusion
+    (eo::define ((g (table.group L A)))
+    (eo::define ((p (_ (@tables_group_part g) x)))
+    (and (= (bag.count x p) (bag.count x A))
+         (= (bag.count p g) 1)
+         (= (bag.count (as bag.empty (eo::typeof A)) g) 0))))
+)
+
+; rule: tables_group_up2
+; implements: ProofRule::TABLES_GROUP_UP2
+; premises:
+; - nmem: x is not in A.
+; args:
+; - g (Bag (Bag T)): The term (table.group L A).
+; conclusion: The part of x is empty.
+(declare-rule tables_group_up2 ((T Type) (L @List) (A (Bag T)) (x T))
+  :premises ((= (bag.count x A) 0))
+  :args ((table.group L A))
+  :conclusion
+    (= (_ (@tables_group_part (table.group L A)) x)
+       (as bag.empty (eo::typeof A)))
+)
+
+; rule: tables_group_down
+; implements: ProofRule::TABLES_GROUP_DOWN
+; premises:
+; - part: B is a part in g.
+; - mem: x is in B.
+; conclusion: B has all of the occurrences of x in A, and B is the part of x.
+(declare-rule tables_group_down
+  ((T Type) (L @List) (A (Bag T)) (B (Bag T)) (x T))
+  :premises ((>= (bag.count B (table.group L A)) 1) (>= (bag.count x B) 1))
+  :conclusion
+    (and (= (bag.count x B) (bag.count x A))
+         (= (_ (@tables_group_part (table.group L A)) x) B))
+)
+
+; rule: tables_group_part_count
+; implements: ProofRule::TABLES_GROUP_PART_COUNT
+; premises:
+; - part: B is a part in g.
+; - nemp: A is not empty.
+; conclusion: >
+;   B is in g once, and it is the part of its element k, the skolem
+;   (@tables_group_part_element g B).
+(declare-rule tables_group_part_count
+  ((T Type) (L @List) (A (Bag T)) (B (Bag T)))
+  :premises
+    ((>= (bag.count B (table.group L A)) 1)
+     (not (= A (as bag.empty (Bag T)))))
+  :conclusion
+    (eo::define ((g (table.group L A)))
+    (eo::define ((k (@tables_group_part_element g B)))
+    (and (= (bag.count B g) 1)
+         (= B (_ (@tables_group_part g) k))
+         (>= (bag.count k B) 1)
+         (= (bag.count k A) (bag.count k B)))))
+)
+
+; rule: tables_group_same_projection
+; implements: ProofRule::TABLES_GROUP_SAME_PROJECTION
+; premises:
+; - part: B is a part in g.
+; - memx: x is in B.
+; - memy: y is in B.
+; - deq: x and y are distinct.
+; conclusion: >
+;   x and y have the same projection on L, e.g. for L = (@list 0)
+;     (= (tuple (tuple.select 0 x)) (tuple (tuple.select 0 y)))
+;   and B is their part.
+(declare-rule tables_group_same_projection
+  ((T Type) (L @List) (A (Bag T)) (B (Bag T)) (x T) (y T))
+  :premises
+    ((>= (bag.count B (table.group L A)) 1)
+     (>= (bag.count x B) 1)
+     (>= (bag.count y B) 1)
+     (not (= x y)))
+  :conclusion
+    (eo::define ((p (@tables_group_part (table.group L A))))
+    (and (= ($tuple_project_elim_rhs L x) ($tuple_project_elim_rhs L y))
+         (= (_ p x) (_ p y))
+         (= (_ p x) B)))
+)
+
+; rule: tables_group_same_part
+; implements: ProofRule::TABLES_GROUP_SAME_PART
+; premises:
+; - part: B is a part in g.
+; - memx: x is in B.
+; - memy: y is in A.
+; - deq: x and y are distinct.
+; - proj: x and y have the same projection on L, see
+;   tables_group_same_projection.
+; conclusion: B has all of the occurrences of y in A, and B is their part.
+(declare-rule tables_group_same_part
+  ((T Type) (L @List) (A (Bag T)) (B (Bag T)) (x T) (y T) (U Type) (px U)
+   (py U))
+  :premises
+    ((>= (bag.count B (table.group L A)) 1)
+     (>= (bag.count x B) 1)
+     (>= (bag.count y A) 1)
+     (not (= x y))
+     (= px py))
+  :requires ((($tuple_project_elim_rhs L x) px) (($tuple_project_elim_rhs L y) py))
+  :conclusion
+    (eo::define ((p (@tables_group_part (table.group L A))))
+    (and (= (bag.count y B) (bag.count y A))
+         (= (_ p x) (_ p y))
+         (= (_ p x) B)))
+)
+
 ;;;;; ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM
 
 ; rule: bags-table-project-elim
@@ -231,4 +484,131 @@
         (bag.map (lambda (@list t) (tuple.project L t)) A)))
   :conclusion
     (= (table.project L A) (bag.map (lambda (@list t) (tuple.project L t)) A))
+)
+
+;;;;; ProofRewriteRule::BAGS_TABLE_AGGR_ELIM
+
+; rule: bags-table-aggr-elim
+; implements: ProofRewriteRule::BAGS_TABLE_AGGR_ELIM
+; args:
+; - eq Bool: The equality to prove, between (table.aggr L f t A) and the
+;   bag.map that folds each part of (table.group L A).
+; requires: The variable b of the lambda is not free in f and t.
+; conclusion: >
+;   The given equality, e.g. for A of type (Bag T)
+;     (= (table.aggr (@list 0) f t A)
+;        (bag.map (lambda ((b (Bag T))) (bag.fold f t b))
+;                 (table.group (@list 0) A)))
+(declare-rule bags-table-aggr-elim
+  ((T Type) (U Type) (L @List) (f (-> T U U)) (t U) (A (Bag T)) (b (Bag T)))
+  :args
+    ((= (table.aggr L f t A)
+        (bag.map (lambda (@list b) (bag.fold f t b)) (table.group L A))))
+  :requires ((($contains_atomic_term_list_free f (@list b)) false)
+             (($contains_atomic_term_list_free t (@list b)) false))
+  :conclusion
+    (= (table.aggr L f t A)
+       (bag.map (lambda (@list b) (bag.fold f t b)) (table.group L A)))
+)
+
+;;;;; ProofRewriteRule::BAGS_ALL_ELIM
+
+; rule: bags-all-elim
+; implements: ProofRewriteRule::BAGS_ALL_ELIM
+; args:
+; - eq Bool: The equality to prove.
+; conclusion: (= (bag.all p A) (= (bag.filter p A) A))
+(declare-rule bags-all-elim ((T Type) (p (-> T Bool)) (A (Bag T)))
+  :args ((= (bag.all p A) (= (bag.filter p A) A)))
+  :conclusion (= (bag.all p A) (= (bag.filter p A) A))
+)
+
+;;;;; ProofRewriteRule::BAGS_MAP_EMPTY
+
+; rule: bags-map-empty
+; implements: ProofRewriteRule::BAGS_MAP_EMPTY
+; args:
+; - eq Bool: The equality to prove.
+; requires: Both bags are empty.
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.map f (as bag.empty (Bag Int))) (as bag.empty (Bag String)))
+(declare-rule bags-map-empty
+  ((T Type) (U Type) (f (-> T U)) (e (Bag T)) (r (Bag U)))
+  :args ((= (bag.map f e) r))
+  :requires ((e (as bag.empty (eo::typeof e)))
+             (r (as bag.empty (eo::typeof r))))
+  :conclusion (= (bag.map f e) r)
+)
+
+;;;;; ProofRewriteRule::BAGS_MAP_BAG_MAKE
+
+; rule: bags-map-bag-make
+; implements: ProofRewriteRule::BAGS_MAP_BAG_MAKE
+; args:
+; - eq Bool: The equality to prove.
+; requires: The right hand side is (bag (f x) c), for ($bags_apply f x).
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.map (lambda ((y Int)) (+ y 1)) (bag x 2)) (bag (+ x 1) 2))
+(declare-rule bags-map-bag-make
+  ((T Type) (U Type) (f (-> T U)) (x T) (c Int) (r (Bag U)))
+  :args ((= (bag.map f (bag x c)) r))
+  :requires (((bag ($bags_apply f x) c) r))
+  :conclusion (= (bag.map f (bag x c)) r)
+)
+
+;;;;; ProofRewriteRule::BAGS_FOLD_BAG_MAKE
+
+; program: $bags_apply2
+; args:
+; - f (-> T U V): A function of two arguments.
+; - x T: The first argument of f.
+; - y U: The second argument of f.
+; return: >
+;   The application of f to x and y, by substitution if f is a lambda, as in
+;   $bags_apply:
+;     ($bags_apply2 (lambda ((a Int) (b Int)) (+ a b)) 1 2)   is (+ 1 2)
+(program $bags_apply2
+  ((T Type) (U Type) (V Type) (f (-> T U V)) (x T) (y U) (xs @List :list) (t V))
+  :signature ((-> T U V) T U) V
+  (
+  (($bags_apply2 (lambda xs t) x y) ($beta_reduce (lambda xs t) (@list x y)))
+  (($bags_apply2 f x y)             (f x y))
+  )
+)
+
+; program: $bags_fold_bag_make
+; args:
+; - f (-> T U U): The combining function.
+; - t U: The initial value.
+; - x T: The element.
+; - c Int: The number of times f is applied.
+; return: f applied c times, e.g. for c = 2, (f x (f x t)), by $bags_apply2.
+; note: This recurses c times, so a large c gives a large term.
+(program $bags_fold_bag_make
+  ((T Type) (U Type) (f (-> T U U)) (t U) (x T) (c Int))
+  :signature ((-> T U U) U T Int) U
+  (
+  (($bags_fold_bag_make f t x 0) t)
+  (($bags_fold_bag_make f t x c)
+    ($bags_apply2 f x ($bags_fold_bag_make f t x (eo::add c -1))))
+  )
+)
+
+; rule: bags-fold-bag-make
+; implements: ProofRewriteRule::BAGS_FOLD_BAG_MAKE
+; args:
+; - eq Bool: The equality to prove.
+; requires: c is a positive numeral, and the right hand side is f applied c
+;   times, see $bags_fold_bag_make.
+; conclusion: >
+;   The given equality, e.g.
+;     (= (bag.fold (lambda ((a Int) (b Int)) (+ a b)) 0 (bag x 2))
+;        (+ x (+ x 0)))
+(declare-rule bags-fold-bag-make
+  ((T Type) (U Type) (f (-> T U U)) (t U) (x T) (c Int) (r U))
+  :args ((= (bag.fold f t (bag x c)) r))
+  :requires (((eo::gt c 0) true) (($bags_fold_bag_make f t x c) r))
+  :conclusion (= (bag.fold f t (bag x c)) r)
 )

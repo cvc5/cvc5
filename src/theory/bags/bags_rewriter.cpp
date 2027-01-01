@@ -44,16 +44,81 @@ BagsRewriter::BagsRewriter(NodeManager* nm,
   d_one = d_nm->mkConstInt(Rational(1));
   registerProofRewriteRule(ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM,
                            TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::BAGS_TABLE_AGGR_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::BAGS_ALL_ELIM,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::BAGS_MAP_EMPTY,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::BAGS_MAP_BAG_MAKE,
+                           TheoryRewriteCtx::PRE_DSL);
+  registerProofRewriteRule(ProofRewriteRule::BAGS_FOLD_BAG_MAKE,
+                           TheoryRewriteCtx::PRE_DSL);
 }
 
 Node BagsRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
 {
-  if (id == ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM
-      && n.getKind() == Kind::TABLE_PROJECT)
+  switch (id)
   {
-    return BagReduction::reduceProjectOperator(n);
+    case ProofRewriteRule::BAGS_TABLE_PROJECT_ELIM:
+      if (n.getKind() == Kind::TABLE_PROJECT)
+      {
+        return BagReduction::reduceProjectOperator(n);
+      }
+      break;
+    case ProofRewriteRule::BAGS_TABLE_AGGR_ELIM:
+      if (n.getKind() == Kind::TABLE_AGGREGATE)
+      {
+        return BagReduction::reduceAggregateOperator(n);
+      }
+      break;
+    case ProofRewriteRule::BAGS_ALL_ELIM:
+      if (n.getKind() == Kind::BAG_ALL)
+      {
+        // (bag.all p A) is (= (bag.filter p A) A)
+        Node filter = d_nm->mkNode(Kind::BAG_FILTER, n[0], n[1]);
+        return filter.eqNode(n[1]);
+      }
+      break;
+    case ProofRewriteRule::BAGS_MAP_EMPTY:
+      if (n.getKind() == Kind::BAG_MAP && n[1].getKind() == Kind::BAG_EMPTY)
+      {
+        return d_nm->mkConst(EmptyBag(n.getType()));
+      }
+      break;
+    // The two rules below do not apply if the rewriter does not substitute
+    // into the lambda, see BagsUtils::isSubstitutionBlocked.
+    case ProofRewriteRule::BAGS_MAP_BAG_MAKE:
+      if (n.getKind() == Kind::BAG_MAP && n[1].getKind() == Kind::BAG_MAKE
+          && !BagsUtils::isSubstitutionBlocked(d_nm, n[0], {n[1][0]}))
+      {
+        return mkMapBagMake(n);
+      }
+      break;
+    case ProofRewriteRule::BAGS_FOLD_BAG_MAKE:
+      if (n.getKind() == Kind::BAG_FOLD && n[2].getKind() == Kind::BAG_MAKE
+          && n[2][1].isConst() && n[2][1].getConst<Rational>().sgn() > 0)
+      {
+        bool blocked;
+        Node ret = BagsUtils::mkFoldBagMake(d_nm, n, blocked);
+        if (!blocked)
+        {
+          return ret;
+        }
+      }
+      break;
+    default: break;
   }
   return Node::null();
+}
+
+Node BagsRewriter::mkMapBagMake(const Node& n) const
+{
+  Assert(n.getKind() == Kind::BAG_MAP && n[1].getKind() == Kind::BAG_MAKE);
+  // (bag.map f (bag x c)) = (bag (f x) c), where f is applied by substitution
+  // if it is a lambda, see ProofRewriteRule::BAGS_MAP_BAG_MAKE
+  Node fx = BagsUtils::mkApply(d_nm, n[0], n[1][0]);
+  return d_nm->mkNode(Kind::BAG_MAKE, fx, n[1][1]);
 }
 
 RewriteResponse BagsRewriter::postRewrite(TNode n)
@@ -506,13 +571,16 @@ BagsRewriteResponse BagsRewriter::postRewriteMap(const TNode& n) const
   {
     // (bag.map f (as bag.empty (Bag T1)) = (as bag.empty (Bag T2))
     // (bag.map f (bag "a" 3)) = (bag (f "a") 3)
+    // where (f "a") is given by BagsUtils::mkApply. Two elements may then map
+    // to the same term, e.g. for (lambda ((x String)) 0), so their
+    // multiplicities are added.
     std::map<Node, Rational> elements = BagsUtils::getBagElements(n[1]);
     std::map<Node, Rational> mappedElements;
     std::map<Node, Rational>::iterator it = elements.begin();
     while (it != elements.end())
     {
-      Node mappedElement = d_nm->mkNode(Kind::APPLY_UF, n[0], it->first);
-      mappedElements[mappedElement] = it->second;
+      Node mappedElement = BagsUtils::mkApply(d_nm, n[0], it->first);
+      mappedElements[mappedElement] += it->second;
       ++it;
     }
     TypeNode t = d_nm->mkBagType(n[0].getType().getRangeType());
@@ -524,9 +592,8 @@ BagsRewriteResponse BagsRewriter::postRewriteMap(const TNode& n) const
   {
     case Kind::BAG_MAKE:
     {
-      // (bag.map f (bag x y)) = (bag (apply f x) y)
-      Node mappedElement = d_nm->mkNode(Kind::APPLY_UF, n[0], n[1][0]);
-      Node ret = d_nm->mkNode(Kind::BAG_MAKE, mappedElement, n[1][1]);
+      // (bag.map f (bag x y)) = (bag (f x) y)
+      Node ret = mkMapBagMake(n);
       return BagsRewriteResponse(ret, Rewrite::MAP_BAG_MAKE);
     }
 
@@ -684,8 +751,11 @@ BagsRewriteResponse BagsRewriter::postRewriteFold(const TNode& n) const
     {
       if (bag[1].isConst() && bag[1].getConst<Rational>() > Rational(0))
       {
-        // (bag.fold f t (bag x n)) = (f t ... (f t (f t x))) n times, n > 0
-        Node value = BagsUtils::evaluateBagFold(n);
+        // (bag.fold f t (bag x n)) = (f x ... (f x (f x t))) n times, n > 0.
+        // An application that is not substituted is beta-reduced by the UF
+        // rewriter.
+        bool blocked;
+        Node value = BagsUtils::mkFoldBagMake(d_nm, n, blocked);
         return BagsRewriteResponse(value, Rewrite::FOLD_BAG);
       }
       break;

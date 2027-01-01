@@ -181,6 +181,8 @@ Node BagReduction::reduceAggregateOperator(Node node)
   Node groupOp = nm->mkConst(Kind::TABLE_GROUP_OP, op);
   Node group = nm->mkNode(Kind::TABLE_GROUP, {groupOp, A});
 
+  // The variable is determined by the group term, so that the reduction can be
+  // checked by ProofRewriteRule::BAGS_TABLE_AGGR_ELIM.
   Node bag = bvm->mkBoundVar(
       BoundVarId::BAGS_FIRST_INDEX, group, "bag", nm->mkBagType(elementType));
   Node foldList = nm->mkNode(Kind::BOUND_VAR_LIST, bag);
