@@ -27,6 +27,7 @@
 (include "./rules/Nullables.eo")
 (include "./rules/RewritesExpert.eo")
 (include "./rules/QuantifiersExpert.eo")
+(include "./rules/StringMaps.eo")
 
 (include "../programs/AciNorm.eo")
 

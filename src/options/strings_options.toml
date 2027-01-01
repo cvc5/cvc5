@@ -241,6 +241,14 @@ name   = "Strings Theory"
   help       = "eager reduction of positive membership into concatenation"
 
 [[option]]
+  name       = "stringRegexpMapConflict"
+  category   = "expert"
+  long       = "strings-re-map-conflict"
+  type       = "bool"
+  default    = "false"
+  help       = "check for conflicting word maps on regular language memberships"
+
+[[option]]
   name       = "stringRegexpDeriveConflicts"
   category   = "expert"
   long       = "strings-re-derive-conf"

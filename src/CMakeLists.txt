@@ -1294,6 +1294,9 @@ libcvc5_add_sources(
   theory/strings/type_enumerator.h
   theory/strings/word.cpp
   theory/strings/word.h
+  theory/strings/word_map.cpp
+  theory/strings/word_map.h
+  theory/strings/word_map_search.cpp
   theory/subs_minimize.cpp
   theory/subs_minimize.h
   theory/substitutions.cpp
