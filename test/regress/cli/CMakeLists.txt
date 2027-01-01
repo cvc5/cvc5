@@ -1569,6 +1569,7 @@ set(regress_0_tests
   regress0/parser/issue13121-reset-assertions-force-logic.smt2
   regress0/parser/issue13121-reset-assertions.smt2
   regress0/parser/issue13121-reset-global-decls.smt2
+  regress0/parser/issue13461-declared-set-sort.smt2
   regress0/parser/issue12062-overflow.smt2
   regress0/parser/issue5163.smt2
   regress0/parser/issue6908-get-value-uc.smt2
