@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --incremental --produce-models --model-cores=simple
 ; SCRUBBER: sed -E 's/\(define-fun ([a-z0-9]+) .*/\1/'
 ; EXPECT: sat

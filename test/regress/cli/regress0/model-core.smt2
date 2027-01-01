@@ -1,3 +1,4 @@
+; REQUIRES: no-safe-mode
 ; COMMAND-LINE: --produce-models --model-cores=simple
 ; SCRUBBER: sed 's/(define-fun.*/define-fun/g'
 ; EXPECT: sat

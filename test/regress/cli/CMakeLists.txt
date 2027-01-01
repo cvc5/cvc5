@@ -1514,6 +1514,7 @@ set(regress_0_tests
   regress0/options/safe-declare-pool.smt2
   regress0/options/safe-define-fun-rec.smt2
   regress0/options/safe-define-funs-rec.smt2
+  regress0/options/safe-model-cores.smt2
   regress0/options/safe-options1.smt2
   regress0/options/safe-options2.smt2
   regress0/options/safe-options3.smt2

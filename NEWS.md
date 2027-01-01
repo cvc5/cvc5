@@ -36,6 +36,8 @@ cvc5 1.5.1 prerelease
   In safe mode, omit this option even when requesting the default CPC
   granularity, `dsl-rewrite`.
 
+- `--model-cores` is no longer supported in safe mode.
+
 - **Proofs**: Added support for checking CPC proofs with **Kairos**, a fast
   proof checker written in Lean that is proven to accept only the proofs
   that Logos accepts. Kairos can be installed with
