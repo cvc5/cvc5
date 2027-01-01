@@ -12,14 +12,18 @@
 
 #include "theory/quantifiers/inst_strategy_mbqi.h"
 
+#include "expr/dtype.h"
+#include "expr/dtype_cons.h"
 #include "expr/node_algorithm.h"
 #include "expr/sequence.h"
 #include "expr/skolem_manager.h"
 #include "expr/subs.h"
 #include "options/arrays_options.h"
+#include "options/datatypes_options.h"
 #include "printer/smt2/smt2_printer.h"
 #include "smt/set_defaults.h"
 #include "theory/arith/arith_utilities.h"
+#include "theory/datatypes/theory_datatypes_utils.h"
 #include "theory/quantifiers/first_order_model.h"
 #include "theory/quantifiers/instantiate.h"
 #include "theory/quantifiers/mbqi_enum.h"
@@ -430,7 +434,6 @@ bool InstStrategyMbqi::tryInstantiation(
     InferenceId id,
     const std::map<Node, Node>& mvToFreshVar)
 {
-  const RepSet* rs = d_treg.getModel()->getRepSet();
   std::vector<Node> terms;
   // try to convert those terms to an instantiation
   std::unordered_map<Node, Node> tmpConvertMap;
@@ -462,19 +465,26 @@ bool InstStrategyMbqi::tryInstantiation(
   }
 
   // get a term that has the same model value as the value each fresh variable
-  // represents
+  // in terms represents
   NodeManager* nm = nodeManager();
   SkolemManager* sm = nm->getSkolemManager();
+  std::unordered_set<Node> syms;
+  for (const Node& v : terms)
+  {
+    expr::getSymbols(v, syms);
+  }
   Subs fvToInst;
   for (const std::pair<const Node, Node>& mvf : mvToFreshVar)
   {
     Node v = mvf.second;
+    if (syms.find(v) == syms.end())
+    {
+      continue;
+    }
     // get a term that witnesses this variable
     Node ov = sm->getOriginalForm(v);
-    Node mvt = rs->getTermForRepresentative(ov);
-    // ensure that this term does not contain cex variables, in case CEQGI
-    // is combined with MBQI
-    if (mvt.isNull() || !TermUtil::getInstConstAttr(mvt).isNull())
+    Node mvt = getTermForUSortValue(ov);
+    if (mvt.isNull())
     {
       Trace("mbqi") << "warning: failed to get term from value " << ov
                     << ", use arbitrary term in query" << std::endl;
@@ -527,6 +537,79 @@ bool InstStrategyMbqi::tryInstantiation(
   }
   Trace("mbqi") << "...success, instantiated" << std::endl;
   return true;
+}
+
+Node InstStrategyMbqi::getTermForUSortValue(const Node& v)
+{
+  const RepSet* rs = d_treg.getModel()->getRepSet();
+  // Terms that contain cex variables are not legal, in case CEGQI is combined
+  // with MBQI.
+  Node t = rs->getTermForRepresentative(v);
+  if (!t.isNull() && TermUtil::getInstConstAttr(t).isNull())
+  {
+    return t;
+  }
+  // Otherwise, do a breadth-first search for v in the values of datatype terms.
+  // An entry (d, p, i) is a value d that is the i^th argument of the value at
+  // position p in the list. Terms are constructed only for the path to v.
+  std::vector<std::tuple<Node, size_t, size_t>> visit;
+  std::unordered_set<Node> visited;
+  for (const std::pair<const TypeNode, std::vector<Node>>& tr : rs->d_type_reps)
+  {
+    if (!tr.first.isDatatype())
+    {
+      continue;
+    }
+    for (const Node& d : tr.second)
+    {
+      Node dt = rs->getTermForRepresentative(d);
+      if (!dt.isNull() && TermUtil::getInstConstAttr(dt).isNull()
+          && visited.insert(d).second)
+      {
+        visit.emplace_back(d, 0, 0);
+      }
+    }
+  }
+  const size_t nroots = visit.size();
+  for (size_t i = 0; i < visit.size(); i++)
+  {
+    Node d = std::get<0>(visit[i]);
+    if (d == v)
+    {
+      // reconstruct the path from the root to v
+      std::vector<size_t> path;
+      size_t pos = i;
+      while (pos >= nroots)
+      {
+        path.push_back(std::get<2>(visit[pos]));
+        pos = std::get<1>(visit[pos]);
+      }
+      d = std::get<0>(visit[pos]);
+      t = rs->getTermForRepresentative(d);
+      bool shareSel = options().datatypes.dtSharedSelectors;
+      for (auto it = path.rbegin(); it != path.rend(); ++it)
+      {
+        const DType& dt = d.getType().getDType();
+        size_t cindex = datatypes::utils::indexOf(d.getOperator());
+        t = datatypes::utils::applySelector(dt[cindex], *it, shareSel, t);
+        d = d[*it];
+      }
+      Trace("mbqi") << "...term for " << v << " is " << t << std::endl;
+      return t;
+    }
+    if (d.getKind() != Kind::APPLY_CONSTRUCTOR)
+    {
+      continue;
+    }
+    for (size_t j = 0, nchild = d.getNumChildren(); j < nchild; j++)
+    {
+      if (visited.insert(d[j]).second)
+      {
+        visit.emplace_back(d[j], i, j);
+      }
+    }
+  }
+  return Node::null();
 }
 
 Node InstStrategyMbqi::convertToQuery(

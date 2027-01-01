@@ -11,6 +11,8 @@
  */
 #include "theory/theory_model.h"
 
+#include <algorithm>
+
 #include "expr/attribute.h"
 #include "expr/cardinality_constraint.h"
 #include "expr/node_algorithm.h"
@@ -121,14 +123,26 @@ std::vector<Node> TheoryModel::getDomainElements(TypeNode tn) const
     elements.push_back(NodeManager::mkGroundValue(tn));
     return elements;
   }
-  // The representatives are skolems. We convert them to uninterpreted sort
-  // values here for printing purposes.
+  // The representatives are typically uninterpreted sort values, which are not
+  // necessarily those with the smallest indices. Otherwise, they are skolems,
+  // which we convert to uninterpreted sort values here for printing purposes.
   NodeManager* nm = nodeManager();
   for (size_t i = 0, size = type_reps->size(); i < size; i++)
   {
+    const Node& rep = (*type_reps)[i];
+    if (rep.getKind() == Kind::UNINTERPRETED_SORT_VALUE)
+    {
+      elements.push_back(rep);
+      continue;
+    }
     UninterpretedSortValue usv = UninterpretedSortValue(tn, Integer(i));
     elements.push_back(nm->mkConst<UninterpretedSortValue>(usv));
   }
+  // list the elements in the order of their indices
+  std::sort(elements.begin(), elements.end(), [](const Node& a, const Node& b) {
+    return a.getConst<UninterpretedSortValue>()
+           < b.getConst<UninterpretedSortValue>();
+  });
   return elements;
 }
 

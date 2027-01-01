@@ -11,8 +11,11 @@
  */
 #include "theory/theory_model_builder.h"
 
+#include "expr/array_store_all.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
+#include "expr/function_array_const.h"
+#include "expr/sequence.h"
 #include "expr/skolem_manager.h"
 #include "expr/sort_to_term.h"
 #include "expr/sort_type_size.h"
@@ -208,6 +211,59 @@ void TheoryEngineModelBuilder::assignConstantRep(TheoryModel* tm,
   Trace("model-builder") << "    Assign: Setting constant rep of " << eqc
                          << " to " << constRep << endl;
   tm->d_rep_set.setTermForRepresentative(constRep, eqc);
+}
+
+void TheoryEngineModelBuilder::completeUSortDomains(TheoryModel* tm)
+{
+  RepSet& rs = tm->d_rep_set;
+  std::unordered_set<Node> visited;
+  std::vector<Node> visit;
+  for (const std::pair<const Node, Node>& cr : d_constantReps)
+  {
+    visit.push_back(cr.second);
+    do
+    {
+      Node cur = visit.back();
+      visit.pop_back();
+      Kind k = cur.getKind();
+      if (k == Kind::UNINTERPRETED_SORT_VALUE)
+      {
+        if (rs.getIndexFor(cur) == -1)
+        {
+          Trace("model-builder")
+              << "Add " << cur << " to domain of " << cur.getType()
+              << ", which occurs in " << cr.second << std::endl;
+          rs.add(cur.getType(), cur);
+        }
+        continue;
+      }
+      // these constants have no children, but contain other values
+      bool isContainer = k == Kind::STORE_ALL || k == Kind::FUNCTION_ARRAY_CONST
+                         || k == Kind::CONST_SEQUENCE;
+      if ((cur.getNumChildren() == 0 && !isContainer)
+          || !visited.insert(cur).second)
+      {
+        continue;
+      }
+      if (k == Kind::STORE_ALL)
+      {
+        visit.push_back(cur.getConst<ArrayStoreAll>().getValue());
+      }
+      else if (k == Kind::FUNCTION_ARRAY_CONST)
+      {
+        visit.push_back(cur.getConst<FunctionArrayConst>().getArrayValue());
+      }
+      else if (k == Kind::CONST_SEQUENCE)
+      {
+        const std::vector<Node>& svec = cur.getConst<Sequence>().getVec();
+        visit.insert(visit.end(), svec.begin(), svec.end());
+      }
+      else
+      {
+        visit.insert(visit.end(), cur.begin(), cur.end());
+      }
+    } while (!visit.empty());
+  }
 }
 
 bool TheoryEngineModelBuilder::isExcludedCdtValue(
@@ -1162,6 +1218,16 @@ bool TheoryEngineModelBuilder::buildModel(TheoryModel* tm)
     {
       tm->assignRepresentative(node, node, false);
     }
+  }
+  // The values assigned above may contain values of uninterpreted sorts that
+  // are not the value of any equivalence class, add them to the domains. This
+  // is not necessary when finite model finding is enabled, since the type
+  // enumerator properties above ensure that we only enumerate values that are
+  // in the domain. The exception is a sort that has no equivalence classes,
+  // whose domain is empty here and is later initialized to a single element.
+  if (!options().quantifiers.finiteModelFind)
+  {
+    completeUSortDomains(tm);
   }
 
   // modelBuilder-specific initialization

@@ -203,6 +203,7 @@ set(regress_0_tests
   regress0/arrays/issue12805-to-real-index-3.smt2
   regress0/arrays/issue13040-to-real-index.smt2
   regress0/arrays/issue13040-to-real-index-2.smt2
+  regress0/arrays/issue13466-usort-domain.smt2
   regress0/arrays/proj-issue322-has-term.smt2
   regress0/arrays/proj-issue391-minisat-elim.smt2
   regress0/arrays/proj-issue467-cm.smt2
@@ -867,6 +868,7 @@ set(regress_0_tests
   regress0/datatypes/issue13413-singleton-set-member.smt2
   regress0/datatypes/issue13413-stream-heads-equal.smt2
   regress0/datatypes/issue13413-stream-unit.smt2
+  regress0/datatypes/issue13501-usort-domain.smt2
   regress0/datatypes/issue12572-nullable-lift-no-arguments.smt2
   regress0/datatypes/jsat-2.6.smt2
   regress0/datatypes/list-bool.smt2
@@ -2123,6 +2125,11 @@ set(regress_0_tests
   regress0/quantifiers/issue13365-pool-not-set.smt2
   regress0/quantifiers/issue13420-mbqi-ran-uf.smt2
   regress0/quantifiers/issue13420-mbqi-ran-unsat.smt2
+  regress0/quantifiers/issue13466-mbqi-usort-array.smt2
+  regress0/quantifiers/issue13466-mbqi-usort-dt.smt2
+  regress0/quantifiers/issue13501-mbqi-usort-dt.smt2
+  regress0/quantifiers/issue13501-mbqi-usort-unknown.smt2
+  regress0/quantifiers/issue13501-mbqi-usort-unsat.smt2
   regress0/quantifiers/issue2031-bv-var-elim.smt2
   regress0/quantifiers/issue2033-macro-arith.smt2
   regress0/quantifiers/issue2035.smt2
