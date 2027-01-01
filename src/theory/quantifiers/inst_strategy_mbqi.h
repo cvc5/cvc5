@@ -135,6 +135,14 @@ class InstStrategyMbqi : public QuantifiersModule
                         InferenceId id,
                         const std::map<Node, Node>& mvToFreshVar);
   /**
+   * Get a term whose value in the current model is v, where v is a value of
+   * uninterpreted sort. This is the term that was assigned v, if one exists.
+   * Otherwise, v may occur only in the value of a datatype term, e.g. if x was
+   * assigned (C v), in which case we return the selector chain that accesses v,
+   * e.g. (sel x). Returns null if no such term can be found.
+   */
+  Node getTermForUSortValue(const Node& v);
+  /**
    * Purify real algebraic numbers in query. These may occur in model values,
    * but cannot be asserted to a subsolver. We replace each of them by a skolem
    * k, and conjoin the constraint that k is the root of its defining polynomial

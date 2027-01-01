@@ -220,6 +220,21 @@ class TheoryEngineModelBuilder : protected EnvObj
    * these values whenever possible.
    */
   bool isAssignerActive(TheoryModel* tm, Assigner& a);
+  /**
+   * Complete the domains of uninterpreted sorts.
+   *
+   * This is called after all equivalence classes have been assigned values. It
+   * ensures that the representative set of tm contains all values of
+   * uninterpreted sorts that occur in these values. This is not necessarily the
+   * case beforehand, since a value that was chosen by type enumeration may
+   * contain values of an uninterpreted sort that were not assigned to any
+   * equivalence class of that sort. For example, we may assign a variable of
+   * datatype sort the value (C @U_1), where no term of sort U has value @U_1.
+   *
+   * This should not be called if finite model finding is enabled, which assumes
+   * that each value in the representative set is the value of some term.
+   */
+  void completeUSortDomains(TheoryModel* tm);
   //------------------------------------for codatatypes
   /** is v an excluded codatatype value?
    *
