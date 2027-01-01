@@ -341,7 +341,14 @@ void TimeoutCoreManager::initializeAssertions(
   for (size_t i = 0, nasserts = input.size(); i < nasserts; i++)
   {
     Node pa = input[i];
-    Node par = rewrite(tls.get().apply(pa));
+    // Assumptions are not preprocessed, hence we must apply the top-level
+    // substitutions to them. On the other hand, the preprocessed assertions
+    // must be used as is. In particular, when solving incrementally, they
+    // include the equality x = t for a top-level substitution x -> t if x
+    // occurred in an assertion that was preprocessed earlier. Applying the
+    // substitution would turn this equality into true, and thus we would drop
+    // a constraint on x.
+    Node par = hasAssumptions ? rewrite(tls.get().apply(pa)) : pa;
     if (pa.isConst())
     {
       if (pa.getConst<bool>())
