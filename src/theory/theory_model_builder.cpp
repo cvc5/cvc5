@@ -1274,12 +1274,19 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
   NodeMap::iterator it = d_normalizedCache.find(r);
   if (it != d_normalizedCache.end())
   {
-    return (*it).second;
+    // A null entry marks r as being normalized (see below).
+    return (*it).second.isNull() ? Node(r) : (*it).second;
   }
   Trace("model-builder-debug") << "do normalize on " << r << std::endl;
   Node retNode = r;
   if (r.getNumChildren() > 0)
   {
+    // Mark r as being normalized. The (non-constant) value of the equivalence
+    // class of a child of r may contain r itself, e.g. if the value of the
+    // equivalence class of (seq.unit t) is (seq.extract (seq.unit t) 0 1).
+    // A recursive call on r while r is being normalized then returns r
+    // instead of recursing forever. This entry is overwritten below.
+    d_normalizedCache[r] = Node::null();
     std::vector<Node> children;
     if (r.getMetaKind() == kind::metakind::PARAMETERIZED)
     {
@@ -1302,6 +1309,15 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
                 << i << ": const child " << ri << std::endl;
             // need to recurse if d_constantReps stores a non-constant
             recurse = !ri.isConst();
+            it = recurse ? d_normalizedCache.find(ri) : d_normalizedCache.end();
+            if (it != d_normalizedCache.end() && (*it).second.isNull())
+            {
+              // The value ri of the equivalence class of r[i] is being
+              // normalized, i.e. normalizing ri led to normalizing r. We
+              // normalize r[i] itself instead, which computes its value from
+              // the values of its children.
+              ri = r[i];
+            }
           }
           else if (!evalOnly)
           {
