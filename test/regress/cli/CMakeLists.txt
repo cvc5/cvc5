@@ -1029,6 +1029,7 @@ set(regress_0_tests
   regress0/fmf/get-model.smt2
   regress0/fmf/issue3661-ccard-dec.smt2
   regress0/fmf/issue12528-fmf-mbqi-trust-unknown.smt2
+  regress0/fmf/issue13459-rlimit-pending-inst-fmf.smt2
   regress0/fmf/issue4260-arrays-card-one.smt2
   regress0/fmf/issue4850-force-card.smt2
   regress0/fmf/issue4872-qf_ufc.smt2
@@ -2651,6 +2652,7 @@ set(regress_0_tests
   regress0/strings/issue12905-arith-cm-alias.smt2
   regress0/strings/issue13216-cadical-cegqi-decide.smt2
   regress0/strings/issue13456-seq-indexof-prefix.smt2
+  regress0/strings/issue13459-rlimit-pending-inst.smt2
   regress0/strings/issue1189.smt2
   regress0/strings/issue2958.smt2
   regress0/strings/issue3440.smt2

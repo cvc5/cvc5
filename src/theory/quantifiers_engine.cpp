@@ -18,6 +18,7 @@
 #include "options/smt_options.h"
 #include "options/strings_options.h"
 #include "options/uf_options.h"
+#include "theory/interrupted.h"
 #include "theory/quantifiers/equality_query.h"
 #include "theory/quantifiers/first_order_model.h"
 #include "theory/quantifiers/fmf/first_order_model_fmc.h"
@@ -191,7 +192,24 @@ void QuantifiersEngine::ppNotifyAssertions(const std::vector<Node>& assertions)
 void QuantifiersEngine::check(Theory::Effort e)
 {
   IncompleteId setModelUnsoundId = IncompleteId::NONE;
-  checkInternal(e, setModelUnsoundId);
+  try
+  {
+    checkInternal(e, setModelUnsoundId);
+  }
+  catch (const Interrupted&)
+  {
+    // We were interrupted, e.g. since a resource limit was reached, while there
+    // may be pending lemmas. Our utilities and modules have already recorded
+    // that these lemmas were added, e.g. Instantiate will not add the same
+    // instantiation again in this user context. Hence, if there may be another
+    // check-sat, we must send them now. Otherwise, they would be dropped in
+    // presolve, and we could incorrectly answer "sat" later.
+    if (options().base.incrementalSolving)
+    {
+      d_qim.doPending();
+    }
+    throw;
+  }
   // SAT case
   if (e == Theory::EFFORT_LAST_CALL && !d_qstate.getValuation().needCheck())
   {
