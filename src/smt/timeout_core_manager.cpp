@@ -353,6 +353,7 @@ void TimeoutCoreManager::initializeAssertions(
       {
         // false assertion, we are done
         d_ppAsserts.clear();
+        d_ppAssertsOrig.clear();
         d_ppAsserts.push_back(par);
         d_ppAssertsOrig.push_back(pa);
         break;
