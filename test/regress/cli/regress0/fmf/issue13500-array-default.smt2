@@ -1,0 +1,31 @@
+; COMMAND-LINE: --finite-model-find -i
+; COMMAND-LINE: --mbqi -i
+; EXPECT: sat
+; EXPECT: (((= a (store b x 1)) true))
+; EXPECT: (((f (store b x 1)) 7))
+; EXPECT: (((= (mk a) (mk (store b x 1))) true))
+; EXPECT: (((set.member (store b x 1) s) true))
+; EXPECT: unsat
+(set-logic ALL)
+(set-option :produce-models true)
+(declare-sort S 0)
+(declare-datatypes ((D 0)) (((mk (arr (Array S Int))))))
+(declare-const x S)
+(declare-const a (Array S Int))
+(declare-const b (Array S Int))
+(declare-const s (Set (Array S Int)))
+(declare-fun f ((Array S Int)) Int)
+; S has one element, hence a and (store b x 1) are equal
+(assert (forall ((y S)) (= x y)))
+(assert (= (select a x) 1))
+(assert (= (select b x) 0))
+(assert (= (f a) 7))
+(assert (= (f b) 8))
+(assert (set.member a s))
+(check-sat)
+(get-value ((= a (store b x 1))))
+(get-value ((f (store b x 1))))
+(get-value ((= (mk a) (mk (store b x 1)))))
+(get-value ((set.member (store b x 1) s)))
+(assert (distinct a (store b x 1)))
+(check-sat)

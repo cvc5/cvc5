@@ -1,0 +1,15 @@
+; COMMAND-LINE: --finite-model-find
+; EXPECT: sat
+; EXPECT: (((= a (store b (mk x) 1)) true))
+(set-logic ALL)
+(set-option :produce-models true)
+(declare-sort S 0)
+(declare-datatypes ((D 0)) (((mk (s S)))))
+(declare-const x S)
+(declare-const a (Array D Int))
+(declare-const b (Array D Int))
+(assert (forall ((y S)) (= x y)))
+(assert (= (select a (mk x)) 1))
+(assert (= (select b (mk x)) 0))
+(check-sat)
+(get-value ((= a (store b (mk x) 1))))
