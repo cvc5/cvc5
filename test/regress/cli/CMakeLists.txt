@@ -159,6 +159,9 @@ set(regress_0_tests
   regress0/arrays/incorrect8.smtv1.smt2
   regress0/arrays/incorrect9.smtv1.smt2
   regress0/arrays/issue10812-const-arr-check-models.smt2
+  regress0/arrays/issue11008-weak-equiv.smt2
+  regress0/arrays/issue11008-weak-equiv-sat.smt2
+  regress0/arrays/issue11008-weak-equiv-secondary-sat.smt2
   regress0/arrays/issue11908-eec-ensure-atom.smt2
   regress0/arrays/issue12026.smt2
   regress0/arrays/issue12648.smt2
