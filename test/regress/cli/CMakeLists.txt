@@ -1203,6 +1203,7 @@ set(regress_0_tests
   regress0/ho/issue-ho-elim-fmf-bad-model.smt2
   regress0/ho/issue13282-par-dt-lambda-lift.smt2
   regress0/ho/issue13286-ho-apply-relevant-domain.smt2
+  regress0/ho/issue13287-skolem-def-manager-has-skolems.smt2
   regress0/ho/issue13298-model-ext-inconsistent.smt2
   regress0/ho/issue13329-global-define-fun-non-ho.smt2
   regress0/ho/issue4434-const-preserve.smt2
