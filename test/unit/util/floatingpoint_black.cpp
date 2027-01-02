@@ -15,6 +15,8 @@
  * (Copyright (C) 2022 by the Bitwuzla authors, MIT license).
  */
 
+#include <limits>
+
 #include "base/check.h"
 #include "test.h"
 #include "util/floatingpoint.h"
@@ -1075,6 +1077,32 @@ TEST_F(TestUtilBlackFloatingPoint, chainedRemAdd)
 TEST_F(TestUtilBlackFloatingPoint, crosscheckDisabled)
 {
   GTEST_SKIP() << "MPFR-vs-SymFPU cross-checks require -DUSE_MPFR=ON";
+}
+#endif
+
+#ifdef CVC5_USE_MPFR
+TEST_F(TestUtilBlackFloatingPoint, convertToBVMaxWidth)
+{
+  const uint32_t maxW = std::numeric_limits<uint32_t>::max();
+  const RoundingMode rm = RoundingMode::ROUND_NEAREST_TIES_TO_EVEN;
+  auto mpfrPos = fpMPFR(d_fp32, BitVector(d_fp32.packedWidth(), 0x3f800000U));
+  auto mpfrNeg =
+      fpMPFR(d_fp32, BitVector(d_fp32.packedWidth(), 0xbf800000U));
+
+  BitVector ubv =
+      mpfrPos.convertToUBVTotal(maxW, rm, BitVector::mkZero(maxW));
+  ASSERT_EQ(ubv.getSize(), maxW);
+  ASSERT_EQ(ubv, BitVector::mkOne(maxW));
+
+  BitVector sbvPos =
+      mpfrPos.convertToSBVTotal(maxW, rm, BitVector::mkZero(maxW));
+  ASSERT_EQ(sbvPos.getSize(), maxW);
+  ASSERT_EQ(sbvPos, BitVector::mkOne(maxW));
+
+  BitVector sbvNeg =
+      mpfrNeg.convertToSBVTotal(maxW, rm, BitVector::mkZero(maxW));
+  ASSERT_EQ(sbvNeg.getSize(), maxW);
+  ASSERT_EQ(sbvNeg.toInteger(), Integer(1).multiplyByPow2(maxW) - Integer(1));
 }
 #endif
 
