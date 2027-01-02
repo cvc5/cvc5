@@ -2051,6 +2051,8 @@ set(regress_0_tests
   regress0/quantifiers/cegqi-needs-justify.smt2
   regress0/quantifiers/cegqi-nl-simp.cvc.smt2
   regress0/quantifiers/cegqi-nl-sq.smt2
+  regress0/quantifiers/cegqi-inf-int-vts-denom-ineq.smt2
+  regress0/quantifiers/cegqi-inf-int-vts-denom.smt2
   regress0/quantifiers/issue10104-gcd-exists-2.smt2
   regress0/quantifiers/issue10104-gcd-exists-3.smt2
   regress0/quantifiers/issue10104-gcd-exists.smt2
