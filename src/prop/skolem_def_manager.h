@@ -15,11 +15,14 @@
 #ifndef CVC5__PROP__SKOLEM_DEF_MANAGER_H
 #define CVC5__PROP__SKOLEM_DEF_MANAGER_H
 
+#include <cstdint>
 #include <iosfwd>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 #include "context/cdhashmap.h"
+#include "context/cdo.h"
 #include "context/cdhashset.h"
 #include "context/cdinsert_hashmap.h"
 #include "context/context.h"
@@ -40,7 +43,6 @@ namespace prop {
 class SkolemDefManager
 {
   using NodeNodeMap = context::CDInsertHashMap<Node, Node>;
-  using NodeBoolMap = context::CDHashMap<Node, bool>;
   using NodeSet = context::CDHashSet<Node>;
 
  public:
@@ -93,8 +95,14 @@ class SkolemDefManager
   NodeNodeMap d_skDefs;
   /** set of active skolem definitions (SAT-context dependent) */
   NodeSet d_skActive;
-  /** Cache for hasSkolems */
-  NodeBoolMap d_hasSkolems;
+  /** Monotonically increasing version counter for d_hasSkolems */
+  uint64_t d_nextVersion;
+  /** Current version of d_skDefs (user-context dependent) */
+  context::CDO<uint64_t> d_hasSkolemsVersion;
+  /** Version of d_skDefs reflected by d_hasSkolems */
+  uint64_t d_cachedVersion;
+  /** Cache for hasSkolems, invalidated when d_hasSkolemsVersion changes */
+  std::unordered_map<Node, bool> d_hasSkolems;
 };
 
 }  // namespace prop

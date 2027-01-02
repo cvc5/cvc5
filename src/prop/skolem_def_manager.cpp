@@ -17,7 +17,11 @@ namespace prop {
 
 SkolemDefManager::SkolemDefManager(context::Context* context,
                                    context::UserContext* userContext)
-    : d_skDefs(userContext), d_skActive(context), d_hasSkolems(userContext)
+    : d_skDefs(userContext),
+      d_skActive(context),
+      d_nextVersion(1),
+      d_hasSkolemsVersion(userContext, 0),
+      d_cachedVersion(0)
 {
 }
 
@@ -32,12 +36,10 @@ void SkolemDefManager::notifySkolemDefinition(TNode skolem, Node def)
   // equivalent up to purification
   if (d_skDefs.find(skolem) == d_skDefs.end())
   {
-    // should not have already computed whether the skolem has skolems or
-    // otherwise we should have marked that we have skolems, or else
-    // our computation of hasSkolems is wrong after adding this definition
-    Assert(d_hasSkolems.find(skolem) == d_hasSkolems.end()
-           || d_hasSkolems[skolem]);
     d_skDefs.insert(skolem, def);
+    // Any previously cached hasSkolems entries (e.g. false entries for this
+    // non-Boolean skolem or compound terms containing it) are now stale.
+    d_hasSkolemsVersion = ++d_nextVersion;
   }
 }
 
@@ -77,9 +79,15 @@ void SkolemDefManager::notifyAsserted(TNode literal,
 bool SkolemDefManager::hasSkolems(TNode n)
 {
   Trace("sk-defs-debug") << "Compute has skolems for " << n << std::endl;
+  uint64_t version = d_hasSkolemsVersion.get();
+  if (d_cachedVersion != version)
+  {
+    d_hasSkolems.clear();
+    d_cachedVersion = version;
+  }
   std::unordered_set<TNode> visited;
   std::unordered_set<TNode>::iterator it;
-  NodeBoolMap::const_iterator itn;
+  std::unordered_map<Node, bool>::const_iterator itn;
   std::vector<TNode> visit;
   TNode cur;
   visit.push_back(n);
