@@ -194,5 +194,79 @@ TEST_F(TestTheoryBlackRegexpOperation, generalizedRegExp)
   ASSERT_TRUE(re.getGeneralizedConstRegExp(ss).isNull());
 }
 
+
+TEST_F(TestTheoryBlackRegexpOperation, star_includes_star)
+{
+  Node sigma = d_nodeManager->mkNode(Kind::REGEXP_ALLCHAR);
+  Node a = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("a")));
+  Node b = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("b")));
+  Node c = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("c")));
+  Node d = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                 d_nodeManager->mkConst(String("d")));
+  Node ab = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                  d_nodeManager->mkConst(String("ab")));
+  Node cd = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                  d_nodeManager->mkConst(String("cd")));
+  Node bb = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                  d_nodeManager->mkConst(String("bb")));
+  Node bc = d_nodeManager->mkNode(Kind::STRING_TO_REGEXP,
+                                  d_nodeManager->mkConst(String("bc")));
+  Node abStar = d_nodeManager->mkNode(Kind::REGEXP_STAR, ab);
+  Node aOrBStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR, d_nodeManager->mkNode(Kind::REGEXP_UNION, a, b));
+  Node aOrBcStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR, d_nodeManager->mkNode(Kind::REGEXP_UNION, a, bc));
+  Node aOrBbStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR, d_nodeManager->mkNode(Kind::REGEXP_UNION, a, bb));
+  Node aOrBOrCStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR,
+      d_nodeManager->mkNode(Kind::REGEXP_UNION, {a, b, c}));
+
+  // (ab)* is included in (a|b)*
+  includes(aOrBStar, abStar);
+  doesNotInclude(abStar, aOrBStar);
+  // (ab)* is not included in (a|bc)*
+  doesNotInclude(aOrBcStar, abStar);
+  // (a|bb)* is included in (a|b)*
+  includes(aOrBStar, aOrBbStar);
+  doesNotInclude(aOrBbStar, aOrBStar);
+  // (a|b)* is included in (a|b|c)*
+  includes(aOrBOrCStar, aOrBStar);
+  doesNotInclude(aOrBStar, aOrBOrCStar);
+  // (ab ++ cd)* is included in (a|b|c|d)*
+  Node abcdConcat = d_nodeManager->mkNode(Kind::REGEXP_CONCAT, ab, cd);
+  Node abcdStar = d_nodeManager->mkNode(Kind::REGEXP_STAR, abcdConcat);
+  Node abcdUnionStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR,
+      d_nodeManager->mkNode(Kind::REGEXP_UNION, {a, b, c, d}));
+  includes(abcdUnionStar, abcdStar);
+  // (a ++ sigma ++ b)* is not included in (a|b|c)* (since sigma matches e.g. d)
+  Node aSigmaB = d_nodeManager->mkNode(Kind::REGEXP_CONCAT, {a, sigma, b});
+  Node aSigmaBStar = d_nodeManager->mkNode(Kind::REGEXP_STAR, aSigmaB);
+  doesNotInclude(aOrBOrCStar, aSigmaBStar);
+  // ([0-5] ++ [a-c])* is included in ([0-9] | [a-z])*
+  Node r05 = d_nodeManager->mkNode(Kind::REGEXP_RANGE,
+                                   d_nodeManager->mkConst(String("0")),
+                                   d_nodeManager->mkConst(String("5")));
+  Node r09 = d_nodeManager->mkNode(Kind::REGEXP_RANGE,
+                                   d_nodeManager->mkConst(String("0")),
+                                   d_nodeManager->mkConst(String("9")));
+  Node rac = d_nodeManager->mkNode(Kind::REGEXP_RANGE,
+                                   d_nodeManager->mkConst(String("a")),
+                                   d_nodeManager->mkConst(String("c")));
+  Node raz = d_nodeManager->mkNode(Kind::REGEXP_RANGE,
+                                   d_nodeManager->mkConst(String("a")),
+                                   d_nodeManager->mkConst(String("z")));
+  Node r05acStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR, d_nodeManager->mkNode(Kind::REGEXP_CONCAT, r05, rac));
+  Node r09azStar = d_nodeManager->mkNode(
+      Kind::REGEXP_STAR, d_nodeManager->mkNode(Kind::REGEXP_UNION, r09, raz));
+  includes(r09azStar, r05acStar);
+  doesNotInclude(r05acStar, r09azStar);
+}
+
 }  // namespace test
 }  // namespace cvc5::internal
