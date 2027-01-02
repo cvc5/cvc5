@@ -285,34 +285,112 @@ unsigned String::back() const
   return d_str.back();
 }
 
-std::size_t String::overlap(const String& y) const
+namespace {
+
+/**
+ * Computes the Knuth-Morris-Pratt prefix function for p[0..m-1]: pi[i] is the
+ * length of the longest proper prefix of p[0..i] that is also a suffix of
+ * p[0..i]. Uses a stack buffer for m <= 64 to avoid heap allocations.
+ */
+template <class It>
+std::size_t* computePrefixTable(It p,
+                                std::size_t m,
+                                std::size_t (&stackBuf)[64],
+                                std::vector<std::size_t>& heapBuf)
 {
-  std::size_t i = size() < y.size() ? size() : y.size();
-  for (; i > 0; i--)
+  std::size_t* pi = stackBuf;
+  if (m > 64)
   {
-    String s = suffix(i);
-    String p = y.prefix(i);
-    if (s == p)
+    heapBuf.resize(m, 0);
+    pi = heapBuf.data();
+  }
+  else
+  {
+    pi[0] = 0;
+  }
+  for (std::size_t i = 1, k = 0; i < m; ++i)
+  {
+    while (k > 0 && p[i] != p[k])
     {
-      return i;
+      k = pi[k - 1];
+    }
+    if (p[i] == p[k])
+    {
+      ++k;
+    }
+    pi[i] = k;
+  }
+  return pi;
+}
+
+/**
+ * Returns the first position in [first, last) where [pfirst, plast) occurs, or
+ * last if there is none. Unlike std::search, which takes quadratic time in the
+ * worst case (e.g. when looking for a^m b in a^n), this takes linear time for
+ * long patterns, using the Knuth-Morris-Pratt algorithm.
+ */
+template <class It>
+It searchLinear(It first, It last, It pfirst, It plast)
+{
+  size_t m = plast - pfirst;
+  if (m <= 16)
+  {
+    return std::search(first, last, pfirst, plast);
+  }
+  // border[i] is the length of the longest proper border of pattern[0..i]
+  std::size_t borderStack[64];
+  std::vector<std::size_t> borderHeap;
+  std::size_t* border = computePrefixTable(pfirst, m, borderStack, borderHeap);
+  for (size_t k = 0; first != last; ++first)
+  {
+    while (k > 0 && *first != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (*first == pfirst[k] && ++k == m)
+    {
+      return first - (m - 1);
     }
   }
-  return i;
+  return last;
+}
+
+}  // namespace
+
+std::size_t String::overlap(const String& y) const
+{
+  const std::size_t k = size() < y.size() ? size() : y.size();
+  if (k == 0)
+  {
+    return 0;
+  }
+  if (k == 1)
+  {
+    return d_str.back() == y.d_str.front() ? 1 : 0;
+  }
+  const unsigned* s = d_str.data() + (size() - k);
+  const unsigned* p = y.d_str.data();
+  std::size_t piStack[64];
+  std::vector<std::size_t> piHeap;
+  std::size_t* pi = computePrefixTable(p, k, piStack, piHeap);
+  std::size_t q = 0;
+  for (std::size_t i = 0; i < k; ++i)
+  {
+    while (q > 0 && s[i] != p[q])
+    {
+      q = pi[q - 1];
+    }
+    if (s[i] == p[q])
+    {
+      ++q;
+    }
+  }
+  return q;
 }
 
 std::size_t String::roverlap(const String& y) const
 {
-  std::size_t i = size() < y.size() ? size() : y.size();
-  for (; i > 0; i--)
-  {
-    String s = prefix(i);
-    String p = y.suffix(i);
-    if (s == p)
-    {
-      return i;
-    }
-  }
-  return i;
+  return y.overlap(*this);
 }
 
 std::string String::toString(bool useEscSequences) const
@@ -399,52 +477,6 @@ bool String::tailcmp(const String& y, int& c) const
   c = id_x == -1 ? (-(id_y + 1)) : (id_x + 1);
   return true;
 }
-
-namespace {
-
-/**
- * Returns the first position in [first, last) where [pfirst, plast) occurs, or
- * last if there is none. Unlike std::search, which takes quadratic time in the
- * worst case (e.g. when looking for a^m b in a^n), this takes linear time for
- * long patterns, using the Knuth-Morris-Pratt algorithm.
- */
-template <class It>
-It searchLinear(It first, It last, It pfirst, It plast)
-{
-  size_t m = plast - pfirst;
-  if (m <= 16)
-  {
-    return std::search(first, last, pfirst, plast);
-  }
-  // border[i] is the length of the longest proper border of pattern[0..i]
-  std::vector<size_t> border(m, 0);
-  for (size_t i = 1, k = 0; i < m; i++)
-  {
-    while (k > 0 && pfirst[i] != pfirst[k])
-    {
-      k = border[k - 1];
-    }
-    if (pfirst[i] == pfirst[k])
-    {
-      k++;
-    }
-    border[i] = k;
-  }
-  for (size_t k = 0; first != last; ++first)
-  {
-    while (k > 0 && *first != pfirst[k])
-    {
-      k = border[k - 1];
-    }
-    if (*first == pfirst[k] && ++k == m)
-    {
-      return first - (m - 1);
-    }
-  }
-  return last;
-}
-
-}  // namespace
 
 std::size_t String::find(const String& y, const std::size_t start) const
 {

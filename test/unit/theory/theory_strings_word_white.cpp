@@ -10,14 +10,18 @@
  * Unit tests for the strings word utilities
  */
 
+#include <algorithm>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "expr/node.h"
+#include "expr/sequence.h"
 #include "test_node.h"
 #include "theory/strings/word.h"
+#include "util/rational.h"
 #include "util/string.h"
 
 namespace cvc5::internal {
@@ -190,6 +194,205 @@ TEST_F(TestTheoryWhiteStringsWord, findLongPatterns)
   ASSERT_EQ(qq.rfind(q, 18), 18u);
   ASSERT_EQ(qq.rfind(q, 19), std::string::npos);
   ASSERT_EQ(q.find(qq), std::string::npos);
+}
+
+TEST_F(TestTheoryWhiteStringsWord, overlapMatchesNaiveDefinition)
+{
+  auto naiveOverlap = [](const std::vector<unsigned>& a,
+                         const std::vector<unsigned>& b) {
+    size_t k = std::min(a.size(), b.size());
+    for (size_t i = k; i > 0; --i)
+    {
+      bool eq = true;
+      for (size_t j = 0; j < i; ++j)
+      {
+        if (a[a.size() - i + j] != b[j])
+        {
+          eq = false;
+          break;
+        }
+      }
+      if (eq)
+      {
+        return i;
+      }
+    }
+    return size_t{0};
+  };
+
+  auto checkPair = [&](const std::vector<unsigned>& a,
+                       const std::vector<unsigned>& b) {
+    String sa(a);
+    String sb(b);
+    Node na = d_nodeManager->mkConst(sa);
+    Node nb = d_nodeManager->mkConst(sb);
+    size_t expOv = naiveOverlap(a, b);
+    size_t expRov = naiveOverlap(b, a);
+    ASSERT_EQ(sa.overlap(sb), expOv);
+    ASSERT_EQ(sa.roverlap(sb), expRov);
+    ASSERT_EQ(Word::overlap(na, nb), expOv);
+    ASSERT_EQ(Word::roverlap(na, nb), expRov);
+  };
+
+  // Exhaustively check all pairs of short binary strings (lengths 0..4).
+  std::vector<std::vector<unsigned>> shortStrs;
+  shortStrs.push_back({});
+  for (size_t len = 1; len <= 4; ++len)
+  {
+    size_t count = size_t{1} << len;
+    for (size_t mask = 0; mask < count; ++mask)
+    {
+      std::vector<unsigned> v(len);
+      for (size_t bit = 0; bit < len; ++bit)
+      {
+        v[bit] = (mask >> bit) & 1u;
+      }
+      shortStrs.push_back(v);
+    }
+  }
+  for (const auto& a : shortStrs)
+  {
+    for (const auto& b : shortStrs)
+    {
+      checkPair(a, b);
+    }
+  }
+
+  // Deterministic pseudo-random 3-letter strings crossing the 64-char stack
+  // buffer boundary (lengths up to 140) plus adversarial periodic patterns.
+  uint64_t state = 0x123456789abcdef0ULL;
+  auto nextRand = [&]() {
+    state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+    return static_cast<unsigned>((state >> 33) % 3);
+  };
+  for (size_t trial = 0; trial < 200; ++trial)
+  {
+    size_t la = (trial * 7) % 140;
+    size_t lb = (trial * 11 + 3) % 140;
+    std::vector<unsigned> a(la), b(lb);
+    for (size_t i = 0; i < la; ++i)
+    {
+      a[i] = (trial % 5 == 0) ? (i % 2 == 0 ? 'a' : 'b') : ('a' + nextRand());
+    }
+    for (size_t i = 0; i < lb; ++i)
+    {
+      b[i] = (trial % 5 == 0) ? (i % 2 == 0 ? 'a' : 'b') : ('a' + nextRand());
+    }
+    // Force partial-border matches at various positions.
+    if (trial % 3 == 0 && la >= 70 && lb >= 70)
+    {
+      for (size_t i = 0; i < 68; ++i)
+      {
+        a[la - 68 + i] = 'a';
+        b[i] = 'a';
+      }
+      a[la - 1] = 'b';
+      b[67] = 'c';
+    }
+    checkPair(a, b);
+  }
+}
+
+TEST_F(TestTheoryWhiteStringsWord, sequenceKmpOverlapAndSearch)
+{
+  TypeNode intType = d_nodeManager->integerType();
+  TypeNode seqType = d_nodeManager->mkSequenceType(intType);
+
+  auto mkSeq = [&](const std::vector<int64_t>& vals) {
+    std::vector<Node> elems;
+    elems.reserve(vals.size());
+    for (int64_t v : vals)
+    {
+      elems.push_back(d_nodeManager->mkConstInt(Rational(v)));
+    }
+    Sequence s(seqType, elems);
+    return std::make_pair(s, d_nodeManager->mkConst(s));
+  };
+
+  auto naiveSeqOverlap = [](const std::vector<Node>& a,
+                            const std::vector<Node>& b) {
+    size_t k = std::min(a.size(), b.size());
+    for (size_t i = k; i > 0; --i)
+    {
+      bool eq = true;
+      for (size_t j = 0; j < i; ++j)
+      {
+        if (a[a.size() - i + j] != b[j])
+        {
+          eq = false;
+          break;
+        }
+      }
+      if (eq)
+      {
+        return i;
+      }
+    }
+    return size_t{0};
+  };
+
+  // Empty and short edge cases.
+  auto [sEmpty, nEmpty] = mkSeq({});
+  auto [s1, n1] = mkSeq({1});
+  auto [s12, n12] = mkSeq({1, 2});
+  auto [s21, n21] = mkSeq({2, 1});
+  ASSERT_EQ(Word::overlap(nEmpty, nEmpty), 0u);
+  ASSERT_EQ(Word::overlap(n1, nEmpty), 0u);
+  ASSERT_EQ(Word::overlap(nEmpty, n1), 0u);
+  ASSERT_EQ(Word::overlap(n1, n1), 1u);
+  ASSERT_EQ(Word::overlap(n12, n21), 1u);
+  ASSERT_EQ(Word::roverlap(n12, n21), 1u);
+  ASSERT_EQ(Word::overlap(n12, n12), 2u);
+
+  // Adversarial find/rfind and overlap/roverlap crossing 16- and 64-char
+  // thresholds on sequences.
+  std::vector<int64_t> vA500(500, 1);
+  std::vector<int64_t> vPat80(80, 1);
+  vPat80.push_back(2);
+  std::vector<int64_t> vEndMatch = vA500;
+  vEndMatch.push_back(2);
+  std::vector<int64_t> vNoMatch = vA500;
+  vNoMatch.push_back(3);
+
+  auto [sA500, nA500] = mkSeq(vA500);
+  auto [sPat80, nPat80] = mkSeq(vPat80);
+  auto [sEndMatch, nEndMatch] = mkSeq(vEndMatch);
+  auto [sNoMatch, nNoMatch] = mkSeq(vNoMatch);
+
+  ASSERT_EQ(sA500.find(sPat80), std::string::npos);
+  ASSERT_EQ(sA500.rfind(sPat80), std::string::npos);
+  ASSERT_EQ(sEndMatch.find(sPat80), 420u);
+  ASSERT_EQ(sEndMatch.rfind(sPat80), 0u);
+  ASSERT_EQ(sEndMatch.find(sPat80, 421), std::string::npos);
+  ASSERT_EQ(sNoMatch.find(sPat80), std::string::npos);
+  ASSERT_EQ(Word::find(nEndMatch, nPat80), 420u);
+  ASSERT_EQ(Word::rfind(nEndMatch, nPat80), 0u);
+
+  // Periodic partial-border overlap on sequences (> 64 elements).
+  std::vector<int64_t> vLeft = {2};
+  vLeft.insert(vLeft.end(), 89, 1);
+  std::vector<int64_t> vRight(90, 1);
+  vRight.push_back(3);
+  std::vector<int64_t> vRevOverlap(75, 1);
+  vRevOverlap.push_back(2);
+  vRevOverlap.insert(vRevOverlap.end(), 89, 1);
+  auto [sLeft, nLeft] = mkSeq(vLeft);
+  auto [sRight, nRight] = mkSeq(vRight);
+  auto [sRevOv, nRevOv] = mkSeq(vRevOverlap);
+  ASSERT_EQ(Word::overlap(nLeft, nRight),
+            naiveSeqOverlap(sLeft.getVec(), sRight.getVec()));
+  ASSERT_EQ(Word::overlap(nLeft, nRight), 89u);
+  ASSERT_EQ(Word::roverlap(nLeft, nRevOv),
+            naiveSeqOverlap(sRevOv.getVec(), sLeft.getVec()));
+  ASSERT_EQ(Word::roverlap(nLeft, nRevOv), 90u);
+
+  // Non-periodic overlap check with asymmetric lengths.
+  std::vector<int64_t> vAbba = {1, 2, 2, 1};
+  std::vector<int64_t> vBaab = {2, 1, 1, 2};
+  auto [sAbba, nAbba] = mkSeq(vAbba);
+  auto [sBaab, nBaab] = mkSeq(vBaab);
+  ASSERT_EQ(Word::overlap(nAbba, nBaab), 2u);
+  ASSERT_EQ(Word::roverlap(nAbba, nBaab), 2u);
 }
 }  // namespace test
 }  // namespace cvc5::internal

@@ -50,7 +50,7 @@ Node Word::mkWordFlatten(const std::vector<Node>& xs)
     for (TNode x : xs)
     {
       Assert(x.getKind() == Kind::CONST_STRING);
-      String sx = x.getConst<String>();
+      const String& sx = x.getConst<String>();
       const std::vector<unsigned>& vecc = sx.getVec();
       vec.insert(vec.end(), vecc.begin(), vecc.end());
     }
@@ -148,8 +148,8 @@ bool Word::strncmp(TNode x, TNode y, std::size_t n)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.strncmp(sy, n);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -169,8 +169,8 @@ bool Word::rstrncmp(TNode x, TNode y, std::size_t n)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.rstrncmp(sy, n);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -190,8 +190,8 @@ std::size_t Word::find(TNode x, TNode y, std::size_t start)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.find(sy, start);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -211,8 +211,8 @@ std::size_t Word::rfind(TNode x, TNode y, std::size_t start)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.rfind(sy, start);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -232,8 +232,8 @@ bool Word::hasPrefix(TNode x, TNode y)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.hasPrefix(sy);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -253,8 +253,8 @@ bool Word::hasSuffix(TNode x, TNode y)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.hasSuffix(sy);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -275,9 +275,9 @@ Node Word::update(TNode x, std::size_t i, TNode t)
   if (k == Kind::CONST_STRING)
   {
     Assert(t.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String st = t.getConst<String>();
-    return nm->mkConst(String(sx.update(i, st)));
+    const String& sx = x.getConst<String>();
+    const String& st = t.getConst<String>();
+    return nm->mkConst(sx.update(i, st));
   }
   else if (k == Kind::CONST_SEQUENCE)
   {
@@ -298,10 +298,10 @@ Node Word::replace(TNode x, TNode y, TNode t)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
     Assert(t.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
-    String st = t.getConst<String>();
-    return nm->mkConst(String(sx.replace(sy, st)));
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
+    const String& st = t.getConst<String>();
+    return nm->mkConst(sx.replace(sy, st));
   }
   else if (k == Kind::CONST_SEQUENCE)
   {
@@ -322,8 +322,8 @@ Node Word::substr(TNode x, std::size_t i)
   Kind k = x.getKind();
   if (k == Kind::CONST_STRING)
   {
-    String sx = x.getConst<String>();
-    return nm->mkConst(String(sx.substr(i)));
+    const String& sx = x.getConst<String>();
+    return nm->mkConst(sx.substr(i));
   }
   else if (k == Kind::CONST_SEQUENCE)
   {
@@ -340,8 +340,8 @@ Node Word::substr(TNode x, std::size_t i, std::size_t j)
   Kind k = x.getKind();
   if (k == Kind::CONST_STRING)
   {
-    String sx = x.getConst<String>();
-    return nm->mkConst(String(sx.substr(i, j)));
+    const String& sx = x.getConst<String>();
+    return nm->mkConst(sx.substr(i, j));
   }
   else if (k == Kind::CONST_SEQUENCE)
   {
@@ -361,8 +361,8 @@ Node Word::suffix(TNode x, std::size_t i)
   Kind k = x.getKind();
   if (k == Kind::CONST_STRING)
   {
-    String sx = x.getConst<String>();
-    return nm->mkConst(String(sx.suffix(i)));
+    const String& sx = x.getConst<String>();
+    return nm->mkConst(sx.suffix(i));
   }
   else if (k == Kind::CONST_SEQUENCE)
   {
@@ -422,8 +422,8 @@ std::size_t Word::overlap(TNode x, TNode y)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.overlap(sy);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -443,8 +443,8 @@ std::size_t Word::roverlap(TNode x, TNode y)
   if (k == Kind::CONST_STRING)
   {
     Assert(y.getKind() == Kind::CONST_STRING);
-    String sx = x.getConst<String>();
-    String sy = y.getConst<String>();
+    const String& sx = x.getConst<String>();
+    const String& sy = y.getConst<String>();
     return sx.roverlap(sy);
   }
   else if (k == Kind::CONST_SEQUENCE)
@@ -504,7 +504,7 @@ Node Word::reverse(TNode x)
   Kind k = x.getKind();
   if (k == Kind::CONST_STRING)
   {
-    String sx = x.getConst<String>();
+    const String& sx = x.getConst<String>();
     std::vector<unsigned> nvec = sx.getVec();
     std::reverse(nvec.begin(), nvec.end());
     return nm->mkConst(String(nvec));
