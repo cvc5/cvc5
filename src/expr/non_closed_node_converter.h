@@ -15,6 +15,9 @@
 #ifndef CVC5__PROOF__EXPR__NON_CLOSED_NODE_CONVERTER_H
 #define CVC5__PROOF__EXPR__NON_CLOSED_NODE_CONVERTER_H
 
+#include <map>
+#include <unordered_set>
+
 #include "expr/node.h"
 #include "expr/node_converter.h"
 #include "expr/type_node.h"
@@ -46,6 +49,16 @@ class NonClosedNodeConverter : protected EnvObj, public NodeConverter
   const std::vector<Node>& getSkolems() const;
   /** Is this node "closed", i.e. able to be re-asserted in a normal input? */
   static bool isClosed(Env& env, const Node& n);
+  /**
+   * Eliminate uninterpreted sort values from node n by replacing each with a
+   * fresh constant of the same sort and recording encountered values per
+   * uninterpreted sort in domainMap. Returns Node::null() if n contains any
+   * other non-closed kind that cannot be re-asserted in a normal input.
+   */
+  static Node convertUninterpretedSortValues(
+      Env& env,
+      const Node& n,
+      std::map<TypeNode, std::unordered_set<Node>>& domainMap);
 
  private:
   /** Get the non-closed kinds, based on the options */

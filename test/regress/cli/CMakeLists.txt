@@ -2981,6 +2981,8 @@ set(regress_0_tests
   regress0/uf/iso_brn001.smtv1.smt2
   regress0/uf/issue2947.smt2
   regress0/uf/issue4446.smt2
+  regress0/uf/issue13508-get-value-u-sort-distinct.smt2
+  regress0/uf/issue13508-get-value-u-sort.smt2
   regress0/uf/lazy-distinct.smt2
   regress0/uf/lazy-distinct-not.smt2
   regress0/uf/lazy-distinct-not-unsat.smt2

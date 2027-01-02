@@ -1,0 +1,12 @@
+; EXPECT: sat
+; EXPECT: ((p false))
+(set-logic UF)
+(set-option :produce-models true)
+(declare-sort U 0)
+(declare-const a U)
+(declare-const b U)
+(declare-const p Bool)
+(assert (distinct a b))
+(assert (= p (forall ((x U)) (= x a))))
+(check-sat)
+(get-value (p))
