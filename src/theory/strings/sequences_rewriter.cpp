@@ -242,6 +242,10 @@ Node SequencesRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
           return nodeManager()->mkConst(true);
         }
       }
+      else if (n.getKind() == Kind::STRING_REPLACE)
+      {
+        return rewriteViaMacroStrReplaceComponentCtn(n);
+      }
     }
     break;
     case ProofRewriteRule::SEQ_EVAL_OP:
@@ -1692,6 +1696,32 @@ Node SequencesRewriter::rewriteViaMacroStrSplitCtn(const Node& node)
     }
   }
   return Node::null();
+}
+
+Node SequencesRewriter::rewriteViaMacroStrReplaceComponentCtn(const Node& n)
+{
+  Assert(n.getKind() == Kind::STRING_REPLACE);
+  std::vector<Node> nc1;
+  utils::getConcat(n[0], nc1);
+  std::vector<Node> nc2;
+  utils::getConcat(n[1], nc2);
+  // Pull the remainder past the first definite containment, for example,
+  //   str.replace( str.++( x, "ab" ), "a", y ) --->
+  //   str.++( str.replace( str.++( x, "a" ), "a", y ), "b" )
+  // This is independent of whether the second argument may be empty.
+  std::vector<Node> nb;
+  std::vector<Node> ne;
+  if (d_stringsEntail.componentContains(nc1, nc2, nb, ne, true, 1) == -1
+      || ne.empty())
+  {
+    return Node::null();
+  }
+  TypeNode stype = n.getType();
+  std::vector<Node> cc;
+  cc.push_back(nodeManager()->mkNode(
+      Kind::STRING_REPLACE, utils::mkConcat(nc1, stype), n[1], n[2]));
+  cc.insert(cc.end(), ne.begin(), ne.end());
+  return utils::mkConcat(cc, stype);
 }
 
 Node SequencesRewriter::rewriteViaMacroStrStripEndpoints(
@@ -3661,20 +3691,11 @@ Node SequencesRewriter::rewriteReplace(Node node)
           Node ret = utils::mkConcat(cres, stype);
           return returnRewrite(node, ret, Rewrite::RPL_CCTN_RPL);
         }
-        else if (!ce.empty())
+        // we can pull remainder past first definite containment
+        Node ret =
+            rewriteViaRule(ProofRewriteRule::MACRO_STR_COMPONENT_CTN, node);
+        if (!ret.isNull())
         {
-          // we can pull remainder past first definite containment
-          // for example,
-          //   str.replace( str.++( x, "ab" ), "a", y ) --->
-          //   str.++( str.replace( str.++( x, "a" ), "a", y ), "b" )
-          // this is independent of whether the second argument may be empty
-          std::vector<Node> scc;
-          scc.push_back(nodeManager()->mkNode(Kind::STRING_REPLACE,
-                                              utils::mkConcat(children0, stype),
-                                              node[1],
-                                              node[2]));
-          scc.insert(scc.end(), ce.begin(), ce.end());
-          Node ret = utils::mkConcat(scc, stype);
           return returnRewrite(node, ret, Rewrite::RPL_CCTN);
         }
       }

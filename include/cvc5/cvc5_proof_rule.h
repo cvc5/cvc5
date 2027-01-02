@@ -4172,7 +4172,14 @@ enum ENUM(ProofRewriteRule)
    *
    * where a substring of :math:`t` can be inferred to be a superstring of
    * :math:`s` based on iterating on components of string concatenation terms
-   * as well as prefix and suffix reasoning.
+   * as well as prefix and suffix reasoning. Alternatively,
+   *
+   * .. math::
+   *
+   *   \mathit{str.replace}(t_1 \cdot t_2, s, r) =
+   *   \mathit{str.replace}(t_1, s, r) \cdot t_2
+   *
+   * where :math:`t_1` can be inferred to contain :math:`s` in the same way.
    *
    * \endverbatim
    */
