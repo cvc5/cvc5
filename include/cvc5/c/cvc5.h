@@ -1426,10 +1426,39 @@ CVC5_EXPORT bool cvc5_term_is_string_value(Cvc5Term term);
  *       cvc5_term_is_string_value()).
  * @note This is not to be confused with cvc5_term_to_string(), which returns
  *       some string representation of the term, whatever data it may hold.
+ * @note The string is returned as a NUL-terminated `char32_t` array without an
+ *       explicit length, so strings containing embedded U+0000 code points will
+ *       appear truncated if read up to the terminating NUL. Use
+ *       cvc5_term_get_u32string_value_n() to retrieve the full string and its
+ *       length.
+ * @note The returned pointer is only valid until the next call to
+ *       cvc5_term_get_u32string_value() or cvc5_term_get_u32string_value_n()
+ *       on the current thread.
  * @param term The term.
  * @return The string term as a native UTF-32 string value.
  */
 CVC5_EXPORT const char32_t* cvc5_term_get_u32string_value(Cvc5Term term);
+/**
+ * Get the native UTF-32 string representation of a string value together with
+ * its length.
+ * @note Requires that the term is a string value (see
+ *       cvc5_term_is_string_value()).
+ * @note This is not to be confused with cvc5_term_to_string(), which returns
+ *       some string representation of the term, whatever data it may hold.
+ * @note Unlike cvc5_term_get_u32string_value(), this function returns the
+ *       number of `char32_t` code units in `size`, preserving strings that
+ *       contain embedded U+0000 code points.
+ * @note The returned pointer is only valid until the next call to
+ *       cvc5_term_get_u32string_value() or cvc5_term_get_u32string_value_n()
+ *       on the current thread.
+ * @param term The term.
+ * @param size Output parameter that receives the number of `char32_t` code
+ *             units in the returned string.
+ * @return The string term as a native UTF-32 string value, or `NULL` if the
+ *         string is empty or an error occurred.
+ */
+CVC5_EXPORT const char32_t* cvc5_term_get_u32string_value_n(Cvc5Term term,
+                                                            size_t* size);
 
 /**
  * Determine if a given term is a rational value whose numerator fits into an
@@ -3252,15 +3281,34 @@ CVC5_EXPORT Cvc5Term cvc5_mk_string(Cvc5TermManager* tm,
                                     bool use_esc_seq);
 
 /**
- * Create a String constant from a UTF-32 string.
+ * Create a String constant from a NUL-terminated UTF-32 string.
  * This function does not support escape sequences as wide character already
  * supports unicode characters.
+ * @note Reading stops at the first U+0000 code point in `s`. Use
+ *       cvc5_mk_string_from_char32_n() to construct strings that contain
+ *       embedded U+0000 code points.
  * @param tm The term manager instance.
  * @param s The UTF-32 string this constant represents.
  * @return The String constant.
  */
 CVC5_EXPORT Cvc5Term cvc5_mk_string_from_char32(Cvc5TermManager* tm,
                                                 const char32_t* s);
+/**
+ * Create a String constant from a UTF-32 character buffer with explicit length.
+ * This function does not support escape sequences as wide character already
+ * supports unicode characters.
+ * @note Unlike cvc5_mk_string_from_char32(), this function reads `size`
+ *       `char32_t` code units from `s`, allowing strings that contain embedded
+ *       U+0000 code points to be constructed without truncation.
+ * @param tm The term manager instance.
+ * @param s The UTF-32 character buffer this constant represents (may be `NULL`
+ *          if `size` is 0).
+ * @param size The number of `char32_t` code units in `s`.
+ * @return The String constant.
+ */
+CVC5_EXPORT Cvc5Term cvc5_mk_string_from_char32_n(Cvc5TermManager* tm,
+                                                  const char32_t* s,
+                                                  size_t size);
 
 /**
  * Create an empty sequence of the given element sort.

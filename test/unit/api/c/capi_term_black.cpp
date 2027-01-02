@@ -538,6 +538,58 @@ TEST_F(TestCApiBlackTerm, get_string)
   Cvc5Term s1 = cvc5_mk_string(d_tm, "abcde", false);
   ASSERT_TRUE(cvc5_term_is_string_value(s1));
   ASSERT_EQ(cvc5_term_get_u32string_value(s1), std::u32string(U"abcde"));
+
+  size_t size = 42;
+  ASSERT_CVC5_ERROR(cvc5_term_get_u32string_value_n(nullptr, &size),
+                    "invalid term");
+  ASSERT_CVC5_ERROR(cvc5_term_get_u32string_value_n(s1, nullptr),
+                    "unexpected NULL argument");
+  Cvc5Term i1 = cvc5_mk_integer_int64(d_tm, 1);
+  ASSERT_CVC5_ERROR(cvc5_term_get_u32string_value_n(i1, &size),
+                    "invalid argument");
+  ASSERT_EQ(cvc5_term_get_u32string_value_n(s1, nullptr), nullptr);
+
+  const char32_t* res1 = cvc5_term_get_u32string_value_n(s1, &size);
+  ASSERT_NE(res1, nullptr);
+  ASSERT_EQ(size, 5u);
+  ASSERT_EQ(std::u32string(res1, size), std::u32string(U"abcde"));
+
+  // Empty string returns nullptr and size 0.
+  Cvc5Term s_empty = cvc5_mk_string(d_tm, "", false);
+  ASSERT_EQ(cvc5_term_get_u32string_value_n(s_empty, &size), nullptr);
+  ASSERT_EQ(size, 0u);
+
+  // Strings containing embedded U+0000 code points preserve full length and
+  // trailing code units.
+  Cvc5Term s_nul = cvc5_mk_string(d_tm, "a\\u{0}b\\u{0}", true);
+  const char32_t* res_nul = cvc5_term_get_u32string_value_n(s_nul, &size);
+  ASSERT_NE(res_nul, nullptr);
+  ASSERT_EQ(size, 4u);
+  ASSERT_EQ(std::u32string(res_nul, size),
+            std::u32string({U'a', U'\0', U'b', U'\0'}));
+
+  // Model value containing U+0000 (issue #13502).
+  cvc5_set_logic(d_solver, "QF_SLIA");
+  cvc5_set_option(d_solver, "produce-models", "true");
+  Cvc5Sort str_sort = cvc5_get_string_sort(d_tm);
+  Cvc5Term x = cvc5_mk_const(d_tm, str_sort, "x");
+  Cvc5Term args_len[1] = {x};
+  Cvc5Term eq_len[2] = {
+      cvc5_mk_term(d_tm, CVC5_KIND_STRING_LENGTH, 1, args_len),
+      cvc5_mk_integer_int64(d_tm, 3)};
+  cvc5_assert_formula(d_solver,
+                      cvc5_mk_term(d_tm, CVC5_KIND_EQUAL, 2, eq_len));
+  Cvc5Term args_at[2] = {x, cvc5_mk_integer_int64(d_tm, 1)};
+  Cvc5Term eq_at[2] = {cvc5_mk_term(d_tm, CVC5_KIND_STRING_CHARAT, 2, args_at),
+                       cvc5_mk_string(d_tm, "\\u{0}", true)};
+  cvc5_assert_formula(d_solver,
+                      cvc5_mk_term(d_tm, CVC5_KIND_EQUAL, 2, eq_at));
+  ASSERT_TRUE(cvc5_result_is_sat(cvc5_check_sat(d_solver)));
+  Cvc5Term v = cvc5_get_value(d_solver, x);
+  const char32_t* vstr = cvc5_term_get_u32string_value_n(v, &size);
+  ASSERT_NE(vstr, nullptr);
+  ASSERT_EQ(size, 3u);
+  ASSERT_EQ(vstr[1], U'\0');
 }
 
 TEST_F(TestCApiBlackTerm, get_real)
