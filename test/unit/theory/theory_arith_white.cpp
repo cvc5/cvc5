@@ -23,7 +23,9 @@
 #include "theory/quantifiers_engine.h"
 #include "theory/theory.h"
 #include "theory/theory_engine.h"
+#include "util/bitvector.h"
 #include "util/rational.h"
+#include "util/string.h"
 
 namespace cvc5::internal {
 
@@ -176,6 +178,39 @@ TEST_F(TestTheoryWhiteArith, msum_isolate_mixed)
   ASSERT_EQ(veq.getKind(), Kind::EQUAL);
   ASSERT_EQ(veq[0], x);
   ASSERT_EQ(rr->rewrite(veq[1]), y);
+}
+
+TEST_F(TestTheoryWhiteArith, pow_type_rule)
+{
+  Node tBool = d_nodeManager->mkConst(true);
+  Node bv = d_nodeManager->mkConst(BitVector::mkOne(4));
+  Node str = d_nodeManager->mkConst(String("a"));
+  Node i0 = d_nodeManager->mkConstInt(Rational(2));
+  Node i1 = d_nodeManager->mkConstInt(Rational(3));
+  Node r0 = d_nodeManager->mkConstReal(Rational(2));
+  Node r1 = d_nodeManager->mkConstReal(Rational(3));
+  TypeNode absType = d_nodeManager->mkAbstractType(Kind::ABSTRACT_TYPE);
+  Node absVar = d_nodeManager->mkVar("a", absType);
+
+  // Non-arithmetic operands must be rejected.
+  ASSERT_THROW(d_nodeManager->mkNode(Kind::POW, tBool, tBool).getType(true),
+               TypeCheckingExceptionPrivate);
+  ASSERT_THROW(d_nodeManager->mkNode(Kind::POW, bv, bv).getType(true),
+               TypeCheckingExceptionPrivate);
+  ASSERT_THROW(d_nodeManager->mkNode(Kind::POW, str, str).getType(true),
+               TypeCheckingExceptionPrivate);
+  ASSERT_THROW(d_nodeManager->mkNode(Kind::POW, i0, tBool).getType(true),
+               TypeCheckingExceptionPrivate);
+
+  // Valid arithmetic and abstract operands are accepted.
+  ASSERT_EQ(d_nodeManager->mkNode(Kind::POW, i0, i1).getType(true),
+            *d_intType);
+  ASSERT_EQ(d_nodeManager->mkNode(Kind::POW, r0, r1).getType(true),
+            *d_realType);
+  ASSERT_EQ(d_nodeManager->mkNode(Kind::POW, i0, absVar).getType(true),
+            *d_intType);
+  ASSERT_EQ(d_nodeManager->mkNode(Kind::POW, absVar, absVar).getType(true),
+            absType);
 }
 }  // namespace test
 }  // namespace cvc5::internal

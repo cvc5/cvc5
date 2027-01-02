@@ -253,12 +253,20 @@ TypeNode PowTypeRule::preComputeType(CVC5_UNUSED NodeManager* nm,
 
 TypeNode PowTypeRule::computeType(CVC5_UNUSED NodeManager* nodeManager,
                                   TNode n,
-                                  CVC5_UNUSED bool check,
+                                  bool check,
                                   std::ostream* errOut)
 {
   Assert(n.getKind() == Kind::POW);
   TypeNode arg1 = n[0].getTypeOrNull();
   TypeNode arg2 = n[1].getTypeOrNull();
+  if (check && (!isMaybeRealOrInt(arg1) || !isMaybeRealOrInt(arg2)))
+  {
+    if (errOut)
+    {
+      (*errOut) << "expecting arithmetic terms to POW";
+    }
+    return TypeNode::null();
+  }
   TypeNode t = arg1.leastUpperBound(arg2);
   if (t.isNull())
   {
