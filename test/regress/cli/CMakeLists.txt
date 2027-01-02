@@ -112,6 +112,7 @@ set(regress_0_tests
   regress0/arith/mult.01.smt2
   regress0/arith/non-normal.smt2
   regress0/arith/pow-issue-10676.smt2
+  regress0/arith/pow-non-arith-error.smt2
   regress0/arith/proj-issue301-is-int-abs.smt2
   regress0/arith/proj-issue715-real-as-int-cot.smt2
   regress0/arith/projissue469-int-equality.smt2
