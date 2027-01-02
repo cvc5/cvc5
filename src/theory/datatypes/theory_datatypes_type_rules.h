@@ -39,7 +39,11 @@ struct DatatypeConstructorTypeRule
 
   /**
    * A constructor term is constant if it is an AST built from constructor
-   * terms only. This check is computed recursively on n.
+   * terms only. This check is computed recursively on n. Applications of
+   * constructors of parametric datatypes are only constant if the constructor
+   * has a type ascription, e.g. ((as cons (List Int)) 1 (as nil (List Int)))
+   * is constant but (cons 1 (as nil (List Int))) is not, although it rewrites
+   * to the former. This ensures that distinct constants are distinct values.
    */
   static bool computeIsConst(NodeManager* nodeManager, TNode n);
 };

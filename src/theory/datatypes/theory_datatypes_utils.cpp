@@ -15,6 +15,7 @@
 #include "expr/ascription_type.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
+#include "expr/node_converter.h"
 
 using namespace cvc5::internal::kind;
 
@@ -115,6 +116,34 @@ Node mkApplyCons(TypeNode tn,
     cchildren[0] = dt[index].getInstantiatedConstructor(tn);
   }
   return nm->mkNode(Kind::APPLY_CONSTRUCTOR, cchildren);
+}
+
+/** Node converter for the method ascribeConstructors below. */
+class AscribeConstructorsNodeConverter : public NodeConverter
+{
+ public:
+  AscribeConstructorsNodeConverter(NodeManager* nm) : NodeConverter(nm) {}
+  Node postConvert(Node n) override
+  {
+    if (n.getKind() != Kind::APPLY_CONSTRUCTOR
+        || n.getOperator().getKind() == Kind::APPLY_TYPE_ASCRIPTION)
+    {
+      return n;
+    }
+    TypeNode tn = n.getType();
+    if (!tn.isParametricDatatype())
+    {
+      return n;
+    }
+    std::vector<Node> children(n.begin(), n.end());
+    return mkApplyCons(tn, tn.getDType(), indexOf(n.getOperator()), children);
+  }
+};
+
+Node ascribeConstructors(const Node& n)
+{
+  AscribeConstructorsNodeConverter acnc(n.getNodeManager());
+  return acnc.convert(n);
 }
 
 int isTester(Node n, Node& a)

@@ -133,6 +133,15 @@ bool DatatypeConstructorTypeRule::computeIsConst(
     CVC5_UNUSED NodeManager* nodeManager, TNode n)
 {
   Assert(n.getKind() == Kind::APPLY_CONSTRUCTOR);
+  // Constructors of parametric datatypes must have a type ascription, which is
+  // the normal form ensured by the rewriter. Otherwise, a value would have two
+  // representations that are both constant.
+  Node op = n.getOperator();
+  if (op.getKind() != Kind::APPLY_TYPE_ASCRIPTION
+      && DType::datatypeOf(op).isParametric())
+  {
+    return false;
+  }
   for (TNode::const_iterator i = n.begin(); i != n.end(); ++i)
   {
     if (!(*i).isConst())
