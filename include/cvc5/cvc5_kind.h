@@ -1095,6 +1095,121 @@ enum ENUM(Kind)
    */
   EVALUE(CONST_INTEGER),
   /**
+   * Root predicate, asserting that a number `r` is a root of a univariate
+   * polynomial `p`.
+   *
+   * - Arity: ``2``
+   *
+   *   - ``1:`` The polynomial `p`, given as the SEXPR of its coefficients,
+   *            which are rational constants, starting with the constant term
+   *   - ``2:`` The number `r`, a Term of Sort Int or Real that is not one of the
+   *            infinity markers (usually a rational constant or a Term of kind
+   *            REAL_ALGEBRAIC_NUMBER_WITNESS)
+   *
+   * This kind only appears in proofs. Terms of this kind cannot be asserted.
+   *
+   * \rst
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
+   */
+  EVALUE(IS_ROOT),
+  /**
+   * Negative infinity marker, used as the lower bound of an interval that is
+   * unbounded from below in the univariate coverings calculus (see SGN_INV).
+   *
+   * This kind only appears in proofs. Terms of this kind cannot be asserted.
+   *
+   * \rst
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
+   */
+  EVALUE(COV_MINUS_INFINITY),
+  /**
+   * Positive infinity marker, used as the upper bound of an interval that is
+   * unbounded from above in the univariate coverings calculus (see SGN_INV).
+   *
+   * This kind only appears in proofs. Terms of this kind cannot be asserted.
+   *
+   * \rst
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
+   */
+  EVALUE(COV_PLUS_INFINITY),
+  /**
+   * Sign invariance predicate, asserting that the sign of a univariate
+   * polynomial `p` is the same at every point of the open interval `(l, r)`.
+   *
+   * - Arity: ``3``
+   *
+   *   - ``1:`` The polynomial `p`, given as the SEXPR of its coefficients,
+   *            which are rational constants, starting with the constant term
+   *   - ``2:`` The lower bound `l`, a Term of Sort Int or Real, or a Term of
+   *            kind COV_MINUS_INFINITY if the interval is unbounded from below
+   *   - ``3:`` The upper bound `r`, a Term of Sort Int or Real, or a Term of
+   *            kind COV_PLUS_INFINITY if the interval is unbounded from above
+   *
+   * This kind only appears in proofs. Terms of this kind cannot be asserted.
+   *
+   * \rst
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
+   */
+  EVALUE(SGN_INV),
+  /**
+   * Real algebraic number constant, i.e., a root of a univariate polynomial
+   * with integer coefficients. It is represented by its defining polynomial and
+   * an interval with rational bounds that contains no other root of that
+   * polynomial.
+   *
+   * \rst
+   * .. note::
+   *
+   *     Terms of this kind are returned as values of terms of Sort Real in
+   *     models of non-linear problems. They cannot be asserted. See
+   *     :cpp:func:`Term::isRealAlgebraicNumber()`,
+   *     :cpp:func:`Term::getRealAlgebraicNumberDefiningPolynomial`,
+   *     :cpp:func:`Term::getRealAlgebraicNumberLowerBound()` and
+   *     :cpp:func:`Term::getRealAlgebraicNumberUpperBound()`.
+   * \endrst
+   */
+  EVALUE(REAL_ALGEBRAIC_NUMBER),
+  /**
+   * Real algebraic number together with the Sturm sequence of its defining
+   * polynomial, witnessing that the number is well defined. The number itself
+   * is stored in the operator of the term.
+   *
+   * - Arity: ``1``
+   *
+   *   - ``1:`` The Sturm sequence, a Term of kind SEXPR. Each of its elements is
+   *            a pair ``(a b)``, where `b` is a polynomial of the sequence and
+   *            `a` is the pseudo-quotient of the two preceding polynomials (zero
+   *            for the first two pairs). A polynomial is given as the SEXPR of
+   *            its coefficients, which are rational constants, starting with
+   *            the constant term. The zero polynomial is the empty SEXPR.
+   *
+   * This kind only appears in proofs. Terms of this kind cannot be asserted.
+   *
+   * \rst
+   * .. warning::
+   *
+   *     This kind is experimental and may be changed or removed in future
+   *     versions.
+   * \endrst
+   */
+  EVALUE(REAL_ALGEBRAIC_NUMBER_WITNESS),
+  /**
    * Less than, chainable.
    *
    * - Arity: ``n > 1``

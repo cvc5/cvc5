@@ -1207,6 +1207,7 @@ TEST_F(TestApiBlackTerm, getRealAlgebraicNumber)
     // upper bounds are real.
     Term vx = d_solver->getValue(x);
     ASSERT_TRUE(vx.isRealAlgebraicNumber());
+    ASSERT_EQ(vx.getKind(), Kind::REAL_ALGEBRAIC_NUMBER);
     Term y = d_tm.mkVar(realsort, "y");
     Term poly = vx.getRealAlgebraicNumberDefiningPolynomial(y);
     ASSERT_TRUE(!poly.isNull());
@@ -1233,6 +1234,32 @@ TEST_F(TestApiBlackTerm, getRealAlgebraicNumber)
     }
   }
 #endif
+}
+
+TEST_F(TestApiBlackTerm, univariateCoveringsKinds)
+{
+  Term x = d_tm.mkConst(d_tm.getRealSort(), "x");
+  Term zero = d_tm.mkReal(0);
+  Term one = d_tm.mkReal(1);
+  // the polynomial x, as the list of its coefficients
+  Term poly = d_tm.mkTerm(Kind::SEXPR, {zero, one});
+  Term sgnInv = d_tm.mkTerm(Kind::SGN_INV, {poly, zero, one});
+  Term isRoot = d_tm.mkTerm(Kind::IS_ROOT, {poly, zero});
+  ASSERT_EQ(sgnInv.getKind(), Kind::SGN_INV);
+  ASSERT_EQ(isRoot.getKind(), Kind::IS_ROOT);
+  // polynomials cannot be given as arithmetic terms
+  ASSERT_THROW(d_tm.mkTerm(Kind::SGN_INV, {x, zero, one}), CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::IS_ROOT, {x, zero}), CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::COV_MINUS_INFINITY), CVC5ApiException);
+  ASSERT_THROW(d_tm.mkTerm(Kind::COV_PLUS_INFINITY), CVC5ApiException);
+  // these kinds only appear in proofs, they cannot be asserted
+  for (const Term& t : {sgnInv, isRoot})
+  {
+    Solver slv(d_tm);
+    slv.setLogic("QF_NRA");
+    slv.assertFormula(t);
+    ASSERT_THROW(slv.checkSat(), CVC5ApiException);
+  }
 }
 
 TEST_F(TestApiBlackTerm, getSkolem)

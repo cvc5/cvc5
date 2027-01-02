@@ -917,6 +917,14 @@ bool Smt2Printer::toStreamBase(std::ostream& out,
       stillNeedToPrintParams = false;
       break;
     }
+    case Kind::REAL_ALGEBRAIC_NUMBER_WITNESS:
+    {
+      const RealAlgebraicNumber& ran =
+          n.getOperator().getConst<RealAlgebraicNumber>();
+      out << "(_ @real_algebraic_number_witness " << ran << ")";
+      stillNeedToPrintParams = false;
+      break;
+    }
     case Kind::INDEXED_ROOT_PREDICATE_OP:
     {
       const IndexedRootPredicate& irp = n.getConst<IndexedRootPredicate>();
@@ -1224,6 +1232,14 @@ std::string Smt2Printer::smtKindString(Kind k)
     case Kind::POW: return "^";
     case Kind::DIVISIBLE: return "divisible";
     case Kind::STAR_CONTAINS: return "int.star-contains";
+
+    // univariate coverings
+    case Kind::REAL_ALGEBRAIC_NUMBER_WITNESS:
+      return "@real_algebraic_number_witness";
+    case Kind::SGN_INV: return "@sgn_inv";
+    case Kind::IS_ROOT: return "@is_root";
+    case Kind::MINUS_INFINITY: return "@cov_minus_inf";
+    case Kind::PLUS_INFINITY: return "@cov_plus_inf";
 
     // arrays theory
     case Kind::SELECT: return "select";

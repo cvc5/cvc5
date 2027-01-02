@@ -288,6 +288,41 @@ inline Node mkPi(NodeManager* nm)
 {
   return nm->mkNullaryOperator(nm->realType(), Kind::PI);
 }
+
+/**
+ * The -infinity marker used as a bound argument of SGN_INV in univariate
+ * coverings proofs. Note that nullary operators must be built via
+ * mkNullaryOperator, which attaches the type; mkNode cannot construct them.
+ */
+inline Node mkMinusInfinity(NodeManager* nm)
+{
+  return nm->mkNullaryOperator(nm->realType(), Kind::MINUS_INFINITY);
+}
+
+/** The +infinity marker used as a bound argument of SGN_INV. */
+inline Node mkPlusInfinity(NodeManager* nm)
+{
+  return nm->mkNullaryOperator(nm->realType(), Kind::PLUS_INFINITY);
+}
+
+/**
+ * The predicate stating that the univariate polynomial p, given as the SEXPR of
+ * its coefficients, is sign invariant on the interval (lo, hi).
+ */
+inline Node mkSgnInv(NodeManager* nm, Node p, Node lo, Node hi)
+{
+  return nm->mkNode(Kind::SGN_INV, p, lo, hi);
+}
+
+/**
+ * The predicate stating that r is a root of the univariate polynomial p, given
+ * as the SEXPR of its coefficients.
+ */
+inline Node mkIsRoot(NodeManager* nm, Node p, Node r)
+{
+  return nm->mkNode(Kind::IS_ROOT, p, r);
+}
+
 /** Join kinds, where k1 and k2 are arithmetic relations returns an
  * arithmetic relation ret such that
  * if (a <k1> b) and (a <k2> b), then (a <ret> b).
