@@ -68,13 +68,17 @@ Node SetReduction::reduceFoldOperator(Node node, std::vector<Node>& asserts)
 
   Node union_i_equal =
       union_i.eqNode(nm->mkNode(Kind::SET_UNION, singleton, union_iMinusOne));
+  Node notMember_i =
+      nm->mkNode(Kind::SET_MEMBER, uf_i, union_iMinusOne).negate();
+  Node subset_i = nm->mkNode(Kind::SET_SUBSET, union_i, A);
   Node interval_i = nm->mkNode(
       Kind::AND, {nm->mkNode(Kind::GEQ, i, one), nm->mkNode(Kind::LEQ, i, n)});
 
-  Node body_i =
-      nm->mkNode(Kind::IMPLIES,
-                 interval_i,
-                 nm->mkNode(Kind::AND, combine_i_equal, union_i_equal));
+  Node body_i = nm->mkNode(
+      Kind::IMPLIES,
+      interval_i,
+      nm->mkNode(
+          Kind::AND, {combine_i_equal, union_i_equal, notMember_i, subset_i}));
   Node forAll_i =
       quantifiers::BoundedIntegers::mkBoundedForall(nm, iList, body_i);
   Node nonNegative = nm->mkNode(Kind::GEQ, n, zero);
