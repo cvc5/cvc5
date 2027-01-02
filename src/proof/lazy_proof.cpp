@@ -43,6 +43,10 @@ std::shared_ptr<ProofNode> LazyCDProof::getProofFor(Node fact)
   // assumption in the worst case.
   std::shared_ptr<ProofNode> opf = CDProof::getProofFor(fact);
   Assert(opf != nullptr);
+  if (d_hasOuterShadow.get())
+  {
+    opf = refreshShadowed(opf);
+  }
   if (!hasGenerators())
   {
     Trace("lazy-cdproof") << "...no generators, finished" << std::endl;
@@ -56,11 +60,12 @@ std::shared_ptr<ProofNode> LazyCDProof::getProofFor(Node fact)
   ProofNode* cur;
   visit.push_back(opf.get());
   bool alreadyVisited;
+  bool replacedOuter = false;
   do
   {
     cur = visit.back();
     visit.pop_back();
-    if (d_doCache)
+    if (d_doCache && !(cur->getRule() == ProofRule::ASSUME && isOuterLevel(cur)))
     {
       alreadyVisited = d_allVisited.find(cur) != d_allVisited.end();
     }
@@ -75,7 +80,7 @@ std::shared_ptr<ProofNode> LazyCDProof::getProofFor(Node fact)
       {
         d_allVisited.insert(cur);
       }
-      else
+      if (!d_doCache || isOuterLevel(cur))
       {
         visited.insert(cur);
       }
@@ -115,7 +120,37 @@ std::shared_ptr<ProofNode> LazyCDProof::getProofFor(Node fact)
             Trace("lazy-cdproof-gen")
                 << "LazyCDProof: stored proof: " << *pgc.get() << std::endl;
 
-            if (isSym)
+            if (isOuterLevel(cur))
+            {
+              // Do not mutate an outer-level ASSUME node in place, as it may be
+              // referenced by outer-level ProofNodes. Shadow it in d_nodes at
+              // the current context level and refresh reachable parents below.
+              std::shared_ptr<ProofNode> newNode;
+              if (isSym)
+              {
+                if (pgc->getRule() == ProofRule::SYMM)
+                {
+                  newNode = pgc->getChildren()[0];
+                }
+                else
+                {
+                  newNode =
+                      getManager()->mkNode(ProofRule::SYMM, {pgc}, {}, cfact);
+                }
+              }
+              else
+              {
+                newNode = pgc;
+              }
+              if (newNode != nullptr)
+              {
+                d_nodes.insert(cfact, newNode);
+                recordNodeLevel(newNode.get());
+                d_hasOuterShadow = true;
+                replacedOuter = true;
+              }
+            }
+            else if (isSym)
             {
               if (pgc->getRule() == ProofRule::SYMM)
               {
@@ -154,6 +189,10 @@ std::shared_ptr<ProofNode> LazyCDProof::getProofFor(Node fact)
       }
     }
   } while (!visit.empty());
+  if (replacedOuter)
+  {
+    opf = refreshShadowed(opf);
+  }
   // we have now updated the ASSUME leafs of opf, return it
   Trace("lazy-cdproof") << "...finished" << std::endl;
   Assert(opf->getResult() == fact);

@@ -7,8 +7,7 @@
 # directory for licensing information.
 # #############################################################################
 #
-# [[ Add one-line brief description here ]]
-#
-# [[ Add lengthier description here ]]
-# \todo document this file
+# Black box testing of CDProof and LazyCDProof across push/pop.
 ##
+
+cvc5_add_unit_test_black(cdproof_black proof)

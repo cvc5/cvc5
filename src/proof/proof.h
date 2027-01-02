@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "context/cdhashmap.h"
+#include "context/cdo.h"
 #include "cvc5/cvc5_proof_rule.h"
 #include "expr/node.h"
 #include "proof/proof_generator.h"
@@ -272,12 +273,31 @@ class CDProof : protected EnvObj, public ProofGenerator
   typedef context::CDHashMap<Node, std::shared_ptr<ProofNode>> NodeProofNodeMap;
   /** A dummy context used by this class if none is provided */
   context::Context d_context;
+  /** The context this proof depends on */
+  context::Context* d_ctx;
   /** The nodes of the proof */
   NodeProofNodeMap d_nodes;
+  /** The context level at which each ProofNode was inserted (when > 0) */
+  context::CDHashMap<const ProofNode*, uint32_t> d_nodeLevels;
+  /** Whether any ProofNode from an outer context level has been shadowed */
+  context::CDO<bool> d_hasOuterShadow;
   /** Name identifier */
   std::string d_name;
   /** Whether we automatically add symmetry steps */
   bool d_autoSymm;
+  /** Record the current context level for a newly inserted proof node */
+  void recordNodeLevel(const ProofNode* pn);
+  /**
+   * Returns true if pn was inserted at an outer context level strictly below
+   * the current level of d_ctx. Always false at context level 0.
+   */
+  bool isOuterLevel(const ProofNode* pn) const;
+  /**
+   * Rebuild any owned ProofNodes reachable from opf whose children have been
+   * shadowed in d_nodes at a deeper context level, without mutating outer-level
+   * ProofNodes in place.
+   */
+  std::shared_ptr<ProofNode> refreshShadowed(std::shared_ptr<ProofNode> opf);
   /** Ensure fact sym */
   std::shared_ptr<ProofNode> getProofSymm(Node fact);
   /**
