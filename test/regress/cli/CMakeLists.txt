@@ -357,6 +357,7 @@ set(regress_0_tests
   regress0/bv/ackermann8.smt2
   regress0/bv/bitwise-and-simp.smt2
   regress0/bv/bitwise-or-simp.smt2
+  regress0/bv/bvite-non-bv-error.smt2
   regress0/bv/bool-model.smt2
   regress0/bv/bool-to-bv-all-array-bool.smt2
   regress0/bv/bool-to-bv-all-test.smt2

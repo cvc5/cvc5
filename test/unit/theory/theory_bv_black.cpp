@@ -171,5 +171,33 @@ TEST_F(TestTheoryBlackBv, reg8361)
   slv.assertFormula(d_tm.mkTerm(cvc5::Kind::DISTINCT, bvs));
   ASSERT_TRUE(slv.checkSat().isUnsat());
 }
+
+TEST_F(TestTheoryBlackBv, bvite_non_bv_branches)
+{
+  Term c = d_tm.mkConst(d_tm.mkBitVectorSort(1), "c");
+  Term tBool = d_tm.mkTrue();
+  Term fBool = d_tm.mkFalse();
+  Term bv4a = d_tm.mkBitVector(4, 1);
+  Term bv4b = d_tm.mkBitVector(4, 2);
+  Term bv8 = d_tm.mkBitVector(8, 1);
+
+  // Non-bit-vector branches must be rejected instead of aborting.
+  ASSERT_THROW(d_tm.mkTerm(cvc5::Kind::BITVECTOR_ITE, {c, tBool, fBool}),
+               cvc5::CVC5ApiException);
+
+  Sort setSort = d_tm.mkSetSort(d_tm.getIntegerSort());
+  Term s1 = d_tm.mkEmptySet(setSort);
+  Term s2 = d_tm.mkEmptySet(setSort);
+  ASSERT_THROW(d_tm.mkTerm(cvc5::Kind::BITVECTOR_ITE, {c, s1, s2}),
+               cvc5::CVC5ApiException);
+
+  // Incomparable bit-vector branches are still rejected.
+  ASSERT_THROW(d_tm.mkTerm(cvc5::Kind::BITVECTOR_ITE, {c, bv4a, bv8}),
+               cvc5::CVC5ApiException);
+
+  // Valid bit-vector branches succeed.
+  Term valid = d_tm.mkTerm(cvc5::Kind::BITVECTOR_ITE, {c, bv4a, bv4b});
+  ASSERT_EQ(valid.getSort(), d_tm.mkBitVectorSort(4));
+}
 }  // namespace test
 }  // namespace cvc5::internal

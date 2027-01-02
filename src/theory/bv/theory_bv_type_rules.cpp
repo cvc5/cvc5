@@ -386,6 +386,10 @@ TypeNode BitVectorITETypeRule::computeType(NodeManager* nodeManager,
       }
       return TypeNode::null();
     }
+    if (!retType.isNull() && !checkMaybeBitVector(retType, errOut))
+    {
+      return TypeNode::null();
+    }
   }
   if (retType.isNull() && errOut)
   {
