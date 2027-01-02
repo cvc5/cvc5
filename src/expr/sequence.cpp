@@ -12,6 +12,7 @@
 
 #include "expr/sequence.h"
 
+#include <algorithm>
 #include <limits>
 #include <sstream>
 #include <vector>
@@ -141,36 +142,102 @@ const Node& Sequence::nth(size_t i) const
   return d_seq[i];
 }
 
+namespace {
+
+template <class It>
+size_t* computePrefixTable(It p,
+                           size_t m,
+                           size_t (&stackBuf)[64],
+                           std::vector<size_t>& heapBuf)
+{
+  size_t* pi = stackBuf;
+  if (m > 64)
+  {
+    heapBuf.resize(m, 0);
+    pi = heapBuf.data();
+  }
+  else
+  {
+    pi[0] = 0;
+  }
+  for (size_t i = 1, k = 0; i < m; ++i)
+  {
+    while (k > 0 && p[i] != p[k])
+    {
+      k = pi[k - 1];
+    }
+    if (p[i] == p[k])
+    {
+      ++k;
+    }
+    pi[i] = k;
+  }
+  return pi;
+}
+
+template <class It>
+It searchLinear(It first, It last, It pfirst, It plast)
+{
+  size_t m = plast - pfirst;
+  if (m <= 16)
+  {
+    return std::search(first, last, pfirst, plast);
+  }
+  size_t borderStack[64];
+  std::vector<size_t> borderHeap;
+  size_t* border = computePrefixTable(pfirst, m, borderStack, borderHeap);
+  for (size_t k = 0; first != last; ++first)
+  {
+    while (k > 0 && *first != pfirst[k])
+    {
+      k = border[k - 1];
+    }
+    if (*first == pfirst[k] && ++k == m)
+    {
+      return first - (m - 1);
+    }
+  }
+  return last;
+}
+
+}  // namespace
+
 size_t Sequence::overlap(const Sequence& y) const
 {
   Assert(getType() == y.getType());
-  size_t i = size() < y.size() ? size() : y.size();
-  for (; i > 0; i--)
+  const size_t k = size() < y.size() ? size() : y.size();
+  if (k == 0)
   {
-    Sequence s = suffix(i);
-    Sequence p = y.prefix(i);
-    if (s == p)
+    return 0;
+  }
+  if (k == 1)
+  {
+    return d_seq.back() == y.d_seq.front() ? 1 : 0;
+  }
+  const Node* s = d_seq.data() + (size() - k);
+  const Node* p = y.d_seq.data();
+  size_t piStack[64];
+  std::vector<size_t> piHeap;
+  size_t* pi = computePrefixTable(p, k, piStack, piHeap);
+  size_t q = 0;
+  for (size_t i = 0; i < k; ++i)
+  {
+    while (q > 0 && s[i] != p[q])
     {
-      return i;
+      q = pi[q - 1];
+    }
+    if (s[i] == p[q])
+    {
+      ++q;
     }
   }
-  return i;
+  return q;
 }
 
 size_t Sequence::roverlap(const Sequence& y) const
 {
   Assert(getType() == y.getType());
-  size_t i = size() < y.size() ? size() : y.size();
-  for (; i > 0; i--)
-  {
-    Sequence s = prefix(i);
-    Sequence p = y.suffix(i);
-    if (s == p)
-    {
-      return i;
-    }
-  }
-  return i;
+  return y.overlap(*this);
 }
 
 const TypeNode& Sequence::getType() const { return *d_type; }
@@ -208,7 +275,7 @@ size_t Sequence::find(const Sequence& y, size_t start) const
   {
     return std::string::npos;
   }
-  std::vector<Node>::const_iterator itr = std::search(
+  std::vector<Node>::const_iterator itr = searchLinear(
       d_seq.begin() + start, d_seq.end(), y.d_seq.begin(), y.d_seq.end());
   if (itr != d_seq.end())
   {
@@ -232,7 +299,7 @@ size_t Sequence::rfind(const Sequence& y, size_t start) const
   {
     return std::string::npos;
   }
-  std::vector<Node>::const_reverse_iterator itr = std::search(
+  std::vector<Node>::const_reverse_iterator itr = searchLinear(
       d_seq.rbegin() + start, d_seq.rend(), y.d_seq.rbegin(), y.d_seq.rend());
   if (itr != d_seq.rend())
   {
