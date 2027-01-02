@@ -17,6 +17,7 @@
 
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "context/cdhashmap.h"
 #include "context/cdhashset.h"
@@ -282,6 +283,8 @@ class TheoryArrays : public Theory
                              TNode arrayTo,
                              TNode reason);
   void checkWeakEquiv(bool arraysMerged);
+  /** Reset weak equivalence links to the initial store forest */
+  void resetWeakEquiv();
 
   // NotifyClass: template helper class for d_equalityEngine - handles call-back
   // from congruence closure module
@@ -431,6 +434,10 @@ class TheoryArrays : public Theory
   ReadBucketMap d_readBucketTable;
   context::Context* d_readTableContext;
   context::CDList<Node> d_arrayMerges;
+  /** Store terms registered for weak equivalence tracking */
+  context::CDList<TNode> d_weakEquivStores;
+  /** Nodes whose weak equivalence fields were modified since last reset */
+  std::unordered_set<Node> d_weakEquivResetNodes;
   std::vector<CTNodeList*> d_readBucketAllocations;
 
   Node getSkolem(TNode ref);

@@ -96,6 +96,7 @@ TheoryArrays::TheoryArrays(Env& env,
       d_defValues(context()),
       d_readTableContext(new context::Context()),
       d_arrayMerges(context()),
+      d_weakEquivStores(context()),
       d_dstrat(new TheoryArraysDecisionStrategy(this)),
       d_dstratInit(false)
 {
@@ -482,7 +483,18 @@ void TheoryArrays::visitAllLeaves(TNode reason, vector<TNode>& conjunctions)
       visitAllLeaves(reason[0], conjunctions);
       visitAllLeaves(reason[1], conjunctions);
       break;
-    case Kind::NOT: conjunctions.push_back(reason); break;
+    case Kind::NOT:
+      Assert(reason[0].getKind() == Kind::EQUAL);
+      if (d_equalityEngine->areEqual(reason[0][0], reason[0][1]))
+      {
+        d_equalityEngine->explainEquality(
+            reason[0][0], reason[0][1], true, conjunctions);
+      }
+      else
+      {
+        conjunctions.push_back(reason);
+      }
+      break;
     case Kind::EQUAL:
       d_equalityEngine->explainEquality(
           reason[0], reason[1], true, conjunctions);
@@ -543,6 +555,8 @@ void TheoryArrays::weakEquivMakeRep(TNode node)
     return;
   }
   weakEquivMakeRep(pointer);
+  d_weakEquivResetNodes.insert(pointer);
+  d_weakEquivResetNodes.insert(node);
   d_infoMap.setWeakEquivPointer(pointer, node);
   d_infoMap.setWeakEquivIndex(pointer, d_infoMap.getWeakEquivIndex(node));
   d_infoMap.setWeakEquivPointer(node, TNode());
@@ -564,6 +578,8 @@ void TheoryArrays::weakEquivMakeRepIndex(TNode node)
   while (index2.isNull() || !d_equalityEngine->areEqual(index, index2))
   {
     next = d_infoMap.getWeakEquivPointer(secondary);
+    d_weakEquivResetNodes.insert(node);
+    d_weakEquivResetNodes.insert(secondary);
     d_infoMap.setWeakEquivSecondary(node, next);
     reason = d_infoMap.getWeakEquivSecondaryReason(node);
     if (index2.isNull())
@@ -584,6 +600,8 @@ void TheoryArrays::weakEquivMakeRepIndex(TNode node)
     index2 = d_infoMap.getWeakEquivIndex(secondary);
   }
   weakEquivMakeRepIndex(secondary);
+  d_weakEquivResetNodes.insert(secondary);
+  d_weakEquivResetNodes.insert(node);
   d_infoMap.setWeakEquivSecondary(secondary, node);
   d_infoMap.setWeakEquivSecondaryReason(
       secondary, d_infoMap.getWeakEquivSecondaryReason(node));
@@ -618,6 +636,7 @@ void TheoryArrays::weakEquivAddSecondary(TNode index,
           && weakEquivGetRepIndex(arrayFrom, index) != arrayTo)
       {
         weakEquivMakeRepIndex(arrayFrom);
+        d_weakEquivResetNodes.insert(arrayFrom);
         d_infoMap.setWeakEquivSecondary(arrayFrom, arrayTo);
         current_reason = equivalence_trail;
         for (it = index_trail.begin(), iend = index_trail.end(); it != iend;
@@ -628,13 +647,35 @@ void TheoryArrays::weakEquivAddSecondary(TNode index,
         d_permRef.push_back(current_reason);
         d_infoMap.setWeakEquivSecondaryReason(arrayFrom, current_reason);
       }
-      marked.insert(indexRep);
+      if (marked.insert(indexRep).second)
+      {
+        index_trail.push_back(index);
+      }
     }
     else
     {
       equivalence_trail = equivalence_trail.andNode(arrayFrom.eqNode(pointer));
     }
     arrayFrom = pointer;
+  }
+}
+
+void TheoryArrays::resetWeakEquiv()
+{
+  for (const Node& n : d_weakEquivResetNodes)
+  {
+    d_infoMap.setWeakEquivPointer(n, TNode());
+    d_infoMap.setWeakEquivIndex(n, TNode());
+    d_infoMap.setWeakEquivSecondary(n, TNode());
+    d_infoMap.setWeakEquivSecondaryReason(n, TNode());
+  }
+  d_weakEquivResetNodes.clear();
+  for (const TNode& s : d_weakEquivStores)
+  {
+    d_infoMap.setWeakEquivPointer(s, s[0]);
+    d_infoMap.setWeakEquivIndex(s, s[1]);
+    d_infoMap.setWeakEquivSecondary(s, TNode());
+    d_infoMap.setWeakEquivSecondaryReason(s, TNode());
   }
 }
 
@@ -831,6 +872,7 @@ void TheoryArrays::preRegisterTermInternal(TNode node)
         Assert(weakEquivGetRep(node) == node);
         d_infoMap.setWeakEquivPointer(node, node[0]);
         d_infoMap.setWeakEquivIndex(node, node[1]);
+        d_weakEquivStores.push_back(node);
 #ifdef CVC5_ASSERTIONS
         checkWeakEquiv(false);
 #endif
@@ -937,7 +979,8 @@ void TheoryArrays::checkPair(TNode r1, TNode r2)
     Assert(d_mayEqualEqualityEngine.hasTerm(r1[0])
            && d_mayEqualEqualityEngine.hasTerm(r2[0]));
     if (!CVC5_EQUAL(r1[0].getType(), r2[0].getType())
-        || d_equalityEngine->areDisequal(r1[0], r2[0], false))
+        || (!options().arrays.arraysWeakEquivalence
+            && d_equalityEngine->areDisequal(r1[0], r2[0], false)))
     {
       Trace("arrays::sharing")
           << "TheoryArrays::computeCareGraph(): arrays can't be equal, skipping"
@@ -1303,6 +1346,11 @@ void TheoryArrays::postCheck(Effort level)
   if ((eagerLemmas || fullEffort(level)) && !d_state.isInConflict()
       && weakEquiv)
   {
+    // Reset weak equivalence links to the initial store forest before replaying
+    // array merges, so stale secondary pointers from earlier index arrangements
+    // are not retained when index equalities change.
+    resetWeakEquiv();
+
     // Replay all array merges to update weak equivalence data structures
     context::CDList<Node>::iterator it = d_arrayMerges.begin(),
                                     iend = d_arrayMerges.end();
@@ -1312,13 +1360,15 @@ void TheoryArrays::postCheck(Effort level)
       eq = *it;
       a = eq[0];
       b = eq[1];
-      weakEquivMakeRep(b);
-      if (weakEquivGetRep(a) == b)
+      if (weakEquivGetRep(a) == weakEquivGetRep(b))
       {
+        weakEquivMakeRep(b);
         weakEquivAddSecondary(TNode(), a, b, eq);
       }
       else
       {
+        weakEquivMakeRep(b);
+        d_weakEquivResetNodes.insert(b);
         d_infoMap.setWeakEquivPointer(b, a);
         d_infoMap.setWeakEquivIndex(b, TNode());
       }
