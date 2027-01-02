@@ -243,7 +243,10 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
   auto it = d_propProofs.find(connectCnf);
   if (it != d_propProofs.end())
   {
-    return it->second;
+    // Clone the connected proof so external post-processing (such as connecting
+    // preprocessing proofs to assertions) cannot mutate ProofNodes owned by
+    // d_proof in place across user-context pops.
+    return connectCnf ? it->second->clone() : it->second;
   }
   // retrieve the SAT solver's refutation proof
   Trace("sat-proof") << "PropPfManager::getProof: Getting proof of false\n";
@@ -297,7 +300,7 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
         << "PropPfManager::getProof: proof is " << *conflictProof.get() << "\n";
   }
   d_propProofs[connectCnf] = conflictProof;
-  return conflictProof;
+  return connectCnf ? conflictProof->clone() : conflictProof;
 }
 
 Node PropPfManager::normalizeAndRegister(TNode clauseNode,

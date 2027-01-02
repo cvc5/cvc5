@@ -28,7 +28,10 @@ CDProof::CDProof(Env& env,
                  bool autoSymm)
     : EnvObj(env),
       d_context(),
-      d_nodes(c ? c : &d_context),
+      d_ctx(c ? c : &d_context),
+      d_nodes(d_ctx),
+      d_nodeLevels(d_ctx),
+      d_hasOuterShadow(d_ctx, false),
       d_name(name),
       d_autoSymm(autoSymm)
 {
@@ -36,12 +39,135 @@ CDProof::CDProof(Env& env,
 
 CDProof::~CDProof() {}
 
+void CDProof::recordNodeLevel(const ProofNode* pn)
+{
+  uint32_t curLevel = d_ctx->getLevel();
+  if (curLevel > 0)
+  {
+    d_nodeLevels.insert(pn, curLevel);
+  }
+}
+
+bool CDProof::isOuterLevel(const ProofNode* pn) const
+{
+  uint32_t curLevel = d_ctx->getLevel();
+  if (curLevel == 0)
+  {
+    return false;
+  }
+  auto it = d_nodeLevels.find(pn);
+  return it == d_nodeLevels.end() || it->second < curLevel;
+}
+
+std::shared_ptr<ProofNode> CDProof::refreshShadowed(
+    std::shared_ptr<ProofNode> opf)
+{
+  if (d_ctx->getLevel() == 0)
+  {
+    return opf;
+  }
+  ProofNodeManager* pnm = getManager();
+  std::unordered_map<const ProofNode*, std::shared_ptr<ProofNode>> replaced;
+  std::vector<std::shared_ptr<ProofNode>> visit;
+  visit.push_back(opf);
+  do
+  {
+    std::shared_ptr<ProofNode> curSp = visit.back();
+    visit.pop_back();
+    const ProofNode* cur = curSp.get();
+    if (replaced.find(cur) != replaced.end())
+    {
+      continue;
+    }
+    Node cfact = cur->getResult();
+    std::shared_ptr<ProofNode> owned = getProof(cfact);
+    if (owned.get() != cur)
+    {
+      if (owned != nullptr && isOuterLevel(owned.get())
+          && replaced.find(owned.get()) == replaced.end())
+      {
+        visit.push_back(curSp);
+        visit.push_back(owned);
+        continue;
+      }
+      auto itr =
+          owned != nullptr ? replaced.find(owned.get()) : replaced.end();
+      replaced[cur] = itr != replaced.end() ? itr->second : owned;
+      continue;
+    }
+    const std::vector<std::shared_ptr<ProofNode>>& cc = cur->getChildren();
+    bool allChildrenReady = true;
+    for (const std::shared_ptr<ProofNode>& cp : cc)
+    {
+      // Only descend into children owned by this proof. Unowned subproofs
+      // (e.g. from external proof generators) must not be modified.
+      if (getProof(cp->getResult()) != nullptr
+          && replaced.find(cp.get()) == replaced.end())
+      {
+        allChildrenReady = false;
+        break;
+      }
+    }
+    if (!allChildrenReady)
+    {
+      visit.push_back(curSp);
+      for (const std::shared_ptr<ProofNode>& cp : cc)
+      {
+        if (getProof(cp->getResult()) != nullptr
+            && replaced.find(cp.get()) == replaced.end())
+        {
+          visit.push_back(cp);
+        }
+      }
+      continue;
+    }
+    bool changed = false;
+    std::vector<std::shared_ptr<ProofNode>> newChildren;
+    newChildren.reserve(cc.size());
+    for (const std::shared_ptr<ProofNode>& cp : cc)
+    {
+      auto itr = replaced.find(cp.get());
+      if (itr != replaced.end() && itr->second != cp)
+      {
+        newChildren.push_back(itr->second);
+        changed = true;
+      }
+      else
+      {
+        newChildren.push_back(cp);
+      }
+    }
+    if (changed)
+    {
+      std::shared_ptr<ProofNode> pnew = pnm->mkNode(
+          cur->getRule(), newChildren, cur->getArguments(), cfact);
+      Assert(pnew != nullptr);
+      if (pnew != nullptr)
+      {
+        d_nodes.insert(cfact, pnew);
+        recordNodeLevel(pnew.get());
+        replaced[cur] = pnew;
+      }
+      else
+      {
+        replaced[cur] = curSp;
+      }
+    }
+    else
+    {
+      replaced[cur] = curSp;
+    }
+  } while (!visit.empty());
+  auto itr = replaced.find(opf.get());
+  return itr != replaced.end() ? itr->second : opf;
+}
+
 std::shared_ptr<ProofNode> CDProof::getProofFor(Node fact)
 {
   std::shared_ptr<ProofNode> pf = getProofSymm(fact);
   if (pf != nullptr)
   {
-    return pf;
+    return d_hasOuterShadow.get() ? refreshShadowed(pf) : pf;
   }
   // add as assumption
   std::vector<Node> pargs = {fact};
@@ -50,6 +176,7 @@ std::shared_ptr<ProofNode> CDProof::getProofFor(Node fact)
   std::shared_ptr<ProofNode> pfa =
       pnm->mkNode(ProofRule::ASSUME, passume, pargs, fact);
   d_nodes.insert(fact, pfa);
+  recordNodeLevel(pfa.get());
   return pfa;
 }
 
@@ -101,15 +228,27 @@ std::shared_ptr<ProofNode> CDProof::getProofSymm(Node fact)
       std::shared_ptr<ProofNode> psym = pnm->mkSymm(pfs, fact);
       Assert(psym != nullptr);
       d_nodes.insert(fact, psym);
+      recordNodeLevel(psym.get());
       return psym;
     }
     else if (!isAssumption(pfs.get()))
     {
-      // if its not an assumption, make the connection
-      Trace("cdproof") << "...update symm" << std::endl;
-      // update pf
-      bool sret = pnm->updateNode(pf.get(), ProofRule::SYMM, pschild, args);
-      AlwaysAssert(sret);
+      if (isOuterLevel(pf.get()))
+      {
+        std::shared_ptr<ProofNode> psym = pnm->mkSymm(pfs, fact);
+        Assert(psym != nullptr);
+        d_nodes.insert(fact, psym);
+        recordNodeLevel(psym.get());
+        d_hasOuterShadow = true;
+      }
+      else
+      {
+        // if its not an assumption, make the connection
+        Trace("cdproof") << "...update symm" << std::endl;
+        // update pf
+        bool sret = pnm->updateNode(pf.get(), ProofRule::SYMM, pschild, args);
+        AlwaysAssert(sret);
+      }
     }
   }
   else
@@ -174,6 +313,7 @@ bool CDProof::addStep(Node expected,
       // assumptions never fail to check
       Assert(pc != nullptr);
       d_nodes.insert(c, pc);
+      recordNodeLevel(pc.get());
     }
     pchildren.push_back(pc);
   }
@@ -205,6 +345,23 @@ bool CDProof::addStep(Node expected,
       return false;
     }
     d_nodes.insert(expected, pthis);
+    recordNodeLevel(pthis.get());
+  }
+  else if (isOuterLevel(pprev.get()))
+  {
+    // Do not mutate a ProofNode created at an outer context level in place, as
+    // it may be referenced by outer-level ProofNodes and would not be reverted
+    // when the context pops. Shadow it in d_nodes at the current level instead.
+    Trace("cdproof") << "  shadow outer node " << expected << "..." << std::endl;
+    pthis = pnm->mkNode(id, pchildren, args, expected);
+    if (pthis == nullptr)
+    {
+      Trace("cdproof") << "...fail, proof checking" << std::endl;
+      return false;
+    }
+    d_nodes.insert(expected, pthis);
+    recordNodeLevel(pthis.get());
+    d_hasOuterShadow = true;
   }
   else
   {
@@ -355,16 +512,32 @@ bool CDProof::addProof(std::shared_ptr<ProofNode> pn,
                     == curFact);
       // just store the proof for fact
       d_nodes.insert(curFact, pn);
+      recordNodeLevel(pn.get());
     }
     else if (shouldOverwrite(cur.get(), pn->getRule(), opolicy))
     {
-      // We update cur to have the structure of the top node of pn. Notice that
-      // the interface to update this node will ensure that the proof apf is a
-      // proof of the assumption. If it does not, then pn was wrong.
-      if (!getManager()->updateNode(
-              cur.get(), pn->getRule(), pn->getChildren(), pn->getArguments()))
+      if (isOuterLevel(cur.get()))
       {
-        return false;
+        std::shared_ptr<ProofNode> pnew = getManager()->mkNode(
+            pn->getRule(), pn->getChildren(), pn->getArguments(), curFact);
+        if (pnew == nullptr)
+        {
+          return false;
+        }
+        d_nodes.insert(curFact, pnew);
+        recordNodeLevel(pnew.get());
+        d_hasOuterShadow = true;
+      }
+      else
+      {
+        // We update cur to have the structure of the top node of pn. Notice that
+        // the interface to update this node will ensure that the proof apf is a
+        // proof of the assumption. If it does not, then pn was wrong.
+        if (!getManager()->updateNode(
+                cur.get(), pn->getRule(), pn->getChildren(), pn->getArguments()))
+        {
+          return false;
+        }
       }
     }
     // also need to connect via SYMM if necessary
