@@ -12,6 +12,9 @@
 
 #include "theory/sets/theory_sets_rewriter.h"
 
+#include <unordered_map>
+#include <unordered_set>
+
 #include "expr/attribute.h"
 #include "expr/dtype.h"
 #include "expr/dtype_cons.h"
@@ -553,43 +556,63 @@ RewriteResponse TheorySetsRewriter::postRewriteRelations(TNode node)
             NormalForm::getElementsFromNormalConstant(node[0]);
         std::set<Node> right =
             NormalForm::getElementsFromNormalConstant(node[1]);
-        std::set<Node>::iterator left_it = left.begin();
-        int left_len = (*left_it).getType().getTupleLength();
-        TypeNode tn = node.getType().getSetElementType();
-        while (left_it != left.end())
+        if (left.empty() || right.empty())
         {
-          std::vector<Node> left_tuple;
-          left_tuple.push_back(tn.getDType()[0].getConstructor());
-          for (int i = 0; i < left_len - 1; i++)
+          return RewriteResponse(
+              REWRITE_DONE,
+              NormalForm::elementsToSet(new_tuple_set, node.getType()));
+        }
+        const size_t leftLen = (*left.begin()).getType().getTupleLength();
+        const size_t rightLen = (*right.begin()).getType().getTupleLength();
+        TypeNode tn = node.getType().getSetElementType();
+        const Node tupCtor = tn.getDType()[0].getConstructor();
+
+        // Build a flat chained hash index on the right relation's join column
+        // (index 0) to avoid per-key vector heap allocations.
+        std::vector<Node> rightVec(right.begin(), right.end());
+        constexpr size_t kNoNext = static_cast<size_t>(-1);
+        std::unordered_map<Node, size_t> rightHead;
+        rightHead.reserve(rightVec.size());
+        std::vector<size_t> rightNext(rightVec.size(), kNoNext);
+        for (size_t idx = 0; idx < rightVec.size(); ++idx)
+        {
+          const Node& key = TupleUtils::nthElementOfTuple(rightVec[idx], 0);
+          auto [it, inserted] = rightHead.emplace(key, idx);
+          if (!inserted)
           {
-            left_tuple.push_back(TupleUtils::nthElementOfTuple(*left_it, i));
+            rightNext[idx] = it->second;
+            it->second = idx;
           }
-          std::set<Node>::iterator right_it = right.begin();
-          int right_len = (*right_it).getType().getTupleLength();
-          while (right_it != right.end())
+        }
+
+        // Probe with each tuple from the left relation.
+        std::vector<Node> composed;
+        composed.reserve(leftLen + rightLen - 1);
+        for (const Node& l : left)
+        {
+          const Node& key = TupleUtils::nthElementOfTuple(l, leftLen - 1);
+          auto it = rightHead.find(key);
+          if (it == rightHead.end())
           {
-            if (CVC5_EQUAL(
-                    TupleUtils::nthElementOfTuple(*left_it, left_len - 1),
-                    TupleUtils::nthElementOfTuple(*right_it, 0)))
+            continue;
+          }
+          for (size_t rIdx = it->second; rIdx != kNoNext;
+               rIdx = rightNext[rIdx])
+          {
+            const Node& r = rightVec[rIdx];
+            composed.clear();
+            composed.push_back(tupCtor);
+            for (size_t i = 0; i < leftLen - 1; ++i)
             {
-              std::vector<Node> right_tuple;
-              for (int j = 1; j < right_len; j++)
-              {
-                right_tuple.push_back(
-                    TupleUtils::nthElementOfTuple(*right_it, j));
-              }
-              std::vector<Node> new_tuple;
-              new_tuple.insert(
-                  new_tuple.end(), left_tuple.begin(), left_tuple.end());
-              new_tuple.insert(
-                  new_tuple.end(), right_tuple.begin(), right_tuple.end());
-              Node composed_tuple =
-                  nodeManager()->mkNode(Kind::APPLY_CONSTRUCTOR, new_tuple);
-              new_tuple_set.insert(composed_tuple);
+              composed.push_back(TupleUtils::nthElementOfTuple(l, i));
             }
-            ++right_it;
+            for (size_t j = 1; j < rightLen; ++j)
+            {
+              composed.push_back(TupleUtils::nthElementOfTuple(r, j));
+            }
+            new_tuple_set.insert(
+                nodeManager()->mkNode(Kind::APPLY_CONSTRUCTOR, composed));
           }
-          ++left_it;
         }
         Node new_node =
             NormalForm::elementsToSet(new_tuple_set, node.getType());
@@ -690,41 +713,27 @@ RewriteResponse TheorySetsRewriter::postRewriteRelations(TNode node)
       }
       else if (node[0].isConst())
       {
-        std::set<Node> has_checked;
-        std::set<Node> join_img_mems;
         std::set<Node> rel_mems =
             NormalForm::getElementsFromNormalConstant(node[0]);
-        std::set<Node>::iterator rel_mems_it = rel_mems.begin();
-
-        while (rel_mems_it != rel_mems.end())
+        std::unordered_map<Node, std::unordered_set<Node>> imgMap;
+        imgMap.reserve(rel_mems.size());
+        for (const Node& tup : rel_mems)
         {
-          Node fst_mem = TupleUtils::nthElementOfTuple(*rel_mems_it, 0);
-          if (has_checked.find(fst_mem) != has_checked.end())
+          Node fstMem = TupleUtils::nthElementOfTuple(tup, 0);
+          Node sndMem = TupleUtils::nthElementOfTuple(tup, 1);
+          imgMap[fstMem].insert(sndMem);
+        }
+        std::set<Node> join_img_mems;
+        const DType& dt = node.getType().getSetElementType().getDType();
+        const Node& ctor = dt[0].getConstructor();
+        const Integer& minCardInt = node[1].getConst<Rational>().getNumerator();
+        for (const auto& [fstMem, sndSet] : imgMap)
+        {
+          if (Integer(sndSet.size()) >= minCardInt)
           {
-            ++rel_mems_it;
-            continue;
+            join_img_mems.insert(
+                nm->mkNode(Kind::APPLY_CONSTRUCTOR, ctor, fstMem));
           }
-          has_checked.insert(fst_mem);
-          std::set<Node> existing_mems;
-          std::set<Node>::iterator rel_mems_it_snd = rel_mems.begin();
-          while (rel_mems_it_snd != rel_mems.end())
-          {
-            Node fst_mem_snd =
-                TupleUtils::nthElementOfTuple(*rel_mems_it_snd, 0);
-            if (fst_mem == fst_mem_snd)
-            {
-              existing_mems.insert(
-                  TupleUtils::nthElementOfTuple(*rel_mems_it_snd, 1));
-            }
-            ++rel_mems_it_snd;
-          }
-          if (existing_mems.size() >= min_card)
-          {
-            const DType& dt = node.getType().getSetElementType().getDType();
-            join_img_mems.insert(nm->mkNode(
-                Kind::APPLY_CONSTRUCTOR, dt[0].getConstructor(), fst_mem));
-          }
-          ++rel_mems_it;
         }
         Node new_node =
             NormalForm::elementsToSet(join_img_mems, node.getType());
@@ -830,26 +839,147 @@ RewriteResponse TheorySetsRewriter::postRewriteTableJoin(TNode n)
     std::set<Node> elementsB = NormalForm::getElementsFromNormalConstant(B);
     std::set<Node> newSet;
 
-    for (const auto& a : elementsA)
+    if (!elementsA.empty() && !elementsB.empty())
     {
-      for (const auto& b : elementsB)
-      {
-        bool notMatched = false;
-        for (size_t i = 0; i < aIndices.size(); i++)
+      const size_t aLen = (*elementsA.begin()).getType().getTupleLength();
+      const size_t bLen = (*elementsB.begin()).getType().getTupleLength();
+      const Node& tupCtor = tupleType.getDType()[0].getConstructor();
+      std::vector<Node> composed;
+      composed.reserve(aLen + bLen + 1);
+      auto emitPair = [&](const Node& a, const Node& b) {
+        composed.clear();
+        composed.push_back(tupCtor);
+        for (size_t i = 0; i < aLen; ++i)
         {
-          Node aElement = TupleUtils::nthElementOfTuple(a, aIndices[i]);
-          Node bElement = TupleUtils::nthElementOfTuple(b, bIndices[i]);
-          if (aElement != bElement)
+          composed.push_back(TupleUtils::nthElementOfTuple(a, i));
+        }
+        for (size_t j = 0; j < bLen; ++j)
+        {
+          composed.push_back(TupleUtils::nthElementOfTuple(b, j));
+        }
+        newSet.insert(nodeManager()->mkNode(Kind::APPLY_CONSTRUCTOR, composed));
+      };
+
+      if (aIndices.empty())
+      {
+        // Cartesian product when no join indices are specified.
+        for (const auto& a : elementsA)
+        {
+          for (const auto& b : elementsB)
           {
-            notMatched = true;
+            emitPair(a, b);
           }
         }
-        if (notMatched)
+      }
+      else if (aIndices.size() == 1)
+      {
+        const size_t aIdx = aIndices[0];
+        const size_t bIdx = bIndices[0];
+        std::vector<Node> bVec(elementsB.begin(), elementsB.end());
+        constexpr size_t kNoNext = static_cast<size_t>(-1);
+        std::unordered_map<Node, size_t> bHead;
+        bHead.reserve(bVec.size());
+        std::vector<size_t> bNext(bVec.size(), kNoNext);
+        for (size_t idx = 0; idx < bVec.size(); ++idx)
         {
-          continue;
+          const Node& key = TupleUtils::nthElementOfTuple(bVec[idx], bIdx);
+          auto [it, inserted] = bHead.emplace(key, idx);
+          if (!inserted)
+          {
+            bNext[idx] = it->second;
+            it->second = idx;
+          }
         }
-        Node element = TupleUtils::concatTuples(tupleType, a, b);
-        newSet.insert(element);
+        for (const Node& a : elementsA)
+        {
+          auto it = bHead.find(TupleUtils::nthElementOfTuple(a, aIdx));
+          if (it == bHead.end())
+          {
+            continue;
+          }
+          for (size_t idx = it->second; idx != kNoNext; idx = bNext[idx])
+          {
+            emitPair(a, bVec[idx]);
+          }
+        }
+      }
+      else
+      {
+        struct KeySlice
+        {
+          const Node* data;
+          size_t len;
+          bool operator==(const KeySlice& other) const
+          {
+            if (len != other.len)
+            {
+              return false;
+            }
+            for (size_t i = 0; i < len; ++i)
+            {
+              if (data[i] != other.data[i])
+              {
+                return false;
+              }
+            }
+            return true;
+          }
+        };
+        struct KeySliceHash
+        {
+          size_t operator()(const KeySlice& key) const
+          {
+            size_t h = key.len;
+            for (size_t i = 0; i < key.len; ++i)
+            {
+              h ^= std::hash<Node>()(key.data[i]) + 0x9e3779b97f4a7c15ULL
+                   + (h << 6) + (h >> 2);
+            }
+            return h;
+          }
+        };
+        const size_t nkeys = aIndices.size();
+        std::vector<Node> bVec(elementsB.begin(), elementsB.end());
+        std::vector<Node> keyPool;
+        keyPool.reserve(bVec.size() * nkeys);
+        constexpr size_t kNoNext = static_cast<size_t>(-1);
+        std::unordered_map<KeySlice, size_t, KeySliceHash> bHead;
+        bHead.reserve(bVec.size());
+        std::vector<size_t> bNext(bVec.size(), kNoNext);
+        std::vector<Node> probeKey(nkeys);
+        for (size_t idx = 0; idx < bVec.size(); ++idx)
+        {
+          const size_t offset = keyPool.size();
+          for (size_t i = 0; i < nkeys; ++i)
+          {
+            keyPool.push_back(
+                TupleUtils::nthElementOfTuple(bVec[idx], bIndices[i]));
+          }
+          KeySlice slice{keyPool.data() + offset, nkeys};
+          auto [it, inserted] = bHead.emplace(slice, idx);
+          if (!inserted)
+          {
+            keyPool.resize(offset);
+            bNext[idx] = it->second;
+            it->second = idx;
+          }
+        }
+        for (const Node& a : elementsA)
+        {
+          for (size_t i = 0; i < nkeys; ++i)
+          {
+            probeKey[i] = TupleUtils::nthElementOfTuple(a, aIndices[i]);
+          }
+          auto it = bHead.find(KeySlice{probeKey.data(), nkeys});
+          if (it == bHead.end())
+          {
+            continue;
+          }
+          for (size_t idx = it->second; idx != kNoNext; idx = bNext[idx])
+          {
+            emitPair(a, bVec[idx]);
+          }
+        }
       }
     }
 
