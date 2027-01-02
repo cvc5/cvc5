@@ -860,6 +860,11 @@ CegTermType ArithInstantiator::solve_arith(CVC5_UNUSED CegInstantiator* ci,
         }
       }
     }
+    if (!vts_coeff[0].isNull())
+    {
+      coeff = coeff.lcm(vts_coeff[0].getConst<Rational>().getDenominator());
+      useCoeff = true;
+    }
     // multiply everything by this coefficient
     Node rcoeff = nm->mkConstInt(Rational(coeff));
     std::vector<Node> real_part;
@@ -891,6 +896,10 @@ CegTermType ArithInstantiator::solve_arith(CVC5_UNUSED CegInstantiator* ci,
     if (!vts_coeff[0].isNull())
     {
       vts_coeff[0] = rewrite(nm->mkNode(Kind::MULT, rcoeff, vts_coeff[0]));
+      if (vts_coeff[0].getType().isReal())
+      {
+        vts_coeff[0] = nm->mkConstInt(vts_coeff[0].getConst<Rational>());
+      }
     }
     Node realPart =
         real_part.empty()
