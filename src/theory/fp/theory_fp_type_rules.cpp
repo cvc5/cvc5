@@ -594,6 +594,10 @@ TypeNode FloatingPointToFPUnsignedBitVectorTypeRule::computeType(
 TypeNode FloatingPointToUBVTypeRule::preComputeType(NodeManager* nm, TNode n)
 {
   FloatingPointToUBV info = n.getOperator().getConst<FloatingPointToUBV>();
+  if (info.d_bv_size == 0)
+  {
+    return TypeNode::null();
+  }
   return nm->mkBitVectorType(info.d_bv_size);
 }
 TypeNode FloatingPointToUBVTypeRule::computeType(NodeManager* nodeManager,
@@ -605,6 +609,14 @@ TypeNode FloatingPointToUBVTypeRule::computeType(NodeManager* nodeManager,
   AlwaysAssert(n.getNumChildren() == 2);
 
   FloatingPointToUBV info = n.getOperator().getConst<FloatingPointToUBV>();
+  if (info.d_bv_size == 0)
+  {
+    if (errOut)
+    {
+      (*errOut) << "expecting bit-width > 0";
+    }
+    return TypeNode::null();
+  }
 
   if (check)
   {
@@ -639,6 +651,10 @@ TypeNode FloatingPointToUBVTypeRule::computeType(NodeManager* nodeManager,
 TypeNode FloatingPointToSBVTypeRule::preComputeType(NodeManager* nm, TNode n)
 {
   FloatingPointToSBV info = n.getOperator().getConst<FloatingPointToSBV>();
+  if (info.d_bv_size == 0)
+  {
+    return TypeNode::null();
+  }
   return nm->mkBitVectorType(info.d_bv_size);
 }
 TypeNode FloatingPointToSBVTypeRule::computeType(NodeManager* nodeManager,
@@ -650,6 +666,14 @@ TypeNode FloatingPointToSBVTypeRule::computeType(NodeManager* nodeManager,
   AlwaysAssert(n.getNumChildren() == 2);
 
   FloatingPointToSBV info = n.getOperator().getConst<FloatingPointToSBV>();
+  if (info.d_bv_size == 0)
+  {
+    if (errOut)
+    {
+      (*errOut) << "expecting bit-width > 0";
+    }
+    return TypeNode::null();
+  }
 
   if (check)
   {
@@ -686,6 +710,10 @@ TypeNode FloatingPointToUBVTotalTypeRule::preComputeType(NodeManager* nm,
 {
   FloatingPointToUBVTotal info =
       n.getOperator().getConst<FloatingPointToUBVTotal>();
+  if (info.d_bv_size == 0)
+  {
+    return TypeNode::null();
+  }
   return nm->mkBitVectorType(info.d_bv_size);
 }
 TypeNode FloatingPointToUBVTotalTypeRule::computeType(NodeManager* nodeManager,
@@ -698,6 +726,14 @@ TypeNode FloatingPointToUBVTotalTypeRule::computeType(NodeManager* nodeManager,
 
   FloatingPointToUBVTotal info =
       n.getOperator().getConst<FloatingPointToUBVTotal>();
+  if (info.d_bv_size == 0)
+  {
+    if (errOut)
+    {
+      (*errOut) << "expecting bit-width > 0";
+    }
+    return TypeNode::null();
+  }
 
   if (check)
   {
@@ -727,8 +763,9 @@ TypeNode FloatingPointToUBVTotalTypeRule::computeType(NodeManager* nodeManager,
 
     TypeNode defaultValueType = n[2].getTypeOrNull();
 
-    if (!(defaultValueType.isMaybeKind(Kind::BITVECTOR_TYPE))
-        || !(defaultValueType.getBitVectorSize() == info))
+    if (!defaultValueType.isMaybeKind(Kind::BITVECTOR_TYPE)
+        || (defaultValueType.isBitVector()
+            && defaultValueType.getBitVectorSize() != info.d_bv_size))
     {
       if (errOut)
       {
@@ -748,6 +785,10 @@ TypeNode FloatingPointToSBVTotalTypeRule::preComputeType(NodeManager* nm,
 {
   FloatingPointToSBVTotal info =
       n.getOperator().getConst<FloatingPointToSBVTotal>();
+  if (info.d_bv_size == 0)
+  {
+    return TypeNode::null();
+  }
   return nm->mkBitVectorType(info.d_bv_size);
 }
 TypeNode FloatingPointToSBVTotalTypeRule::computeType(NodeManager* nodeManager,
@@ -760,6 +801,14 @@ TypeNode FloatingPointToSBVTotalTypeRule::computeType(NodeManager* nodeManager,
 
   FloatingPointToSBVTotal info =
       n.getOperator().getConst<FloatingPointToSBVTotal>();
+  if (info.d_bv_size == 0)
+  {
+    if (errOut)
+    {
+      (*errOut) << "expecting bit-width > 0";
+    }
+    return TypeNode::null();
+  }
 
   if (check)
   {
@@ -789,8 +838,9 @@ TypeNode FloatingPointToSBVTotalTypeRule::computeType(NodeManager* nodeManager,
 
     TypeNode defaultValueType = n[2].getTypeOrNull();
 
-    if (!(defaultValueType.isMaybeKind(Kind::BITVECTOR_TYPE))
-        || !(defaultValueType.getBitVectorSize() == info))
+    if (!defaultValueType.isMaybeKind(Kind::BITVECTOR_TYPE)
+        || (defaultValueType.isBitVector()
+            && defaultValueType.getBitVectorSize() != info.d_bv_size))
     {
       if (errOut)
       {
@@ -960,6 +1010,10 @@ TypeNode FloatingPointComponentExponent::computeType(NodeManager* nodeManager,
     }
   }
 
+  if (operandType.isAbstract())
+  {
+    return nodeManager->mkAbstractType(Kind::BITVECTOR_TYPE);
+  }
   /* Need to create some symfpu objects as the size of bit-vector
    * that is needed for this component is dependent on the encoding
    * used (i.e. whether subnormals are forcibly normalised or not).
@@ -1005,6 +1059,11 @@ TypeNode FloatingPointComponentSignificand::computeType(
       }
       return TypeNode::null();
     }
+  }
+
+  if (operandType.isAbstract())
+  {
+    return nodeManager->mkAbstractType(Kind::BITVECTOR_TYPE);
   }
 
   /* As before we need to use some of sympfu. */

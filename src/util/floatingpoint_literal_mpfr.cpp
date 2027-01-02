@@ -913,10 +913,10 @@ BitVector FloatingPointLiteralMPFR::convertToSBVTotal(
 
   // Check range: [-2^(w-1), 2^(w-1)-1]
   mpfr_t bound;
-  mpfr_init2(bound, w + 1);
+  mpfr_init2(bound, static_cast<mpfr_prec_t>(w) + 1);
 
   // Check lower bound: -2^(w-1)
-  mpfr_set_si_2exp(bound, -1, w - 1, MPFR_RNDN);
+  mpfr_set_si_2exp(bound, -1, static_cast<mpfr_exp_t>(w) - 1, MPFR_RNDN);
   if (mpfr_cmp(rounded, bound) < 0)
   {
     mpfr_clear(rounded);
@@ -925,7 +925,7 @@ BitVector FloatingPointLiteralMPFR::convertToSBVTotal(
   }
 
   // Check upper bound: 2^(w-1) - 1
-  mpfr_set_si_2exp(bound, 1, w - 1, MPFR_RNDN);
+  mpfr_set_si_2exp(bound, 1, static_cast<mpfr_exp_t>(w) - 1, MPFR_RNDN);
   mpfr_sub_ui(bound, bound, 1, MPFR_RNDN);
   if (mpfr_cmp(rounded, bound) > 0)
   {
@@ -989,8 +989,8 @@ BitVector FloatingPointLiteralMPFR::convertToUBVTotal(
   }
 
   mpfr_t bound;
-  mpfr_init2(bound, w + 1);
-  mpfr_set_si_2exp(bound, 1, w, MPFR_RNDN);
+  mpfr_init2(bound, static_cast<mpfr_prec_t>(w) + 1);
+  mpfr_set_si_2exp(bound, 1, static_cast<mpfr_exp_t>(w), MPFR_RNDN);
   mpfr_sub_ui(bound, bound, 1, MPFR_RNDN);
   if (mpfr_cmp(rounded, bound) > 0)
   {
