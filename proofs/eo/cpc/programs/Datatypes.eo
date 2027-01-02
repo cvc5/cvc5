@@ -22,6 +22,24 @@
   )
 )
 
+; program: $dt_get_inst_constructors
+; args:
+; - D Type: The datatype to get the constructors for.
+; return: The list of constructors of D, as a eo::List.
+; note: >
+;   This is the same as $dt_get_constructors, but where constructors are
+;   annotated with their type, if necessary. For example, for (List Int), this
+;   returns the list containing (as nil (List Int)) and cons.
+(program $dt_get_inst_constructors ((D Type) (T1 Type) (T2 Type :list))
+  :signature (Type) eo::List
+  (
+  (($dt_get_inst_constructors (Tuple T1 T2))
+    ($dt_get_constructors (Tuple T1 T2)))
+  (($dt_get_inst_constructors UnitTuple) ($dt_get_constructors UnitTuple))
+  (($dt_get_inst_constructors D) (eo::dt_constructors D))
+  )
+)
+
 ; define: $dt_inst_cons_of
 ; args:
 ; - D Type: The datatype to get the instantiated constructor for.
