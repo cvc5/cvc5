@@ -252,6 +252,19 @@ class BasicRewriteRCons : protected EnvObj
    */
   Node proveQuantAggMiniscope(CDProof* cdp, const Node& q);
   /**
+   * Let eq be an equality whose left hand side is a quantified formula, and
+   * whose right hand side is the result of eliminating a variable from it. This
+   * drops the annotations of these quantified formulas, if any, which are
+   * ignored in proofs.
+   *
+   * @param cdp The proof to add to. We add a proof of eq to cdp whose only free
+   * assumption is the returned equality.
+   * @param eq The equality.
+   * @return The equality after dropping annotations, which is eq itself if
+   * there are none, or null if we failed to add a proof.
+   */
+  Node proveDropQuantAnnotation(CDProof* cdp, const Node& eq);
+  /**
    * Elaborate a rewrite eq that was proven by
    * ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ.
    *

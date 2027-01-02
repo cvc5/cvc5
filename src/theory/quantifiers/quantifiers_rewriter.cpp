@@ -395,92 +395,71 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
     }
     break;
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ:
-    case ProofRewriteRule::QUANT_VAR_ELIM_EQ:
     case ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ:
     {
-      if (n.getKind() != Kind::FORALL || n.getNumChildren() != 2)
+      if (n.getKind() != Kind::FORALL)
       {
         return Node::null();
       }
       Trace("quant-rewrite-proof")
           << "Var elim rewrite " << n << ", id " << id << "?" << std::endl;
-      std::vector<Node> args(n[0].begin(), n[0].end());
-      std::vector<Node> vars;
-      std::vector<Node> subs;
-      Node body = n[1];
-      if (id == ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ)
+      // the annotation of n impacts which variables are eliminated
+      QAttributes qa;
+      QuantAttributes::computeQuantAttributes(n, qa);
+      Node ret = eliminateVars(n, qa, [&](std::vector<Node>& args) {
+        Node body = n[1];
+        if (id == ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ)
+        {
+          Node bodyi = getVarElimIneq(body, args, qa);
+          return bodyi.isNull() ? body : bodyi;
+        }
+        std::vector<Node> vars, subs, lits;
+        if (!getVarElim(body, args, vars, subs, lits))
+        {
+          return body;
+        }
+        return body.substitute(
+            vars.begin(), vars.end(), subs.begin(), subs.end());
+      });
+      if (ret != n)
       {
-        std::vector<Node> lits;
-        getVarElim(body, args, vars, subs, lits);
+        return ret;
       }
-      else if (id == ProofRewriteRule::QUANT_VAR_ELIM_EQ)
+    }
+    break;
+    case ProofRewriteRule::QUANT_VAR_ELIM_EQ:
+    {
+      if (n.getKind() != Kind::FORALL || n.getNumChildren() != 2
+          || n[0].getNumChildren() != 1)
       {
-        if (args.size() != 1)
-        {
-          return Node::null();
-        }
-        std::vector<Node> lits;
-        if (body.getKind() == Kind::OR)
-        {
-          lits.insert(lits.end(), body.begin(), body.end());
-        }
-        else
-        {
-          lits.push_back(body);
-        }
-        if (lits[0].getKind() != Kind::NOT
-            || lits[0][0].getKind() != Kind::EQUAL)
-        {
-          return Node::null();
-        }
-        Node eq = lits[0][0];
-        if (eq[0] != args[0] || expr::hasSubterm(eq[1], eq[0]))
-        {
-          return Node::null();
-        }
-        vars.push_back(eq[0]);
-        subs.push_back(eq[1]);
-        args.clear();
-        std::vector<Node> remLits(lits.begin() + 1, lits.end());
-        body = d_nm->mkOr(remLits);
+        return Node::null();
+      }
+      std::vector<Node> lits;
+      if (n[1].getKind() == Kind::OR)
+      {
+        lits.insert(lits.end(), n[1].begin(), n[1].end());
       }
       else
       {
-        Assert(id == ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ);
-        // assume empty attribute
-        QAttributes qa;
-        Node ret = getVarElimIneq(n[1], args, qa);
-        if (!ret.isNull() && !args.empty())
-        {
-          Node vlist = d_nm->mkNode(Kind::BOUND_VAR_LIST, args);
-          ret = d_nm->mkNode(Kind::FORALL, vlist, ret);
-        }
-        return ret;
+        lits.push_back(n[1]);
       }
-      // if we eliminated a variable, update body and reprocess
-      if (!vars.empty())
+      if (lits[0].getKind() != Kind::NOT || lits[0][0].getKind() != Kind::EQUAL)
       {
-        // ensure the substitution is safe
-        for (const Node& s : subs)
-        {
-          if (!isSafeSubsTerm(body, s))
-          {
-            return Node::null();
-          }
-        }
-        Assert(vars.size() == subs.size());
-        std::vector<Node> qc(n.begin(), n.end());
-        qc[1] =
-            body.substitute(vars.begin(), vars.end(), subs.begin(), subs.end());
-        Trace("quant-rewrite-proof")
-            << "...returns body " << qc[1] << std::endl;
-        if (args.empty())
-        {
-          return qc[1];
-        }
-        qc[0] = d_nm->mkNode(Kind::BOUND_VAR_LIST, args);
-        return d_nm->mkNode(Kind::FORALL, qc);
+        return Node::null();
       }
+      Node eq = lits[0][0];
+      if (eq[0] != n[0][0] || expr::hasSubterm(eq[1], eq[0]))
+      {
+        return Node::null();
+      }
+      std::vector<Node> remLits(lits.begin() + 1, lits.end());
+      Node body = d_nm->mkOr(remLits);
+      // ensure the substitution is safe
+      if (!isSafeSubsTerm(body, eq[1]))
+      {
+        return Node::null();
+      }
+      return body.substitute(TNode(eq[0]), TNode(eq[1]));
     }
     break;
     case ProofRewriteRule::MACRO_QUANT_REWRITE_BODY:
@@ -1790,6 +1769,68 @@ Node QuantifiersRewriter::getVarElimIneq(Node body,
   return nm->mkOr(remLits);
 }
 
+Node QuantifiersRewriter::eliminateVars(
+    const Node& q,
+    QAttributes& qa,
+    const std::function<Node(std::vector<Node>&)>& elim) const
+{
+  Assert(q.getKind() == Kind::FORALL);
+  std::vector<Node> args(q[0].begin(), q[0].end());
+  Node body = elim(args);
+  if (args.size() == q[0].getNumChildren())
+  {
+    return body == q[1] ? q : mkForAll(args, body, qa);
+  }
+  // If the body still needs a quantifier, keep its user patterns intact.
+  // Substituting into a pattern can make it unusable, e.g. replacing y by
+  // x - 1 in the multi-trigger {f(x), f(y)}.
+  if (!qa.d_hasPattern
+      || d_opts.quantifiers.userPatternsQuant == options::UserPatMode::IGNORE
+      || !expr::hasSubterm(body, args))
+  {
+    QAttributes empty;
+    return mkForAll(args, body, empty);
+  }
+  std::unordered_set<Node> remaining(args.begin(), args.end());
+  std::unordered_set<Node> annVars;
+  expr::getFreeVariables(qa.d_ipl, annVars);
+  bool elimAnnVar = false;
+  std::vector<Node> candidates;
+  for (const Node& v : q[0])
+  {
+    if (annVars.find(v) == annVars.end())
+    {
+      candidates.push_back(v);
+    }
+    else if (remaining.find(v) == remaining.end())
+    {
+      elimAnnVar = true;
+    }
+  }
+  if (elimAnnVar)
+  {
+    // Retry only with variables absent from the entire annotation, including
+    // :no-pattern, as in getVarElimIneq.
+    body = elim(candidates);
+    if (body == q[1])
+    {
+      return q;
+    }
+    remaining.clear();
+    remaining.insert(candidates.begin(), candidates.end());
+    args.clear();
+    for (const Node& v : q[0])
+    {
+      if (annVars.find(v) != annVars.end()
+          || remaining.find(v) != remaining.end())
+      {
+        args.push_back(v);
+      }
+    }
+  }
+  return mkForAll(args, body, qa);
+}
+
 Node QuantifiersRewriter::computeVarElimination(Node body,
                                                 std::vector<Node>& args,
                                                 QAttributes& qa) const
@@ -2717,7 +2758,9 @@ Node QuantifiersRewriter::computeOperation(Node f,
   }
   else if (computeOption == COMPUTE_VAR_ELIMINATION)
   {
-    n = computeVarElimination(n, args, qa);
+    return eliminateVars(f, qa, [&](std::vector<Node>& eargs) {
+      return computeVarElimination(f[1], eargs, qa);
+    });
   }
   else if (computeOption == COMPUTE_DT_VAR_EXPAND)
   {
@@ -2733,46 +2776,6 @@ Node QuantifiersRewriter::computeOperation(Node f,
   if (args.empty())
   {
     return n;
-  }
-  // If the body still needs a quantifier, keep its user patterns intact.
-  // Substituting into a pattern can make it unusable, e.g. replacing y by
-  // x - 1 in the multi-trigger {f(x), f(y)}.
-  if (computeOption == COMPUTE_VAR_ELIMINATION && qa.d_hasPattern
-      && d_opts.quantifiers.userPatternsQuant != options::UserPatMode::IGNORE
-      && expr::hasSubterm(n, args))
-  {
-    std::unordered_set<Node> remaining(args.begin(), args.end());
-    for (const Node& v : f[0])
-    {
-      if (remaining.find(v) == remaining.end() && expr::hasSubterm(qa.d_ipl, v))
-      {
-        // Retry only with variables absent from the entire annotation,
-        // including :no-pattern, as in getVarElimIneq.
-        std::unordered_set<Node> ineligVars;
-        expr::getFreeVariables(qa.d_ipl, ineligVars);
-        std::vector<Node> candidates;
-        for (const Node& a : args)
-        {
-          if (ineligVars.find(a) == ineligVars.end())
-          {
-            candidates.push_back(a);
-          }
-        }
-        if (candidates.empty())
-        {
-          return f;
-        }
-        n = computeVarElimination(f[1], candidates, qa);
-        if (n == f[1])
-        {
-          return f;
-        }
-        args.clear();
-        computeArgVec2({f[0].begin(), f[0].end()}, args, n, qa.d_ipl);
-        break;
-      }
-    }
-    return mkForAll(args, n, qa);
   }
   QAttributes empty;
   return mkForAll(args, n, empty);

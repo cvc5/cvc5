@@ -10,6 +10,8 @@
  * Rewriter for the theory of inductive quantifiers.
  */
 
+#include <functional>
+
 #include "cvc5_private.h"
 
 #ifndef CVC5__THEORY__QUANTIFIERS__QUANTIFIERS_REWRITER_H
@@ -353,6 +355,25 @@ class QuantifiersRewriter : public TheoryRewriter
                                std::vector<Node>& conj) const;
 
   //-------------------------------------variable elimination
+  /**
+   * Eliminate variables from quantified formula q with attributes qa.
+   *
+   * This method determines how the annotation of q is handled. In particular,
+   * if the result is a quantified formula that keeps the user patterns of q,
+   * then we do not eliminate variables that occur in the annotation of q.
+   * Otherwise, the annotation is dropped.
+   *
+   * @param q The quantified formula.
+   * @param qa The attributes of q.
+   * @param elim A function that takes a list of variables of q, removes the
+   * variables from this list that it eliminates, and returns the body of q
+   * after this elimination, or the body of q if it eliminates no variables. It
+   * may be called twice, the second time with fewer variables.
+   * @return the result of the elimination, or q if no variables are eliminated.
+   */
+  Node eliminateVars(const Node& q,
+                     QAttributes& qa,
+                     const std::function<Node(std::vector<Node>&)>& elim) const;
   /** compute variable elimination
    *
    * This computes variable elimination rewrites for a body of a quantified
