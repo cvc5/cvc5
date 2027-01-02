@@ -1121,6 +1121,43 @@ TEST_F(TestCApiBlackTermManager, mk_string)
   const char32_t* s = U"";
   ASSERT_EQ(cvc5_term_get_u32string_value(cvc5_mk_string_from_char32(d_tm, s)),
             std::u32string(s));
+
+  // cvc5_mk_string_from_char32_n error paths
+  ASSERT_CVC5_ERROR(cvc5_mk_string_from_char32_n(nullptr, s, 0),
+                    "unexpected NULL argument");
+  ASSERT_CVC5_ERROR(cvc5_mk_string_from_char32_n(d_tm, nullptr, 1),
+                    "unexpected NULL argument");
+  const char32_t invalid_chars[3] = {
+      U'a', U'\0', static_cast<char32_t>(0x40000)};
+  ASSERT_CVC5_ERROR(
+      cvc5_mk_string_from_char32_n(d_tm, invalid_chars, 3),
+      "Expected unicode string whose characters are less than code point");
+
+  // Empty buffer with size 0 (both non-null and NULL pointer)
+  size_t size = 0;
+  Cvc5Term s_empty = cvc5_mk_string_from_char32_n(d_tm, s, 0);
+  ASSERT_EQ(cvc5_term_to_string(s_empty), std::string("\"\""));
+  ASSERT_EQ(cvc5_term_get_u32string_value_n(s_empty, &size), nullptr);
+  ASSERT_EQ(size, 0u);
+  Cvc5Term s_empty_null = cvc5_mk_string_from_char32_n(d_tm, nullptr, 0);
+  ASSERT_TRUE(cvc5_term_is_equal(s_empty, s_empty_null));
+
+  // Embedded U+0000 code points and explicit prefix length
+  const char32_t with_nul[4] = {U'a', U'\0', U'b', U'\0'};
+  Cvc5Term s_nul = cvc5_mk_string_from_char32_n(d_tm, with_nul, 4);
+  ASSERT_EQ(cvc5_term_to_string(s_nul), std::string("\"a\\u{0}b\\u{0}\""));
+  const char32_t* got = cvc5_term_get_u32string_value_n(s_nul, &size);
+  ASSERT_NE(got, nullptr);
+  ASSERT_EQ(size, 4u);
+  ASSERT_EQ(std::u32string(got, size), std::u32string(with_nul, 4));
+
+  const char32_t prefix_nul[3] = {U'a', U'\0', U'b'};
+  Cvc5Term s_prefix = cvc5_mk_string_from_char32_n(d_tm, prefix_nul, 2);
+  ASSERT_EQ(cvc5_term_to_string(s_prefix), std::string("\"a\\u{0}\""));
+  got = cvc5_term_get_u32string_value_n(s_prefix, &size);
+  ASSERT_NE(got, nullptr);
+  ASSERT_EQ(size, 2u);
+  ASSERT_EQ(std::u32string(got, size), std::u32string({U'a', U'\0'}));
 }
 
 TEST_F(TestCApiBlackTermManager, mk_term)
