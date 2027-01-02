@@ -575,52 +575,32 @@ Term Smt2State::mkIndexedOp(Kind k,
     {
       parseError("Expected argument to tester/updater");
     }
-    const std::string& cname = symbols[0];
-    // must be declared
-    checkDeclaration(cname, CHECK_DECLARED, SYM_VARIABLE);
-    Term f = getExpressionForNameAndType(cname, args[0].getSort());
-    if (f.getKind() == Kind::APPLY_CONSTRUCTOR && f.getNumChildren() == 1)
+    // The index is the name of a constructor or selector and not a term. We
+    // look it up in the datatype of the argument and not in the symbol table,
+    // where the name may be shadowed by a variable or overloaded.
+    const std::string& name = symbols[0];
+    bool isTester = (k == Kind::APPLY_TESTER);
+    Sort sort = args[0].getSort();
+    if (!sort.isDatatype())
     {
-      // for nullary constructors, must get the operator
-      f = f[0];
+      std::stringstream ss;
+      ss << "Expected argument of " << (isTester ? "tester" : "updater")
+         << " to have datatype sort, got " << sort;
+      parseError(ss.str());
     }
-    if (k == Kind::APPLY_TESTER)
+    // the constructors and selectors of these are not user symbols
+    if (sort.isTuple() || sort.isNullable())
     {
-      if (!f.getSort().isDatatypeConstructor())
-      {
-        parseError("Bad syntax for (_ is X), X must be a constructor.");
-      }
-      // get the datatype that f belongs to
-      Sort sf = f.getSort().getDatatypeConstructorCodomainSort();
-      if (sf.isTuple())
-      {
-        parseError("Bad syntax for (_ is X), X cannot be a tuple constructor.");
-      }
-      Datatype d = sf.getDatatype();
-      // lookup by name, using the raw symbol since toString() may print
-      // the name as a quoted symbol, e.g. |C,|
-      DatatypeConstructor dc =
-          d.getConstructor(f.hasSymbol() ? f.getSymbol() : f.toString());
-      return dc.getTesterTerm();
+      std::stringstream ss;
+      ss << "Bad syntax for (_ " << (isTester ? "is" : "update")
+         << " X), X cannot be a " << (sort.isTuple() ? "tuple" : "nullable")
+         << (isTester ? " constructor." : " selector.");
+      parseError(ss.str());
     }
-    else
-    {
-      Assert(k == Kind::APPLY_UPDATER);
-      if (!f.getSort().isDatatypeSelector())
-      {
-        parseError("Bad syntax for (_ update X), X must be a selector.");
-      }
-      // use the raw symbol since toString() may print the name as a quoted
-      // symbol, e.g. |fst,|
-      std::string sname = f.hasSymbol() ? f.getSymbol() : f.toString();
-      // get the datatype that f belongs to
-      Sort sf = f.getSort().getDatatypeSelectorDomainSort();
-      Datatype d = sf.getDatatype();
-      // find the selector
-      DatatypeSelector ds = d.getSelector(sname);
-      // get the updater term
-      return ds.getUpdaterTerm();
-    }
+    // the lookups below throw an exception if there is no such member
+    Datatype d = sort.getDatatype();
+    return isTester ? d.getConstructor(name).getTesterTerm()
+                    : d.getSelector(name).getUpdaterTerm();
   }
   std::stringstream ss;
   ss << "Unknown indexed op kind " << k;
