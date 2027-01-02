@@ -325,6 +325,14 @@ name   = "SMT Layer"
   help       = "enables compressing ites after ite simplification"
 
 [[option]]
+  name       = "simpIteEqPairsLimit"
+  category   = "expert"
+  long       = "simp-ite-eq-pairs-limit=N"
+  type       = "uint64_t"
+  default    = "3000000"
+  help       = "estimated size of the equalities between if-then-else trees and constants above which ite simplification encodes them by reached literals"
+
+[[option]]
   name       = "earlyIteRemoval"
   category   = "expert"
   long       = "early-ite-removal"

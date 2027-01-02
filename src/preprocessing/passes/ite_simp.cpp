@@ -248,6 +248,7 @@ PreprocessingPassResult ITESimp::applyInternal(
   d_preprocContext->spendResource(Resource::PreprocessStep);
 
   size_t nasserts = assertionsToPreprocess->size();
+  d_iteUtilities.chooseEqualityEncoding(assertionsToPreprocess->ref());
   for (size_t i = 0; i < nasserts; ++i)
   {
     d_preprocContext->spendResource(Resource::PreprocessStep);
@@ -258,6 +259,14 @@ PreprocessingPassResult ITESimp::applyInternal(
     {
       return PreprocessingPassResult::CONFLICT;
     }
+  }
+  // add the definitions of the Boolean variables introduced by simplification
+  std::vector<Node> defs;
+  d_iteUtilities.getNewDefinitions(defs);
+  for (const Node& def : defs)
+  {
+    assertionsToPreprocess->push_back(
+        rewrite(def), false, nullptr, TrustId::PREPROCESS_ITE_SIMP);
   }
   bool done = doneSimpITE(assertionsToPreprocess);
   return done ? PreprocessingPassResult::NO_CONFLICT
